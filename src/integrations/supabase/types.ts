@@ -233,6 +233,66 @@ export type Database = {
         }
         Relationships: []
       }
+      internal_group_members: {
+        Row: {
+          created_at: string
+          group_id: string | null
+          id: string
+          participant_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          participant_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          participant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internal_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "internal_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "internal_group_members_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      internal_groups: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       knowledge_articles: {
         Row: {
           author_id: string | null
@@ -408,6 +468,7 @@ export type Database = {
           created_at: string | null
           id: string
           last_sync_at: string | null
+          master_admin_data: string | null
           tenant_id: string
           updated_at: string | null
         }
@@ -418,6 +479,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           last_sync_at?: string | null
+          master_admin_data?: string | null
           tenant_id: string
           updated_at?: string | null
         }
@@ -428,6 +490,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           last_sync_at?: string | null
+          master_admin_data?: string | null
           tenant_id?: string
           updated_at?: string | null
         }
@@ -637,6 +700,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      system_audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: Json | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          ip_address: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       technical_groups: {
         Row: {

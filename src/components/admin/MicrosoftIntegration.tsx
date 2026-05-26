@@ -7,16 +7,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search } from "lucide-react";
+import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock } from "lucide-react";
 
 export function MicrosoftIntegration() {
-  const [settings, setSettings] = useState({
-    tenant_id: "4239dd58-b43f-4ce6-b683-427b5122c559",
-    client_id: "29a88513-fc9b-49af-a9f1-b1159e5a7000",
-    client_secret: "GERAR_UM_SECRET_NOVO"
+  const [settings, setSettings] = useState<any>({
+    tenant_id: "",
+    client_id: "",
+    client_secret: "",
+    master_admin_data: ""
   });
   const [loading, setLoading] = useState(false);
   const [domains, setDomains] = useState<any[]>([]);
@@ -24,27 +26,66 @@ export function MicrosoftIntegration() {
   const [msUsers, setMsUsers] = useState<any[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [history, setHistory] = useState<any[]>([]);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  
+  // Group Permissions state
+  const [internalGroups, setInternalGroups] = useState<any[]>([]);
+  const [participants, setParticipants] = useState<any[]>([]);
+  const [newGroupName, setNewGroupName] = useState("");
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettings();
     fetchHistory();
+    fetchAuditLogs();
+    fetchInternalGroups();
+    fetchParticipants();
   }, []);
 
   const fetchSettings = async () => {
-    const { data } = await supabase.from("microsoft_365_settings").select("*").single();
+    const { data } = await supabase.from("microsoft_365_settings").select("*").maybeSingle();
     if (data) setSettings(data);
   };
 
   const fetchHistory = async () => {
     const { data } = await supabase.from("microsoft_365_sync_history").select("*").order("created_at", { ascending: false });
-    if (data) setHistory(data);
+    if (data) setHistory(data || []);
+  };
+
+  const fetchAuditLogs = async () => {
+    const { data } = await supabase.from("system_audit_logs").select("*").order("created_at", { ascending: false }).limit(50);
+    if (data) setAuditLogs(data || []);
+  };
+
+  const fetchInternalGroups = async () => {
+    const { data } = await supabase.from("internal_groups").select("*").order("name");
+    if (data) setInternalGroups(data || []);
+  };
+
+  const fetchParticipants = async () => {
+    const { data } = await supabase.from("participants").select("id, full_name, email").order("full_name");
+    if (data) setParticipants(data || []);
+  };
+
+  const logAudit = async (action: string, entity_type: string, entity_id?: string, details?: any) => {
+    await supabase.from("system_audit_logs").insert({
+      action,
+      entity_type,
+      entity_id,
+      details
+    });
+    fetchAuditLogs();
   };
 
   const handleSaveSettings = async () => {
     setLoading(true);
     const { error } = await supabase.from("microsoft_365_settings").upsert(settings);
-    if (error) toast.error("Erro ao salvar: " + error.message);
-    else toast.success("Configurações salvas.");
+    if (error) {
+      toast.error("Erro ao salvar: " + error.message);
+    } else {
+      toast.success("Configurações salvas.");
+      logAudit("save_settings", "settings", undefined, { tenant_id: settings.tenant_id });
+    }
     setLoading(false);
   };
 
@@ -53,29 +94,48 @@ export function MicrosoftIntegration() {
     const { data, error } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "test-connection", settings }
     });
-    if (error || !data.success) toast.error(data?.error || "Falha na conexão.");
-    else toast.success("Conexão realizada com sucesso.");
+    if (error || !data.success) {
+      toast.error(data?.error || "Falha na conexão.");
+      logAudit("test_connection_fail", "settings", undefined, { error: data?.error });
+    } else {
+      toast.success("Conexão realizada com sucesso.");
+      logAudit("test_connection_success", "settings");
+    }
     setLoading(false);
   };
 
   const handleLoadDomains = async () => {
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+    const { data } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "list-domains" }
     });
-    if (data?.success) setDomains(data.domains);
-    else toast.error("Erro ao carregar domínios.");
+    if (data?.success) {
+      setDomains(data.domains);
+      toast.success("Domínios carregados.");
+      logAudit("load_domains", "microsoft_365");
+    } else {
+      toast.error("Erro ao carregar domínios.");
+    }
     setLoading(false);
   };
 
   const handleSearchUsers = async () => {
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+    const { data } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "list-users", params: { domain: selectedDomain } }
     });
-    if (data?.success) setMsUsers(data.users);
-    else toast.error("Erro ao buscar usuários.");
+    if (data?.success) {
+      setMsUsers(data.users);
+      logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
+    } else {
+      toast.error("Erro ao buscar usuários.");
+    }
     setLoading(false);
+  };
+
+  const handleSaveUserSelection = () => {
+    toast.success(`${selectedUsers.length} usuários marcados para importação.`);
+    logAudit("save_user_selection", "microsoft_365", undefined, { count: selectedUsers.length });
   };
 
   const handleImport = async () => {
@@ -89,14 +149,35 @@ export function MicrosoftIntegration() {
     if (data?.success) {
       toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
       fetchHistory();
+      fetchParticipants();
+      logAudit("import_users", "microsoft_365", undefined, data.summary);
     }
     setLoading(false);
   };
 
-  const copyEnv = () => {
-    const env = `MICROSOFT_TENANT_ID=${settings.tenant_id}\nMICROSOFT_CLIENT_ID=${settings.client_id}\nMICROSOFT_CLIENT_SECRET=${settings.client_secret}\nMICROSOFT_GRAPH_USERS_ENDPOINT=https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled`;
-    navigator.clipboard.writeText(env);
-    toast.success("Configuração .env copiada!");
+  const handleCreateGroup = async () => {
+    if (!newGroupName) return;
+    const { data, error } = await supabase.from("internal_groups").insert({ name: newGroupName }).select().single();
+    if (error) toast.error("Erro ao criar grupo: " + error.message);
+    else {
+      toast.success("Grupo criado.");
+      setNewGroupName("");
+      fetchInternalGroups();
+      logAudit("create_group", "group", data.id, { name: data.name });
+    }
+  };
+
+  const handleAddUserToGroup = async (participantId: string) => {
+    if (!selectedGroupId) return;
+    const { error } = await supabase.from("internal_group_members").insert({
+      group_id: selectedGroupId,
+      participant_id: participantId
+    });
+    if (error) toast.error("Usuário já está no grupo ou erro: " + error.message);
+    else {
+      toast.success("Usuário adicionado ao grupo.");
+      logAudit("add_user_to_group", "group", selectedGroupId, { participantId });
+    }
   };
 
   return (
@@ -110,7 +191,7 @@ export function MicrosoftIntegration() {
           <TabsTrigger value="config"><Key className="w-4 h-4 mr-2"/>Configuração</TabsTrigger>
           <TabsTrigger value="import"><Users className="w-4 h-4 mr-2"/>Importação</TabsTrigger>
           <TabsTrigger value="perms"><Shield className="w-4 h-4 mr-2"/>Permissões</TabsTrigger>
-          <TabsTrigger value="history"><History className="w-4 h-4 mr-2"/>Histórico</TabsTrigger>
+          <TabsTrigger value="history"><History className="w-4 h-4 mr-2"/>Histórico/Auditoria</TabsTrigger>
         </TabsList>
 
         <TabsContent value="config">
@@ -132,22 +213,22 @@ export function MicrosoftIntegration() {
               </div>
               <div className="space-y-2">
                 <Label>Client Secret</Label>
-                <div className="flex gap-2">
-                  <Input type="password" value={settings.client_secret} onChange={e => setSettings({...settings, client_secret: e.target.value})} />
-                  <Button variant="outline">Alterar Secret</Button>
-                </div>
+                <Input type="password" value={settings.client_secret} onChange={e => setSettings({...settings, client_secret: e.target.value})} />
               </div>
 
-              <div className="bg-muted p-4 rounded-lg text-sm border">
-                <p className="font-semibold mb-1 flex items-center gap-2"><AlertCircle className="w-4 h-4"/> Nota Importante</p>
-                O PowerShell foi usado apenas para gerar a configuração inicial no Microsoft Entra. Dentro da aplicação web, a integração deve ser feita diretamente pelo backend usando Microsoft Graph API.
+              <div className="space-y-2 pt-4 border-t">
+                <Label className="flex items-center gap-2"><Lock className="w-4 h-4 text-primary"/> Dados do Administrador Master</Label>
+                <Textarea 
+                  placeholder="Apenas o administrador master pode ler e editar este campo. Permite copiar e colar dados sensíveis." 
+                  className="min-h-[100px] font-mono text-sm"
+                  value={settings.master_admin_data || ""}
+                  onChange={e => setSettings({...settings, master_admin_data: e.target.value})}
+                />
               </div>
 
               <div className="flex flex-wrap gap-2 pt-4">
-                <Button onClick={handleSaveSettings} disabled={loading}><Check className="w-4 h-4 mr-2"/>Salvar Configuração</Button>
+                <Button onClick={handleSaveSettings} disabled={loading}><Save className="w-4 h-4 mr-2"/>Salvar Configurações</Button>
                 <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
-                <Button variant="outline" onClick={copyEnv}><Copy className="w-4 h-4 mr-2"/>Copiar .env</Button>
-                <Button variant="secondary">Login Microsoft de Teste</Button>
               </div>
             </CardContent>
           </Card>
@@ -172,7 +253,7 @@ export function MicrosoftIntegration() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button variant="outline" onClick={handleLoadDomains} disabled={loading}><Globe className="w-4 h-4 mr-2"/>Carregar Domínios</Button>
+                <Button variant="outline" onClick={handleLoadDomains} disabled={loading}><Globe className="w-4 h-4 mr-2"/>Carregar Domínio</Button>
                 <Button onClick={handleSearchUsers} disabled={loading}><Search className="w-4 h-4 mr-2"/>Buscar Usuários</Button>
               </div>
 
@@ -184,7 +265,7 @@ export function MicrosoftIntegration() {
                         <TableHead className="w-12"><Checkbox onCheckedChange={(checked) => setSelectedUsers(checked ? msUsers.map(u => u.id) : [])} /></TableHead>
                         <TableHead>Nome</TableHead>
                         <TableHead>E-mail</TableHead>
-                        <TableHead>Cargo</TableHead>
+                        <TableHead>Cargo/Setor</TableHead>
                         <TableHead>Status MS</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -194,14 +275,15 @@ export function MicrosoftIntegration() {
                           <TableCell><Checkbox checked={selectedUsers.includes(u.id)} onCheckedChange={() => setSelectedUsers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id])} /></TableCell>
                           <TableCell className="font-medium">{u.displayName}</TableCell>
                           <TableCell>{u.mail || u.userPrincipalName}</TableCell>
-                          <TableCell>{u.jobTitle || "-"}</TableCell>
+                          <TableCell className="text-sm">{u.jobTitle || "-"} / {u.department || "-"}</TableCell>
                           <TableCell><Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge></TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                  <div className="p-4 bg-muted/50 flex justify-end">
-                    <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar Selecionados ({selectedUsers.length})</Button>
+                  <div className="p-4 bg-muted/50 flex justify-end gap-2">
+                    <Button variant="outline" onClick={handleSaveUserSelection}><Save className="w-4 h-4 mr-2"/>Salvar Seleção</Button>
+                    <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar/Atualizar Selecionados ({selectedUsers.length})</Button>
                   </div>
                 </div>
               )}
@@ -212,47 +294,111 @@ export function MicrosoftIntegration() {
         <TabsContent value="perms">
            <Card>
             <CardHeader>
-              <CardTitle>Mapeamento de Grupos</CardTitle>
-              <CardDescription>Vincule grupos do Microsoft 365 a perfis internos do sistema.</CardDescription>
+              <CardTitle>Grupos e Permissões Internas</CardTitle>
+              <CardDescription>Crie grupos e atrele usuários para controle de permissões no sistema.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground italic">Seção em desenvolvimento: Funcionalidade de vinculação automática por grupos do Entra ID.</p>
+            <CardContent className="space-y-6">
+              <div className="flex gap-2">
+                <div className="space-y-2 flex-1">
+                  <Label>Novo Grupo</Label>
+                  <Input placeholder="Ex: Financeiro, RH, Engenharia" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} />
+                </div>
+                <Button className="mt-auto" onClick={handleCreateGroup}><UserPlus className="w-4 h-4 mr-2"/>Criar Grupo</Button>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Selecionar Grupo</Label>
+                  <Select onValueChange={setSelectedGroupId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Escolha um grupo para gerenciar" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {internalGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Adicionar Usuário ao Grupo</Label>
+                  <Select onValueChange={handleAddUserToGroup} disabled={!selectedGroupId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um usuário" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {participants.map(p => <SelectItem key={p.id} value={p.id}>{p.full_name} ({p.email})</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="history">
-          <Card>
-            <CardHeader>
-              <CardTitle>Histórico de Sincronização</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Domínio</TableHead>
-                    <TableHead>Importados</TableHead>
-                    <TableHead>Atualizados</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {history.map(h => (
-                    <TableRow key={h.id}>
-                      <TableCell>{new Date(h.created_at).toLocaleString()}</TableCell>
-                      <TableCell>{h.domain || "Todos"}</TableCell>
-                      <TableCell>{h.total_imported}</TableCell>
-                      <TableCell>{h.total_updated}</TableCell>
-                      <TableCell><Badge variant={h.status === "success" ? "secondary" : "destructive"}>{h.status}</Badge></TableCell>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Auditoria do Sistema</CardTitle>
+                <CardDescription>Registro detalhado de ações realizadas no módulo.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Ação</TableHead>
+                      <TableHead>Entidade</TableHead>
+                      <TableHead>Detalhes</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {auditLogs.map(log => (
+                      <TableRow key={log.id}>
+                        <TableCell className="text-xs">{new Date(log.created_at).toLocaleString()}</TableCell>
+                        <TableCell><Badge variant="outline">{log.action}</Badge></TableCell>
+                        <TableCell>{log.entity_type}</TableCell>
+                        <TableCell className="text-xs max-w-[300px] truncate">{JSON.stringify(log.details)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Histórico de Sincronização MS 365</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Data</TableHead>
+                      <TableHead>Domínio</TableHead>
+                      <TableHead>Importados</TableHead>
+                      <TableHead>Atualizados</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {history.map(h => (
+                      <TableRow key={h.id}>
+                        <TableCell>{new Date(h.created_at).toLocaleString()}</TableCell>
+                        <TableCell>{h.domain || "Todos"}</TableCell>
+                        <TableCell>{h.total_imported}</TableCell>
+                        <TableCell>{h.total_updated}</TableCell>
+                        <TableCell><Badge variant={h.status === "success" ? "secondary" : "destructive"}>{h.status}</Badge></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
   );
 }
+
