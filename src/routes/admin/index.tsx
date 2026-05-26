@@ -228,10 +228,36 @@ function SubjectsTable() {
 function AdminPage() {
   const queryClient = useQueryClient();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [appSettings, setAppSettings] = useState({
+  const [appSettings, setAppSettings] = useState<any>({
     systemName: "Facom Desk",
     maintenanceMode: false
   });
+
+  const { data: dbSettings } = useQuery({
+    queryKey: ["app_settings"],
+    queryFn: async () => {
+      const { data } = await supabase.from("app_settings").select("*");
+      if (data) {
+        const settingsMap: any = {};
+        data.forEach(s => settingsMap[s.key] = s.value);
+        if (settingsMap.system_name) setAppSettings((prev: any) => ({ ...prev, systemName: settingsMap.system_name }));
+        if (settingsMap.maintenance_mode) setAppSettings((prev: any) => ({ ...prev, maintenanceMode: settingsMap.maintenance_mode }));
+        return settingsMap;
+      }
+      return {};
+    }
+  });
+
+  const saveAppSettings = async () => {
+    const promises = [
+      supabase.from("app_settings").upsert({ key: "system_name", value: appSettings.systemName }),
+      supabase.from("app_settings").upsert({ key: "maintenance_mode", value: appSettings.maintenanceMode })
+    ];
+    await Promise.all(promises);
+    toast.success("Configurações salvas");
+    setIsSettingsOpen(false);
+  };
+
 
   const { data: profiles, refetch: refetchProfiles } = useQuery({
     queryKey: ["admin_profiles"],
