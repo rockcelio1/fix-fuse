@@ -118,20 +118,24 @@ serve(async (req) => {
 
       for (const u of users) {
         const email = u.mail || u.userPrincipalName;
-        const participantData = {
+        
+        // Define participant data, prioritizing existing values if Microsoft ones are null/empty
+        const participantData: any = {
           microsoft_user_id: u.id,
           full_name: u.displayName,
           email: email,
           email_login: u.userPrincipalName,
-          phone: u.businessPhones?.[0] || null,
-          mobile_whatsapp: u.mobilePhone || null,
-          job_title: u.jobTitle,
-          department: u.department,
-          location: u.officeLocation,
           is_active_microsoft: u.accountEnabled,
           origin: 'office_365',
           last_sync_at: new Date().toISOString()
         };
+
+        // Only update fields from Microsoft if they are NOT null or empty
+        if (u.businessPhones?.[0]) participantData.phone = u.businessPhones[0];
+        if (u.mobilePhone) participantData.mobile_whatsapp = u.mobilePhone;
+        if (u.jobTitle) participantData.job_title = u.jobTitle;
+        if (u.department) participantData.department = u.department;
+        if (u.officeLocation) participantData.location = u.officeLocation;
 
         const { data: existing } = await supabaseClient
           .from("participants")
