@@ -61,7 +61,7 @@ function RootComponent() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Chamados">
+                <SidebarMenuButton tooltip="Chamados" onClick={() => navigate({ to: "/tickets" })}>
                   <Ticket />
                   <span>Chamados</span>
                 </SidebarMenuButton>
