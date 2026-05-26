@@ -147,34 +147,7 @@ export function MicrosoftIntegration() {
     setLoading(false);
   };
 
-  const handleLoadDomains = async () => {
-    setLoading(true);
-    const { data } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "list-domains" }
-    });
-    if (data?.success) {
-      setDomains(data.domains);
-      toast.success("Domínios carregados.");
-      logAudit("load_domains", "microsoft_365");
-    } else {
-      toast.error(data?.error || "Erro ao carregar domínios.");
-    }
-    setLoading(false);
-  };
 
-  const handleSearchUsers = async () => {
-    setLoading(true);
-    const { data } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "list-users", params: { domain: selectedDomain } }
-    });
-    if (data?.success) {
-      setMsUsers(data.users);
-      logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
-    } else {
-      toast.error(data?.error || "Erro ao buscar usuários.");
-    }
-    setLoading(false);
-  };
 
   const handleSaveUserSelection = () => {
     toast.success(`${selectedUsers.length} usuários marcados para importação.`);
