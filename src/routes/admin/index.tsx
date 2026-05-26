@@ -357,6 +357,26 @@ function AdminPage() {
                           {profile.is_active ? "Ativo" : "Inativo"}
                         </Badge>
                       </TableCell>
+                      <TableCell>
+                        <Select onValueChange={async (groupId) => {
+                          const { error } = await supabase.from("user_groups").upsert({ 
+                            user_id: profile.id, 
+                            group_id: groupId 
+                          }, { onConflict: 'user_id,group_id' });
+                          if (error) toast.error("Erro ao atribuir grupo");
+                          else toast.success("Grupo atribuído");
+                        }}>
+                          <SelectTrigger className="h-8 w-[150px]">
+                            <SelectValue placeholder="Sem grupo" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {groups?.map((g: any) => (
+                              <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon">
                           <MoreHorizontal className="h-4 w-4" />
