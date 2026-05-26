@@ -56,6 +56,18 @@ export function MicrosoftIntegration() {
     fetchParticipants();
   }, []);
 
+  useEffect(() => {
+    let interval: any;
+    if (settings.auto_sync_enabled && settings.sync_interval_minutes > 0) {
+      interval = setInterval(() => {
+        console.log("Auto-syncing users...");
+        handleImport(); // This might need a non-toast version or a silent flag
+      }, settings.sync_interval_minutes * 60000);
+    }
+    return () => clearInterval(interval);
+  }, [settings.auto_sync_enabled, settings.sync_interval_minutes]);
+
+
   const fetchSettings = async () => {
     const { data } = await supabase.from("microsoft_365_settings").select("*").maybeSingle();
     if (data) setSettings(data);
