@@ -469,6 +469,7 @@ export type Database = {
           id: string
           last_sync_at: string | null
           master_admin_data: string | null
+          master_password_hash: string | null
           tenant_id: string
           updated_at: string | null
         }
@@ -480,6 +481,7 @@ export type Database = {
           id?: string
           last_sync_at?: string | null
           master_admin_data?: string | null
+          master_password_hash?: string | null
           tenant_id: string
           updated_at?: string | null
         }
@@ -491,6 +493,7 @@ export type Database = {
           id?: string
           last_sync_at?: string | null
           master_admin_data?: string | null
+          master_password_hash?: string | null
           tenant_id?: string
           updated_at?: string | null
         }
@@ -704,7 +707,9 @@ export type Database = {
       system_audit_logs: {
         Row: {
           action: string
+          authorized_by_master: boolean | null
           created_at: string
+          deletion_reason: string | null
           details: Json | null
           entity_id: string | null
           entity_type: string | null
@@ -715,7 +720,9 @@ export type Database = {
         }
         Insert: {
           action: string
+          authorized_by_master?: boolean | null
           created_at?: string
+          deletion_reason?: string | null
           details?: Json | null
           entity_id?: string | null
           entity_type?: string | null
@@ -726,7 +733,9 @@ export type Database = {
         }
         Update: {
           action?: string
+          authorized_by_master?: boolean | null
           created_at?: string
+          deletion_reason?: string | null
           details?: Json | null
           entity_id?: string | null
           entity_type?: string | null
