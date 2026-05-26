@@ -35,7 +35,7 @@ const ticketSchema = z.object({
   description: z.string().min(10, "Descreva o problema com mais detalhes"),
   category_id: z.string({ required_error: "Selecione uma categoria" }),
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }),
-  urgency: z.enum(["baixa", "media", "alta"], { required_error: "Selecione a urgência" }),
+  urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
   location: z.string().optional(),
   tried_solutions: z.string().optional(),
@@ -118,6 +118,20 @@ function NewTicketPage() {
     enabled: !!selectedCategory,
   });
 
+  // Effect to auto-fill fields when subcategory changes
+  const selectedSubcategoryId = form.watch("subcategory_id");
+  useEffect(() => {
+    if (selectedSubcategoryId && subcategories) {
+      const sub = subcategories.find(s => s.id === selectedSubcategoryId);
+      if (sub) {
+        if (sub.priority_default) {
+          form.setValue("urgency", sub.priority_default as any);
+        }
+        // If we had a group field in the form, we could set it here
+      }
+    }
+  }, [selectedSubcategoryId, subcategories, form]);
+
   const createTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
@@ -140,7 +154,9 @@ function NewTicketPage() {
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
       const u = values.urgency;
       const i = values.impact;
-      if (u === "alta" && i === "alto") priority = "critica";
+      
+      if (u === "critica") priority = "critica";
+      else if (u === "alta" && i === "alto") priority = "critica";
       else if (u === "alta" || i === "alto") priority = "alta";
       else if (u === "baixa" && i === "baixo") priority = "baixa";
       else priority = "media";
@@ -371,6 +387,7 @@ function NewTicketPage() {
                           <SelectItem value="baixa">Baixa - Pode esperar</SelectItem>
                           <SelectItem value="media">Média - Preciso logo</SelectItem>
                           <SelectItem value="alta">Alta - Crítico para o trabalho</SelectItem>
+                          <SelectItem value="critica">Crítica - Emergência total</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

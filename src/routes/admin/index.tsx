@@ -225,6 +225,46 @@ function SubjectsTable() {
   );
 }
 
+function SubcategoriesList({ categoryId }: { categoryId: string }) {
+  const { data: subcategories } = useQuery({
+    queryKey: ["admin_subcategories", categoryId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ticket_subcategories")
+        .select("*")
+        .eq("category_id", categoryId)
+        .order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <>
+      {subcategories?.map((sub: any) => (
+        <TableRow key={sub.id}>
+          <TableCell className="font-medium pl-6">{sub.name}</TableCell>
+          <TableCell>
+            <Badge variant="outline" className="capitalize">{sub.priority_default || "Média"}</Badge>
+          </TableCell>
+          <TableCell>{sub.sla_default_hours}h</TableCell>
+          <TableCell>{sub.group_default || "-"}</TableCell>
+          <TableCell className="text-right pr-6">
+            <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
+          </TableCell>
+        </TableRow>
+      ))}
+      <TableRow>
+        <TableCell colSpan={5} className="text-center py-2">
+          <Button variant="ghost" size="sm" className="text-primary gap-1">
+            <Plus className="h-3 w-3" /> Adicionar Subcategoria
+          </Button>
+        </TableCell>
+      </TableRow>
+    </>
+  );
+}
+
 function AdminPage() {
   const queryClient = useQueryClient();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -493,46 +533,66 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="categories">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Categorias de Chamados</CardTitle>
-                <CardDescription>Classificação para triagem e relatórios.</CardDescription>
-              </div>
-              <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" /> Nova Categoria
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>Cor/Ícone</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {categories?.map((cat) => (
-                    <TableRow key={cat.id}>
-                      <TableCell className="font-medium">{cat.name}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className="h-4 w-4 rounded-full" style={{ backgroundColor: cat.color || '#ccc' }} />
-                          <span className="text-xs text-muted-foreground">{cat.icon || 'default'}</span>
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Categorias e Subcategorias</CardTitle>
+                  <CardDescription>Estrutura corporativa de atendimento.</CardDescription>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => {/* TODO: CSV Import */}}>
+                    <Download className="mr-2 h-4 w-4" /> Importar CSV
+                  </Button>
+                  <Button size="sm">
+                    <Plus className="mr-2 h-4 w-4" /> Nova Categoria
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {categories?.map((cat: any) => (
+                    <div key={cat.id} className="border rounded-lg overflow-hidden">
+                      <div className="bg-muted/30 p-4 flex items-center justify-between border-b">
+                        <div className="flex items-center gap-3">
+                          <Layers className="h-5 w-5 text-primary" />
+                          <div>
+                            <h3 className="font-semibold text-lg flex items-center gap-2">
+                              {cat.name}
+                              {!cat.active && <Badge variant="secondary">Inativo</Badge>}
+                            </h3>
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
+                              Ícone: <Badge variant="outline" className="text-[10px] uppercase">{cat.icon}</Badge>
+                            </p>
+                          </div>
                         </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
+                        <div className="flex gap-2">
+                          <Button variant="ghost" size="sm"><Edit className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="sm" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </div>
+                      <div className="p-0">
+                        <Table>
+                          <TableHeader className="bg-muted/10">
+                            <TableRow>
+                              <TableHead className="pl-6">Subcategoria</TableHead>
+                              <TableHead>Prioridade</TableHead>
+                              <TableHead>SLA</TableHead>
+                              <TableHead>Grupo Padrão</TableHead>
+                              <TableHead className="text-right pr-6">Ações</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            <SubcategoriesList categoryId={cat.id} />
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
                   ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="microsoft">
