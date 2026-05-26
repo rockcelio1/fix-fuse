@@ -461,6 +461,15 @@ export function MicrosoftIntegration() {
                   <Button onClick={handleSearchUsers} disabled={loading}><Search className="w-4 h-4 mr-2"/>Buscar Usuários</Button>
                 </div>
               </div>
+              {loading && progress > 0 && (
+                <div className="space-y-2 py-4 animate-in fade-in slide-in-from-top-2">
+                  <div className="flex justify-between text-sm font-medium">
+                    <span>{progress < 100 ? 'Processando importação...' : 'Importação concluída!'}</span>
+                    <span>{progress}%</span>
+                  </div>
+                  <Progress value={progress} className="h-2 w-full" />
+                </div>
+              )}
 
               {msUsers.length > 0 && (
                 <div className="space-y-4">
