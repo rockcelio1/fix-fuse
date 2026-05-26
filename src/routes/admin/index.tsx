@@ -15,6 +15,98 @@ import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Glob
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
+import { RefreshCw } from "lucide-react";
+
+function ParticipantsTable() {
+  const { data: participants } = useQuery({
+    queryKey: ["admin_participants"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("participants").select("*").order("full_name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Nome</TableHead>
+          <TableHead>E-mail</TableHead>
+          <TableHead>Cargo</TableHead>
+          <TableHead>Origem</TableHead>
+          <TableHead>Status MS</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {participants?.map((p: any) => (
+          <TableRow key={p.id}>
+            <TableCell className="font-medium">{p.full_name}</TableCell>
+            <TableCell>{p.email}</TableCell>
+            <TableCell>{p.job_title}</TableCell>
+            <TableCell>
+              <Badge variant={p.origin === "office_365" ? "default" : "secondary"}>
+                {p.origin === "office_365" ? "Office 365" : "Manual"}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              <Badge variant={p.is_active_microsoft ? "secondary" : "destructive"}>
+                {p.is_active_microsoft ? "Ativo" : "Inativo"}
+              </Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function SyncHistoryTable() {
+  const { data: history } = useQuery({
+    queryKey: ["admin_sync_history"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("microsoft_365_sync_history").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Histórico de Sincronização Office 365</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Data</TableHead>
+              <TableHead>Domínio</TableHead>
+              <TableHead>Encontrados</TableHead>
+              <TableHead>Importados</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {history?.map((h: any) => (
+              <TableRow key={h.id}>
+                <TableCell>{new Date(h.created_at).toLocaleString()}</TableCell>
+                <TableCell>{h.domain || "Todos"}</TableCell>
+                <TableCell>{h.total_found}</TableCell>
+                <TableCell>{h.total_imported}</TableCell>
+                <TableCell>
+                  <Badge variant={h.status === "success" ? "secondary" : "destructive"}>
+                    {h.status}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}
 
 export const Route = createFileRoute("/admin/")({
   component: AdminPage,
@@ -84,7 +176,13 @@ function AdminPage() {
             <Layers className="h-4 w-4" /> Categorias
           </TabsTrigger>
           <TabsTrigger value="microsoft" className="gap-2">
-            <Globe className="h-4 w-4" /> Integração Microsoft 365
+            <Globe className="h-4 w-4" /> Configuração Office 365
+          </TabsTrigger>
+          <TabsTrigger value="participants" className="gap-2">
+            <Users className="h-4 w-4" /> Participantes
+          </TabsTrigger>
+          <TabsTrigger value="sync-history" className="gap-2">
+            <RefreshCw className="h-4 w-4" /> Histórico de Sincronização
           </TabsTrigger>
         </TabsList>
 
@@ -259,6 +357,24 @@ function AdminPage() {
 
         <TabsContent value="microsoft">
           <MicrosoftIntegration />
+        </TabsContent>
+
+        <TabsContent value="participants">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Participantes do Fluxo</CardTitle>
+                <CardDescription>Usuários importados ou vinculados ao Office 365.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <ParticipantsTable />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sync-history">
+          <SyncHistoryTable />
         </TabsContent>
       </Tabs>
     </div>
