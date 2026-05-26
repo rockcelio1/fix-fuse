@@ -35,6 +35,9 @@ export function MicrosoftIntegration() {
   const [newGroupName, setNewGroupName] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
+  // Deletion state
+  const [deletionTarget, setDeletionTarget] = useState<{ id: string, title: string, table: string } | null>(null);
+
   useEffect(() => {
     fetchSettings();
     fetchHistory();
