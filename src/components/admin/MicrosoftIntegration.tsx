@@ -98,15 +98,51 @@ export function MicrosoftIntegration() {
 
   const handleTestConnection = async () => {
     setLoading(true);
+    setConnectionStatus("idle");
     const { data, error } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "test-connection", settings }
     });
-    if (error || !data.success) {
-      toast.error(data?.error || "Falha na conexão.");
-      logAudit("test_connection_fail", "settings", undefined, { error: data?.error });
+    if (error || !data?.success) {
+      const msg = data?.error || error?.message || "Falha na conexão.";
+      toast.error(msg);
+      setConnectionStatus("error");
+      setConnectionMessage(msg);
+      logAudit("test_connection_fail", "settings", undefined, { error: msg });
     } else {
       toast.success("Conexão realizada com sucesso.");
+      setConnectionStatus("connected");
+      setConnectionMessage("Conectado");
       logAudit("test_connection_success", "settings");
+    }
+    setLoading(false);
+  };
+
+  const handleLoadDomains = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+      body: { action: "list-domains" }
+    });
+    if (data?.success) {
+      setDomains(Array.isArray(data.domains) ? data.domains : []);
+      toast.success("Domínios carregados.");
+      logAudit("load_domains", "microsoft_365");
+    } else {
+      toast.error(data?.error || error?.message || "Erro ao carregar domínios.");
+    }
+    setLoading(false);
+  };
+
+  const handleSearchUsers = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+      body: { action: "list-users", params: { domain: selectedDomain } }
+    });
+    if (data?.success) {
+      setMsUsers(Array.isArray(data.users) ? data.users : []);
+      logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
+    } else {
+      setMsUsers([]);
+      toast.error(data?.error || error?.message || "Erro ao buscar usuários.");
     }
     setLoading(false);
   };
