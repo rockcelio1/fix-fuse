@@ -98,7 +98,7 @@ function DashboardComponent() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">Bem-vindo ao portal de serviços FACOM.</p>
+          <p className="text-muted-foreground">Bem-vindo à Central de Chamados FACOM.</p>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={() => navigate({ to: "/tickets" })}>

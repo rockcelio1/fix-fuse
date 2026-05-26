@@ -76,7 +76,7 @@ function RootLayout() {
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-4 flex flex-row items-center gap-2">
               <img src={facomLogo} alt="FACOM" className="h-8 w-8 shrink-0" />
-              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-foreground">FACOM Service Desk</span>
+              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-foreground">Central de Chamados FACOM</span>
             </SidebarHeader>
             <SidebarContent>
               <SidebarMenu>
