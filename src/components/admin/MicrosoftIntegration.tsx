@@ -20,9 +20,11 @@ export function MicrosoftIntegration() {
     tenant_id: "",
     client_id: "",
     client_secret: "",
-    master_admin_data: ""
+    master_admin_data: "",
+    auto_sync_enabled: false,
+    sync_interval_minutes: 60
   });
-  const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
   const [connectionMessage, setConnectionMessage] = useState<string>("");
   const [domains, setDomains] = useState<any[]>([]);
