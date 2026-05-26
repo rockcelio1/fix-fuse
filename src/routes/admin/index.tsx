@@ -233,6 +233,7 @@ function AdminPage() {
     maintenanceMode: false
   });
 
+  const { data: profiles, refetch: refetchProfiles } = useQuery({
     queryKey: ["admin_profiles"],
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("*, user_roles(role)").order("full_name");
@@ -267,6 +268,7 @@ function AdminPage() {
       return data;
     },
   });
+
 
   return (
     <div className="space-y-6">
