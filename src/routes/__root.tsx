@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import facomLogo from "@/assets/facom-logo.png";
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -60,7 +61,7 @@ function RootComponent() {
         <div className="flex min-h-screen w-full">
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-4 flex flex-row items-center gap-2">
-              <div className="bg-primary text-primary-foreground p-1 rounded font-bold">FSD</div>
+              <img src={facomLogo} alt="FACOM" className="h-8 w-8 shrink-0" />
               <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-foreground">FACOM Service Desk</span>
             </SidebarHeader>
             <SidebarContent>
