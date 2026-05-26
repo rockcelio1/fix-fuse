@@ -63,8 +63,32 @@ function NewTicketPage() {
       impact: "medio",
       location: "",
       tried_solutions: "",
+      full_name: user?.full_name || "",
+      job_title: user?.job_title || "",
+      phone: user?.phone || "",
     },
   });
+
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        ...form.getValues(),
+        full_name: user.full_name || "",
+        job_title: user.job_title || "",
+        phone: user.phone || "",
+      });
+    }
+  }, [user]);
+
+  const { data: subjects } = useQuery({
+    queryKey: ["ticket_subjects"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ticket_subjects").select("subject");
+      if (error) throw error;
+      return data;
+    },
+  });
+
 
   const selectedCategory = form.watch("category_id");
 
