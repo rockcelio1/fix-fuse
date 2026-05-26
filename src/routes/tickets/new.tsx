@@ -26,9 +26,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Send, Info, User } from "lucide-react";
+import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
+import { motion, AnimatePresence } from "framer-motion";
 
 const ticketSchema = z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
@@ -53,6 +55,7 @@ export const Route = createFileRoute("/tickets/new")({
 function NewTicketPage() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
+  const [showForm, setShowForm] = useState(false);
   
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
@@ -118,7 +121,6 @@ function NewTicketPage() {
     enabled: !!selectedCategory,
   });
 
-  // Effect to auto-fill fields when subcategory changes
   const selectedSubcategoryId = form.watch("subcategory_id");
   useEffect(() => {
     if (selectedSubcategoryId && subcategories) {
@@ -127,7 +129,6 @@ function NewTicketPage() {
         if (sub.priority_default) {
           form.setValue("urgency", sub.priority_default as any);
         }
-        // If we had a group field in the form, we could set it here
       }
     }
   }, [selectedSubcategoryId, subcategories, form]);
@@ -136,12 +137,10 @@ function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      // Save subject if new
       if (values.title) {
         await supabase.from("ticket_subjects").upsert({ subject: values.title }, { onConflict: 'subject' });
       }
 
-      // Update profile if info changed
       if (values.full_name !== user.full_name || values.phone !== user.phone || values.job_title !== user.job_title) {
         await supabase.from("profiles").update({
           full_name: values.full_name,
@@ -150,7 +149,6 @@ function NewTicketPage() {
         }).eq("id", user.id);
       }
 
-      // Calculate priority
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
       const u = values.urgency;
       const i = values.impact;
@@ -176,7 +174,7 @@ function NewTicketPage() {
           user_id: user.id,
           department_id: user.department_id,
           status: "novo",
-          ticket_number: "TEMP-" + Date.now(),
+          ticket_number: "CH-" + Math.floor(1000 + Math.random() * 9000),
         })
         .select()
         .single();
@@ -194,282 +192,339 @@ function NewTicketPage() {
     },
   });
 
-  function onSubmit(values: TicketFormValues) {
-    createTicketMutation.mutate(values);
-  }
+  const handleAIApproval = (data: { title: string; description: string }) => {
+    form.setValue("title", data.title);
+    form.setValue("description", data.description);
+    setShowForm(true);
+    toast.info("Formulário liberado com base no seu relato.");
+  };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/tickets" })}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Novo Chamado</h1>
-          <p className="text-muted-foreground">Preencha as informações abaixo para solicitar atendimento.</p>
+    <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex items-center justify-between"
+      >
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10" onClick={() => navigate({ to: "/tickets" })}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight facom-text-shimmer">Novo Chamado</h1>
+            <p className="text-muted-foreground font-medium uppercase text-xs tracking-widest mt-1 opacity-70">Central de Serviços FACOM</p>
+          </div>
         </div>
-      </div>
+        {!showForm && (
+           <Badge variant="outline" className="animate-pulse bg-primary/5 border-primary/20 text-primary px-3 py-1">
+             <Bot className="w-3 h-3 mr-1" /> IA Ativa
+           </Badge>
+        )}
+      </motion.div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" /> Seus Dados
-              </CardTitle>
-              <CardDescription>Confirme suas informações de contato.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <FormField
-                  control={form.control}
-                  name="full_name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nome Completo *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Seu nome" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="job_title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Função / Cargo *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Sua função" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Telefone / Ramal *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="(00) 00000-0000" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Detalhes do Chamado</CardTitle>
-              <CardDescription>O que está acontecendo?</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Título / Assunto *</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input 
-                          placeholder="Ex: Problema no acesso ao e-mail" 
-                          {...field} 
-                          list="subjects-list"
-                        />
-                        <datalist id="subjects-list">
-                          {subjects?.map((s: any) => (
-                            <option key={s.subject} value={s.subject} />
-                          ))}
-                        </datalist>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="category_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Categoria *</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione uma categoria" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {categories?.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="subcategory_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Subcategoria *</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        defaultValue={field.value}
-                        disabled={!selectedCategory}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder={selectedCategory ? "Selecione uma subcategoria" : "Selecione uma categoria primeiro"} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {subcategories?.map((sub) => (
-                            <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Descrição Detalhada *</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Descreva o problema com detalhes..." 
-                        className="min-h-[120px]"
-                        {...field} 
+      <AnimatePresence mode="wait">
+        {!showForm ? (
+          <motion.div 
+            key="ai-step"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.05, filter: "blur(10px)" }}
+            transition={{ duration: 0.4 }}
+            className="space-y-6"
+          >
+            <Alert className="bg-primary/5 border-primary/20 glass-card">
+              <Sparkles className="h-5 w-5 text-primary" />
+              <AlertTitle className="text-primary font-bold">Fluxo Inteligente de Atendimento</AlertTitle>
+              <AlertDescription className="text-sm font-medium opacity-80">
+                Para garantir a melhor solução, converse primeiro com nosso Assistente Técnico. 
+                Se ele não conseguir resolver agora, o formulário de chamado será liberado automaticamente.
+              </AlertDescription>
+            </Alert>
+            
+            <div className="flex justify-center py-8">
+               <div className="w-full max-w-2xl">
+                 <TicketAIConsultant onApproval={handleAIApproval} />
+               </div>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div 
+            key="form-step"
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, type: "spring", damping: 20 }}
+          >
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit((v) => createTicketMutation.mutate(v))} className="space-y-8">
+                <Card className="glass-card overflow-hidden border-none shadow-xl">
+                  <div className="h-2 bg-gradient-to-r from-facom-orange via-facom-yellow to-facom-blue" />
+                  <CardHeader className="pb-4">
+                    <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                      <User className="h-6 w-6 text-primary" /> Identificação do Solicitante
+                    </CardTitle>
+                    <CardDescription>Confirmamos estes dados do seu perfil Office 365.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="full_name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Nome Completo</FormLabel>
+                            <FormControl>
+                              <Input className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
+                      <FormField
+                        control={form.control}
+                        name="job_title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Função / Cargo</FormLabel>
+                            <FormControl>
+                              <Input className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Telefone / Ramal</FormLabel>
+                            <FormControl>
+                              <Input className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Urgência e Impacto</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="urgency"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Urgência *</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="baixa">Baixa - Pode esperar</SelectItem>
-                          <SelectItem value="media">Média - Preciso logo</SelectItem>
-                          <SelectItem value="alta">Alta - Crítico para o trabalho</SelectItem>
-                          <SelectItem value="critica">Crítica - Emergência total</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <Card className="glass-card border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3">
+                      <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
+                    </CardTitle>
+                    <CardDescription>Relate os detalhes técnicos do problema.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Título / Assunto</FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <Input 
+                                className="h-12 bg-muted/50 border-transparent focus:bg-background transition-all font-semibold"
+                                placeholder="Ex: Problema no acesso ao e-mail" 
+                                {...field} 
+                                list="subjects-list"
+                              />
+                              <datalist id="subjects-list">
+                                {subjects?.map((s: any) => (
+                                  <option key={s.subject} value={s.subject} />
+                                ))}
+                              </datalist>
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                <FormField
-                  control={form.control}
-                  name="impact"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Impacto *</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="baixo">Baixo - Só eu sou afetado</SelectItem>
-                          <SelectItem value="medio">Médio - Meu setor é afetado</SelectItem>
-                          <SelectItem value="alto">Alto - Toda a empresa é afetada</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="category_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Categoria</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="h-11 bg-muted/50 border-transparent">
+                                  <SelectValue placeholder="Selecione uma categoria" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {categories?.map((cat) => (
+                                  <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Detalhes Adicionais</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Localização / Sala</FormLabel>
-                      <FormControl><Input placeholder="Ex: Bloco A, Sala 203" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="tried_solutions"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>O que você já tentou?</FormLabel>
-                      <FormControl><Input placeholder="Ex: Reiniciei o computador" {...field} /></FormControl>
-                      <FormMessage />
-                      <FormDescription>Isso ajuda o técnico a resolver mais rápido.</FormDescription>
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-          </div>
+                      <FormField
+                        control={form.control}
+                        name="subcategory_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Subcategoria</FormLabel>
+                            <Select 
+                              onValueChange={field.onChange} 
+                              defaultValue={field.value}
+                              disabled={!selectedCategory}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="h-11 bg-muted/50 border-transparent">
+                                  <SelectValue placeholder={selectedCategory ? "Selecione uma subcategoria" : "Selecione uma categoria primeiro"} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {subcategories?.map((sub) => (
+                                  <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
-          <Alert className="bg-blue-50 border-blue-200">
-            <Info className="h-4 w-4 text-blue-600" />
-            <AlertTitle className="text-blue-800">Dica de Atendimento</AlertTitle>
-            <AlertDescription className="text-blue-700">
-              Campos marcados com * são obrigatórios.
-            </AlertDescription>
-          </Alert>
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Relato Técnico (Resumo da IA)</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Descreva o problema com detalhes..." 
+                              className="min-h-[150px] bg-muted/50 border-transparent focus:bg-background transition-all leading-relaxed"
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
 
-          <div className="flex justify-end gap-3">
-            <Button variant="outline" type="button" onClick={() => navigate({ to: "/tickets" })}>Cancelar</Button>
-            <Button type="submit" disabled={createTicketMutation.isPending}>
-              {createTicketMutation.isPending ? "Enviando..." : (
-                <>
-                  <Send className="mr-2 h-4 w-4" /> Abrir Chamado
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
-      </Form>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <Card className="glass-card border-none shadow-lg">
+                    <CardHeader>
+                      <CardTitle className="text-lg font-bold">Urgência e Impacto</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <FormField
+                        control={form.control}
+                        name="urgency"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Urgência</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="h-11 bg-muted/50 border-transparent"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="baixa">Baixa - Pode esperar</SelectItem>
+                                <SelectItem value="media">Média - Preciso logo</SelectItem>
+                                <SelectItem value="alta">Alta - Crítico para o trabalho</SelectItem>
+                                <SelectItem value="critica">Crítica - Emergência total</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="impact"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Impacto</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger className="h-11 bg-muted/50 border-transparent"><SelectValue placeholder="Selecione" /></SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="baixo">Baixo - Só eu sou afetado</SelectItem>
+                                <SelectItem value="medio">Médio - Meu setor é afetado</SelectItem>
+                                <SelectItem value="alto">Alto - Toda a empresa é afetada</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </CardContent>
+                  </Card>
+
+                  <Card className="glass-card border-none shadow-lg">
+                    <CardHeader>
+                      <CardTitle className="text-lg font-bold">Ambiente</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <FormField
+                        control={form.control}
+                        name="location"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Localização / Sala</FormLabel>
+                            <FormControl><Input className="h-11 bg-muted/50 border-transparent" placeholder="Ex: Bloco A, Sala 203" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="tried_solutions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Soluções Tentadas</FormLabel>
+                            <FormControl><Input className="h-11 bg-muted/50 border-transparent" placeholder="Ex: Reiniciei o computador" {...field} /></FormControl>
+                            <FormMessage />
+                            <FormDescription className="text-[10px] uppercase font-bold tracking-tighter opacity-50">Ajuda o técnico na triagem rápida.</FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-6 bg-primary/5 rounded-3xl border border-primary/10">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-primary/20 p-2 rounded-full">
+                      <Info className="h-5 w-5 text-primary" />
+                    </div>
+                    <p className="text-sm font-medium text-primary">Ao clicar em abrir, seu chamado será enviado para a fila técnica.</p>
+                  </div>
+                  <div className="flex gap-4 w-full md:w-auto">
+                    <Button variant="outline" type="button" className="h-14 px-8 rounded-2xl flex-1" onClick={() => setShowForm(false)}>Voltar para IA</Button>
+                    <Button 
+                      type="submit" 
+                      disabled={createTicketMutation.isPending}
+                      className="h-14 px-10 rounded-2xl btn-3d-ai text-lg font-bold flex-1"
+                    >
+                      {createTicketMutation.isPending ? "Processando..." : (
+                        <>
+                          <Send className="mr-2 h-5 w-5" /> CONCLUIR E ABRIR
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            </Form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
