@@ -277,10 +277,11 @@ function AdminPage() {
           <h1 className="text-2xl font-bold tracking-tight">Painel Administrativo</h1>
           <p className="text-muted-foreground">Gerencie usuários, departamentos, grupos e categorias do sistema.</p>
         </div>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" onClick={() => setIsSettingsOpen(true)}>
           <Settings2 className="mr-2 h-4 w-4" /> Configurações Gerais
         </Button>
       </div>
+
 
       <Tabs defaultValue="users" className="space-y-6">
         <TabsList className="bg-muted/50 p-1">
