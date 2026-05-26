@@ -19,7 +19,8 @@ import {
   MoreVertical, 
   Eye,
   Clock,
-  Ticket
+  Ticket,
+  Bot
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -31,6 +32,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
 export const Route = createFileRoute("/tickets/")({
   component: TicketListPage,
@@ -94,6 +96,8 @@ function TicketListPage() {
           <Plus className="mr-2 h-4 w-4" /> Novo Chamado
         </Button>
       </div>
+
+      <TicketAIConsultant />
 
       <Card>
         <CardHeader className="pb-3">
