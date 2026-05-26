@@ -30,6 +30,7 @@ export function MicrosoftIntegration() {
   const [msUsers, setMsUsers] = useState<any[]>([]);
   const [editingCell, setEditingCell] = useState<{ id: string, field: string } | null>(null);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [sortConfig, setSortConfig] = useState<{ field: string, direction: 'asc' | 'desc' } | null>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   
@@ -156,6 +157,32 @@ export function MicrosoftIntegration() {
     setSelectedUsers(prev => prev.filter(id => id !== userId));
     toast.info("Usuário removido da visualização.");
   };
+
+  const handleSort = (field: string) => {
+    setSortConfig(prev => {
+      if (prev?.field === field) {
+        return prev.direction === 'asc' ? { field, direction: 'desc' } : null;
+      }
+      return { field, direction: 'asc' };
+    });
+  };
+
+  const sortedMsUsers = (() => {
+    if (!sortConfig) return msUsers;
+    const sorted = [...msUsers].sort((a, b) => {
+      const getVal = (u: any) => {
+        if (sortConfig.field === 'mail') return (u.mail || u.userPrincipalName || '').toLowerCase();
+        if (sortConfig.field === 'accountEnabled') return u.accountEnabled ? 1 : 0;
+        return (u[sortConfig.field] || '').toString().toLowerCase();
+      };
+      const av = getVal(a);
+      const bv = getVal(b);
+      if (av < bv) return sortConfig.direction === 'asc' ? -1 : 1;
+      if (av > bv) return sortConfig.direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+    return sorted;
+  })();
 
   const handleUpdateCellValue = (userId: string, field: string, value: string) => {
     setMsUsers(prev => prev.map(u => u.id === userId ? { ...u, [field]: value } : u));
