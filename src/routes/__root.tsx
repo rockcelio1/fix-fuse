@@ -23,7 +23,7 @@ function RootComponent() {
   useEffect(() => {
     if (!loading && !user && !isAuthPage) {
       console.log("No user found, redirecting to login");
-      navigate({ to: "/login" });
+      navigate({ to: "/login", replace: true });
     }
   }, [user, loading, isAuthPage, navigate]);
 

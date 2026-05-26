@@ -47,19 +47,27 @@ function DashboardComponent() {
 
   useEffect(() => {
     async function fetchData() {
-      // Fetch stats
-      const { data: tickets } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
-      
-      if (tickets) {
-        const total = tickets.length;
-        const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
-        const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
-        const late = 0; 
+      try {
+        setLoading(true);
+        // Fetch stats
+        const { data: tickets, error } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
         
-        setStats({ total, open, closed, late });
-        setRecentTickets(tickets.slice(0, 5));
+        if (error) {
+          console.error("Error fetching tickets:", error);
+        } else if (tickets) {
+          const total = tickets.length;
+          const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
+          const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
+          const late = 0; 
+          
+          setStats({ total, open, closed, late });
+          setRecentTickets(tickets.slice(0, 5));
+        }
+      } catch (err) {
+        console.error("Catch error in dashboard:", err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     fetchData();
   }, []);
