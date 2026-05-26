@@ -11,6 +11,7 @@ export default defineConfig({
     TanStackRouterVite(),
     tailwindcss(),
   ],
+  base: "/",
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
