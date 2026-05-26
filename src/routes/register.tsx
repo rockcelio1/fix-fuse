@@ -50,7 +50,7 @@ function RegisterComponent() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">Criar Conta</CardTitle>
           <CardDescription className="text-center">
-            Cadastre-se para acessar o FACOM Service Desk
+            Cadastre-se para acessar a Central de Chamados FACOM
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleRegister}>
