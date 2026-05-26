@@ -11,9 +11,10 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal } from "lucide-react";
+import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminPage,
@@ -81,6 +82,9 @@ function AdminPage() {
           </TabsTrigger>
           <TabsTrigger value="categories" className="gap-2">
             <Layers className="h-4 w-4" /> Categorias
+          </TabsTrigger>
+          <TabsTrigger value="microsoft" className="gap-2">
+            <Globe className="h-4 w-4" /> Integração Microsoft 365
           </TabsTrigger>
         </TabsList>
 
@@ -252,8 +256,8 @@ function AdminPage() {
             </CardContent>
           </Card>
         </TabsContent>
-        
-        <TabsContent value=\"microsoft\">
+
+        <TabsContent value="microsoft">
           <MicrosoftIntegration />
         </TabsContent>
       </Tabs>
