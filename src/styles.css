@@ -156,15 +156,16 @@
   background: linear-gradient(
     90deg,
     var(--facom-orange) 0%,
-    #ffffff 45%,
-    var(--facom-yellow) 55%,
-    var(--facom-orange) 100%
+    var(--facom-orange) 30%,
+    #ffffff 50%,
+    var(--facom-yellow) 70%,
+    var(--facom-yellow) 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: facom-shimmer 2.8s linear infinite;
+  animation: facom-shimmer 12s linear infinite;
 }
 
 @keyframes facom-border-glow {
