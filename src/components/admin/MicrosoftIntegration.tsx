@@ -23,6 +23,8 @@ export function MicrosoftIntegration() {
     master_admin_data: ""
   });
   const [loading, setLoading] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
+  const [connectionMessage, setConnectionMessage] = useState<string>("");
   const [domains, setDomains] = useState<any[]>([]);
   const [selectedDomain, setSelectedDomain] = useState("");
   const [msUsers, setMsUsers] = useState<any[]>([]);
