@@ -14,7 +14,7 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
-  const { user, loading } = useCurrentUser();
+  const { user, role, loading } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -44,7 +44,7 @@ function RootComponent() {
     navigate({ to: "/login" });
   };
 
-  const isAdmin = user?.user_roles?.some((r: any) => r.role === 'administrador');
+  const isAdmin = role === 'administrador';
 
   return (
     <SidebarProvider>
