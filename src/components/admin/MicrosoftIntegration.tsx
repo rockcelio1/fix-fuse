@@ -428,15 +428,23 @@ export function MicrosoftIntegration() {
                               onCheckedChange={(checked) => setSelectedUsers(checked ? msUsers.map(u => u.id) : [])} 
                             />
                           </TableHead>
-                          <TableHead>Nome</TableHead>
-                          <TableHead>E-mail</TableHead>
-                          <TableHead>Cargo/Setor</TableHead>
-                          <TableHead>Status MS</TableHead>
+                          <TableHead onClick={() => handleSort('displayName')} className="cursor-pointer hover:bg-muted/50 select-none">
+                            Nome {sortConfig?.field === 'displayName' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}
+                          </TableHead>
+                          <TableHead onClick={() => handleSort('mail')} className="cursor-pointer hover:bg-muted/50 select-none">
+                            E-mail {sortConfig?.field === 'mail' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}
+                          </TableHead>
+                          <TableHead onClick={() => handleSort('jobTitle')} className="cursor-pointer hover:bg-muted/50 select-none">
+                            Cargo/Setor {sortConfig?.field === 'jobTitle' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}
+                          </TableHead>
+                          <TableHead onClick={() => handleSort('accountEnabled')} className="cursor-pointer hover:bg-muted/50 select-none">
+                            Status MS {sortConfig?.field === 'accountEnabled' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}
+                          </TableHead>
                           <TableHead className="w-12"></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {msUsers.map(u => (
+                        {sortedMsUsers.map(u => (
                           <TableRow key={u.id}>
                             <TableCell>
                               <Checkbox 
