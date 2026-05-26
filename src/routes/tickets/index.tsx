@@ -97,6 +97,8 @@ function TicketListPage() {
         </Button>
       </div>
 
+      <TicketAIConsultant />
+
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
