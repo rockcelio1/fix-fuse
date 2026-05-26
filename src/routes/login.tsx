@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
-import { SiMicrosoft } from "react-icons/si";
 import facomLogo from "@/assets/facom-logo.png";
 
 export const Route = createFileRoute("/login")({
@@ -90,7 +89,9 @@ function LoginComponent() {
               </div>
             </div>
             <Button variant="outline" type="button" className="w-full" onClick={() => toast.info("Redirecionando para login Microsoft 365...")}>
-              <SiMicrosoft className="mr-2 h-4 w-4" />
+              <svg className="mr-2 h-4 w-4" viewBox="0 0 23 23" fill="currentColor">
+                <path d="M11.5 0H0v11.5h11.5V0zM23 0H11.5v11.5H23V0zM11.5 11.5H0V23h11.5V11.5zM23 11.5H11.5V23H23V11.5z" />
+              </svg>
               Entrar com Microsoft 365
             </Button>
             <div className="text-sm text-center text-muted-foreground">
