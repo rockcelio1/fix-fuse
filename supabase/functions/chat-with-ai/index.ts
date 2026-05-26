@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,36 +13,92 @@ serve(async (req) => {
 
   try {
     const { message, history } = await req.json();
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
+    
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-    if (!lovableApiKey) {
-      throw new Error("LOVABLE_API_KEY is not set");
-    }
+    // Fetch AI settings
+    const { data: aiSettings, error: settingsError } = await supabase
+      .from("ai_settings")
+      .select("*")
+      .maybeSingle();
 
+    if (settingsError) throw settingsError;
+
+    let reply = "";
     const systemPrompt = `Você é o Assistente Inteligente da FACOM (Central de Chamados). 
 Seu objetivo é ajudar o usuário a resolver problemas técnicos simples (TI, Manutenção, Sistemas) ANTES de ele precisar abrir um chamado oficial.
 Seja conciso, educado e forneça passos práticos.
 Se o problema parecer complexo ou exigir intervenção física técnica, sugira gentilmente que ele abra o chamado usando o botão "Novo Chamado".
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
-    const response = await fetch("https://api.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${lovableApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini", // Use standard model via gateway
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...(history || []).map((m: any) => ({ role: m.role, content: m.content })),
-          { role: "user", content: message }
-        ],
-      }),
-    });
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...(history || []).map((m: any) => ({ role: m.role, content: m.content })),
+      { role: "user", content: message }
+    ];
 
-    const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content || "Desculpe, não consegui processar sua dúvida agora.";
+    // Decide which provider to use
+    if (aiSettings?.active_provider === "openai" && aiSettings.openai_api_key) {
+      console.log("Using User-configured OpenAI");
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${aiSettings.openai_api_key}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: aiSettings.openai_model || "gpt-4o",
+          messages,
+        }),
+      });
+      const data = await response.json();
+      if (data.error) throw new Error(`OpenAI Error: ${data.error.message}`);
+      reply = data.choices?.[0]?.message?.content;
+    } else if (aiSettings?.active_provider === "gemini" && aiSettings.gemini_api_key) {
+      console.log("Using User-configured Gemini");
+      const model = aiSettings.gemini_model || "gemini-1.5-pro";
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${aiSettings.gemini_api_key}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: messages.map(m => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }]
+          })),
+        }),
+      });
+      const data = await response.json();
+      if (data.error) throw new Error(`Gemini Error: ${data.error.message}`);
+      reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    } else {
+      // Fallback to Lovable Gateway if configured, or return error
+      console.log("No active provider with key found, falling back to Lovable Gateway");
+      const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
+      if (!lovableApiKey) {
+        throw new Error("Nenhum provedor de IA configurado corretamente (chave de API ausente).");
+      }
+
+      const response = await fetch("https://api.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${lovableApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages,
+        }),
+      });
+      const data = await response.json();
+      reply = data.choices?.[0]?.message?.content;
+    }
+
+    if (!reply) reply = "Desculpe, não consegui processar sua dúvida agora.";
 
     return new Response(JSON.stringify({ reply }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
