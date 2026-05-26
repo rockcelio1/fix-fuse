@@ -317,6 +317,62 @@ export type Database = {
         }
         Relationships: []
       }
+      microsoft_365_group_mappings: {
+        Row: {
+          created_at: string | null
+          id: string
+          internal_role: string
+          microsoft_group_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          internal_role: string
+          microsoft_group_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          internal_role?: string
+          microsoft_group_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "microsoft_365_group_mappings_microsoft_group_id_fkey"
+            columns: ["microsoft_group_id"]
+            isOneToOne: false
+            referencedRelation: "microsoft_365_groups"
+            referencedColumns: ["microsoft_group_id"]
+          },
+        ]
+      }
+      microsoft_365_groups: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_name: string
+          id: string
+          microsoft_group_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_name: string
+          id?: string
+          microsoft_group_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_name?: string
+          id?: string
+          microsoft_group_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       microsoft_365_import_history: {
         Row: {
           created_at: string | null
@@ -346,6 +402,7 @@ export type Database = {
       }
       microsoft_365_settings: {
         Row: {
+          allowed_domains: string[] | null
           client_id: string
           client_secret: string
           created_at: string | null
@@ -355,6 +412,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          allowed_domains?: string[] | null
           client_id: string
           client_secret: string
           created_at?: string | null
@@ -364,6 +422,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          allowed_domains?: string[] | null
           client_id?: string
           client_secret?: string
           created_at?: string | null
@@ -371,6 +430,48 @@ export type Database = {
           last_sync_at?: string | null
           tenant_id?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      microsoft_365_sync_history: {
+        Row: {
+          created_at: string | null
+          domain: string | null
+          error_message: string | null
+          executed_by: string | null
+          execution_time_ms: number | null
+          id: string
+          status: string
+          total_found: number | null
+          total_ignored: number | null
+          total_imported: number | null
+          total_updated: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          domain?: string | null
+          error_message?: string | null
+          executed_by?: string | null
+          execution_time_ms?: number | null
+          id?: string
+          status: string
+          total_found?: number | null
+          total_ignored?: number | null
+          total_imported?: number | null
+          total_updated?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          domain?: string | null
+          error_message?: string | null
+          executed_by?: string | null
+          execution_time_ms?: number | null
+          id?: string
+          status?: string
+          total_found?: number | null
+          total_ignored?: number | null
+          total_imported?: number | null
+          total_updated?: number | null
         }
         Relationships: []
       }
@@ -412,6 +513,75 @@ export type Database = {
           },
         ]
       }
+      participants: {
+        Row: {
+          created_at: string | null
+          department: string | null
+          email: string
+          email_login: string | null
+          full_name: string
+          id: string
+          internal_role: string | null
+          is_active_microsoft: boolean | null
+          is_active_system: boolean | null
+          job_title: string | null
+          last_login_at: string | null
+          last_sync_at: string | null
+          location: string | null
+          microsoft_user_id: string | null
+          mobile_whatsapp: string | null
+          notify_email: boolean | null
+          notify_whatsapp: boolean | null
+          origin: string | null
+          phone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          department?: string | null
+          email: string
+          email_login?: string | null
+          full_name: string
+          id?: string
+          internal_role?: string | null
+          is_active_microsoft?: boolean | null
+          is_active_system?: boolean | null
+          job_title?: string | null
+          last_login_at?: string | null
+          last_sync_at?: string | null
+          location?: string | null
+          microsoft_user_id?: string | null
+          mobile_whatsapp?: string | null
+          notify_email?: boolean | null
+          notify_whatsapp?: boolean | null
+          origin?: string | null
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          department?: string | null
+          email?: string
+          email_login?: string | null
+          full_name?: string
+          id?: string
+          internal_role?: string | null
+          is_active_microsoft?: boolean | null
+          is_active_system?: boolean | null
+          job_title?: string | null
+          last_login_at?: string | null
+          last_sync_at?: string | null
+          location?: string | null
+          microsoft_user_id?: string | null
+          mobile_whatsapp?: string | null
+          notify_email?: boolean | null
+          notify_whatsapp?: boolean | null
+          origin?: string | null
+          phone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -422,7 +592,10 @@ export type Database = {
           id: string
           is_active: boolean
           job_title: string | null
+          last_login_at: string | null
+          microsoft_user_id: string | null
           phone: string | null
+          tenant_id: string | null
           updated_at: string
         }
         Insert: {
@@ -434,7 +607,10 @@ export type Database = {
           id: string
           is_active?: boolean
           job_title?: string | null
+          last_login_at?: string | null
+          microsoft_user_id?: string | null
           phone?: string | null
+          tenant_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -446,7 +622,10 @@ export type Database = {
           id?: string
           is_active?: boolean
           job_title?: string | null
+          last_login_at?: string | null
+          microsoft_user_id?: string | null
           phone?: string | null
+          tenant_id?: string | null
           updated_at?: string
         }
         Relationships: [

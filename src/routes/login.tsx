@@ -30,7 +30,7 @@ function LoginComponent() {
 
       if (error) throw error;
 
-      toast.success("Bem-vindo à Central de Chamados FACOM!");
+      toast.success("Bem-vindo ao CHAMADOS FACOM!");
       navigate({ to: "/" });
     } catch (error: any) {
       toast.error(error.message || "Verifique suas credenciais.");
@@ -44,7 +44,7 @@ function LoginComponent() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
           <img src={facomLogo} alt="FACOM" className="h-20 w-20 mx-auto" />
-          <CardTitle className="text-2xl font-bold text-center">Central de Chamados FACOM</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">CHAMADOS FACOM</CardTitle>
           <CardDescription className="text-center">
             Entre com seu e-mail e senha institucional
           </CardDescription>

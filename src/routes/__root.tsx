@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
+import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,7 +77,7 @@ function RootLayout() {
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-4 flex flex-row items-center gap-2">
               <img src={facomLogo} alt="FACOM" className="h-8 w-8 shrink-0" />
-              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-foreground">Central de Chamados FACOM</span>
+              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-foreground">CHAMADOS FACOM</span>
             </SidebarHeader>
             <SidebarContent>
               <SidebarMenu>
@@ -163,6 +164,7 @@ function RootLayout() {
             <div className="p-6 overflow-auto">
               <Outlet />
             </div>
+            <Footer />
           </main>
         </div>
         <Toaster />
