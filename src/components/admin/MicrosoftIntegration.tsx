@@ -337,9 +337,14 @@ export function MicrosoftIntegration() {
                       ))}
                     </TableBody>
                   </Table>
-                  <div className="p-4 bg-muted/50 flex justify-end gap-2">
-                    <Button variant="outline" onClick={handleSaveUserSelection}><Save className="w-4 h-4 mr-2"/>Salvar Seleção</Button>
-                    <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar/Atualizar Selecionados ({selectedUsers.length})</Button>
+                  <div className="p-4 bg-muted/50 flex justify-between items-center gap-2">
+                    <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'import', title: 'Importação', table: 'participants' })}>
+                      <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={handleSaveUserSelection}><Save className="w-4 h-4 mr-2"/>Salvar Seleção</Button>
+                      <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar/Atualizar Selecionados ({selectedUsers.length})</Button>
+                    </div>
                   </div>
                 </div>
               )}
