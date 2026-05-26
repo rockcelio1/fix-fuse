@@ -229,6 +229,17 @@ export function MicrosoftIntegration() {
               <div className="flex flex-wrap gap-2 pt-4">
                 <Button onClick={handleSaveSettings} disabled={loading}><Save className="w-4 h-4 mr-2"/>Salvar Configurações</Button>
                 <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
+                <Button 
+                  variant="secondary" 
+                  onClick={() => supabase.auth.signInWithOAuth({ 
+                    provider: 'azure',
+                    options: {
+                      scopes: 'offline_access openid profile email User.Read',
+                    }
+                  })}
+                >
+                  <Globe className="w-4 h-4 mr-2"/> Login Microsoft de Teste
+                </Button>
               </div>
             </CardContent>
           </Card>
