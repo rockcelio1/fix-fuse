@@ -21,20 +21,22 @@ serve(async (req) => {
 
     // 1. Get Settings
     let activeSettings = settings;
-    if (!activeSettings) {
+    if (!activeSettings || !activeSettings.tenant_id) {
       const { data, error: fetchError } = await supabaseClient
         .from("microsoft_365_settings")
         .select("*")
-        .single();
+        .maybeSingle();
       
-      if (fetchError && action !== "test-connection") {
-        throw new Error("Configurações do Microsoft 365 não encontradas.");
+      if (fetchError) {
+        console.error("Error fetching settings:", fetchError);
+        throw new Error("Erro ao buscar configurações no banco de dados.");
       }
       activeSettings = data;
     }
 
     if (!activeSettings?.tenant_id || !activeSettings?.client_id || !activeSettings?.client_secret) {
-      throw new Error("Configurações incompletas.");
+      console.error("Incomplete settings:", activeSettings);
+      throw new Error("Configurações do Microsoft 365 incompletas ou não encontradas. Verifique o Painel de Configuração.");
     }
 
     const { tenant_id, client_id, client_secret } = activeSettings;
