@@ -1,309 +1,258 @@
-import React, { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { toast } from "sonner";
-import { Loader2, RefreshCw, CheckCircle2, AlertCircle, Users, Settings } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search } from "lucide-react";
 
 export function MicrosoftIntegration() {
-  const queryClient = useQueryClient();
-  const [tenantId, setTenantId] = useState("");
-  const [clientId, setClientId] = useState("");
-  const [clientSecret, setClientSecret] = useState("");
-  const [isSecretModified, setIsSecretModified] = useState(false);
+  const [settings, setSettings] = useState({
+    tenant_id: "4239dd58-b43f-4ce6-b683-427b5122c559",
+    client_id: "29a88513-fc9b-49af-a9f1-b1159e5a7000",
+    client_secret: "GERAR_UM_SECRET_NOVO"
+  });
+  const [loading, setLoading] = useState(false);
+  const [domains, setDomains] = useState<any[]>([]);
+  const [selectedDomain, setSelectedDomain] = useState("");
+  const [msUsers, setMsUsers] = useState<any[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [history, setHistory] = useState<any[]>([]);
 
-  // Fetch current settings
-  const { data: settings, isLoading: isLoadingSettings } = useQuery({
-    queryKey: ["microsoft_settings"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("microsoft_365_settings").select("*").maybeSingle();
-      if (error) throw error;
-      if (data) {
-        setTenantId(data.tenant_id);
-        setClientId(data.client_id);
-        setClientSecret("********"); // Don't show the real secret
-      }
-      return data;
-    },
-  });
+  useEffect(() => {
+    fetchSettings();
+    fetchHistory();
+  }, []);
 
-  // Fetch Microsoft Users
-  const { data: m365Users, isLoading: isLoadingUsers, refetch: fetchM365Users } = useQuery({
-    queryKey: ["microsoft_users"],
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("microsoft-graph", {
-        body: { action: "list-users" },
-      });
-      if (error || !data.success) throw new Error(data?.error || "Erro ao buscar usuários");
-      return data.users as any[];
-    },
-    enabled: false,
-  });
-
-  // Save Settings Mutation
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      const payload: any = {
-        tenant_id: tenantId,
-        client_id: clientId,
-      };
-      
-      if (isSecretModified) {
-        payload.client_secret = clientSecret;
-      }
-
-      if (settings?.id) {
-        const { error } = await supabase
-          .from("microsoft_365_settings")
-          .update(payload)
-          .eq("id", settings.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("microsoft_365_settings")
-          .insert(payload);
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      toast.success("Configurações salvas com sucesso!");
-      setIsSecretModified(false);
-      queryClient.invalidateQueries({ queryKey: ["microsoft_settings"] });
-    },
-    onError: (error: any) => {
-      toast.error(`Erro ao salvar: ${error.message}`);
-    },
-  });
-
-  // Test Connection Mutation
-  const testMutation = useMutation({
-    mutationFn: async () => {
-      const body: any = { action: "test-connection" };
-      if (isSecretModified) {
-        body.settings = {
-          tenant_id: tenantId,
-          client_id: clientId,
-          client_secret: clientSecret
-        };
-      }
-      
-      const { data, error } = await supabase.functions.invoke("microsoft-graph", {
-        body,
-      });
-      if (error || !data.success) throw new Error(data?.error || "Falha na conexão");
-      return data;
-    },
-    onSuccess: (data) => {
-      toast.success(data.message);
-    },
-    onError: (error: any) => {
-      toast.error(error.message);
-    },
-  });
-
-  // Import Users Mutation
-  const importMutation = useMutation({
-    mutationFn: async () => {
-      const usersToImport = m365Users?.filter(u => selectedUsers.includes(u.mail || u.userPrincipalName));
-      const { data, error } = await supabase.functions.invoke("microsoft-graph", {
-        body: { action: "import-users", usersToImport },
-      });
-      if (error || !data.success) throw new Error(data?.error || "Erro na importação");
-      return data;
-    },
-    onSuccess: (data) => {
-      toast.success(`${data.importedCount} usuários importados/atualizados com sucesso!`);
-      setSelectedUsers([]);
-      queryClient.invalidateQueries({ queryKey: ["microsoft_settings"] });
-    },
-    onError: (error: any) => {
-      toast.error(error.message);
-    },
-  });
-
-  const toggleUser = (email: string) => {
-    setSelectedUsers(prev => 
-      prev.includes(email) ? prev.filter(e => e !== email) : [...prev, email]
-    );
+  const fetchSettings = async () => {
+    const { data } = await supabase.from("microsoft_365_settings").select("*").single();
+    if (data) setSettings(data);
   };
 
-  const selectAll = () => {
-    if (m365Users) {
-      if (selectedUsers.length === m365Users.length) {
-        setSelectedUsers([]);
-      } else {
-        setSelectedUsers(m365Users.map(u => u.mail || u.userPrincipalName));
-      }
+  const fetchHistory = async () => {
+    const { data } = await supabase.from("microsoft_365_sync_history").select("*").order("created_at", { ascending: false });
+    if (data) setHistory(data);
+  };
+
+  const handleSaveSettings = async () => {
+    setLoading(true);
+    const { error } = await supabase.from("microsoft_365_settings").upsert(settings);
+    if (error) toast.error("Erro ao salvar: " + error.message);
+    else toast.success("Configurações salvas.");
+    setLoading(false);
+  };
+
+  const handleTestConnection = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+      body: { action: "test-connection", settings }
+    });
+    if (error || !data.success) toast.error(data?.error || "Falha na conexão.");
+    else toast.success("Conexão realizada com sucesso.");
+    setLoading(false);
+  };
+
+  const handleLoadDomains = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+      body: { action: "list-domains" }
+    });
+    if (data?.success) setDomains(data.domains);
+    else toast.error("Erro ao carregar domínios.");
+    setLoading(false);
+  };
+
+  const handleSearchUsers = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+      body: { action: "list-users", params: { domain: selectedDomain } }
+    });
+    if (data?.success) setMsUsers(data.users);
+    else toast.error("Erro ao buscar usuários.");
+    setLoading(false);
+  };
+
+  const handleImport = async () => {
+    const usersToImport = msUsers.filter(u => selectedUsers.includes(u.id));
+    if (usersToImport.length === 0) return toast.warning("Selecione ao menos um usuário.");
+    
+    setLoading(true);
+    const { data } = await supabase.functions.invoke("microsoft-graph", {
+      body: { action: "import-users", params: { users: usersToImport, domain: selectedDomain } }
+    });
+    if (data?.success) {
+      toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
+      fetchHistory();
     }
+    setLoading(false);
   };
 
-  if (isLoadingSettings) return <div className="flex justify-center p-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>;
+  const copyEnv = () => {
+    const env = `MICROSOFT_TENANT_ID=${settings.tenant_id}\nMICROSOFT_CLIENT_ID=${settings.client_id}\nMICROSOFT_CLIENT_SECRET=${settings.client_secret}\nMICROSOFT_GRAPH_USERS_ENDPOINT=https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled`;
+    navigator.clipboard.writeText(env);
+    toast.success("Configuração .env copiada!");
+  };
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Settings className="h-5 w-5 text-primary" />
-            <CardTitle>Configurações Microsoft 365</CardTitle>
-          </div>
-          <CardDescription>
-            Configure as credenciais do Azure AD (Microsoft Entra ID) para importar usuários.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="tenantId">Tenant ID</Label>
-              <Input 
-                id="tenantId" 
-                placeholder="Ex: 00000000-0000-0000-0000-000000000000" 
-                value={tenantId}
-                onChange={(e) => setTenantId(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="clientId">Client ID</Label>
-              <Input 
-                id="clientId" 
-                placeholder="Ex: 00000000-0000-0000-0000-000000000000" 
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="clientSecret">Client Secret</Label>
-            <Input 
-              id="clientSecret" 
-              type="password"
-              placeholder="Sua chave secreta"
-              value={clientSecret}
-              onChange={(e) => {
-                setClientSecret(e.target.value);
-                setIsSecretModified(true);
-              }}
-              onFocus={() => {
-                if (!isSecretModified) {
-                  setClientSecret("");
-                  setIsSecretModified(true);
-                }
-              }}
-            />
-          </div>
-          {settings?.last_sync_at && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <RefreshCw className="h-3 w-3" />
-              Última sincronização: {new Date(settings.last_sync_at).toLocaleString()}
-            </p>
-          )}
-        </CardContent>
-        <CardFooter className="flex justify-between gap-4">
-          <Button 
-            variant="outline" 
-            onClick={() => testMutation.mutate()}
-            disabled={testMutation.isPending}
-          >
-            {testMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Testar conexão"}
-          </Button>
-          <Button 
-            onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending}
-          >
-            {saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Salvar Configurações"}
-          </Button>
-        </CardFooter>
-      </Card>
+      <div className="flex justify-between items-center">
+        <h2 className="text-3xl font-bold tracking-tight">Módulo Facom Microsoft 365</h2>
+      </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
+      <Tabs defaultValue="config" className="w-full">
+        <TabsList className="grid w-full grid-cols-4 lg:w-[600px]">
+          <TabsTrigger value="config"><Key className="w-4 h-4 mr-2"/>Configuração</TabsTrigger>
+          <TabsTrigger value="import"><Users className="w-4 h-4 mr-2"/>Importação</TabsTrigger>
+          <TabsTrigger value="perms"><Shield className="w-4 h-4 mr-2"/>Permissões</TabsTrigger>
+          <TabsTrigger value="history"><History className="w-4 h-4 mr-2"/>Histórico</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="config">
+          <Card>
+            <CardHeader>
+              <CardTitle>Configuração Office 365</CardTitle>
+              <CardDescription>Configure as credenciais do Microsoft Entra ID (Azure AD).</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Tenant ID</Label>
+                  <Input value={settings.tenant_id} onChange={e => setSettings({...settings, tenant_id: e.target.value})} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Client ID</Label>
+                  <Input value={settings.client_id} onChange={e => setSettings({...settings, client_id: e.target.value})} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Client Secret</Label>
+                <div className="flex gap-2">
+                  <Input type="password" value={settings.client_secret} onChange={e => setSettings({...settings, client_secret: e.target.value})} />
+                  <Button variant="outline">Alterar Secret</Button>
+                </div>
+              </div>
+
+              <div className="bg-muted p-4 rounded-lg text-sm border">
+                <p className="font-semibold mb-1 flex items-center gap-2"><AlertCircle className="w-4 h-4"/> Nota Importante</p>
+                O PowerShell foi usado apenas para gerar a configuração inicial no Microsoft Entra. Dentro da aplicação web, a integração deve ser feita diretamente pelo backend usando Microsoft Graph API.
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-4">
+                <Button onClick={handleSaveSettings} disabled={loading}><Check className="w-4 h-4 mr-2"/>Salvar Configuração</Button>
+                <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
+                <Button variant="outline" onClick={copyEnv}><Copy className="w-4 h-4 mr-2"/>Copiar .env</Button>
+                <Button variant="secondary">Login Microsoft de Teste</Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="import">
+          <Card>
+            <CardHeader>
               <CardTitle>Importar Usuários</CardTitle>
-            </div>
-            <CardDescription>
-              Busque e selecione os usuários do Microsoft 365 para importar ou atualizar.
-            </CardDescription>
-          </div>
-          <Button 
-            variant="secondary" 
-            size="sm"
-            onClick={() => fetchM365Users()}
-            disabled={isLoadingUsers}
-          >
-            {isLoadingUsers ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-            Buscar Usuários
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {!m365Users ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4 opacity-20" />
-              <p className="text-muted-foreground">Clique em "Buscar Usuários" para listar o diretório do M365.</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="rounded-md border max-h-[400px] overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[50px]">
-                        <Checkbox 
-                          checked={selectedUsers.length === m365Users.length && m365Users.length > 0}
-                          onCheckedChange={selectAll}
-                        />
-                      </TableHead>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>E-mail</TableHead>
-                      <TableHead>Cargo/Setor</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {m365Users.map((user) => {
-                      const email = user.mail || user.userPrincipalName;
-                      return (
-                        <TableRow key={email}>
-                          <TableCell>
-                            <Checkbox 
-                              checked={selectedUsers.includes(email)}
-                              onCheckedChange={() => toggleUser(email)}
-                            />
-                          </TableCell>
-                          <TableCell className="font-medium">{user.displayName}</TableCell>
-                          <TableCell className="text-xs">{email}</TableCell>
-                          <TableCell className="text-xs">
-                            {user.jobTitle || "-"}<br/>
-                            <span className="text-muted-foreground">{user.department || "-"}</span>
-                          </TableCell>
+              <CardDescription>Busque e selecione usuários para importar para o sistema.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-4 items-end">
+                <div className="space-y-2 flex-1">
+                  <Label>Domínio</Label>
+                  <Select onValueChange={setSelectedDomain} value={selectedDomain}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um domínio" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {domains.map(d => <SelectItem key={d.id} value={d.id}>{d.id}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button variant="outline" onClick={handleLoadDomains} disabled={loading}><Globe className="w-4 h-4 mr-2"/>Carregar Domínios</Button>
+                <Button onClick={handleSearchUsers} disabled={loading}><Search className="w-4 h-4 mr-2"/>Buscar Usuários</Button>
+              </div>
+
+              {msUsers.length > 0 && (
+                <div className="border rounded-md mt-4">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12"><Checkbox onCheckedChange={(checked) => setSelectedUsers(checked ? msUsers.map(u => u.id) : [])} /></TableHead>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>E-mail</TableHead>
+                        <TableHead>Cargo</TableHead>
+                        <TableHead>Status MS</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {msUsers.map(u => (
+                        <TableRow key={u.id}>
+                          <TableCell><Checkbox checked={selectedUsers.includes(u.id)} onCheckedChange={() => setSelectedUsers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id])} /></TableCell>
+                          <TableCell className="font-medium">{u.displayName}</TableCell>
+                          <TableCell>{u.mail || u.userPrincipalName}</TableCell>
+                          <TableCell>{u.jobTitle || "-"}</TableCell>
+                          <TableCell><Badge variant={u.accountEnabled ? "success" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge></TableCell>
                         </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">
-                  {selectedUsers.length} usuários selecionados
-                </span>
-                <Button 
-                  onClick={() => importMutation.mutate()}
-                  disabled={selectedUsers.length === 0 || importMutation.isPending}
-                >
-                  {importMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-                  Importar selecionados
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <div className="p-4 bg-muted/50 flex justify-end">
+                    <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar Selecionados ({selectedUsers.length})</Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="perms">
+           <Card>
+            <CardHeader>
+              <CardTitle>Mapeamento de Grupos</CardTitle>
+              <CardDescription>Vincule grupos do Microsoft 365 a perfis internos do sistema.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground italic">Seção em desenvolvimento: Funcionalidade de vinculação automática por grupos do Entra ID.</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="history">
+          <Card>
+            <CardHeader>
+              <CardTitle>Histórico de Sincronização</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Domínio</TableHead>
+                    <TableHead>Importados</TableHead>
+                    <TableHead>Atualizados</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {history.map(h => (
+                    <TableRow key={h.id}>
+                      <TableCell>{new Date(h.created_at).toLocaleString()}</TableCell>
+                      <TableCell>{h.domain || "Todos"}</TableCell>
+                      <TableCell>{h.total_imported}</TableCell>
+                      <TableCell>{h.total_updated}</TableCell>
+                      <TableCell><Badge variant={h.status === "success" ? "success" : "destructive"}>{h.status}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

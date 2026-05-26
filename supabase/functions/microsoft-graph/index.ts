@@ -17,10 +17,9 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { action, settings } = await req.json();
+    const { action, settings, params } = await req.json();
 
-    // If settings are provided in request (for testing before saving)
-    // otherwise fetch from DB
+    // 1. Get Settings
     let activeSettings = settings;
     if (!activeSettings) {
       const { data, error: fetchError } = await supabaseClient
@@ -40,112 +39,127 @@ serve(async (req) => {
 
     const { tenant_id, client_id, client_secret } = activeSettings;
 
-    // 1. Get OAuth Token
-    const tokenResponse = await fetch(
-      `https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          client_id,
-          client_secret,
-          scope: "https://graph.microsoft.com/.default",
-          grant_type: "client_credentials",
-        }),
-      }
-    );
-
-    const tokenData = await tokenResponse.json();
-    if (!tokenResponse.ok) {
-      throw new Error(`Erro na autenticação Microsoft: ${tokenData.error_description || tokenData.error}`);
-    }
-
-    const accessToken = tokenData.access_token;
+    // 2. Get OAuth Token (Client Credentials)
+    const getToken = async () => {
+      const response = await fetch(
+        `https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_id,
+            client_secret,
+            scope: "https://graph.microsoft.com/.default",
+            grant_type: "client_credentials",
+          }),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error_description || data.error);
+      return data.access_token;
+    };
 
     if (action === "test-connection") {
-      return new Response(JSON.stringify({ success: true, message: "Conexão estabelecida com sucesso!" }), {
+      await getToken();
+      return new Response(JSON.stringify({ success: true, message: "Conexão realizada com sucesso." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const accessToken = await getToken();
+
+    // 3. Handle Actions
+    if (action === "list-domains") {
+      const response = await fetch("https://graph.microsoft.com/v1.0/domains", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = await response.json();
+      return new Response(JSON.stringify({ success: true, domains: data.value }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     if (action === "list-users") {
-      const usersResponse = await fetch(
-        "https://graph.microsoft.com/v1.0/users?$select=displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation",
-        {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        }
-      );
-
-      const usersData = await usersResponse.json();
-      if (!usersResponse.ok) {
-        throw new Error(`Erro ao buscar usuários: ${usersData.error?.message || "Erro desconhecido"}`);
+      const domain = params?.domain;
+      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled";
+      if (domain) {
+        url += `&$filter=endsWith(mail,'@${domain}') or endsWith(userPrincipalName,'@${domain}')`;
       }
+      
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = await response.json();
+      return new Response(JSON.stringify({ success: true, users: data.value }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
-      return new Response(JSON.stringify({ success: true, users: usersData.value }), {
+    if (action === "list-groups") {
+      const response = await fetch("https://graph.microsoft.com/v1.0/groups?$select=id,displayName,description", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = await response.json();
+      return new Response(JSON.stringify({ success: true, groups: data.value }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     if (action === "import-users") {
-      const { usersToImport } = await req.json();
-      let importedCount = 0;
+      const { users, domain } = params;
+      const startTime = Date.now();
+      let imported = 0;
+      let updated = 0;
+      let ignored = 0;
 
-      for (const user of usersToImport) {
-        const email = user.mail || user.userPrincipalName;
-        if (!email) continue;
-
-        const profileData = {
-          full_name: user.displayName,
-          phone: user.mobilePhone || (user.businessPhones?.[0] || null),
-          job_title: user.jobTitle,
-          department: user.department,
-          location: user.officeLocation,
-          updated_at: new Date().toISOString(),
+      for (const u of users) {
+        const email = u.mail || u.userPrincipalName;
+        const participantData = {
+          microsoft_user_id: u.id,
+          full_name: u.displayName,
+          email: email,
+          email_login: u.userPrincipalName,
+          phone: u.businessPhones?.[0] || null,
+          mobile_whatsapp: u.mobilePhone || null,
+          job_title: u.jobTitle,
+          department: u.department,
+          location: u.officeLocation,
+          is_active_microsoft: u.accountEnabled,
+          origin: 'office_365',
+          last_sync_at: new Date().toISOString()
         };
 
-        // Check if user exists by email
-        const { data: existingProfile } = await supabaseClient
-          .from("profiles")
+        const { data: existing } = await supabaseClient
+          .from("participants")
           .select("id")
-          .eq("email", email)
+          .or(`microsoft_user_id.eq.${u.id},email.eq.${email}`)
           .maybeSingle();
 
-        if (existingProfile) {
-          await supabaseClient
-            .from("profiles")
-            .update(profileData)
-            .eq("id", existingProfile.id);
+        if (existing) {
+          await supabaseClient.from("participants").update(participantData).eq("id", existing.id);
+          updated++;
         } else {
-          // If we want to allow new users, we might need to create them in auth first
-          // But usually we just sync existing ones or handle creation elsewhere
-          // For this requirement, we'll just update if exists, or skip if we can't create auth user here easily
-          // Ideally, we'd use supabase admin to create user if needed.
-          // Requirement says "Importar para o cadastro", let's assume update existing or log skip.
-          console.log(`Usuário ${email} não encontrado no sistema. Ignorando por enquanto (criação via Auth necessária).`);
-          continue;
+          await supabaseClient.from("participants").insert(participantData);
+          imported++;
         }
-        importedCount++;
       }
 
-      // Log history
-      await supabaseClient.from("microsoft_365_import_history").insert({
-        users_count: importedCount,
-        status: "success",
-        imported_by: (await supabaseClient.auth.getUser(req.headers.get("Authorization")?.split(" ")[1] ?? "")).data.user?.id
+      await supabaseClient.from("microsoft_365_sync_history").insert({
+        domain,
+        total_found: users.length,
+        total_imported: imported,
+        total_updated: updated,
+        total_ignored: ignored,
+        status: 'success',
+        execution_time_ms: Date.now() - startTime
       });
 
-      // Update last sync
-      await supabaseClient
-        .from("microsoft_365_settings")
-        .update({ last_sync_at: new Date().toISOString() })
-        .eq("id", activeSettings.id);
-
-      return new Response(JSON.stringify({ success: true, importedCount }), {
+      return new Response(JSON.stringify({ success: true, summary: { imported, updated, ignored } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    throw new Error("Ação inválida.");
+    throw new Error("Ação não suportada.");
   } catch (error) {
     return new Response(JSON.stringify({ success: false, error: error.message }), {
       status: 400,
