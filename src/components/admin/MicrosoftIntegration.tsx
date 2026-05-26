@@ -392,6 +392,11 @@ export function MicrosoftIntegration() {
                   </Select>
                 </div>
               </div>
+              <div className="flex justify-end pt-4 border-t mt-4">
+                <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'perms', title: 'Permissões', table: 'internal_groups' })}>
+                  <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
