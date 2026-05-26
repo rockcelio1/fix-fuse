@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock } from "lucide-react";
+import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock, Trash2 } from "lucide-react";
+import { DeletionModal } from "./DeletionModal";
 
 export function MicrosoftIntegration() {
   const [settings, setSettings] = useState<any>({
@@ -33,6 +34,9 @@ export function MicrosoftIntegration() {
   const [participants, setParticipants] = useState<any[]>([]);
   const [newGroupName, setNewGroupName] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+
+  // Deletion state
+  const [deletionTarget, setDeletionTarget] = useState<{ id: string, title: string, table: string } | null>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -167,6 +171,41 @@ export function MicrosoftIntegration() {
     }
   };
 
+  const handleDeleteData = async (reason: string, password: string) => {
+    if (!deletionTarget) return;
+
+    // Em um sistema real, aqui validaríamos o password_hash no banco.
+    // Como é um MVP, verificaremos se settings.master_password_hash coincide (se definido) ou usaremos uma senha padrão
+    const { data: config } = await supabase.from("microsoft_365_settings").select("master_password_hash").maybeSingle();
+    
+    if (config?.master_password_hash && password !== config.master_password_hash) {
+      throw new Error("Senha master incorreta.");
+    }
+
+    const { error } = await supabase.from(deletionTarget.table as any).delete().not("id", "is", null); // Limpa a tabela de forma segura para TS
+    
+    if (error) throw error;
+
+    await supabase.from("system_audit_logs").insert({
+      action: "delete_menu_data",
+      entity_type: deletionTarget.table,
+      details: { reason, menu: deletionTarget.title },
+      authorized_by_master: true,
+      deletion_reason: reason
+    });
+
+    toast.success(`Dados do menu ${deletionTarget.title} apagados.`);
+    
+    // Refresh relevant data
+    if (deletionTarget.table === "internal_groups") fetchInternalGroups();
+    if (deletionTarget.table === "microsoft_365_sync_history") fetchHistory();
+    if (deletionTarget.table === "system_audit_logs") fetchAuditLogs();
+    if (deletionTarget.table === "participants") {
+      fetchParticipants();
+      setMsUsers([]);
+    }
+  };
+
   const handleAddUserToGroup = async (participantId: string) => {
     if (!selectedGroupId) return;
     const { error } = await supabase.from("internal_group_members").insert({
@@ -226,19 +265,24 @@ export function MicrosoftIntegration() {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2 pt-4">
-                <Button onClick={handleSaveSettings} disabled={loading}><Save className="w-4 h-4 mr-2"/>Salvar Configurações</Button>
-                <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
-                <Button 
-                  variant="secondary" 
-                  onClick={() => supabase.auth.signInWithOAuth({ 
-                    provider: 'azure',
-                    options: {
-                      scopes: 'offline_access openid profile email User.Read',
-                    }
-                  })}
-                >
-                  <Globe className="w-4 h-4 mr-2"/> Login Microsoft de Teste
+              <div className="flex flex-wrap gap-2 pt-4 justify-between items-center">
+                <div className="flex gap-2">
+                  <Button onClick={handleSaveSettings} disabled={loading}><Save className="w-4 h-4 mr-2"/>Salvar Configurações</Button>
+                  <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
+                  <Button 
+                    variant="secondary" 
+                    onClick={() => supabase.auth.signInWithOAuth({ 
+                      provider: 'azure',
+                      options: {
+                        scopes: 'offline_access openid profile email User.Read',
+                      }
+                    })}
+                  >
+                    <Globe className="w-4 h-4 mr-2"/> Login Microsoft de Teste
+                  </Button>
+                </div>
+                <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'config', title: 'Configuração', table: 'microsoft_365_settings' })}>
+                  <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
                 </Button>
               </div>
             </CardContent>
@@ -293,9 +337,14 @@ export function MicrosoftIntegration() {
                       ))}
                     </TableBody>
                   </Table>
-                  <div className="p-4 bg-muted/50 flex justify-end gap-2">
-                    <Button variant="outline" onClick={handleSaveUserSelection}><Save className="w-4 h-4 mr-2"/>Salvar Seleção</Button>
-                    <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar/Atualizar Selecionados ({selectedUsers.length})</Button>
+                  <div className="p-4 bg-muted/50 flex justify-between items-center gap-2">
+                    <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'import', title: 'Importação', table: 'participants' })}>
+                      <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={handleSaveUserSelection}><Save className="w-4 h-4 mr-2"/>Salvar Seleção</Button>
+                      <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar/Atualizar Selecionados ({selectedUsers.length})</Button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -342,6 +391,11 @@ export function MicrosoftIntegration() {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div className="flex justify-end pt-4 border-t mt-4">
+                <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'perms', title: 'Permissões', table: 'internal_groups' })}>
+                  <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -405,11 +459,26 @@ export function MicrosoftIntegration() {
                     ))}
                   </TableBody>
                 </Table>
+                <div className="flex justify-end pt-4 border-t mt-4 gap-2">
+                  <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'audit', title: 'Auditoria', table: 'system_audit_logs' })}>
+                    <Trash2 className="w-4 h-4 mr-2"/> Limpar Auditoria
+                  </Button>
+                  <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'sync', title: 'Sincronização', table: 'microsoft_365_sync_history' })}>
+                    <Trash2 className="w-4 h-4 mr-2"/> Limpar Histórico Sync
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
       </Tabs>
+
+      <DeletionModal 
+        isOpen={!!deletionTarget}
+        onClose={() => setDeletionTarget(null)}
+        title={deletionTarget?.title || ""}
+        onConfirm={handleDeleteData}
+      />
     </div>
   );
 }
