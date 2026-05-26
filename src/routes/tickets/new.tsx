@@ -30,7 +30,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 const ticketSchema = z.object({
-  title: z.string().min(5, "Título deve ter pelo menos 5 caracteres"),
+  title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
   description: z.string().min(10, "Descreva o problema com mais detalhes"),
   category_id: z.string({ required_error: "Selecione uma categoria" }),
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }),
@@ -38,6 +38,10 @@ const ticketSchema = z.object({
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
   location: z.string().optional(),
   tried_solutions: z.string().optional(),
+  // New mandatory fields
+  full_name: z.string().min(3, "Nome obrigatório"),
+  job_title: z.string().min(2, "Função obrigatória"),
+  phone: z.string().min(8, "Telefone obrigatório"),
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
