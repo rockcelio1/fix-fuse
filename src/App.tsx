@@ -12,7 +12,7 @@ export function App() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html>
       <head>
         <Meta />
       </head>
