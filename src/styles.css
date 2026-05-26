@@ -145,6 +145,7 @@
 :root {
   --facom-orange: #E97524;
   --facom-yellow: #F5A623;
+  --facom-blue: #3b82f6;
 }
 
 @keyframes facom-shimmer {
@@ -156,34 +157,64 @@
   background: linear-gradient(
     90deg,
     var(--facom-orange) 0%,
-    var(--facom-orange) 30%,
-    #ffffff 50%,
-    var(--facom-yellow) 70%,
-    var(--facom-yellow) 100%
+    var(--facom-yellow) 50%,
+    var(--facom-blue) 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: facom-shimmer 12s linear infinite;
+  animation: facom-shimmer 8s linear infinite;
 }
 
-@keyframes facom-border-glow {
-  0%, 100% {
-    box-shadow:
-      0 0 8px 2px rgba(233, 117, 36, 0.55),
-      0 0 18px 4px rgba(245, 166, 35, 0.35),
-      inset 0 0 6px rgba(233, 117, 36, 0.3);
-  }
-  50% {
-    box-shadow:
-      0 0 22px 6px rgba(233, 117, 36, 0.9),
-      0 0 38px 10px rgba(245, 166, 35, 0.55),
-      inset 0 0 10px rgba(245, 166, 35, 0.5);
-  }
+.glass-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
 }
 
-.facom-glow-border {
-  border: 3px solid var(--facom-orange);
-  animation: facom-border-glow 4s ease-in-out infinite;
+.dark .glass-card {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-3d {
+  position: relative;
+  transition: all 0.2s ease;
+  transform-style: preserve-3d;
+  box-shadow: 0 4px 0 oklch(0.4 0.1 255);
+}
+
+.btn-3d:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 oklch(0.4 0.1 255);
+}
+
+.btn-3d-ai {
+  background: linear-gradient(135deg, var(--facom-orange), var(--facom-yellow));
+  box-shadow: 0 6px 0 #b35212;
+  border: none;
+  color: white;
+}
+
+.btn-3d-ai:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 #b35212;
+}
+
+.btn-3d-ai:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #b35212;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
 }
