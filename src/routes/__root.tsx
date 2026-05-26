@@ -40,10 +40,10 @@ function RootComponent() {
 
   if (isAuthPage) {
     return (
-      <>
+      <div className="min-h-screen bg-background text-foreground font-sans">
         <Outlet />
         <Toaster position="top-right" />
-      </>
+      </div>
     );
   }
 
@@ -55,102 +55,103 @@ function RootComponent() {
   const isAdmin = role === 'administrador';
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <Sidebar collapsible="icon">
-          <SidebarHeader className="p-4 flex flex-row items-center gap-2">
-            <div className="bg-primary text-primary-foreground p-1 rounded font-bold">FSD</div>
-            <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">FACOM Service Desk</span>
-          </SidebarHeader>
-          <SidebarContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Dashboard" isActive={location.pathname === "/"} onClick={() => navigate({ to: "/" })}>
-                  <LayoutDashboard />
-                  <span>Dashboard</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Chamados" isActive={location.pathname.startsWith("/tickets")} onClick={() => navigate({ to: "/tickets" })}>
-                  <Ticket />
-                  <span>Chamados</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Ativos" isActive={location.pathname.startsWith("/assets")} onClick={() => navigate({ to: "/assets" })}>
-                  <Monitor />
-                  <span>Ativos</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Base de Conhecimento" isActive={location.pathname.startsWith("/knowledge")} onClick={() => navigate({ to: "/knowledge" })}>
-                  <FileText />
-                  <span>Conhecimento</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              {isAdmin && (
+    <div className="min-h-screen bg-background text-foreground font-sans">
+      <SidebarProvider>
+        <div className="flex min-h-screen w-full">
+          <Sidebar collapsible="icon">
+            <SidebarHeader className="p-4 flex flex-row items-center gap-2">
+              <div className="bg-primary text-primary-foreground p-1 rounded font-bold">FSD</div>
+              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">FACOM Service Desk</span>
+            </SidebarHeader>
+            <SidebarContent>
+              <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Administração" isActive={location.pathname.startsWith("/admin")} onClick={() => navigate({ to: "/admin" })}>
-                    <ShieldAlert />
-                    <span>Administração</span>
+                  <SidebarMenuButton tooltip="Dashboard" isActive={location.pathname === "/"} onClick={() => navigate({ to: "/" })}>
+                    <LayoutDashboard />
+                    <span>Dashboard</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              )}
-            </SidebarMenu>
-          </SidebarContent>
-          <SidebarFooter>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Configurações">
-                  <Settings />
-                  <span>Configurações</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Sair" onClick={handleLogout}>
-                  <LogOut />
-                  <span>Sair</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarFooter>
-        </Sidebar>
-        <main className="flex-1 bg-background flex flex-col">
-          <header className="h-16 border-b flex items-center justify-between px-6 sticky top-0 bg-background/95 backdrop-blur z-10">
-            <div className="flex items-center gap-4 flex-1">
-              <div className="relative w-full max-w-md">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Pesquisar chamados, ativos..."
-                  className="pl-9 bg-muted/50 border-none"
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="h-5 w-5" />
-                <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full" />
-              </Button>
-              <div className="flex items-center gap-3 pl-4 border-l">
-                <div className="text-right hidden sm:block">
-                  <p className="text-sm font-medium leading-none">{user?.full_name}</p>
-                  <p className="text-xs text-muted-foreground mt-1 capitalize">{user?.job_title || "Solicitante"}</p>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Chamados" isActive={location.pathname.startsWith("/tickets")} onClick={() => navigate({ to: "/tickets" })}>
+                    <Ticket />
+                    <span>Chamados</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Ativos" isActive={location.pathname.startsWith("/assets")} onClick={() => navigate({ to: "/assets" })}>
+                    <Monitor />
+                    <span>Ativos</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Base de Conhecimento" isActive={location.pathname.startsWith("/knowledge")} onClick={() => navigate({ to: "/knowledge" })}>
+                    <FileText />
+                    <span>Conhecimento</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                {isAdmin && (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton tooltip="Administração" isActive={location.pathname.startsWith("/admin")} onClick={() => navigate({ to: "/admin" })}>
+                      <ShieldAlert />
+                      <span>Administração</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )}
+              </SidebarMenu>
+            </SidebarContent>
+            <SidebarFooter>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Configurações">
+                    <Settings />
+                    <span>Configurações</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Sair" onClick={handleLogout}>
+                    <LogOut />
+                    <span>Sair</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarFooter>
+          </Sidebar>
+          <main className="flex-1 bg-background flex flex-col">
+            <header className="h-16 border-b flex items-center justify-between px-6 sticky top-0 bg-background/95 backdrop-blur z-10">
+              <div className="flex items-center gap-4 flex-1">
+                <div className="relative w-full max-w-md">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    placeholder="Pesquisar chamados, ativos..."
+                    className="pl-9 bg-muted/50 border-none"
+                  />
                 </div>
-                <Avatar>
-                  <AvatarImage src={user?.avatar_url || ""} />
-                  <AvatarFallback>{user?.full_name?.charAt(0) || "U"}</AvatarFallback>
-                </Avatar>
               </div>
+              <div className="flex items-center gap-4">
+                <Button variant="ghost" size="icon" className="relative">
+                  <Bell className="h-5 w-5" />
+                  <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full" />
+                </Button>
+                <div className="flex items-center gap-3 pl-4 border-l">
+                  <div className="text-right hidden sm:block">
+                    <p className="text-sm font-medium leading-none">{user?.full_name}</p>
+                    <p className="text-xs text-muted-foreground mt-1 capitalize">{user?.job_title || "Solicitante"}</p>
+                  </div>
+                  <Avatar>
+                    <AvatarImage src={user?.avatar_url || ""} />
+                    <AvatarFallback>{user?.full_name?.charAt(0) || "U"}</AvatarFallback>
+                  </Avatar>
+                </div>
+              </div>
+            </header>
+            <div className="p-6 overflow-auto">
+              <Outlet />
             </div>
-          </header>
-          <div className="p-6 overflow-auto">
-            <Outlet />
-          </div>
-        </main>
-      </div>
-      <Toaster />
-    </SidebarProvider>
+          </main>
+        </div>
+        <Toaster />
+      </SidebarProvider>
+    </div>
   );
 }
-
