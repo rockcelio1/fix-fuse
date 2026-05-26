@@ -1371,7 +1371,7 @@ export type Database = {
         | "resolvido"
         | "fechado"
         | "cancelado"
-      ticket_urgency: "baixa" | "media" | "alta"
+      ticket_urgency: "baixa" | "media" | "alta" | "critica"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1514,7 +1514,7 @@ export const Constants = {
         "fechado",
         "cancelado",
       ],
-      ticket_urgency: ["baixa", "media", "alta"],
+      ticket_urgency: ["baixa", "media", "alta", "critica"],
     },
   },
 } as const
