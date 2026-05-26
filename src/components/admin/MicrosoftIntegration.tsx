@@ -114,7 +114,7 @@ export function MicrosoftIntegration() {
       toast.success("Domínios carregados.");
       logAudit("load_domains", "microsoft_365");
     } else {
-      toast.error("Erro ao carregar domínios.");
+      toast.error(data?.error || "Erro ao carregar domínios.");
     }
     setLoading(false);
   };
@@ -128,7 +128,7 @@ export function MicrosoftIntegration() {
       setMsUsers(data.users);
       logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
     } else {
-      toast.error("Erro ao buscar usuários.");
+      toast.error(data?.error || "Erro ao buscar usuários.");
     }
     setLoading(false);
   };
@@ -261,6 +261,7 @@ export function MicrosoftIntegration() {
                     </SelectTrigger>
                     <SelectContent>
                       {domains.map(d => <SelectItem key={d.id} value={d.id}>{d.id}</SelectItem>)}
+                      {domains.length === 0 && <SelectItem value="_none" disabled>Nenhum domínio carregado</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
