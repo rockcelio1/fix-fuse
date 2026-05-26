@@ -10,6 +10,12 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
+    defaultNotFoundComponent: () => {
+      if (window.location.pathname !== "/") {
+        window.location.href = "/";
+      }
+      return null;
+    },
   });
 
   return router;
