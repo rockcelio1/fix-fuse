@@ -101,7 +101,7 @@ function RootLayout() {
                 alt="FACOM" 
                 className="h-10 w-10 shrink-0 drop-shadow-lg" 
               />
-              <span className="font-black text-xl group-data-[collapsible=icon]:hidden facom-text-shimmer tracking-tighter">FACOM HD</span>
+              <span className="font-black text-xl group-data-[collapsible=icon]:hidden facom-text-shimmer tracking-tighter uppercase">CHAMADOS FACOM</span>
             </SidebarHeader>
             <SidebarContent className="px-3">
               <SidebarMenu className="gap-2">
