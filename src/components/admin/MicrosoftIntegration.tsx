@@ -23,6 +23,8 @@ export function MicrosoftIntegration() {
     master_admin_data: ""
   });
   const [loading, setLoading] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
+  const [connectionMessage, setConnectionMessage] = useState<string>("");
   const [domains, setDomains] = useState<any[]>([]);
   const [selectedDomain, setSelectedDomain] = useState("");
   const [msUsers, setMsUsers] = useState<any[]>([]);
@@ -96,14 +98,20 @@ export function MicrosoftIntegration() {
 
   const handleTestConnection = async () => {
     setLoading(true);
+    setConnectionStatus("idle");
     const { data, error } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "test-connection", settings }
     });
-    if (error || !data.success) {
-      toast.error(data?.error || "Falha na conexão.");
-      logAudit("test_connection_fail", "settings", undefined, { error: data?.error });
+    if (error || !data?.success) {
+      const msg = data?.error || error?.message || "Falha na conexão.";
+      toast.error(msg);
+      setConnectionStatus("error");
+      setConnectionMessage(msg);
+      logAudit("test_connection_fail", "settings", undefined, { error: msg });
     } else {
       toast.success("Conexão realizada com sucesso.");
+      setConnectionStatus("connected");
+      setConnectionMessage("Conectado");
       logAudit("test_connection_success", "settings");
     }
     setLoading(false);
@@ -111,32 +119,35 @@ export function MicrosoftIntegration() {
 
   const handleLoadDomains = async () => {
     setLoading(true);
-    const { data } = await supabase.functions.invoke("microsoft-graph", {
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "list-domains" }
     });
     if (data?.success) {
-      setDomains(data.domains);
+      setDomains(Array.isArray(data.domains) ? data.domains : []);
       toast.success("Domínios carregados.");
       logAudit("load_domains", "microsoft_365");
     } else {
-      toast.error(data?.error || "Erro ao carregar domínios.");
+      toast.error(data?.error || error?.message || "Erro ao carregar domínios.");
     }
     setLoading(false);
   };
 
   const handleSearchUsers = async () => {
     setLoading(true);
-    const { data } = await supabase.functions.invoke("microsoft-graph", {
+    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
       body: { action: "list-users", params: { domain: selectedDomain } }
     });
     if (data?.success) {
-      setMsUsers(data.users);
+      setMsUsers(Array.isArray(data.users) ? data.users : []);
       logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
     } else {
-      toast.error(data?.error || "Erro ao buscar usuários.");
+      setMsUsers([]);
+      toast.error(data?.error || error?.message || "Erro ao buscar usuários.");
     }
     setLoading(false);
   };
+
+
 
   const handleSaveUserSelection = () => {
     toast.success(`${selectedUsers.length} usuários marcados para importação.`);
@@ -282,7 +293,21 @@ export function MicrosoftIntegration() {
               <div className="flex flex-wrap gap-2 pt-4 justify-between items-center">
                 <div className="flex gap-2">
                   <Button onClick={handleSaveSettings} disabled={loading}><Save className="w-4 h-4 mr-2"/>Salvar Configurações</Button>
-                  <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleTestConnection}
+                    disabled={loading}
+                    className={
+                      connectionStatus === "connected"
+                        ? "bg-green-600 text-white border-green-700 hover:bg-green-700 hover:text-white"
+                        : connectionStatus === "error"
+                        ? "bg-red-600 text-white border-red-700 hover:bg-red-700 hover:text-white"
+                        : ""
+                    }
+                  >
+                    <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>
+                    {connectionStatus === "connected" ? "Conectado" : connectionStatus === "error" ? "Com erro" : "Testar Conexão"}
+                  </Button>
                   <Button 
                     variant="secondary" 
                     onClick={() => supabase.auth.signInWithOAuth({ 

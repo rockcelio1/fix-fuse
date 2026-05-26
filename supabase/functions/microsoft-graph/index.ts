@@ -78,23 +78,32 @@ serve(async (req) => {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const data = await response.json();
-      return new Response(JSON.stringify({ success: true, domains: data.value }), {
+      if (!response.ok) {
+        throw new Error(data?.error?.message || "Falha ao carregar domínios do Microsoft 365.");
+      }
+      return new Response(JSON.stringify({ success: true, domains: data.value ?? [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     if (action === "list-users") {
       const domain = params?.domain;
-      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled";
+      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled&$top=200";
       if (domain) {
         url += `&$filter=endsWith(mail,'@${domain}') or endsWith(userPrincipalName,'@${domain}')`;
       }
-      
+
       const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          ConsistencyLevel: "eventual",
+        },
       });
       const data = await response.json();
-      return new Response(JSON.stringify({ success: true, users: data.value }), {
+      if (!response.ok) {
+        throw new Error(data?.error?.message || "Falha ao buscar usuários do Microsoft 365.");
+      }
+      return new Response(JSON.stringify({ success: true, users: data.value ?? [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
