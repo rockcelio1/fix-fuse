@@ -337,6 +337,35 @@ export function MicrosoftIntegration() {
                 <Input type="password" value={settings.client_secret} onChange={e => setSettings({...settings, client_secret: e.target.value})} />
               </div>
 
+              <div className="grid gap-4 md:grid-cols-2 py-4 border-y bg-muted/10 px-4 -mx-4">
+                <div className="flex items-center space-x-4">
+                  <Switch 
+                    id="auto-sync" 
+                    checked={settings.auto_sync_enabled} 
+                    onCheckedChange={checked => setSettings({...settings, auto_sync_enabled: checked})}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="auto-sync" className="flex items-center gap-2 cursor-pointer font-semibold">
+                      Agendamento Automático
+                    </Label>
+                    <p className="text-xs text-muted-foreground">Sincroniza novos usuários do domínio em segundo plano.</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="space-y-1 flex-1">
+                    <Label className="flex items-center gap-2 font-semibold">
+                      <Clock className="w-4 h-4"/> Intervalo (minutos)
+                    </Label>
+                    <Input 
+                      type="number" 
+                      min="1"
+                      value={settings.sync_interval_minutes} 
+                      onChange={e => setSettings({...settings, sync_interval_minutes: parseInt(e.target.value) || 60})}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-4 pt-4 border-t">
                 <div className="flex items-center justify-between">
                   <Label className="flex items-center gap-2 font-semibold">
