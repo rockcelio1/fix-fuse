@@ -459,6 +459,14 @@ export function MicrosoftIntegration() {
                     ))}
                   </TableBody>
                 </Table>
+                <div className="flex justify-end pt-4 border-t mt-4 gap-2">
+                  <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'audit', title: 'Auditoria', table: 'system_audit_logs' })}>
+                    <Trash2 className="w-4 h-4 mr-2"/> Limpar Auditoria
+                  </Button>
+                  <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'sync', title: 'Sincronização', table: 'microsoft_365_sync_history' })}>
+                    <Trash2 className="w-4 h-4 mr-2"/> Limpar Histórico Sync
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
