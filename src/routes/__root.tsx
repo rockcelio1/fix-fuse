@@ -1,7 +1,7 @@
 import { createRootRouteWithContext, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -106,12 +106,18 @@ function RootLayout() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 {isAdmin && (
-                  <SidebarMenuItem>
-                    <SidebarMenuButton tooltip="Administração" isActive={location.pathname.startsWith("/admin")} onClick={() => navigate({ to: "/admin" })}>
-                      <ShieldAlert />
-                      <span>Administração</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  <>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton 
+                        tooltip="Manutenção" 
+                        isActive={location.pathname.startsWith("/admin")} 
+                        onClick={() => navigate({ to: "/admin" })}
+                      >
+                        <Wrench />
+                        <span>Manutenção</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </>
                 )}
               </SidebarMenu>
             </SidebarContent>
@@ -151,7 +157,7 @@ function RootLayout() {
                 </Button>
                 <div className="flex items-center gap-3 pl-4 border-l">
                   <div className="text-right hidden sm:block">
-                    <p className="text-sm font-medium leading-none text-foreground">{user?.full_name}</p>
+                    <p className="text-sm font-medium leading-none text-foreground">{user?.full_name || user?.email}</p>
                     <p className="text-xs text-muted-foreground mt-1 capitalize">{user?.job_title || "Solicitante"}</p>
                   </div>
                   <Avatar>
