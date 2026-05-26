@@ -306,7 +306,11 @@ function AdminPage() {
           <TabsTrigger value="sync-history" className="gap-2">
             <RefreshCw className="h-4 w-4" /> Histórico de Sincronização
           </TabsTrigger>
+          <TabsTrigger value="subjects" className="gap-2">
+            <MessageSquare className="h-4 w-4" /> Assuntos
+          </TabsTrigger>
         </TabsList>
+
 
         <TabsContent value="users">
           <Card>
