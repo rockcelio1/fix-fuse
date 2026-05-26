@@ -1,5 +1,5 @@
 import { Outlet, ScrollRestoration } from '@tanstack/react-router'
-import { Meta, Scripts } from '@tanstack/react-start'
+import { Meta, Scripts } from '@tanstack/react-router'
 import * as React from 'react'
 
 export function App() {
