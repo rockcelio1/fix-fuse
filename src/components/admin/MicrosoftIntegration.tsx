@@ -182,7 +182,7 @@ export function MicrosoftIntegration() {
       throw new Error("Senha master incorreta.");
     }
 
-    const { error } = await supabase.from(deletionTarget.table).delete().neq("id", "00000000-0000-0000-0000-000000000000"); // Limpa a tabela
+    const { error } = await supabase.from(deletionTarget.table as any).delete().not("id", "is", null); // Limpa a tabela de forma segura para TS
     
     if (error) throw error;
 
