@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useForm } from "react-hook-form";
@@ -27,7 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Send, Save, Info } from "lucide-react";
+import { ArrowLeft, Send, Info, User } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
@@ -40,10 +39,9 @@ const ticketSchema = z.object({
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
   location: z.string().optional(),
   tried_solutions: z.string().optional(),
-  // New mandatory fields
-  full_name: z.string().min(3, "Nome obrigatório"),
-  job_title: z.string().min(2, "Função obrigatória"),
-  phone: z.string().min(8, "Telefone obrigatório"),
+  full_name: z.string().min(3, "Nome completo é obrigatório"),
+  job_title: z.string().min(2, "Função/Cargo é obrigatória"),
+  phone: z.string().min(8, "Telefone/Ramal é obrigatório"),
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
@@ -65,9 +63,9 @@ function NewTicketPage() {
       impact: "medio",
       location: "",
       tried_solutions: "",
-      full_name: user?.full_name || "",
-      job_title: user?.job_title || "",
-      phone: user?.phone || "",
+      full_name: "",
+      job_title: "",
+      phone: "",
     },
   });
 
@@ -80,7 +78,7 @@ function NewTicketPage() {
         phone: user.phone || "",
       });
     }
-  }, [user]);
+  }, [user, form]);
 
   const { data: subjects } = useQuery({
     queryKey: ["ticket_subjects"],
@@ -90,7 +88,6 @@ function NewTicketPage() {
       return data;
     },
   });
-
 
   const selectedCategory = form.watch("category_id");
 
@@ -139,12 +136,10 @@ function NewTicketPage() {
         }).eq("id", user.id);
       }
 
-      // Calculate priority based on urgency and impact
+      // Calculate priority
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
-      
       const u = values.urgency;
       const i = values.impact;
-
       if (u === "alta" && i === "alto") priority = "critica";
       else if (u === "alta" || i === "alto") priority = "alta";
       else if (u === "baixa" && i === "baixo") priority = "baixa";
@@ -154,7 +149,6 @@ function NewTicketPage() {
         .from("tickets")
         .insert({
           title: values.title,
-
           description: values.description,
           category_id: values.category_id,
           subcategory_id: values.subcategory_id,
@@ -166,7 +160,7 @@ function NewTicketPage() {
           user_id: user.id,
           department_id: user.department_id,
           status: "novo",
-          ticket_number: "TEMP-" + Date.now(), // Trigger will overwrite this
+          ticket_number: "TEMP-" + Date.now(),
         })
         .select()
         .single();
@@ -204,7 +198,59 @@ function NewTicketPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Informações Gerais</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <User className="h-5 w-5 text-primary" /> Seus Dados
+              </CardTitle>
+              <CardDescription>Confirme suas informações de contato.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name="full_name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nome Completo *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Seu nome" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="job_title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Função / Cargo *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Sua função" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Telefone / Ramal *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="(00) 00000-0000" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Detalhes do Chamado</CardTitle>
               <CardDescription>O que está acontecendo?</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -213,9 +259,20 @@ function NewTicketPage() {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Título / Assunto</FormLabel>
+                    <FormLabel>Título / Assunto *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: Problema no acesso ao e-mail" {...field} />
+                      <div className="relative">
+                        <Input 
+                          placeholder="Ex: Problema no acesso ao e-mail" 
+                          {...field} 
+                          list="subjects-list"
+                        />
+                        <datalist id="subjects-list">
+                          {subjects?.map((s: any) => (
+                            <option key={s.subject} value={s.subject} />
+                          ))}
+                        </datalist>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -228,11 +285,8 @@ function NewTicketPage() {
                   name="category_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Categoria</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        defaultValue={field.value}
-                      >
+                      <FormLabel>Categoria *</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecione uma categoria" />
@@ -240,9 +294,7 @@ function NewTicketPage() {
                         </FormControl>
                         <SelectContent>
                           {categories?.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </SelectItem>
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -256,7 +308,7 @@ function NewTicketPage() {
                   name="subcategory_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Subcategoria</FormLabel>
+                      <FormLabel>Subcategoria *</FormLabel>
                       <Select 
                         onValueChange={field.onChange} 
                         defaultValue={field.value}
@@ -269,9 +321,7 @@ function NewTicketPage() {
                         </FormControl>
                         <SelectContent>
                           {subcategories?.map((sub) => (
-                            <SelectItem key={sub.id} value={sub.id}>
-                              {sub.name}
-                            </SelectItem>
+                            <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -286,10 +336,10 @@ function NewTicketPage() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Descrição Detalhada</FormLabel>
+                    <FormLabel>Descrição Detalhada *</FormLabel>
                     <FormControl>
                       <Textarea 
-                        placeholder="Descreva o problema, mensagens de erro, e quando começou..." 
+                        placeholder="Descreva o problema com detalhes..." 
                         className="min-h-[120px]"
                         {...field} 
                       />
@@ -312,12 +362,10 @@ function NewTicketPage() {
                   name="urgency"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Urgência</FormLabel>
+                      <FormLabel>Urgência *</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
+                          <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="baixa">Baixa - Pode esperar</SelectItem>
@@ -335,12 +383,10 @@ function NewTicketPage() {
                   name="impact"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Impacto</FormLabel>
+                      <FormLabel>Impacto *</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione" />
-                          </SelectTrigger>
+                          <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="baixo">Baixo - Só eu sou afetado</SelectItem>
@@ -366,23 +412,18 @@ function NewTicketPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Localização / Sala</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ex: Bloco A, Sala 203" {...field} />
-                      </FormControl>
+                      <FormControl><Input placeholder="Ex: Bloco A, Sala 203" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
                 <FormField
                   control={form.control}
                   name="tried_solutions"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>O que você já tentou?</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ex: Reiniciei o computador" {...field} />
-                      </FormControl>
+                      <FormControl><Input placeholder="Ex: Reiniciei o computador" {...field} /></FormControl>
                       <FormMessage />
                       <FormDescription>Isso ajuda o técnico a resolver mais rápido.</FormDescription>
                     </FormItem>
@@ -396,14 +437,12 @@ function NewTicketPage() {
             <Info className="h-4 w-4 text-blue-600" />
             <AlertTitle className="text-blue-800">Dica de Atendimento</AlertTitle>
             <AlertDescription className="text-blue-700">
-              Anexos poderão ser adicionados após a criação do chamado, na tela de detalhes.
+              Campos marcados com * são obrigatórios.
             </AlertDescription>
           </Alert>
 
           <div className="flex justify-end gap-3">
-            <Button variant="outline" type="button" onClick={() => navigate({ to: "/tickets" })}>
-              Cancelar
-            </Button>
+            <Button variant="outline" type="button" onClick={() => navigate({ to: "/tickets" })}>Cancelar</Button>
             <Button type="submit" disabled={createTicketMutation.isPending}>
               {createTicketMutation.isPending ? "Enviando..." : (
                 <>
