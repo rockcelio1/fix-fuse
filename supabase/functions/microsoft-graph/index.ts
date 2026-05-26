@@ -87,10 +87,14 @@ serve(async (req) => {
     }
 
     if (action === "list-users") {
-      const domain = params?.domain;
-      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled&$top=200";
-      if (domain) {
-        url += `&$filter=endsWith(mail,'@${domain}') or endsWith(userPrincipalName,'@${domain}')`;
+      const domains = params?.domains;
+      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled&$top=500";
+      
+      if (domains && Array.isArray(domains) && domains.length > 0) {
+        const domainFilters = domains.map(domain => `endsWith(mail,'@${domain}') or endsWith(userPrincipalName,'@${domain}')`);
+        url += `&$filter=${domainFilters.join(' or ')}`;
+      } else if (params?.domain) {
+        url += `&$filter=endsWith(mail,'@${params.domain}') or endsWith(userPrincipalName,'@${params.domain}')`;
       }
 
       const response = await fetch(url, {
@@ -119,7 +123,8 @@ serve(async (req) => {
     }
 
     if (action === "import-users") {
-      const { users, domain } = params;
+      const { users, domains } = params;
+      const domain = Array.isArray(domains) ? domains.join(', ') : (params.domain || 'N/A');
       const startTime = Date.now();
       let imported = 0;
       let updated = 0;
