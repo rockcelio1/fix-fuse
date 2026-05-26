@@ -1,0 +1,206 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  Plus, 
+  Search, 
+  Filter, 
+  MoreVertical, 
+  Eye,
+  Clock,
+  Ticket
+} from "lucide-react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+export const Route = createFileRoute("/tickets/")({
+  component: TicketListPage,
+});
+
+const statusMap: Record<string, { label: string; color: string }> = {
+  novo: { label: "Novo", color: "bg-blue-500 hover:bg-blue-600" },
+  triagem: { label: "Em Triagem", color: "bg-purple-500 hover:bg-purple-600" },
+  atribuido: { label: "Atribuído", color: "bg-indigo-500 hover:bg-indigo-600" },
+  em_atendimento: { label: "Em Atendimento", color: "bg-orange-500 hover:bg-orange-600" },
+  aguardando_solicitante: { label: "Aguardando Solicitante", color: "bg-yellow-500 hover:bg-yellow-600" },
+  aguardando_fornecedor: { label: "Aguardando Fornecedor", color: "bg-amber-600 hover:bg-amber-700" },
+  resolvido: { label: "Resolvido", color: "bg-green-500 hover:bg-green-600" },
+  fechado: { label: "Fechado", color: "bg-slate-500 hover:bg-slate-600" },
+  cancelado: { label: "Cancelado", color: "bg-red-500 hover:bg-red-600" },
+};
+
+const priorityMap: Record<string, { label: string; color: string }> = {
+  baixa: { label: "Baixa", color: "text-blue-600 bg-blue-50" },
+  media: { label: "Média", color: "text-yellow-600 bg-yellow-50" },
+  alta: { label: "Alta", color: "text-orange-600 bg-orange-50" },
+  critica: { label: "Crítica", color: "text-red-600 bg-red-50" },
+};
+
+function TicketListPage() {
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: tickets, isLoading } = useQuery({
+    queryKey: ["tickets"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select(`
+          *,
+          profiles!tickets_user_id_fkey (full_name),
+          ticket_categories (name)
+        `)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const filteredTickets = tickets?.filter((ticket) => 
+    ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    ticket.ticket_number.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Meus Chamados</h1>
+          <p className="text-muted-foreground">
+            Visualize e acompanhe o andamento de suas solicitações.
+          </p>
+        </div>
+        <Button onClick={() => navigate({ to: "/tickets/new" })}>
+          <Plus className="mr-2 h-4 w-4" /> Novo Chamado
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div className="relative w-full md:w-96">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Pesquisar por título ou número..."
+                className="pl-9"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <Button variant="outline" size="sm">
+                <Filter className="mr-2 h-4 w-4" /> Filtros
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="flex justify-center py-8 text-muted-foreground">
+              Carregando chamados...
+            </div>
+          ) : filteredTickets?.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Ticket className="h-12 w-12 text-muted-foreground/50 mb-4" />
+              <h3 className="text-lg font-medium">Nenhum chamado encontrado</h3>
+              <p className="text-muted-foreground max-w-sm mx-auto mt-2">
+                Não encontramos nenhum chamado com os critérios informados. 
+                Que tal abrir um novo chamado?
+              </p>
+              <Button 
+                variant="outline" 
+                className="mt-4"
+                onClick={() => navigate({ to: "/tickets/new" })}
+              >
+                Abrir Novo Chamado
+              </Button>
+            </div>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[120px]">Número</TableHead>
+                    <TableHead>Assunto</TableHead>
+                    <TableHead>Categoria</TableHead>
+                    <TableHead>Prioridade</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Abertura</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredTickets?.map((ticket) => (
+                    <TableRow key={ticket.id}>
+                      <TableCell className="font-mono text-xs font-bold">
+                        {ticket.ticket_number}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium truncate max-w-[200px] lg:max-w-md">
+                          {ticket.title}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {ticket.ticket_categories?.name || "Não definida"}
+                      </TableCell>
+                      <TableCell>
+                        <span className={`px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                          {priorityMap[ticket.priority]?.label || ticket.priority}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={statusMap[ticket.status]?.color}>
+                          {statusMap[ticket.status]?.label || ticket.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
+                              <Eye className="mr-2 h-4 w-4" /> Visualizar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Clock className="mr-2 h-4 w-4" /> Histórico
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

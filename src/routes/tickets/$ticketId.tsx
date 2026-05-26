@@ -1,0 +1,368 @@
+import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  ArrowLeft, 
+  Clock, 
+  User, 
+  Tag, 
+  AlertCircle, 
+  CheckCircle2, 
+  MessageSquare,
+  History,
+  Send,
+  MoreVertical,
+  Calendar,
+  MapPin,
+  Laptop
+} from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
+export const Route = createFileRoute("/tickets/$ticketId")({
+  component: TicketDetailsPage,
+});
+
+const statusMap: Record<string, { label: string; color: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  novo: { label: "Novo", color: "bg-blue-500", variant: "default" },
+  triagem: { label: "Triagem", color: "bg-purple-500", variant: "default" },
+  atribuido: { label: "Atribuído", color: "bg-indigo-500", variant: "default" },
+  em_atendimento: { label: "Em Atendimento", color: "bg-orange-500", variant: "default" },
+  aguardando_solicitante: { label: "Aguardando Solicitante", color: "bg-yellow-500", variant: "default" },
+  aguardando_fornecedor: { label: "Aguardando Fornecedor", color: "bg-amber-600", variant: "default" },
+  resolvido: { label: "Resolvido", color: "bg-green-500", variant: "default" },
+  fechado: { label: "Fechado", color: "bg-slate-500", variant: "secondary" },
+  cancelado: { label: "Cancelado", color: "bg-red-500", variant: "destructive" },
+};
+
+function TicketDetailsPage() {
+  const { ticketId } = useParams({ from: "/tickets/$ticketId" });
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useCurrentUser();
+  const [comment, setComment] = useState("");
+
+  const { data: ticket, isLoading } = useQuery({
+    queryKey: ["ticket", ticketId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select(`
+          *,
+          requester:profiles!tickets_user_id_fkey (*),
+          technician:profiles!tickets_assigned_to_fkey (*),
+          category:ticket_categories (name),
+          subcategory:ticket_subcategories (name),
+          department:departments (name)
+        `)
+        .eq("id", ticketId)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: comments } = useQuery({
+    queryKey: ["ticket-comments", ticketId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ticket_comments")
+        .select(`
+          *,
+          author:profiles (*)
+        `)
+        .eq("ticket_id", ticketId)
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const addCommentMutation = useMutation({
+    mutationFn: async (body: string) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      
+      const { error } = await supabase
+        .from("ticket_comments")
+        .insert({
+          ticket_id: ticketId,
+          author_id: user.id,
+          body,
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
+      setComment("");
+      toast.success("Comentário adicionado");
+    },
+    onError: () => {
+      toast.error("Erro ao adicionar comentário");
+    },
+  });
+
+  const handleSendComment = () => {
+    if (!comment.trim()) return;
+    addCommentMutation.mutate(comment);
+  };
+
+  if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
+  if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/tickets" })}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-sm font-mono font-bold text-muted-foreground">{ticket.ticket_number}</span>
+              <Badge variant={statusMap[ticket.status].variant} className={statusMap[ticket.status].color}>
+                {statusMap[ticket.status].label}
+              </Badge>
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight">{ticket.title}</h1>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {user?.id === ticket.user_id && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+            <Button variant="outline" className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200">
+              Cancelar Chamado
+            </Button>
+          )}
+          {(user?.job_title === 'tecnico' || user?.job_title === 'administrador') && (
+            <Button>Atender Chamado</Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <AlertCircle className="h-5 w-5 text-primary" />
+                Descrição da Solicitação
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-muted/30 p-4 rounded-lg whitespace-pre-wrap text-sm leading-relaxed">
+                {ticket.description}
+              </div>
+              
+              {ticket.tried_solutions && (
+                <div className="mt-4">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                    O que já foi tentado:
+                  </h4>
+                  <p className="text-sm text-muted-foreground bg-green-50/50 p-3 rounded border border-green-100 italic">
+                    {ticket.tried_solutions}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Tabs defaultValue="comments" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
+              <TabsTrigger value="comments" className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" /> Comentários
+              </TabsTrigger>
+              <TabsTrigger value="history" className="flex items-center gap-2">
+                <History className="h-4 w-4" /> Histórico
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="comments" className="mt-4 space-y-4">
+              <Card>
+                <CardContent className="pt-6 space-y-6">
+                  <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+                    {comments?.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        Nenhum comentário ainda.
+                      </div>
+                    ) : (
+                      comments?.map((c) => (
+                        <div key={c.id} className={`flex gap-3 ${c.author_id === user?.id ? 'flex-row-reverse' : ''}`}>
+                          <Avatar className="h-8 w-8 mt-1">
+                            <AvatarImage src={c.author?.avatar_url || ""} />
+                            <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
+                          </Avatar>
+                          <div className={`flex flex-col max-w-[80%] ${c.author_id === user?.id ? 'items-end' : ''}`}>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-xs font-semibold">{c.author?.full_name}</span>
+                              <span className="text-[10px] text-muted-foreground">
+                                {format(new Date(c.created_at), "dd/MM HH:mm", { locale: ptBR })}
+                              </span>
+                            </div>
+                            <div className={`p-3 rounded-lg text-sm ${
+                              c.author_id === user?.id 
+                                ? 'bg-primary text-primary-foreground rounded-tr-none' 
+                                : 'bg-muted rounded-tl-none'
+                            }`}>
+                              {c.body}
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                    <div className="pt-4 border-t space-y-3">
+                      <Textarea 
+                        placeholder="Escreva um comentário ou tire uma dúvida..." 
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        className="min-h-[100px] resize-none"
+                      />
+                      <div className="flex justify-end">
+                        <Button 
+                          onClick={handleSendComment} 
+                          disabled={!comment.trim() || addCommentMutation.isPending}
+                        >
+                          <Send className="mr-2 h-4 w-4" /> Enviar Mensagem
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="history" className="mt-4">
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-center py-8 text-muted-foreground italic">
+                    Funcionalidade de histórico completo em desenvolvimento...
+                  </p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Informações do Chamado</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <User className="h-4 w-4" /> Solicitante
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-medium">{ticket.requester?.full_name}</p>
+                  <p className="text-xs text-muted-foreground">{ticket.department?.name}</p>
+                </div>
+              </div>
+
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Calendar className="h-4 w-4" /> Data de Abertura
+                </div>
+                <div className="text-sm">
+                  {format(new Date(ticket.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                </div>
+              </div>
+
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Tag className="h-4 w-4" /> Categoria
+                </div>
+                <div className="text-sm font-medium">
+                  {ticket.category?.name}
+                </div>
+              </div>
+
+              {ticket.location && (
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <MapPin className="h-4 w-4" /> Localização
+                  </div>
+                  <div className="text-sm">
+                    {ticket.location}
+                  </div>
+                </div>
+              )}
+
+              <Separator />
+
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Clock className="h-4 w-4" /> Prioridade
+                </div>
+                <Badge variant="outline" className="capitalize">
+                  {ticket.priority}
+                </Badge>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <AlertCircle className="h-4 w-4" /> SLA de Resolução
+                  </div>
+                  <div className="text-sm font-mono text-destructive">
+                    {ticket.resolution_due_at ? format(new Date(ticket.resolution_due_at), "dd/MM HH:mm") : '--:--'}
+                  </div>
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-primary w-[45%]" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Atribuição</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {ticket.assigned_to ? (
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src={ticket.technician?.avatar_url || ""} />
+                    <AvatarFallback>{ticket.technician?.full_name?.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium">{ticket.technician?.full_name}</p>
+                    <p className="text-xs text-muted-foreground">Técnico Responsável</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-4 space-y-3">
+                  <div className="bg-muted rounded-full w-12 h-12 flex items-center justify-center mx-auto">
+                    <User className="h-6 w-6 text-muted-foreground/50" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">Aguardando atribuição de técnico</p>
+                  {(user?.job_title === 'tecnico' || user?.job_title === 'administrador') && (
+                    <Button variant="outline" size="sm" className="w-full">
+                      Assumir Chamado
+                    </Button>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
