@@ -1,6 +1,6 @@
 import { createRootRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useEffect } from "react";
@@ -44,6 +44,8 @@ function RootComponent() {
     navigate({ to: "/login" });
   };
 
+  const isAdmin = user?.user_roles?.some((r: any) => r.role === 'administrador');
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
@@ -55,23 +57,37 @@ function RootComponent() {
           <SidebarContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Dashboard" onClick={() => navigate({ to: "/" })}>
+                <SidebarMenuButton tooltip="Dashboard" isActive={location.pathname === "/"} onClick={() => navigate({ to: "/" })}>
                   <LayoutDashboard />
                   <span>Dashboard</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Chamados" onClick={() => navigate({ to: "/tickets" })}>
+                <SidebarMenuButton tooltip="Chamados" isActive={location.pathname.startsWith("/tickets")} onClick={() => navigate({ to: "/tickets" })}>
                   <Ticket />
                   <span>Chamados</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Base de Conhecimento">
-                  <FileText />
-                  <span>Base de Conhecimento</span>
+                <SidebarMenuButton tooltip="Ativos" isActive={location.pathname.startsWith("/assets")} onClick={() => navigate({ to: "/assets" })}>
+                  <Monitor />
+                  <span>Ativos</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Base de Conhecimento" isActive={location.pathname.startsWith("/knowledge")} onClick={() => navigate({ to: "/knowledge" })}>
+                  <FileText />
+                  <span>Conhecimento</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {isAdmin && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton tooltip="Administração" isActive={location.pathname.startsWith("/admin")} onClick={() => navigate({ to: "/admin" })}>
+                    <ShieldAlert />
+                    <span>Administração</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter>
@@ -129,3 +145,4 @@ function RootComponent() {
     </SidebarProvider>
   );
 }
+
