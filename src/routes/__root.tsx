@@ -40,7 +40,7 @@ function RootComponent() {
 
   if (isAuthPage) {
     return (
-      <div className="min-h-screen bg-background text-foreground font-sans">
+      <div className="min-h-screen bg-background text-foreground">
         <Outlet />
         <Toaster position="top-right" />
       </div>
@@ -55,13 +55,13 @@ function RootComponent() {
   const isAdmin = role === 'administrador';
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
+    <div className="min-h-screen bg-background text-foreground">
       <SidebarProvider>
         <div className="flex min-h-screen w-full">
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-4 flex flex-row items-center gap-2">
               <div className="bg-primary text-primary-foreground p-1 rounded font-bold">FSD</div>
-              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">FACOM Service Desk</span>
+              <span className="font-bold text-lg group-data-[collapsible=icon]:hidden text-foreground">FACOM Service Desk</span>
             </SidebarHeader>
             <SidebarContent>
               <SidebarMenu>
@@ -135,7 +135,7 @@ function RootComponent() {
                 </Button>
                 <div className="flex items-center gap-3 pl-4 border-l">
                   <div className="text-right hidden sm:block">
-                    <p className="text-sm font-medium leading-none">{user?.full_name}</p>
+                    <p className="text-sm font-medium leading-none text-foreground">{user?.full_name}</p>
                     <p className="text-xs text-muted-foreground mt-1 capitalize">{user?.job_title || "Solicitante"}</p>
                   </div>
                   <Avatar>
