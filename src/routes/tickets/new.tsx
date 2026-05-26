@@ -154,7 +154,9 @@ function NewTicketPage() {
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
       const u = values.urgency;
       const i = values.impact;
-      if (u === "alta" && i === "alto") priority = "critica";
+      
+      if (u === "critica") priority = "critica";
+      else if (u === "alta" && i === "alto") priority = "critica";
       else if (u === "alta" || i === "alto") priority = "alta";
       else if (u === "baixa" && i === "baixo") priority = "baixa";
       else priority = "media";
