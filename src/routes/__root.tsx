@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import facomLogo from "@/assets/facom-logo.png";
 import { motion, AnimatePresence } from "framer-motion";
+import { NotificationBell } from "@/components/NotificationBell";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -193,10 +194,7 @@ function RootLayout() {
                 </div>
               </div>
               <div className="flex items-center gap-6">
-                <Button variant="ghost" size="icon" className="relative h-11 w-11 rounded-xl bg-primary/5 hover:bg-primary/10 transition-all">
-                  <Bell className="h-5 w-5" />
-                  <span className="absolute top-3 right-3 h-2 w-2 bg-facom-orange rounded-full shadow-[0_0_8px_rgba(233,117,36,0.6)] animate-pulse" />
-                </Button>
+                <NotificationBell />
                 
                 <div className="flex items-center gap-4 pl-6 border-l border-primary/10">
                   <div className="text-right hidden md:block">
