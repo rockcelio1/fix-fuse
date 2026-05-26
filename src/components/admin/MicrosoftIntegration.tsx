@@ -261,6 +261,7 @@ export function MicrosoftIntegration() {
                     </SelectTrigger>
                     <SelectContent>
                       {domains.map(d => <SelectItem key={d.id} value={d.id}>{d.id}</SelectItem>)}
+                      {domains.length === 0 && <SelectItem value="_none" disabled>Nenhum domínio carregado</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
