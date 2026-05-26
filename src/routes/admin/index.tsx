@@ -600,8 +600,9 @@ function AdminPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={() => { toast.success("Configurações salvas"); setIsSettingsOpen(false); }}>Salvar Alterações</Button>
+            <Button onClick={saveAppSettings}>Salvar Alterações</Button>
           </DialogFooter>
+
         </DialogContent>
       </Dialog>
     </div>
