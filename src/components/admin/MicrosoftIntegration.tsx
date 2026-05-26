@@ -195,7 +195,7 @@ export function MicrosoftIntegration() {
                           <TableCell className="font-medium">{u.displayName}</TableCell>
                           <TableCell>{u.mail || u.userPrincipalName}</TableCell>
                           <TableCell>{u.jobTitle || "-"}</TableCell>
-                          <TableCell><Badge variant={u.accountEnabled ? "success" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge></TableCell>
+                          <TableCell><Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge></TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -244,7 +244,7 @@ export function MicrosoftIntegration() {
                       <TableCell>{h.domain || "Todos"}</TableCell>
                       <TableCell>{h.total_imported}</TableCell>
                       <TableCell>{h.total_updated}</TableCell>
-                      <TableCell><Badge variant={h.status === "success" ? "success" : "destructive"}>{h.status}</Badge></TableCell>
+                      <TableCell><Badge variant={h.status === "success" ? "secondary" : "destructive"}>{h.status}</Badge></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

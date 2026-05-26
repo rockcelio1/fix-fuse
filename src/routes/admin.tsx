@@ -53,7 +53,7 @@ function AdminPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={p.is_active_microsoft ? "success" : "destructive"}>
+                    <Badge variant={p.is_active_microsoft ? "secondary" : "destructive"}>
                       {p.is_active_microsoft ? "Ativo" : "Inativo"}
                     </Badge>
                   </TableCell>
