@@ -502,7 +502,55 @@ function AdminPage() {
         <TabsContent value="sync-history">
           <SyncHistoryTable />
         </TabsContent>
+
+        <TabsContent value="subjects">
+          <Card>
+            <CardHeader>
+              <CardTitle>Assuntos Pré-definidos</CardTitle>
+              <CardDescription>Gerencie os assuntos frequentes para facilitar a abertura de chamados.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SubjectsTable />
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Configurações Gerais do Sistema</DialogTitle>
+            <DialogDescription>Ajuste as preferências globais do Facom Desk.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="sys-name">Nome do Sistema</Label>
+              <Input 
+                id="sys-name" 
+                value={appSettings.systemName} 
+                onChange={e => setAppSettings({...appSettings, systemName: e.target.value})} 
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label>Modo de Manutenção</Label>
+                <p className="text-sm text-muted-foreground">Impede o acesso de usuários comuns.</p>
+              </div>
+              {/* Simple switch simulation using a select or checkbox if switch not imported, but I imported switch in MicrosoftIntegration. Let's use a checkbox for simplicity here or import Switch if available in admin/index too. I'll use a Button toggle. */}
+              <Button 
+                variant={appSettings.maintenanceMode ? "destructive" : "outline"}
+                onClick={() => setAppSettings({...appSettings, maintenanceMode: !appSettings.maintenanceMode})}
+              >
+                {appSettings.maintenanceMode ? "Ativado" : "Desativado"}
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => { toast.success("Configurações salvas"); setIsSettingsOpen(false); }}>Salvar Alterações</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
