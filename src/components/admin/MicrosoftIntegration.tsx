@@ -208,16 +208,37 @@ export function MicrosoftIntegration() {
     if (usersToImport.length === 0) return toast.warning("Selecione ao menos um usuário.");
     
     setLoading(true);
-    const { data } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "import-users", params: { users: usersToImport, domains: selectedDomains } }
-    });
-    if (data?.success) {
-      toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
-      fetchHistory();
-      fetchParticipants();
-      logAudit("import_users", "microsoft_365", undefined, data.summary);
+    setProgress(10);
+    
+    try {
+      // Simulate progress since Edge Functions are one-shot
+      const interval = setInterval(() => {
+        setProgress(prev => (prev < 90 ? prev + 10 : prev));
+      }, 500);
+
+      const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+        body: { action: "import-users", params: { users: usersToImport, domains: selectedDomains } }
+      });
+      
+      clearInterval(interval);
+      setProgress(100);
+
+      if (error || !data?.success) {
+        toast.error("Erro na importação: " + (data?.error || error?.message));
+      } else {
+        toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
+        fetchHistory();
+        fetchParticipants();
+        logAudit("import_users", "microsoft_365", undefined, data.summary);
+      }
+    } catch (err: any) {
+      toast.error("Erro inesperado: " + err.message);
+    } finally {
+      setTimeout(() => {
+        setLoading(false);
+        setProgress(0);
+      }, 1000);
     }
-    setLoading(false);
   };
 
   const handleCreateGroup = async () => {
