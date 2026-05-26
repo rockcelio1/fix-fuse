@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_settings: {
+        Row: {
+          active_provider: string
+          created_at: string
+          gemini_api_key: string | null
+          gemini_model: string | null
+          id: string
+          openai_api_key: string | null
+          openai_model: string | null
+          updated_at: string
+        }
+        Insert: {
+          active_provider?: string
+          created_at?: string
+          gemini_api_key?: string | null
+          gemini_model?: string | null
+          id?: string
+          openai_api_key?: string | null
+          openai_model?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active_provider?: string
+          created_at?: string
+          gemini_api_key?: string | null
+          gemini_model?: string | null
+          id?: string
+          openai_api_key?: string | null
+          openai_model?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
