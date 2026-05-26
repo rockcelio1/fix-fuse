@@ -119,8 +119,120 @@ export const Route = createFileRoute("/admin/")({
   component: AdminPage,
 });
 
+function SubjectsTable() {
+  const queryClient = useQueryClient();
+  const [newSubject, setNewSubject] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
+
+  const { data: subjects } = useQuery({
+    queryKey: ["admin_subjects"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ticket_subjects").select("*").order("subject");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const handleAdd = async () => {
+    if (!newSubject) return;
+    const { error } = await supabase.from("ticket_subjects").insert({ subject: newSubject });
+    if (error) toast.error("Erro ao adicionar: " + error.message);
+    else {
+      toast.success("Assunto adicionado");
+      setNewSubject("");
+      queryClient.invalidateQueries({ queryKey: ["admin_subjects"] });
+    }
+  };
+
+  const handleUpdate = async (id: string) => {
+    const { error } = await supabase.from("ticket_subjects").update({ subject: editValue }).eq("id", id);
+    if (error) toast.error("Erro ao atualizar");
+    else {
+      toast.success("Atualizado");
+      setEditingId(null);
+      queryClient.invalidateQueries({ queryKey: ["admin_subjects"] });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("ticket_subjects").delete().eq("id", id);
+    if (error) toast.error("Erro ao deletar");
+    else {
+      toast.success("Deletado");
+      queryClient.invalidateQueries({ queryKey: ["admin_subjects"] });
+    }
+  };
+
+  const handleDownload = () => {
+    const content = subjects?.map(s => s.subject).join("\n") || "";
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "assuntos_chamados.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        <Input 
+          placeholder="Novo assunto..." 
+          value={newSubject} 
+          onChange={e => setNewSubject(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && handleAdd()}
+        />
+        <Button onClick={handleAdd}><Plus className="w-4 h-4 mr-2"/> Adicionar</Button>
+        <Button variant="outline" onClick={handleDownload}><Download className="w-4 h-4 mr-2"/> Baixar Lista</Button>
+      </div>
+
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Assunto</TableHead>
+            <TableHead className="text-right">Ações</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {subjects?.map((s: any) => (
+            <TableRow key={s.id}>
+              <TableCell>
+                {editingId === s.id ? (
+                  <Input 
+                    value={editValue} 
+                    onChange={e => setEditValue(e.target.value)}
+                    onBlur={() => handleUpdate(s.id)}
+                    onKeyDown={e => e.key === "Enter" && handleUpdate(s.id)}
+                    autoFocus
+                  />
+                ) : s.subject}
+              </TableCell>
+              <TableCell className="text-right">
+                <Button variant="ghost" size="icon" onClick={() => { setEditingId(s.id); setEditValue(s.subject); }}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDelete(s.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
 function AdminPage() {
-  const { data: profiles } = useQuery({
+  const queryClient = useQueryClient();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [appSettings, setAppSettings] = useState({
+    systemName: "Facom Desk",
+    maintenanceMode: false
+  });
+
     queryKey: ["admin_profiles"],
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("*, user_roles(role)").order("full_name");
