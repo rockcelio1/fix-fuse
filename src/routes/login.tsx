@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
   component: LoginComponent,
@@ -16,7 +16,6 @@ function LoginComponent() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,17 +29,10 @@ function LoginComponent() {
 
       if (error) throw error;
 
-      toast({
-        title: "Sucesso",
-        description: "Bem-vindo ao FACOM Service Desk!",
-      });
+      toast.success("Bem-vindo ao FACOM Service Desk!");
       navigate({ to: "/" });
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erro ao entrar",
-        description: error.message || "Verifique suas credenciais.",
-      });
+      toast.error(error.message || "Verifique suas credenciais.");
     } finally {
       setLoading(false);
     }
