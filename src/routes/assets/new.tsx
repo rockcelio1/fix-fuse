@@ -29,14 +29,16 @@ import { ArrowLeft } from "lucide-react";
 const assetSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   type_id: z.string().min(1, "Selecione o tipo de ativo"),
-  manufacturer: z.string().default(""),
-  model: z.string().default(""),
-  serial_number: z.string().default(""),
-  patrimony_code: z.string().default(""),
-  department_id: z.string().default(""),
+  manufacturer: z.string().optional().default(""),
+  model: z.string().optional().default(""),
+  serial_number: z.string().optional().default(""),
+  patrimony_code: z.string().optional().default(""),
+  department_id: z.string().optional().default(""),
   status: z.string().min(1),
-  notes: z.string().default(""),
+  notes: z.string().optional().default(""),
 });
+
+type AssetFormValues = z.infer<typeof assetSchema>;
 
 export const Route = createFileRoute("/assets/new")({
   component: NewAssetPage,
@@ -63,7 +65,7 @@ function NewAssetPage() {
     },
   });
 
-  const form = useForm<z.infer<typeof assetSchema>>({
+  const form = useForm<AssetFormValues>({
     resolver: zodResolver(assetSchema),
     defaultValues: {
       name: "",
@@ -79,13 +81,19 @@ function NewAssetPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: async (values: z.infer<typeof assetSchema>) => {
+    mutationFn: async (values: AssetFormValues) => {
       const { data, error } = await supabase
         .from("assets")
         .insert({
-          ...values,
+          name: values.name,
+          type_id: values.type_id,
+          manufacturer: values.manufacturer || null,
+          model: values.model || null,
+          serial_number: values.serial_number || null,
+          patrimony_code: values.patrimony_code || null,
           department_id: values.department_id || null,
-          status: values.status as any
+          status: values.status as any,
+          notes: values.notes || null,
         })
         .select()
         .single();
@@ -102,7 +110,7 @@ function NewAssetPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof assetSchema>) {
+  function onSubmit(values: AssetFormValues) {
     mutation.mutate(values);
   }
 
@@ -143,7 +151,7 @@ function NewAssetPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tipo de Ativo</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecione o tipo" />
@@ -168,7 +176,7 @@ function NewAssetPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Status</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecione o status" />
@@ -248,7 +256,7 @@ function NewAssetPage() {
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
                       <FormLabel>Departamento</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecione o departamento" />
