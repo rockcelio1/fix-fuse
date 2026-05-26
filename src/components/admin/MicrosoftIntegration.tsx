@@ -114,7 +114,7 @@ export function MicrosoftIntegration() {
       toast.success("Domínios carregados.");
       logAudit("load_domains", "microsoft_365");
     } else {
-      toast.error("Erro ao carregar domínios.");
+      toast.error(data?.error || "Erro ao carregar domínios.");
     }
     setLoading(false);
   };
