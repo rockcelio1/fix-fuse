@@ -28,6 +28,7 @@ export function MicrosoftIntegration() {
   const [domains, setDomains] = useState<any[]>([]);
   const [selectedDomain, setSelectedDomain] = useState("");
   const [msUsers, setMsUsers] = useState<any[]>([]);
+  const [editingCell, setEditingCell] = useState<{ id: string, field: string } | null>(null);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -148,6 +149,17 @@ export function MicrosoftIntegration() {
   };
 
 
+
+  const handleDeleteUserRow = (userId: string) => {
+    setMsUsers(prev => prev.filter(u => u.id !== userId));
+    setSelectedUsers(prev => prev.filter(id => id !== userId));
+    toast.info("Usuário removido da visualização.");
+  };
+
+  const handleUpdateCellValue = (userId: string, field: string, value: string) => {
+    setMsUsers(prev => prev.map(u => u.id === userId ? { ...u, [field]: value } : u));
+    setEditingCell(null);
+  };
 
   const handleSaveUserSelection = () => {
     toast.success(`${selectedUsers.length} usuários marcados para importação.`);
@@ -362,16 +374,66 @@ export function MicrosoftIntegration() {
                         <TableHead>E-mail</TableHead>
                         <TableHead>Cargo/Setor</TableHead>
                         <TableHead>Status MS</TableHead>
+                        <TableHead className="w-12"></TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {msUsers.map(u => (
                         <TableRow key={u.id}>
                           <TableCell><Checkbox checked={selectedUsers.includes(u.id)} onCheckedChange={() => setSelectedUsers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id])} /></TableCell>
-                          <TableCell className="font-medium">{u.displayName}</TableCell>
-                          <TableCell>{u.mail || u.userPrincipalName}</TableCell>
-                          <TableCell className="text-sm">{u.jobTitle || "-"} / {u.department || "-"}</TableCell>
-                          <TableCell><Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge></TableCell>
+                          <TableCell 
+                            className="font-medium cursor-pointer hover:bg-muted/50 transition-colors"
+                            onClick={() => setEditingCell({ id: u.id, field: 'displayName' })}
+                          >
+                            {editingCell?.id === u.id && editingCell?.field === 'displayName' ? (
+                              <Input 
+                                autoFocus
+                                defaultValue={u.displayName}
+                                onBlur={(e) => handleUpdateCellValue(u.id, 'displayName', e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'displayName', e.currentTarget.value)}
+                              />
+                            ) : u.displayName}
+                          </TableCell>
+                          <TableCell 
+                            className="cursor-pointer hover:bg-muted/50 transition-colors"
+                            onClick={() => setEditingCell({ id: u.id, field: 'mail' })}
+                          >
+                            {editingCell?.id === u.id && editingCell?.field === 'mail' ? (
+                              <Input 
+                                autoFocus
+                                defaultValue={u.mail || u.userPrincipalName}
+                                onBlur={(e) => handleUpdateCellValue(u.id, 'mail', e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'mail', e.currentTarget.value)}
+                              />
+                            ) : (u.mail || u.userPrincipalName)}
+                          </TableCell>
+                          <TableCell 
+                            className="text-sm cursor-pointer hover:bg-muted/50 transition-colors"
+                            onClick={() => setEditingCell({ id: u.id, field: 'jobTitle' })}
+                          >
+                            {editingCell?.id === u.id && editingCell?.field === 'jobTitle' ? (
+                              <Input 
+                                autoFocus
+                                defaultValue={u.jobTitle || ""}
+                                placeholder="Cargo"
+                                onBlur={(e) => handleUpdateCellValue(u.id, 'jobTitle', e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'jobTitle', e.currentTarget.value)}
+                              />
+                            ) : (u.jobTitle || "-")} / {u.department || "-"}
+                          </TableCell>
+                          <TableCell className="cursor-pointer hover:bg-muted/50 transition-colors">
+                            <Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => handleDeleteUserRow(u.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
