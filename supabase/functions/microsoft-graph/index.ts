@@ -164,6 +164,34 @@ serve(async (req) => {
           await supabaseClient.from("participants").insert(participantData);
           imported++;
         }
+
+        // Also sync to profiles table for system management
+        const profileData = {
+          microsoft_user_id: u.id,
+          full_name: u.displayName,
+          email: email,
+          job_title: u.jobTitle,
+          is_active: u.accountEnabled,
+          phone: u.businessPhones?.[0] || u.mobilePhone,
+          updated_at: new Date().toISOString()
+        };
+
+        const { data: existingProfile } = await supabaseClient
+          .from("profiles")
+          .select("id")
+          .or(`microsoft_user_id.eq.${u.id},email.eq.${email}`)
+          .maybeSingle();
+
+        if (existingProfile) {
+          await supabaseClient.from("profiles").update(profileData).eq("id", existingProfile.id);
+        } else {
+          // Only insert into profiles if we want them to appear in the system users list
+          // Note: Without an auth.user, they won't be able to log in, but they will be "manipuláveis"
+          await supabaseClient.from("profiles").insert({
+            ...profileData,
+            id: crypto.randomUUID() // Create a random UUID if no auth user exists yet
+          });
+        }
       }
 
       await supabaseClient.from("microsoft_365_sync_history").insert({
