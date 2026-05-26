@@ -337,7 +337,9 @@ function AdminPage() {
                     <TableHead>Email</TableHead>
                     <TableHead>Papel</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Grupo Técnico</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
+
                   </TableRow>
                 </TableHeader>
                 <TableBody>
