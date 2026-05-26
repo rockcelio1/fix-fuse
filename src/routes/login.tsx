@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import facomLogo from "@/assets/facom-logo.png";
 
 export const Route = createFileRoute("/login")({
   component: LoginComponent,
@@ -41,7 +42,8 @@ function LoginComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
+        <CardHeader className="space-y-3">
+          <img src={facomLogo} alt="FACOM" className="h-20 w-20 mx-auto" />
           <CardTitle className="text-2xl font-bold text-center">FACOM Service Desk</CardTitle>
           <CardDescription className="text-center">
             Entre com seu e-mail e senha institucional
