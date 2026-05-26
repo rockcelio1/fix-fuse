@@ -1,21 +1,61 @@
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, User } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User } from "lucide-react";
+import { Toaster } from "@/components/ui/sonner";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export const Route = createRootRoute({
   component: RootComponent,
 });
 
 function RootComponent() {
+  const { user, loading } = useCurrentUser();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
+
+  useEffect(() => {
+    if (!loading && !user && !isAuthPage) {
+      navigate({ to: "/login" });
+    }
+  }, [user, loading, isAuthPage, navigate]);
+
+  if (loading) {
+    return <div className="flex h-screen items-center justify-center">Carregando...</div>;
+  }
+
+  if (isAuthPage) {
+    return (
+      <>
+        <Outlet />
+        <Toaster />
+      </>
+    );
+  }
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/login" });
+  };
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
-        <Sidebar>
-          <SidebarHeader className="p-4 font-bold text-lg">FACOM Service Desk</SidebarHeader>
+        <Sidebar collapsible="icon">
+          <SidebarHeader className="p-4 flex flex-row items-center gap-2">
+            <div className="bg-primary text-primary-foreground p-1 rounded font-bold">FSD</div>
+            <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">FACOM Service Desk</span>
+          </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Dashboard">
+                <SidebarMenuButton tooltip="Dashboard" onClick={() => navigate({ to: "/" })}>
                   <LayoutDashboard />
                   <span>Dashboard</span>
                 </SidebarMenuButton>
@@ -37,18 +77,55 @@ function RootComponent() {
           <SidebarFooter>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton>
+                <SidebarMenuButton tooltip="Configurações">
                   <Settings />
                   <span>Configurações</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Sair" onClick={handleLogout}>
+                  <LogOut />
+                  <span>Sair</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarFooter>
         </Sidebar>
-        <main className="flex-1 bg-background p-6">
-          <Outlet />
+        <main className="flex-1 bg-background flex flex-col">
+          <header className="h-16 border-b flex items-center justify-between px-6 sticky top-0 bg-background/95 backdrop-blur z-10">
+            <div className="flex items-center gap-4 flex-1">
+              <div className="relative w-full max-w-md">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Pesquisar chamados, ativos..."
+                  className="pl-9 bg-muted/50 border-none"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" className="relative">
+                <Bell className="h-5 w-5" />
+                <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full" />
+              </Button>
+              <div className="flex items-center gap-3 pl-4 border-l">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm font-medium leading-none">{user?.full_name}</p>
+                  <p className="text-xs text-muted-foreground mt-1 capitalize">{user?.job_title || "Solicitante"}</p>
+                </div>
+                <Avatar>
+                  <AvatarImage src={user?.avatar_url || ""} />
+                  <AvatarFallback>{user?.full_name?.charAt(0) || "U"}</AvatarFallback>
+                </Avatar>
+              </div>
+            </div>
+          </header>
+          <div className="p-6 overflow-auto">
+            <Outlet />
+          </div>
         </main>
       </div>
+      <Toaster />
     </SidebarProvider>
   );
 }
