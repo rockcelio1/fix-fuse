@@ -38,8 +38,6 @@ const assetSchema = z.object({
   notes: z.string().optional().default(""),
 });
 
-type AssetFormValues = z.infer<typeof assetSchema>;
-
 export const Route = createFileRoute("/assets/new")({
   component: NewAssetPage,
 });
@@ -65,7 +63,7 @@ function NewAssetPage() {
     },
   });
 
-  const form = useForm<AssetFormValues>({
+  const form = useForm<any>({
     resolver: zodResolver(assetSchema),
     defaultValues: {
       name: "",
@@ -81,7 +79,7 @@ function NewAssetPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: async (values: AssetFormValues) => {
+    mutationFn: async (values: any) => {
       const { data, error } = await supabase
         .from("assets")
         .insert({
@@ -105,12 +103,12 @@ function NewAssetPage() {
       toast.success("Ativo cadastrado com sucesso!");
       navigate({ to: "/assets" });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast.error("Erro ao cadastrar ativo: " + error.message);
     },
   });
 
-  function onSubmit(values: AssetFormValues) {
+  function onSubmit(values: any) {
     mutation.mutate(values);
   }
 
