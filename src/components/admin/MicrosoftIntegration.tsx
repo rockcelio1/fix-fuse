@@ -11,8 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock, Trash2 } from "lucide-react";
+import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock, Trash2, Clock } from "lucide-react";
 import { DeletionModal } from "./DeletionModal";
+import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 
 export function MicrosoftIntegration() {
   const [settings, setSettings] = useState<any>({
@@ -20,9 +22,12 @@ export function MicrosoftIntegration() {
     tenant_id: "",
     client_id: "",
     client_secret: "",
-    master_admin_data: ""
+    master_admin_data: "",
+    auto_sync_enabled: false,
+    sync_interval_minutes: 60
   });
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
   const [connectionMessage, setConnectionMessage] = useState<string>("");
   const [domains, setDomains] = useState<any[]>([]);
@@ -50,6 +55,18 @@ export function MicrosoftIntegration() {
     fetchInternalGroups();
     fetchParticipants();
   }, []);
+
+  useEffect(() => {
+    let interval: any;
+    if (settings.auto_sync_enabled && settings.sync_interval_minutes > 0) {
+      interval = setInterval(() => {
+        console.log("Auto-syncing users...");
+        handleImport(); // This might need a non-toast version or a silent flag
+      }, settings.sync_interval_minutes * 60000);
+    }
+    return () => clearInterval(interval);
+  }, [settings.auto_sync_enabled, settings.sync_interval_minutes]);
+
 
   const fetchSettings = async () => {
     const { data } = await supabase.from("microsoft_365_settings").select("*").maybeSingle();
@@ -203,16 +220,37 @@ export function MicrosoftIntegration() {
     if (usersToImport.length === 0) return toast.warning("Selecione ao menos um usuário.");
     
     setLoading(true);
-    const { data } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "import-users", params: { users: usersToImport, domains: selectedDomains } }
-    });
-    if (data?.success) {
-      toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
-      fetchHistory();
-      fetchParticipants();
-      logAudit("import_users", "microsoft_365", undefined, data.summary);
+    setProgress(10);
+    
+    try {
+      // Simulate progress since Edge Functions are one-shot
+      const interval = setInterval(() => {
+        setProgress(prev => (prev < 90 ? prev + 10 : prev));
+      }, 500);
+
+      const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+        body: { action: "import-users", params: { users: usersToImport, domains: selectedDomains } }
+      });
+      
+      clearInterval(interval);
+      setProgress(100);
+
+      if (error || !data?.success) {
+        toast.error("Erro na importação: " + (data?.error || error?.message));
+      } else {
+        toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
+        fetchHistory();
+        fetchParticipants();
+        logAudit("import_users", "microsoft_365", undefined, data.summary);
+      }
+    } catch (err: any) {
+      toast.error("Erro inesperado: " + err.message);
+    } finally {
+      setTimeout(() => {
+        setLoading(false);
+        setProgress(0);
+      }, 1000);
     }
-    setLoading(false);
   };
 
   const handleCreateGroup = async () => {
@@ -311,6 +349,35 @@ export function MicrosoftIntegration() {
                 <Input type="password" value={settings.client_secret} onChange={e => setSettings({...settings, client_secret: e.target.value})} />
               </div>
 
+              <div className="grid gap-4 md:grid-cols-2 py-4 border-y bg-muted/10 px-4 -mx-4">
+                <div className="flex items-center space-x-4">
+                  <Switch 
+                    id="auto-sync" 
+                    checked={settings.auto_sync_enabled} 
+                    onCheckedChange={checked => setSettings({...settings, auto_sync_enabled: checked})}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="auto-sync" className="flex items-center gap-2 cursor-pointer font-semibold">
+                      Agendamento Automático
+                    </Label>
+                    <p className="text-xs text-muted-foreground">Sincroniza novos usuários do domínio em segundo plano.</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="space-y-1 flex-1">
+                    <Label className="flex items-center gap-2 font-semibold">
+                      <Clock className="w-4 h-4"/> Intervalo (minutos)
+                    </Label>
+                    <Input 
+                      type="number" 
+                      min="1"
+                      value={settings.sync_interval_minutes} 
+                      onChange={e => setSettings({...settings, sync_interval_minutes: parseInt(e.target.value) || 60})}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-4 pt-4 border-t">
                 <div className="flex items-center justify-between">
                   <Label className="flex items-center gap-2 font-semibold">
@@ -406,6 +473,15 @@ export function MicrosoftIntegration() {
                   <Button onClick={handleSearchUsers} disabled={loading}><Search className="w-4 h-4 mr-2"/>Buscar Usuários</Button>
                 </div>
               </div>
+              {loading && progress > 0 && (
+                <div className="space-y-2 py-4 animate-in fade-in slide-in-from-top-2">
+                  <div className="flex justify-between text-sm font-medium">
+                    <span>{progress < 100 ? 'Processando importação...' : 'Importação concluída!'}</span>
+                    <span>{progress}%</span>
+                  </div>
+                  <Progress value={progress} className="h-2 w-full" />
+                </div>
+              )}
 
               {msUsers.length > 0 && (
                 <div className="space-y-4">

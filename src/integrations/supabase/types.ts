@@ -496,6 +496,7 @@ export type Database = {
       microsoft_365_settings: {
         Row: {
           allowed_domains: string[] | null
+          auto_sync_enabled: boolean | null
           client_id: string
           client_secret: string
           created_at: string | null
@@ -503,11 +504,13 @@ export type Database = {
           last_sync_at: string | null
           master_admin_data: string | null
           master_password_hash: string | null
+          sync_interval_minutes: number | null
           tenant_id: string
           updated_at: string | null
         }
         Insert: {
           allowed_domains?: string[] | null
+          auto_sync_enabled?: boolean | null
           client_id: string
           client_secret: string
           created_at?: string | null
@@ -515,11 +518,13 @@ export type Database = {
           last_sync_at?: string | null
           master_admin_data?: string | null
           master_password_hash?: string | null
+          sync_interval_minutes?: number | null
           tenant_id: string
           updated_at?: string | null
         }
         Update: {
           allowed_domains?: string[] | null
+          auto_sync_enabled?: boolean | null
           client_id?: string
           client_secret?: string
           created_at?: string | null
@@ -527,6 +532,7 @@ export type Database = {
           last_sync_at?: string | null
           master_admin_data?: string | null
           master_password_hash?: string | null
+          sync_interval_minutes?: number | null
           tenant_id?: string
           updated_at?: string | null
         }
@@ -690,6 +696,7 @@ export type Database = {
           full_name: string
           id: string
           is_active: boolean
+          is_technical: boolean | null
           job_title: string | null
           last_login_at: string | null
           microsoft_user_id: string | null
@@ -705,6 +712,7 @@ export type Database = {
           full_name?: string
           id: string
           is_active?: boolean
+          is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
           microsoft_user_id?: string | null
@@ -720,6 +728,7 @@ export type Database = {
           full_name?: string
           id?: string
           is_active?: boolean
+          is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
           microsoft_user_id?: string | null
@@ -1069,6 +1078,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ticket_subjects: {
+        Row: {
+          created_at: string
+          id: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       tickets: {
         Row: {
