@@ -26,7 +26,7 @@ export function MicrosoftIntegration() {
   const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
   const [connectionMessage, setConnectionMessage] = useState<string>("");
   const [domains, setDomains] = useState<any[]>([]);
-  const [selectedDomain, setSelectedDomain] = useState("");
+  const [selectedDomains, setSelectedDomains] = useState<string[]>([]);
   const [msUsers, setMsUsers] = useState<any[]>([]);
   const [editingCell, setEditingCell] = useState<{ id: string, field: string } | null>(null);
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
@@ -134,13 +134,14 @@ export function MicrosoftIntegration() {
   };
 
   const handleSearchUsers = async () => {
+    if (selectedDomains.length === 0) return toast.warning("Selecione ao menos um domínio.");
     setLoading(true);
     const { data, error } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "list-users", params: { domain: selectedDomain } }
+      body: { action: "list-users", params: { domains: selectedDomains } }
     });
     if (data?.success) {
       setMsUsers(Array.isArray(data.users) ? data.users : []);
-      logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
+      logAudit("search_users", "microsoft_365", undefined, { domains: selectedDomains });
     } else {
       setMsUsers([]);
       toast.error(data?.error || error?.message || "Erro ao buscar usuários.");
@@ -161,8 +162,12 @@ export function MicrosoftIntegration() {
     setEditingCell(null);
   };
 
-  const handleSaveUserSelection = () => {
-    toast.success(`${selectedUsers.length} usuários marcados para importação.`);
+  const handleSaveUserSelection = async () => {
+    if (selectedUsers.length === 0) return toast.warning("Nenhum usuário selecionado.");
+    
+    // "Salvar seleção" can mean saving the current list of selected users to history or similar.
+    // Given the request, we'll just acknowledge and maybe prepare for import.
+    toast.success(`${selectedUsers.length} usuários marcados e salvos temporariamente na lista.`);
     logAudit("save_user_selection", "microsoft_365", undefined, { count: selectedUsers.length });
   };
 
@@ -172,7 +177,7 @@ export function MicrosoftIntegration() {
     
     setLoading(true);
     const { data } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "import-users", params: { users: usersToImport, domain: selectedDomain } }
+      body: { action: "import-users", params: { users: usersToImport, domains: selectedDomains } }
     });
     if (data?.success) {
       toast.success(`Importação concluída: ${data.summary.imported} novos, ${data.summary.updated} atualizados.`);
@@ -349,102 +354,143 @@ export function MicrosoftIntegration() {
             <CardContent className="space-y-4">
               <div className="flex gap-4 items-end">
                 <div className="space-y-2 flex-1">
-                  <Label>Domínio</Label>
-                  <Select onValueChange={setSelectedDomain} value={selectedDomain}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione um domínio" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {domains.map(d => <SelectItem key={d.id} value={d.id}>{d.id}</SelectItem>)}
-                      {domains.length === 0 && <SelectItem value="_none" disabled>Nenhum domínio carregado</SelectItem>}
-                    </SelectContent>
-                  </Select>
+                  <Label>Domínios (Selecione um ou mais)</Label>
+                  <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px] bg-muted/20">
+                    {domains.map(d => (
+                      <div key={d.id} className="flex items-center space-x-2 bg-background p-1.5 rounded border shadow-sm">
+                        <Checkbox 
+                          id={`domain-${d.id}`}
+                          checked={selectedDomains.includes(d.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) setSelectedDomains(prev => [...prev, d.id]);
+                            else setSelectedDomains(prev => prev.filter(id => id !== d.id));
+                          }}
+                        />
+                        <label htmlFor={`domain-${d.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
+                          {d.id}
+                        </label>
+                      </div>
+                    ))}
+                    {domains.length === 0 && <span className="text-sm text-muted-foreground italic p-1">Nenhum domínio carregado</span>}
+                  </div>
                 </div>
-                <Button variant="outline" onClick={handleLoadDomains} disabled={loading}><Globe className="w-4 h-4 mr-2"/>Carregar Domínio</Button>
-                <Button onClick={handleSearchUsers} disabled={loading}><Search className="w-4 h-4 mr-2"/>Buscar Usuários</Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={handleLoadDomains} disabled={loading}><Globe className="w-4 h-4 mr-2"/>Carregar Domínio</Button>
+                  <Button onClick={handleSearchUsers} disabled={loading}><Search className="w-4 h-4 mr-2"/>Buscar Usuários</Button>
+                </div>
               </div>
 
               {msUsers.length > 0 && (
-                <div className="border rounded-md mt-4">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-12"><Checkbox onCheckedChange={(checked) => setSelectedUsers(checked ? msUsers.map(u => u.id) : [])} /></TableHead>
-                        <TableHead>Nome</TableHead>
-                        <TableHead>E-mail</TableHead>
-                        <TableHead>Cargo/Setor</TableHead>
-                        <TableHead>Status MS</TableHead>
-                        <TableHead className="w-12"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {msUsers.map(u => (
-                        <TableRow key={u.id}>
-                          <TableCell><Checkbox checked={selectedUsers.includes(u.id)} onCheckedChange={() => setSelectedUsers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id])} /></TableCell>
-                          <TableCell 
-                            className="font-medium cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => setEditingCell({ id: u.id, field: 'displayName' })}
-                          >
-                            {editingCell?.id === u.id && editingCell?.field === 'displayName' ? (
-                              <Input 
-                                autoFocus
-                                defaultValue={u.displayName}
-                                onBlur={(e) => handleUpdateCellValue(u.id, 'displayName', e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'displayName', e.currentTarget.value)}
-                              />
-                            ) : u.displayName}
-                          </TableCell>
-                          <TableCell 
-                            className="cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => setEditingCell({ id: u.id, field: 'mail' })}
-                          >
-                            {editingCell?.id === u.id && editingCell?.field === 'mail' ? (
-                              <Input 
-                                autoFocus
-                                defaultValue={u.mail || u.userPrincipalName}
-                                onBlur={(e) => handleUpdateCellValue(u.id, 'mail', e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'mail', e.currentTarget.value)}
-                              />
-                            ) : (u.mail || u.userPrincipalName)}
-                          </TableCell>
-                          <TableCell 
-                            className="text-sm cursor-pointer hover:bg-muted/50 transition-colors"
-                            onClick={() => setEditingCell({ id: u.id, field: 'jobTitle' })}
-                          >
-                            {editingCell?.id === u.id && editingCell?.field === 'jobTitle' ? (
-                              <Input 
-                                autoFocus
-                                defaultValue={u.jobTitle || ""}
-                                placeholder="Cargo"
-                                onBlur={(e) => handleUpdateCellValue(u.id, 'jobTitle', e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'jobTitle', e.currentTarget.value)}
-                              />
-                            ) : (u.jobTitle || "-")} / {u.department || "-"}
-                          </TableCell>
-                          <TableCell className="cursor-pointer hover:bg-muted/50 transition-colors">
-                            <Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => handleDeleteUserRow(u.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                  <div className="p-4 bg-muted/50 flex justify-between items-center gap-2">
-                    <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'import', title: 'Importação', table: 'participants' })}>
-                      <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                <div className="space-y-4">
+                  <div className="flex justify-end gap-2">
+                    <Button variant="secondary" onClick={handleSaveUserSelection} disabled={loading || selectedUsers.length === 0}>
+                      <Save className="w-4 h-4 mr-2"/> Salvar Seleção
                     </Button>
-                    <div className="flex gap-2">
-                      <Button variant="outline" onClick={handleSaveUserSelection}><Save className="w-4 h-4 mr-2"/>Salvar Seleção</Button>
-                      <Button onClick={handleImport} disabled={loading}><RefreshCw className="w-4 h-4 mr-2"/>Importar/Atualizar Selecionados ({selectedUsers.length})</Button>
+                    <Button onClick={handleImport} disabled={loading || selectedUsers.length === 0} className="bg-green-600 hover:bg-green-700">
+                      <UserPlus className="w-4 h-4 mr-2"/> Importar/Atualizar Selecionados
+                    </Button>
+                  </div>
+                  
+                  <div className="border rounded-md">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-12">
+                            <Checkbox 
+                              checked={selectedUsers.length === msUsers.length && msUsers.length > 0}
+                              onCheckedChange={(checked) => setSelectedUsers(checked ? msUsers.map(u => u.id) : [])} 
+                            />
+                          </TableHead>
+                          <TableHead>Nome</TableHead>
+                          <TableHead>E-mail</TableHead>
+                          <TableHead>Cargo/Setor</TableHead>
+                          <TableHead>Status MS</TableHead>
+                          <TableHead className="w-12"></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {msUsers.map(u => (
+                          <TableRow key={u.id}>
+                            <TableCell>
+                              <Checkbox 
+                                checked={selectedUsers.includes(u.id)} 
+                                onCheckedChange={() => setSelectedUsers(prev => prev.includes(u.id) ? prev.filter(id => id !== u.id) : [...prev, u.id])} 
+                              />
+                            </TableCell>
+                            <TableCell 
+                              className="font-medium cursor-pointer hover:bg-muted/50 transition-colors"
+                              onClick={() => setEditingCell({ id: u.id, field: 'displayName' })}
+                            >
+                              {editingCell?.id === u.id && editingCell?.field === 'displayName' ? (
+                                <Input 
+                                  autoFocus
+                                  defaultValue={u.displayName}
+                                  onBlur={(e) => handleUpdateCellValue(u.id, 'displayName', e.target.value)}
+                                  onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'displayName', e.currentTarget.value)}
+                                />
+                              ) : u.displayName}
+                            </TableCell>
+                            <TableCell 
+                              className="cursor-pointer hover:bg-muted/50 transition-colors"
+                              onClick={() => setEditingCell({ id: u.id, field: 'mail' })}
+                            >
+                              {editingCell?.id === u.id && editingCell?.field === 'mail' ? (
+                                <Input 
+                                  autoFocus
+                                  defaultValue={u.mail || u.userPrincipalName}
+                                  onBlur={(e) => handleUpdateCellValue(u.id, 'mail', e.target.value)}
+                                  onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'mail', e.currentTarget.value)}
+                                />
+                              ) : (u.mail || u.userPrincipalName)}
+                            </TableCell>
+                            <TableCell 
+                              className="text-sm cursor-pointer hover:bg-muted/50 transition-colors"
+                              onClick={() => setEditingCell({ id: u.id, field: 'jobTitle' })}
+                            >
+                              {editingCell?.id === u.id && editingCell?.field === 'jobTitle' ? (
+                                <Input 
+                                  autoFocus
+                                  defaultValue={u.jobTitle || ""}
+                                  placeholder="Cargo"
+                                  onBlur={(e) => handleUpdateCellValue(u.id, 'jobTitle', e.target.value)}
+                                  onKeyDown={(e) => e.key === 'Enter' && handleUpdateCellValue(u.id, 'jobTitle', e.currentTarget.value)}
+                                />
+                              ) : (u.jobTitle || "-")} / {u.department || "-"}
+                            </TableCell>
+                            <TableCell className="cursor-pointer hover:bg-muted/50 transition-colors">
+                              <Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                onClick={() => handleDeleteUserRow(u.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    
+                    <div className="p-4 bg-muted/50 flex justify-between items-center gap-2 border-t">
+                      <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'import', title: 'Importação', table: 'participants' })}>
+                        <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                      </Button>
+                      <div className="flex gap-2">
+                        <Button variant="outline" onClick={handleSaveUserSelection} disabled={loading || selectedUsers.length === 0}>
+                          <Save className="w-4 h-4 mr-2"/>Salvar Seleção
+                        </Button>
+                        <Button 
+                          onClick={handleImport} 
+                          disabled={loading || selectedUsers.length === 0}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <UserPlus className="w-4 h-4 mr-2"/> Importar/Atualizar Selecionados ({selectedUsers.length})
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -87,10 +87,14 @@ serve(async (req) => {
     }
 
     if (action === "list-users") {
-      const domain = params?.domain;
-      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled&$top=200";
-      if (domain) {
-        url += `&$filter=endsWith(mail,'@${domain}') or endsWith(userPrincipalName,'@${domain}')`;
+      const domains = params?.domains;
+      let url = "https://graph.microsoft.com/v1.0/users?$select=id,displayName,mail,userPrincipalName,mobilePhone,businessPhones,jobTitle,department,officeLocation,accountEnabled&$top=500";
+      
+      if (domains && Array.isArray(domains) && domains.length > 0) {
+        const domainFilters = domains.map(domain => `endsWith(mail,'@${domain}') or endsWith(userPrincipalName,'@${domain}')`);
+        url += `&$filter=${domainFilters.join(' or ')}`;
+      } else if (params?.domain) {
+        url += `&$filter=endsWith(mail,'@${params.domain}') or endsWith(userPrincipalName,'@${params.domain}')`;
       }
 
       const response = await fetch(url, {
@@ -119,7 +123,8 @@ serve(async (req) => {
     }
 
     if (action === "import-users") {
-      const { users, domain } = params;
+      const { users, domains } = params;
+      const domain = Array.isArray(domains) ? domains.join(', ') : (params.domain || 'N/A');
       const startTime = Date.now();
       let imported = 0;
       let updated = 0;
@@ -158,6 +163,34 @@ serve(async (req) => {
         } else {
           await supabaseClient.from("participants").insert(participantData);
           imported++;
+        }
+
+        // Also sync to profiles table for system management
+        const profileData = {
+          microsoft_user_id: u.id,
+          full_name: u.displayName,
+          email: email,
+          job_title: u.jobTitle,
+          is_active: u.accountEnabled,
+          phone: u.businessPhones?.[0] || u.mobilePhone,
+          updated_at: new Date().toISOString()
+        };
+
+        const { data: existingProfile } = await supabaseClient
+          .from("profiles")
+          .select("id")
+          .or(`microsoft_user_id.eq.${u.id},email.eq.${email}`)
+          .maybeSingle();
+
+        if (existingProfile) {
+          await supabaseClient.from("profiles").update(profileData).eq("id", existingProfile.id);
+        } else {
+          // Only insert into profiles if we want them to appear in the system users list
+          // Note: Without an auth.user, they won't be able to log in, but they will be "manipuláveis"
+          await supabaseClient.from("profiles").insert({
+            ...profileData,
+            id: crypto.randomUUID() // Create a random UUID if no auth user exists yet
+          });
         }
       }
 
