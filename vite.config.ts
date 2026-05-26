@@ -11,6 +11,7 @@ export default defineConfig({
     TanStackRouterVite(),
     tailwindcss(),
   ],
+  base: "/",
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -19,5 +20,6 @@ export default defineConfig({
   server: {
     host: "::",
     port: 8080,
+    historyApiFallback: true,
   },
 });
