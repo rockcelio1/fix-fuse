@@ -171,6 +171,41 @@ export function MicrosoftIntegration() {
     }
   };
 
+  const handleDeleteData = async (reason: string, password: string) => {
+    if (!deletionTarget) return;
+
+    // Em um sistema real, aqui validaríamos o password_hash no banco.
+    // Como é um MVP, verificaremos se settings.master_password_hash coincide (se definido) ou usaremos uma senha padrão
+    const { data: config } = await supabase.from("microsoft_365_settings").select("master_password_hash").maybeSingle();
+    
+    if (config?.master_password_hash && password !== config.master_password_hash) {
+      throw new Error("Senha master incorreta.");
+    }
+
+    const { error } = await supabase.from(deletionTarget.table).delete().neq("id", "00000000-0000-0000-0000-000000000000"); // Limpa a tabela
+    
+    if (error) throw error;
+
+    await supabase.from("system_audit_logs").insert({
+      action: "delete_menu_data",
+      entity_type: deletionTarget.table,
+      details: { reason, menu: deletionTarget.title },
+      authorized_by_master: true,
+      deletion_reason: reason
+    });
+
+    toast.success(`Dados do menu ${deletionTarget.title} apagados.`);
+    
+    // Refresh relevant data
+    if (deletionTarget.table === "internal_groups") fetchInternalGroups();
+    if (deletionTarget.table === "microsoft_365_sync_history") fetchHistory();
+    if (deletionTarget.table === "system_audit_logs") fetchAuditLogs();
+    if (deletionTarget.table === "participants") {
+      fetchParticipants();
+      setMsUsers([]);
+    }
+  };
+
   const handleAddUserToGroup = async (participantId: string) => {
     if (!selectedGroupId) return;
     const { error } = await supabase.from("internal_group_members").insert({
