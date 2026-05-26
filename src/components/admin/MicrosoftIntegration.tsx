@@ -16,6 +16,7 @@ import { DeletionModal } from "./DeletionModal";
 
 export function MicrosoftIntegration() {
   const [settings, setSettings] = useState<any>({
+    id: null,
     tenant_id: "",
     client_id: "",
     client_secret: "",
@@ -255,11 +256,24 @@ export function MicrosoftIntegration() {
                 <Input type="password" value={settings.client_secret} onChange={e => setSettings({...settings, client_secret: e.target.value})} />
               </div>
 
-              <div className="space-y-2 pt-4 border-t">
-                <Label className="flex items-center gap-2"><Lock className="w-4 h-4 text-primary"/> Dados do Administrador Master</Label>
+              <div className="space-y-4 pt-4 border-t">
+                <div className="flex items-center justify-between">
+                  <Label className="flex items-center gap-2 font-semibold">
+                    <Lock className="w-4 h-4 text-primary"/> Dados do Administrador Master
+                  </Label>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={handleSaveSettings} 
+                    disabled={loading}
+                    className="h-8 gap-1"
+                  >
+                    <Save className="w-3.5 h-3.5"/> Salvar Dados Master
+                  </Button>
+                </div>
                 <Textarea 
-                  placeholder="Apenas o administrador master pode ler e editar este campo. Permite copiar e colar dados sensíveis." 
-                  className="min-h-[100px] font-mono text-sm"
+                  placeholder="Apenas o administrador master pode ler e editar este campo. Permite copiar e colar dados sensíveis. Estes dados são persistidos de forma segura no banco de dados." 
+                  className="min-h-[120px] font-mono text-sm bg-muted/20"
                   value={settings.master_admin_data || ""}
                   onChange={e => setSettings({...settings, master_admin_data: e.target.value})}
                 />
