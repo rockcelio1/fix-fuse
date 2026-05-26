@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Ticket, 
   Clock, 
@@ -9,7 +9,9 @@ import {
   AlertCircle,
   TrendingUp,
   Users,
-  Building2
+  Building2,
+  Plus,
+  ArrowRight
 } from "lucide-react";
 import { 
   BarChart, 
@@ -23,12 +25,17 @@ import {
   Pie,
   Cell
 } from "recharts";
+import { Button } from "@/components/ui/button";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 export const Route = createFileRoute("/")({
   component: DashboardComponent,
 });
 
 function DashboardComponent() {
+  const navigate = useNavigate();
+  const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [stats, setStats] = useState({
     total: 0,
     open: 0,
@@ -38,22 +45,22 @@ function DashboardComponent() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchStats() {
-      // Simulating real data fetching from the previously created tables
-      const { data: tickets } = await supabase.from("tickets").select("status");
+    async function fetchData() {
+      // Fetch stats
+      const { data: tickets } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
       
       if (tickets) {
         const total = tickets.length;
         const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
         const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
-        // Simplified late check for demo
         const late = 0; 
         
         setStats({ total, open, closed, late });
+        setRecentTickets(tickets.slice(0, 5));
       }
       setLoading(false);
     }
-    fetchStats();
+    fetchData();
   }, []);
 
   const data = [
@@ -79,10 +86,18 @@ function DashboardComponent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Última atualização: Hoje, 14:30</span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground">Bem-vindo ao portal de serviços FACOM.</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" onClick={() => navigate({ to: "/tickets" })}>
+            Ver Meus Chamados
+          </Button>
+          <Button onClick={() => navigate({ to: "/tickets/new" })}>
+            <Plus className="mr-2 h-4 w-4" /> Novo Chamado
+          </Button>
         </div>
       </div>
 
@@ -181,6 +196,48 @@ function DashboardComponent() {
                 </div>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="col-span-full">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Chamados Recentes</CardTitle>
+                <CardDescription>Os últimos chamados abertos no sistema.</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/tickets" })}>
+                Ver todos <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {recentTickets.length === 0 ? (
+              <div className="text-center py-6 text-muted-foreground italic">
+                Nenhum chamado registrado ainda.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {recentTickets.map((ticket) => (
+                  <div key={ticket.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
+                    <div className="flex items-center gap-4">
+                      <div className="bg-primary/10 p-2 rounded text-primary">
+                        <Ticket className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium leading-none">{ticket.title}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {ticket.ticket_number} • {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="outline">{ticket.status}</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
