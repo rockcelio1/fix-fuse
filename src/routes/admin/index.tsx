@@ -252,6 +252,10 @@ function AdminPage() {
             </CardContent>
           </Card>
         </TabsContent>
+        
+        <TabsContent value=\"microsoft\">
+          <MicrosoftIntegration />
+        </TabsContent>
       </Tabs>
     </div>
   );
