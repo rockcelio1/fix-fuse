@@ -873,6 +873,7 @@ export type Database = {
       }
       ticket_categories: {
         Row: {
+          active: boolean | null
           color: string | null
           created_at: string
           default_group_id: string | null
@@ -881,6 +882,7 @@ export type Database = {
           name: string
         }
         Insert: {
+          active?: boolean | null
           color?: string | null
           created_at?: string
           default_group_id?: string | null
@@ -889,6 +891,7 @@ export type Database = {
           name: string
         }
         Update: {
+          active?: boolean | null
           color?: string | null
           created_at?: string
           default_group_id?: string | null
@@ -1052,22 +1055,37 @@ export type Database = {
       }
       ticket_subcategories: {
         Row: {
+          active: boolean | null
           category_id: string
           created_at: string
+          group_default: string | null
           id: string
           name: string
+          priority_default: string | null
+          sla_default_hours: number | null
+          technician_default_id: string | null
         }
         Insert: {
+          active?: boolean | null
           category_id: string
           created_at?: string
+          group_default?: string | null
           id?: string
           name: string
+          priority_default?: string | null
+          sla_default_hours?: number | null
+          technician_default_id?: string | null
         }
         Update: {
+          active?: boolean | null
           category_id?: string
           created_at?: string
+          group_default?: string | null
           id?: string
           name?: string
+          priority_default?: string | null
+          sla_default_hours?: number | null
+          technician_default_id?: string | null
         }
         Relationships: [
           {
