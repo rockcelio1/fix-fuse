@@ -128,7 +128,7 @@ export function MicrosoftIntegration() {
       setMsUsers(data.users);
       logAudit("search_users", "microsoft_365", undefined, { domain: selectedDomain });
     } else {
-      toast.error("Erro ao buscar usuários.");
+      toast.error(data?.error || "Erro ao buscar usuários.");
     }
     setLoading(false);
   };
