@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import facomLogo from "@/assets/facom-logo.png";
 import { motion, AnimatePresence } from "framer-motion";
+import { NotificationBell } from "@/components/NotificationBell";
 
 interface RouterContext {
   queryClient: QueryClient;
