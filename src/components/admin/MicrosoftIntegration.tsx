@@ -449,6 +449,13 @@ export function MicrosoftIntegration() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <DeletionModal 
+        isOpen={!!deletionTarget}
+        onClose={() => setDeletionTarget(null)}
+        title={deletionTarget?.title || ""}
+        onConfirm={handleDeleteData}
+      />
     </div>
   );
 }
