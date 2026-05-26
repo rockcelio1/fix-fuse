@@ -11,8 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock, Trash2 } from "lucide-react";
+import { Shield, Users, RefreshCw, Key, Globe, History, Check, AlertCircle, Copy, Search, Save, UserPlus, Lock, Trash2, Clock } from "lucide-react";
 import { DeletionModal } from "./DeletionModal";
+import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 
 export function MicrosoftIntegration() {
   const [settings, setSettings] = useState<any>({
@@ -24,6 +26,7 @@ export function MicrosoftIntegration() {
     auto_sync_enabled: false,
     sync_interval_minutes: 60
   });
+  const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
   const [connectionMessage, setConnectionMessage] = useState<string>("");
