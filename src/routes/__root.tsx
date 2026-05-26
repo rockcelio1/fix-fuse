@@ -102,7 +102,7 @@ function RootComponent() {
             <SidebarFooter>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton tooltip="Configurações">
+                  <SidebarMenuButton tooltip="Configurações" isActive={location.pathname.startsWith("/settings")} onClick={() => navigate({ to: "/settings" as any })}>
                     <Settings />
                     <span>Configurações</span>
                   </SidebarMenuButton>
