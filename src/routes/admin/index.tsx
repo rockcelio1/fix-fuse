@@ -269,7 +269,7 @@ function AdminPage() {
   const queryClient = useQueryClient();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [appSettings, setAppSettings] = useState<any>({
-    systemName: "Facom Desk",
+    systemName: "CHAMADOS FACOM",
     maintenanceMode: false
   });
 
