@@ -319,9 +319,15 @@ function AdminPage() {
                 <CardTitle>Usuários e Perfis</CardTitle>
                 <CardDescription>Gerencie o acesso e permissões de todos os usuários do sistema.</CardDescription>
               </div>
-              <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" /> Convidar Usuário
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
+                  <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+                </Button>
+                <Button size="sm">
+                  <Plus className="mr-2 h-4 w-4" /> Convidar Usuário
+                </Button>
+              </div>
+
             </CardHeader>
             <CardContent>
               <Table>
