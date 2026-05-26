@@ -22,19 +22,27 @@ function RootComponent() {
 
   useEffect(() => {
     if (!loading && !user && !isAuthPage) {
+      console.log("No user found, redirecting to login");
       navigate({ to: "/login" });
     }
   }, [user, loading, isAuthPage, navigate]);
 
   if (loading) {
-    return <div className="flex h-screen items-center justify-center">Carregando...</div>;
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          <p className="text-sm font-medium text-muted-foreground">Carregando portal...</p>
+        </div>
+      </div>
+    );
   }
 
   if (isAuthPage) {
     return (
       <>
         <Outlet />
-        <Toaster />
+        <Toaster position="top-right" />
       </>
     );
   }
