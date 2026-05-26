@@ -1,0 +1,164 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { 
+  Search, 
+  BookOpen, 
+  HelpCircle, 
+  Eye, 
+  ThumbsUp, 
+  ChevronRight,
+  Clock,
+  User,
+  Tag
+} from "lucide-react";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+
+export const Route = createFileRoute("/knowledge/")({
+  component: KnowledgeBasePage,
+});
+
+function KnowledgeBasePage() {
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const { data: articles, isLoading } = useQuery({
+    queryKey: ["knowledge_articles"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("knowledge_articles")
+        .select(`
+          *,
+          knowledge_categories (name),
+          profiles (full_name)
+        `)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: categories } = useQuery({
+    queryKey: ["knowledge_categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("knowledge_categories")
+        .select("*")
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const filteredArticles = articles?.filter((article) => 
+    article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    article.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    article.tags?.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
+  return (
+    <div className="space-y-8">
+      <div className="text-center max-w-2xl mx-auto space-y-4">
+        <h1 className="text-3xl font-bold tracking-tight">Base de Conhecimento</h1>
+        <p className="text-muted-foreground text-lg">
+          Encontre soluções rápidas e guias para os problemas mais comuns.
+        </p>
+        <div className="relative">
+          <Search className="absolute left-4 top-3.5 h-5 w-5 text-muted-foreground" />
+          <Input
+            placeholder="O que você está procurando hoje?"
+            className="pl-12 h-12 text-lg shadow-sm"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-4">
+        <aside className="lg:col-span-1 space-y-6">
+          <div>
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <HelpCircle className="h-4 w-4" /> Categorias
+            </h3>
+            <div className="space-y-1">
+              <Button variant="ghost" className="w-full justify-start font-normal">
+                Todas as categorias
+              </Button>
+              {categories?.map((cat) => (
+                <Button key={cat.id} variant="ghost" className="w-full justify-start font-normal text-muted-foreground hover:text-foreground">
+                  {cat.name}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        <div className="lg:col-span-3 space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold">Artigos Recentes</h3>
+            <div className="flex gap-2">
+              <Badge variant="outline" className="cursor-pointer">Mais Visualizados</Badge>
+              <Badge variant="outline" className="cursor-pointer">Mais Úteis</Badge>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Card key={i} className="animate-pulse h-48" />
+              ))}
+            </div>
+          ) : filteredArticles?.length === 0 ? (
+            <Card className="p-12 text-center">
+              <BookOpen className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+              <h3 className="text-lg font-medium">Nenhum artigo encontrado</h3>
+              <p className="text-muted-foreground mt-2">
+                Tente buscar por termos diferentes ou navegue pelas categorias.
+              </p>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {filteredArticles?.map((article) => (
+                <Card key={article.id} className="hover:border-primary/50 transition-colors cursor-pointer group" onClick={() => navigate({ to: "/knowledge/$articleId", params: { articleId: article.id } })}>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-wider">
+                        {article.knowledge_categories?.name}
+                      </Badge>
+                    </div>
+                    <CardTitle className="text-lg group-hover:text-primary transition-colors">
+                      {article.title}
+                    </CardTitle>
+                    <CardDescription className="line-clamp-2">
+                      {article.content.replace(/[#*]/g, '')}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardFooter className="pt-2 flex justify-between text-xs text-muted-foreground border-t bg-muted/30">
+                    <div className="flex items-center gap-3">
+                      <span className="flex items-center gap-1">
+                        <Eye className="h-3 w-3" /> {article.views_count}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <ThumbsUp className="h-3 w-3" /> {article.helpful_count}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <ChevronRight className="h-3 w-3" />
+                    </div>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

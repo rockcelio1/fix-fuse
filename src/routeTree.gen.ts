@@ -13,8 +13,14 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
+import { Route as KnowledgeIndexRouteImport } from './routes/knowledge/index'
+import { Route as AssetsIndexRouteImport } from './routes/assets/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as TicketsNewRouteImport } from './routes/tickets/new'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
+import { Route as KnowledgeArticleIdRouteImport } from './routes/knowledge/$articleId'
+import { Route as AssetsNewRouteImport } from './routes/assets/new'
+import { Route as AssetsAssetIdRouteImport } from './routes/assets/$assetId'
 
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
@@ -36,6 +42,21 @@ const TicketsIndexRoute = TicketsIndexRouteImport.update({
   path: '/tickets/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KnowledgeIndexRoute = KnowledgeIndexRouteImport.update({
+  id: '/knowledge/',
+  path: '/knowledge/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssetsIndexRoute = AssetsIndexRouteImport.update({
+  id: '/assets/',
+  path: '/assets/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TicketsNewRoute = TicketsNewRouteImport.update({
   id: '/tickets/new',
   path: '/tickets/new',
@@ -46,21 +67,48 @@ const TicketsTicketIdRoute = TicketsTicketIdRouteImport.update({
   path: '/tickets/$ticketId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KnowledgeArticleIdRoute = KnowledgeArticleIdRouteImport.update({
+  id: '/knowledge/$articleId',
+  path: '/knowledge/$articleId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssetsNewRoute = AssetsNewRouteImport.update({
+  id: '/assets/new',
+  path: '/assets/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssetsAssetIdRoute = AssetsAssetIdRouteImport.update({
+  id: '/assets/$assetId',
+  path: '/assets/$assetId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/assets/$assetId': typeof AssetsAssetIdRoute
+  '/assets/new': typeof AssetsNewRoute
+  '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
+  '/admin/': typeof AdminIndexRoute
+  '/assets/': typeof AssetsIndexRoute
+  '/knowledge/': typeof KnowledgeIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/assets/$assetId': typeof AssetsAssetIdRoute
+  '/assets/new': typeof AssetsNewRoute
+  '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
+  '/admin': typeof AdminIndexRoute
+  '/assets': typeof AssetsIndexRoute
+  '/knowledge': typeof KnowledgeIndexRoute
   '/tickets': typeof TicketsIndexRoute
 }
 export interface FileRoutesById {
@@ -68,8 +116,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/assets/$assetId': typeof AssetsAssetIdRoute
+  '/assets/new': typeof AssetsNewRoute
+  '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
+  '/admin/': typeof AdminIndexRoute
+  '/assets/': typeof AssetsIndexRoute
+  '/knowledge/': typeof KnowledgeIndexRoute
   '/tickets/': typeof TicketsIndexRoute
 }
 export interface FileRouteTypes {
@@ -78,24 +132,42 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
+    | '/assets/$assetId'
+    | '/assets/new'
+    | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
+    | '/admin/'
+    | '/assets/'
+    | '/knowledge/'
     | '/tickets/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/register'
+    | '/assets/$assetId'
+    | '/assets/new'
+    | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
+    | '/admin'
+    | '/assets'
+    | '/knowledge'
     | '/tickets'
   id:
     | '__root__'
     | '/'
     | '/login'
     | '/register'
+    | '/assets/$assetId'
+    | '/assets/new'
+    | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
+    | '/admin/'
+    | '/assets/'
+    | '/knowledge/'
     | '/tickets/'
   fileRoutesById: FileRoutesById
 }
@@ -103,8 +175,14 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  AssetsAssetIdRoute: typeof AssetsAssetIdRoute
+  AssetsNewRoute: typeof AssetsNewRoute
+  KnowledgeArticleIdRoute: typeof KnowledgeArticleIdRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
   TicketsNewRoute: typeof TicketsNewRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AssetsIndexRoute: typeof AssetsIndexRoute
+  KnowledgeIndexRoute: typeof KnowledgeIndexRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
 }
 
@@ -138,6 +216,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/knowledge/': {
+      id: '/knowledge/'
+      path: '/knowledge'
+      fullPath: '/knowledge/'
+      preLoaderRoute: typeof KnowledgeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assets/': {
+      id: '/assets/'
+      path: '/assets'
+      fullPath: '/assets/'
+      preLoaderRoute: typeof AssetsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tickets/new': {
       id: '/tickets/new'
       path: '/tickets/new'
@@ -152,6 +251,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicketsTicketIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/knowledge/$articleId': {
+      id: '/knowledge/$articleId'
+      path: '/knowledge/$articleId'
+      fullPath: '/knowledge/$articleId'
+      preLoaderRoute: typeof KnowledgeArticleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assets/new': {
+      id: '/assets/new'
+      path: '/assets/new'
+      fullPath: '/assets/new'
+      preLoaderRoute: typeof AssetsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assets/$assetId': {
+      id: '/assets/$assetId'
+      path: '/assets/$assetId'
+      fullPath: '/assets/$assetId'
+      preLoaderRoute: typeof AssetsAssetIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -159,8 +279,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  AssetsAssetIdRoute: AssetsAssetIdRoute,
+  AssetsNewRoute: AssetsNewRoute,
+  KnowledgeArticleIdRoute: KnowledgeArticleIdRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
   TicketsNewRoute: TicketsNewRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AssetsIndexRoute: AssetsIndexRoute,
+  KnowledgeIndexRoute: KnowledgeIndexRoute,
   TicketsIndexRoute: TicketsIndexRoute,
 }
 export const routeTree = rootRouteImport
