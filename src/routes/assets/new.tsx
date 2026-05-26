@@ -29,13 +29,13 @@ import { ArrowLeft } from "lucide-react";
 const assetSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
   type_id: z.string().min(1, "Selecione o tipo de ativo"),
-  manufacturer: z.string().optional(),
-  model: z.string().optional(),
-  serial_number: z.string().optional(),
-  patrimony_code: z.string().optional(),
-  department_id: z.string().optional(),
-  status: z.string().default("disponivel"),
-  notes: z.string().optional(),
+  manufacturer: z.string().default(""),
+  model: z.string().default(""),
+  serial_number: z.string().default(""),
+  patrimony_code: z.string().default(""),
+  department_id: z.string().default(""),
+  status: z.string().min(1),
+  notes: z.string().default(""),
 });
 
 export const Route = createFileRoute("/assets/new")({
