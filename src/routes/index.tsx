@@ -12,7 +12,10 @@ import {
   Users,
   Building2,
   Plus,
-  ArrowRight
+  ArrowRight,
+  Sparkles,
+  Zap,
+  Bot
 } from "lucide-react";
 import { 
   BarChart, 
@@ -24,15 +27,33 @@ import {
   ResponsiveContainer,
   PieChart,
   Pie,
-  Cell
+  Cell,
+  AreaChart,
+  Area
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { motion } from "framer-motion";
 
 export const Route = createFileRoute("/")({
   component: DashboardComponent,
 });
+
+const container = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const item = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1 }
+};
 
 function DashboardComponent() {
   const navigate = useNavigate();
@@ -49,7 +70,6 @@ function DashboardComponent() {
     async function fetchData() {
       try {
         setLoading(true);
-        // Fetch stats
         const { data: tickets, error } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
         
         if (error) {
@@ -89,167 +109,210 @@ function DashboardComponent() {
     { name: "Acessos", value: 100 },
   ];
 
-  const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042"];
+  const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444"];
 
-  if (loading) return <div>Carregando dashboard...</div>;
+  if (loading) return (
+    <div className="flex h-[60vh] w-full items-center justify-center">
+       <div className="flex flex-col items-center gap-4">
+          <Bot className="h-12 w-12 text-primary animate-bounce" />
+          <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Dados...</p>
+       </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <motion.div 
+      variants={container}
+      initial="hidden"
+      animate="show"
+      className="space-y-8 pb-10"
+    >
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">Bem-vindo à Central de Chamados FACOM.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight facom-text-shimmer">Dashboard Operacional</h1>
+          <p className="text-muted-foreground font-medium mt-1">Bem-vindo à Central de Inteligência FACOM.</p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={() => navigate({ to: "/tickets" })}>
-            Ver Meus Chamados
+        <div className="flex items-center gap-4">
+          <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate({ to: "/tickets" })}>
+            Monitorar Atendimentos
           </Button>
-          <Button onClick={() => navigate({ to: "/tickets/new" })}>
-            <Plus className="mr-2 h-4 w-4" /> Novo Chamado
+          <Button className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate({ to: "/tickets/new" })}>
+            <Plus className="mr-2 h-5 w-5" /> NOVO CHAMADO
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de Chamados</CardTitle>
-            <Ticket className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
-            <p className="text-xs text-muted-foreground">+12% em relação ao mês passado</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Em Aberto</CardTitle>
-            <Clock className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.open}</div>
-            <p className="text-xs text-muted-foreground">Média de 4.2 horas para resposta</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Resolvidos</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.closed}</div>
-            <p className="text-xs text-muted-foreground">94% de satisfação do usuário</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Atrasados (SLA)</CardTitle>
-            <AlertCircle className="h-4 w-4 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.late}</div>
-            <p className="text-xs text-destructive font-medium">-2 desde ontem</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="col-span-4">
-          <CardHeader>
-            <CardTitle>Volume de Chamados (Semanal)</CardTitle>
-          </CardHeader>
-          <CardContent className="pl-2">
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="chamados" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="col-span-3">
-          <CardHeader>
-            <CardTitle>Distribuição por Categoria</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-              {pieData.map((entry, index) => (
-                <div key={entry.name} className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                  <span className="text-muted-foreground">{entry.name}</span>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {[
+          { title: "Total de Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Volume total histórico" },
+          { title: "Fila de Espera", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando atendimento" },
+          { title: "Resolvidos (Mês)", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Taxa de eficácia: 94%" },
+          { title: "Críticos / SLA", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Nenhum atraso crítico" }
+        ].map((s, i) => (
+          <motion.div key={i} variants={item}>
+            <Card className="glass-card border-none shadow-xl hover:translate-y-[-4px] transition-all duration-300">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider opacity-60">{s.title}</CardTitle>
+                <div className={`p-2 rounded-lg bg-background shadow-inner ${s.color}`}>
+                  <s.icon className="h-4 w-4" />
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black">{s.val}</div>
+                <p className="text-[10px] font-bold mt-1 uppercase tracking-tighter opacity-50">{s.desc}</p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="col-span-full">
-          <CardHeader>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
+        <motion.div variants={item} className="col-span-4">
+          <Card className="glass-card border-none shadow-2xl overflow-hidden h-full">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-bold">Fluxo de Demandas</CardTitle>
+                <CardDescription>Análise semanal de incidentes.</CardDescription>
+              </div>
+              <Zap className="h-5 w-5 text-facom-yellow animate-pulse" />
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={data}>
+                    <defs>
+                      <linearGradient id="colorChamados" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                    />
+                    <Area type="monotone" dataKey="chamados" stroke="var(--color-primary)" strokeWidth={3} fillOpacity={1} fill="url(#colorChamados)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div variants={item} className="col-span-3">
+          <Card className="glass-card border-none shadow-2xl h-full">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Categorias em Foco</CardTitle>
+              <CardDescription>Distribuição por tipo de serviço.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[250px] relative">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={pieData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={8}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {pieData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                   <div className="text-center">
+                     <p className="text-2xl font-black">100%</p>
+                     <p className="text-[8px] uppercase font-bold opacity-50">Ativos</p>
+                   </div>
+                </div>
+              </div>
+              <div className="mt-6 grid grid-cols-2 gap-4">
+                {pieData.map((entry, index) => (
+                  <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20">
+                    <div className="h-3 w-3 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                    <span className="text-xs font-bold opacity-70 truncate">{entry.name}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      <motion.div variants={item}>
+        <Card className="glass-card border-none shadow-2xl overflow-hidden">
+          <CardHeader className="bg-primary/5">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Chamados Recentes</CardTitle>
-                <CardDescription>Os últimos chamados abertos no sistema.</CardDescription>
+                <CardTitle className="text-xl font-bold flex items-center gap-2">
+                   <Sparkles className="h-5 w-5 text-facom-yellow" />
+                   Timeline de Ocorrências
+                </CardTitle>
+                <CardDescription>Fluxo de trabalho em tempo real.</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/tickets" })}>
-                Ver todos <ArrowRight className="ml-2 h-4 w-4" />
+              <Button variant="ghost" size="sm" className="rounded-xl font-bold hover:bg-primary/10" onClick={() => navigate({ to: "/tickets" })}>
+                EXPLORAR TUDO <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {recentTickets.length === 0 ? (
-              <div className="text-center py-6 text-muted-foreground italic">
-                Nenhum chamado registrado ainda.
+              <div className="text-center py-12 text-muted-foreground italic flex flex-col items-center gap-3">
+                <div className="p-4 bg-muted/50 rounded-full">
+                  <Ticket className="h-10 w-10 opacity-20" />
+                </div>
+                Nenhum chamado registrado para este período.
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="divide-y divide-border/20">
                 {recentTickets.map((ticket) => (
-                  <div key={ticket.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
-                    <div className="flex items-center gap-4">
-                      <div className="bg-primary/10 p-2 rounded text-primary">
-                        <Ticket className="h-4 w-4" />
+                  <div 
+                    key={ticket.id} 
+                    className="flex items-center justify-between p-6 hover:bg-primary/[0.02] transition-colors cursor-pointer group" 
+                    onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}
+                  >
+                    <div className="flex items-center gap-6">
+                      <div className="bg-primary/10 p-4 rounded-2xl text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 shadow-sm">
+                        <Ticket className="h-6 w-6" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium leading-none">{ticket.title}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {ticket.ticket_number} • {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                        </p>
+                        <p className="text-base font-bold leading-tight group-hover:text-primary transition-colors">{ticket.title}</p>
+                        <div className="flex items-center gap-3 mt-1.5">
+                          <Badge variant="secondary" className="text-[9px] uppercase font-black tracking-widest bg-muted/80">{ticket.ticket_number}</Badge>
+                          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
+                            {format(new Date(ticket.created_at), "dd MMM yyyy", { locale: ptBR })}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <Badge variant="outline">{ticket.status}</Badge>
+                    <div className="flex items-center gap-4">
+                      <Badge className={`
+                        px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
+                        ${ticket.status === 'novo' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' : 
+                          ticket.status === 'em_atendimento' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' :
+                          'bg-green-500/10 text-green-500 border-green-500/20'}
+                      `}>
+                        {ticket.status.replace("_", " ")}
+                      </Badge>
+                      <div className="h-10 w-10 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity bg-primary/10">
+                        <ArrowRight className="h-4 w-4 text-primary" />
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

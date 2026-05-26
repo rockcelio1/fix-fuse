@@ -1,30 +1,43 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bot, User, Send, Sparkles, MessageSquare, X } from "lucide-react";
+import { Bot, User, Send, Sparkles, MessageSquare, X, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
 }
 
-export function TicketAIConsultant() {
+interface TicketAIConsultantProps {
+  onApproval?: (data: { title: string; description: string }) => void;
+}
+
+export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Olá! Sou seu assistente de suporte inteligente. Antes de abrir um chamado, descreva seu problema e verei se consigo te ajudar a resolver agora mesmo."
+      content: "Olá! Sou o Assistente Inteligente FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!"
     }
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isApproved, setIsApproved] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
 
   const handleSendMessage = async () => {
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || isApproved) return;
 
     const userMessage = input.trim();
     setInput("");
@@ -35,20 +48,48 @@ export function TicketAIConsultant() {
       const { data, error } = await supabase.functions.invoke("chat-with-ai", {
         body: { 
           message: userMessage,
-          history: messages.slice(-5) // Send last few messages for context
+          history: messages.slice(-10),
+          systemPrompt: `Você é o assistente técnico da FACOM. 
+          Objetivo: Fazer uma triagem. 
+          1. Se o problema for simples, tente resolver.
+          2. Se o problema exigir um técnico (hardware quebrado, erro de sistema complexo, troca de senha corporativa, etc.), você DEVE incluir a palavra-chave "[APROVADO_PARA_CHAMADO]" no final da sua resposta.
+          3. Seja educado e direto.`
         }
       });
 
       if (error) throw error;
 
-      setMessages(prev => [...prev, { role: "assistant", content: data.reply }]);
+      let reply = data.reply;
+      if (reply.includes("[APROVADO_PARA_CHAMADO]")) {
+        setIsApproved(true);
+        reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
+        setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+        
+        // Auto-release the form after a short delay
+        setTimeout(() => {
+          if (onApproval) {
+            onApproval({
+              title: userMessage.slice(0, 50),
+              description: messages.map(m => `${m.role === 'user' ? 'Usuário' : 'IA'}: ${m.content}`).join("\n") + `\nUsuário: ${userMessage}`
+            });
+          }
+        }, 1500);
+      } else {
+        setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+      }
     } catch (error) {
       console.error("AI Error:", error);
       toast.error("O assistente de IA está temporariamente indisponível.");
       setMessages(prev => [...prev, { 
         role: "assistant", 
-        content: "Desculpe, tive um problema técnico. Você pode tentar novamente ou prosseguir com a abertura do chamado se for urgente." 
+        content: "Desculpe, tive um problema técnico. Como é algo urgente, vou liberar a abertura do chamado para você." 
       }]);
+      setIsApproved(true);
+      setTimeout(() => {
+        if (onApproval) {
+          onApproval({ title: "Problema Técnico", description: "O assistente de IA falhou, mas o usuário reportou um problema." });
+        }
+      }, 1500);
     } finally {
       setIsLoading(false);
     }
@@ -56,87 +97,142 @@ export function TicketAIConsultant() {
 
   if (!isOpen) {
     return (
-      <Card className="bg-primary/5 border-primary/20 cursor-pointer hover:bg-primary/10 transition-colors" onClick={() => setIsOpen(true)}>
-        <CardContent className="p-4 flex items-center gap-4">
-          <div className="bg-primary text-primary-foreground p-2 rounded-full">
-            <Bot className="h-5 w-5" />
+      <motion.div 
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        className="relative"
+      >
+        <Button 
+          className="btn-3d-ai w-full h-24 flex flex-col gap-1 items-center justify-center rounded-2xl p-6 overflow-hidden"
+          onClick={() => setIsOpen(true)}
+        >
+          <div className="absolute top-0 right-0 p-2 opacity-20">
+            <Sparkles className="h-12 w-12" />
           </div>
-          <div className="flex-1">
-            <h3 className="font-semibold text-sm">Dúvida rápida? Fale com a IA</h3>
-            <p className="text-xs text-muted-foreground">Tente resolver sem esperar por um técnico.</p>
-          </div>
-          <Sparkles className="h-4 w-4 text-primary animate-pulse" />
-        </CardContent>
-      </Card>
+          <Bot className="h-8 w-8 mb-1 animate-float" />
+          <span className="font-bold text-lg tracking-tight">FALAR COM A IA AGORA</span>
+          <span className="text-[10px] opacity-90 uppercase tracking-[0.2em]">Obrigatório para abertura</span>
+        </Button>
+      </motion.div>
     );
   }
 
   return (
-    <Card className="border-primary/20 shadow-lg animate-in fade-in slide-in-from-top-2">
-      <CardHeader className="p-4 border-b flex flex-row items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Bot className="h-5 w-5 text-primary" />
+    <Card className="glass-card border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+      <CardHeader className="p-5 border-b bg-primary/5 flex flex-row items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="bg-primary/10 p-2 rounded-xl">
+            <Bot className="h-6 w-6 text-primary animate-pulse" />
+          </div>
           <div>
-            <CardTitle className="text-sm">Assistente Inteligente FACOM</CardTitle>
-            <CardDescription className="text-[10px]">IA para resolução rápida</CardDescription>
+            <CardTitle className="text-base font-bold text-primary">Triagem Inteligente FACOM</CardTitle>
+            <CardDescription className="text-[10px] font-medium uppercase tracking-wider">Assistente em tempo real</CardDescription>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsOpen(false)}>
-          <X className="h-4 w-4" />
+        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsOpen(false)}>
+          <X className="h-5 w-5" />
         </Button>
       </CardHeader>
       <CardContent className="p-0">
-        <ScrollArea className="h-[300px] p-4">
-          <div className="space-y-4">
-            {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] p-3 rounded-lg text-sm ${
-                  m.role === "user" 
-                    ? "bg-primary text-primary-foreground ml-4" 
-                    : "bg-muted mr-4"
-                }`}>
-                  <div className="flex items-center gap-2 mb-1">
-                    {m.role === "assistant" ? <Bot className="h-3 w-3" /> : <User className="h-3 w-3" />}
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-70">
-                      {m.role === "assistant" ? "Assistente IA" : "Você"}
-                    </span>
+        <ScrollArea className="h-[400px] p-6" ref={scrollRef}>
+          <div className="space-y-6">
+            <AnimatePresence>
+              {messages.map((m, i) => (
+                <motion.div 
+                  key={i} 
+                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div className={`max-w-[85%] p-4 rounded-2xl shadow-sm relative ${
+                    m.role === "user" 
+                      ? "bg-primary text-primary-foreground rounded-tr-none" 
+                      : "bg-muted/80 backdrop-blur-sm rounded-tl-none border border-border/50"
+                  }`}>
+                    <div className="flex items-center gap-2 mb-2 opacity-70">
+                      {m.role === "assistant" ? <Bot className="h-3 w-3" /> : <User className="h-3 w-3" />}
+                      <span className="text-[9px] font-bold uppercase tracking-[0.1em]">
+                        {m.role === "assistant" ? "IA Técnico" : "Você"}
+                      </span>
+                    </div>
+                    <p className="text-sm leading-relaxed">{m.content}</p>
                   </div>
-                  {m.content}
-                </div>
-              </div>
-            ))}
+                </motion.div>
+              ))}
+            </AnimatePresence>
+            
             {isLoading && (
-              <div className="flex justify-start">
-                <div className="bg-muted p-3 rounded-lg text-sm animate-pulse flex items-center gap-2">
-                  <Bot className="h-3 w-3" />
-                  <span>Pensando em uma solução...</span>
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex justify-start"
+              >
+                <div className="bg-muted/50 p-4 rounded-2xl rounded-tl-none border border-border/50 flex items-center gap-3">
+                  <div className="flex gap-1">
+                    <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                    <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                    <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce"></span>
+                  </div>
+                  <span className="text-xs font-medium text-muted-foreground">Analisando sua solicitação...</span>
                 </div>
-              </div>
+              </motion.div>
+            )}
+
+            {isApproved && (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="bg-green-500/10 border border-green-500/20 p-4 rounded-2xl flex items-center gap-3 text-green-700 dark:text-green-400"
+              >
+                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <div className="text-xs">
+                  <p className="font-bold">Abertura de Chamado Liberada!</p>
+                  <p className="opacity-80">Identifiquei que este problema requer intervenção técnica.</p>
+                </div>
+              </motion.div>
             )}
           </div>
         </ScrollArea>
-        <div className="p-4 border-t bg-muted/30">
-          <form 
-            className="flex gap-2" 
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendMessage();
-            }}
-          >
-            <Input 
-              placeholder="Digite seu problema aqui..." 
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={isLoading}
-              className="bg-background"
-            />
-            <Button type="submit" size="icon" disabled={isLoading || !input.trim()}>
-              <Send className="h-4 w-4" />
-            </Button>
-          </form>
-          <p className="text-[9px] text-muted-foreground text-center mt-2">
-            A IA pode fornecer soluções genéricas. Caso não resolva, clique em "Novo Chamado".
-          </p>
+        
+        <div className="p-6 border-t bg-muted/20">
+          {!isApproved ? (
+            <form 
+              className="flex gap-3" 
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendMessage();
+              }}
+            >
+              <Input 
+                placeholder="Descreva o problema aqui..." 
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                disabled={isLoading}
+                className="h-12 bg-background border-border/50 focus-visible:ring-primary shadow-inner"
+              />
+              <Button 
+                type="submit" 
+                size="icon" 
+                disabled={isLoading || !input.trim()}
+                className="h-12 w-12 rounded-xl btn-3d bg-primary hover:bg-primary/90"
+              >
+                <Send className="h-5 w-5" />
+              </Button>
+            </form>
+          ) : (
+            <div className="text-center space-y-3">
+              <p className="text-sm font-semibold text-primary animate-pulse">Redirecionando para o formulário...</p>
+              <Button variant="outline" className="w-full h-12 rounded-xl" onClick={() => setIsApproved(false)}>
+                Reiniciar Conversa
+              </Button>
+            </div>
+          )}
+          <div className="flex items-center justify-center gap-2 mt-4 opacity-50">
+            <AlertTriangle className="h-3 w-3" />
+            <p className="text-[9px] font-medium uppercase tracking-wider">
+              IA treinada para suporte FACOM v2.0
+            </p>
+          </div>
         </div>
       </CardContent>
     </Card>
