@@ -293,7 +293,21 @@ export function MicrosoftIntegration() {
               <div className="flex flex-wrap gap-2 pt-4 justify-between items-center">
                 <div className="flex gap-2">
                   <Button onClick={handleSaveSettings} disabled={loading}><Save className="w-4 h-4 mr-2"/>Salvar Configurações</Button>
-                  <Button variant="outline" onClick={handleTestConnection} disabled={loading}><RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>Testar Conexão</Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleTestConnection}
+                    disabled={loading}
+                    className={
+                      connectionStatus === "connected"
+                        ? "bg-green-600 text-white border-green-700 hover:bg-green-700 hover:text-white"
+                        : connectionStatus === "error"
+                        ? "bg-red-600 text-white border-red-700 hover:bg-red-700 hover:text-white"
+                        : ""
+                    }
+                  >
+                    <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`}/>
+                    {connectionStatus === "connected" ? "Conectado" : connectionStatus === "error" ? "Com erro" : "Testar Conexão"}
+                  </Button>
                   <Button 
                     variant="secondary" 
                     onClick={() => supabase.auth.signInWithOAuth({ 
