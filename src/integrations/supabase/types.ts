@@ -317,6 +317,63 @@ export type Database = {
         }
         Relationships: []
       }
+      microsoft_365_import_history: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          id: string
+          imported_by: string | null
+          status: string
+          users_count: number
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          imported_by?: string | null
+          status: string
+          users_count: number
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          imported_by?: string | null
+          status?: string
+          users_count?: number
+        }
+        Relationships: []
+      }
+      microsoft_365_settings: {
+        Row: {
+          client_id: string
+          client_secret: string
+          created_at: string | null
+          id: string
+          last_sync_at: string | null
+          tenant_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          client_id: string
+          client_secret: string
+          created_at?: string | null
+          id?: string
+          last_sync_at?: string | null
+          tenant_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          client_id?: string
+          client_secret?: string
+          created_at?: string | null
+          id?: string
+          last_sync_at?: string | null
+          tenant_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
