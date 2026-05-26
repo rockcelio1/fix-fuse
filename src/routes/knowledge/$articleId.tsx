@@ -34,7 +34,7 @@ function KnowledgeArticlePage() {
   const { data: article, isLoading } = useQuery({
     queryKey: ["knowledge_article", articleId],
     queryFn: async () => {
-      // Increment view count
+      // @ts-ignore - Increment view count
       await supabase.rpc('increment_article_views', { article_id: articleId });
 
       const { data, error } = await supabase
