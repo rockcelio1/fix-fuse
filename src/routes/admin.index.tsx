@@ -265,7 +265,13 @@ function AdminPage() {
           <p className="text-muted-foreground">Gerencie usuários, departamentos, grupos e categorias do sistema.</p>
         </div>
         <div className="flex gap-2">
-          <Card className="flex items-center px-4 py-2 bg-primary/5 border-primary/20">
+          <Card 
+            className="flex items-center px-4 py-2 bg-primary/5 border-primary/20 cursor-pointer hover:bg-primary/10 transition-colors"
+            onClick={() => setTab("users")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setTab("users"); }}
+          >
             <Users className="h-4 w-4 mr-2 text-primary" />
             <div className="text-sm font-bold">
               {usersCount || 0} Usuários
