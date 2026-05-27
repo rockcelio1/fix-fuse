@@ -35,6 +35,11 @@ export function NotificationBell() {
           console.log('Novo chamado detectado via Realtime:', payload);
           setHasNew(true);
           playNotificationSound();
+          toast.error("ALERTA: Novo chamado aberto no sistema!", {
+            duration: 10000,
+            position: "top-center",
+            style: { backgroundColor: "#ef4444", color: "white", fontWeight: "bold" }
+          });
         }
       )
       .subscribe();

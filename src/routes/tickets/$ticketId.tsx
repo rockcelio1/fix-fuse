@@ -7,6 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { 
   ArrowLeft, 
   Clock, 
   User, 
@@ -135,6 +144,14 @@ function TicketDetailsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Atendimento iniciado!");
+      
+      // Notificar o usuário
+      supabase.from("notifications").insert({
+        user_id: ticket.user_id,
+        title: "Seu chamado está em atendimento",
+        body: `O técnico ${user?.full_name} começou a atender o chamado ${ticket.ticket_number}.`,
+        link: `/tickets/${ticket.id}`
+      }).then();
     },
     onError: (error: any) => {
       toast.error("Erro ao iniciar atendimento: " + error.message);
@@ -155,6 +172,40 @@ function TicketDetailsPage() {
     },
   });
 
+  const closeTicketMutation = useMutation({
+    mutationFn: async (resolution: string) => {
+      const { error } = await supabase
+        .from("tickets")
+        .update({ 
+          status: "resolvido",
+          solution: resolution,
+          resolved_at: new Date().toISOString()
+        })
+        .eq("id", ticketId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      toast.success("Chamado fechado com sucesso!");
+      
+      // Notificar o usuário sobre a necessidade de avaliação
+      supabase.from("notifications").insert({
+        user_id: ticket.user_id,
+        title: "Chamado Resolvido - Avaliação Necessária",
+        body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
+        link: `/tickets/${ticket.id}`
+      }).then();
+
+      // Simulação de envio de e-mail (em um sistema real, isso seria um trigger ou edge function)
+      console.log(`Enviando e-mail para ${ticket.requester?.email || 'usuário'}: Chamado ${ticket.ticket_number} fechado. Por favor, avalie em: ${window.location.origin}/tickets/${ticket.id}`);
+    },
+    onError: (error: any) => {
+      toast.error("Erro ao fechar chamado: " + error.message);
+    },
+  });
+
+  const [resolution, setResolution] = useState("");
+  const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [procedimentos, setProcedimentos] = useState("");
 
   // Update local state when ticket data is loaded
@@ -194,6 +245,41 @@ function TicketDetailsPage() {
           )}
           {isTechnician && ticket.status !== 'em_atendimento' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && (
             <Button onClick={() => startServiceMutation.mutate()}>Começar Atendimento</Button>
+          )}
+          {isTechnician && ticket.status === 'em_atendimento' && (
+            <Dialog open={isCloseDialogOpen} onOpenChange={setIsCloseDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="default" className="bg-green-600 hover:bg-green-700">Fechar Chamado</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Fechar Chamado {ticket.ticket_number}</DialogTitle>
+                  <DialogDescription>
+                    Descreva a solução aplicada para resolver este chamado. O usuário será notificado para avaliar o atendimento.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                  <Textarea 
+                    placeholder="Descreva a solução..." 
+                    value={resolution}
+                    onChange={(e) => setResolution(e.target.value)}
+                    className="min-h-[100px]"
+                  />
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsCloseDialogOpen(false)}>Cancelar</Button>
+                  <Button 
+                    disabled={!resolution.trim() || closeTicketMutation.isPending}
+                    onClick={() => {
+                      closeTicketMutation.mutate(resolution);
+                      setIsCloseDialogOpen(false);
+                    }}
+                  >
+                    Confirmar e Fechar
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           )}
         </div>
       </div>
