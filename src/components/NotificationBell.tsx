@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
+import { supabase } from "@/integrations/supabase/client";
 import { 
   Popover, 
   PopoverContent, 
@@ -23,7 +24,26 @@ export function NotificationBell() {
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
   const [hasNew, setHasNew] = useState(false);
 
-  // Exemplo de como acionar (no mundo real viria de um useEffect com supabase realtime)
+  useEffect(() => {
+    // Configurar o canal do Realtime para notificações
+    const channel = supabase
+      .channel('public:tickets')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'tickets' },
+        (payload) => {
+          console.log('Novo chamado detectado via Realtime:', payload);
+          setHasNew(true);
+          playNotificationSound();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [playNotificationSound]);
+
   const triggerTest = () => {
     setHasNew(true);
     playNotificationSound();

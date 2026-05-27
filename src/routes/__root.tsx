@@ -111,21 +111,25 @@ function RootLayout() {
                 {[
                   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
                   { label: "Chamados", icon: Ticket, to: "/tickets" },
+                  { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
                   { label: "Conhecimento", icon: FileText, to: "/knowledge" },
-                ].map((item) => (
-                  <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton 
-                      tooltip={item.label} 
-                      isActive={location.pathname === item.to || (item.to !== "/" && location.pathname.startsWith(item.to))} 
-                      onClick={() => navigate({ to: item.to as any })}
-                      className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
-                    >
-                      <item.icon />
-                      <span className="font-bold">{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                ].map((item) => {
+                  if (item.adminOnly && !isAdmin) return null;
+                  return (
+                    <SidebarMenuItem key={item.to}>
+                      <SidebarMenuButton 
+                        tooltip={item.label} 
+                        isActive={location.pathname === item.to || (item.to !== "/" && location.pathname.startsWith(item.to))} 
+                        onClick={() => navigate({ to: item.to as any })}
+                        className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
+                      >
+                        <item.icon />
+                        <span className="font-bold">{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
                 
                 {isAdmin && (
                   <div className="mt-6 space-y-2">
@@ -151,17 +155,6 @@ function RootLayout() {
                         <Bot />
                         <span className="font-bold">IA Central</span>
                         <Sparkles className="ml-auto h-3 w-3 text-facom-yellow animate-pulse group-data-[collapsible=icon]:hidden" />
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton 
-                        tooltip="Avaliações" 
-                        isActive={location.pathname === "/admin/evaluations"} 
-                        onClick={() => navigate({ to: "/admin/evaluations" })}
-                        className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
-                      >
-                        <Star />
-                        <span className="font-bold">Avaliações</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>

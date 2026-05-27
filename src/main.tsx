@@ -4,12 +4,6 @@ import { RouterProvider } from '@tanstack/react-router'
 import { getRouter } from './router'
 import './styles.css'
 
-// Logic to always return to home page on refresh as requested
-if (window.location.pathname !== '/' && 
-    window.location.pathname !== '/login' && 
-    window.location.pathname !== '/register') {
-  window.history.replaceState(null, '', '/');
-}
 
 const router = getRouter()
 
