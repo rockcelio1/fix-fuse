@@ -45,7 +45,7 @@ function RootLayout() {
     // Salva a rota atual para restauração, mas apenas se não for página de auth
     if (!loading && user && !isAuthPage) {
       // Guardamos apenas o caminho relativo para evitar loops de redirecionamento
-      localStorage.setItem('facom_last_valid_route', location.pathname + location.search);
+      localStorage.setItem('facom_last_valid_route', location.href);
     }
   }, [location.pathname, location.search, user, loading, isAuthPage]);
 
@@ -59,9 +59,9 @@ function RootLayout() {
   useEffect(() => {
     if (!loading && user && isAuthPage) {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
-      if (lastRoute && lastRoute !== location.pathname) {
-        // Usamos navigate em vez de window.location.href para manter o estado do React
-        navigate({ to: lastRoute as any, replace: true });
+      if (lastRoute && lastRoute !== location.href) {
+        // navigate aceita href completo via `to`
+        navigate({ to: lastRoute, replace: true });
       } else {
         navigate({ to: "/", replace: true });
       }
