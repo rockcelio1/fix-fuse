@@ -41,11 +41,12 @@ function RootLayout() {
 
   useEffect(() => {
     // Salva o caminho relativo e a busca atual para restauração
+    // Usamos window.location para garantir que estamos lidando com strings puras
     if (!loading && user && !isAuthPage) {
       const currentRoute = window.location.pathname + window.location.search + window.location.hash;
       localStorage.setItem('facom_last_valid_route', currentRoute);
     }
-  }, [location.pathname, location.search, user, loading, isAuthPage]);
+  }, [location.pathname, user, loading, isAuthPage]); // Removido location.search do array de dependência para evitar loops, mas salvo no corpo do efeito
 
   useEffect(() => {
     // Redireciona para login se não estiver autenticado e não estiver em uma página de auth
