@@ -119,7 +119,7 @@ function RootLayout() {
                   if (item.adminOnly && !isAdmin) return null;
                   const isExactlyActive = location.pathname === item.to;
                   // For sub-paths, we only want to match if it's not a generic admin path unless it's the specific menu item
-                  const isSubActive = item.to !== "/" && item.to !== "/admin" && location.pathname.startsWith(item.to);
+                  const isSubActive = item.to !== "/" && location.pathname.startsWith(item.to);
                   
                   return (
                     <SidebarMenuItem key={item.to}>
@@ -153,8 +153,8 @@ function RootLayout() {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         tooltip="IA Central" 
-                        isActive={location.pathname === "/admin/ai"} 
-                        onClick={() => navigate({ to: "/admin/ai" })}
+                        isActive={location.pathname === "/ai"} 
+                        onClick={() => navigate({ to: "/ai" })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                       >
                         <Bot />
