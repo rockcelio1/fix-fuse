@@ -57,6 +57,22 @@ function LoginComponent() {
             className="w-full bg-[#2F2F2F] hover:bg-[#1a1a1a] text-white py-6 text-lg font-semibold transition-all shadow-md flex items-center justify-center gap-3" 
             onClick={async () => {
               try {
+                // Check if SSO is active before initiating login
+                const { data: ssoConfig, error: configError } = await supabase
+                  .from("sso_settings")
+                  .select("active, status")
+                  .eq("domain", "facom.com.br")
+                  .maybeSingle();
+
+                if (configError) {
+                  console.error("Config check error:", configError);
+                }
+
+                if (!ssoConfig || !ssoConfig.active || ssoConfig.status !== 'configured') {
+                  toast.error("SSO Microsoft ainda não está configurado.");
+                  return;
+                }
+
                 const { data, error } = await supabase.auth.signInWithSSO({
                   domain: 'facom.com.br'
                 });
@@ -67,10 +83,27 @@ function LoginComponent() {
                 }
               } catch (error: any) {
                 console.error("SSO Error:", error);
-                toast.error("Erro ao iniciar login SSO: " + (error.message || "Tente novamente mais tarde."));
+                
+                // Detailed diagnostic for AADSTS700016
+                if (error.message?.includes("AADSTS700016")) {
+                  toast.error(
+                    <div className="space-y-2">
+                      <p className="font-bold">Erro de Identificação (AADSTS700016):</p>
+                      <ul className="text-xs list-disc pl-4 space-y-1">
+                        <li>Verifique se o aplicativo FACOM Service Desk existe no Entra ID</li>
+                        <li>Verifique se o Entity ID no Entra ID está exatamente igual ao Supabase</li>
+                        <li>Verifique se o ACS URL está igual</li>
+                        <li>Verifique se o usuário foi atribuído ao aplicativo</li>
+                        <li>Verifique se o tenant usado é 4239dd58-b43f-4ce6-b683-427b5122c559</li>
+                      </ul>
+                    </div>,
+                    { duration: 10000 }
+                  );
+                } else {
+                  toast.error("Erro ao iniciar login SSO: " + (error.message || "Tente novamente mais tarde."));
+                }
               }
             }}
-
           >
             <svg className="h-6 w-6" viewBox="0 0 23 23" fill="currentColor">
               <path d="M11.5 0H0v11.5h11.5V0z" fill="#f25022"/>
