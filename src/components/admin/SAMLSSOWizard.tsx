@@ -180,7 +180,7 @@ export function SAMLSSOWizard() {
         active: true,
         configured_by: user?.id,
         configured_at: new Date().toISOString(),
-        status: "active",
+        status: entityId.includes("supabase.co") ? "manual_required" : "active",
       };
 
       const { error } = await supabase
