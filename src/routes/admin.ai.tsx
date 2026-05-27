@@ -285,6 +285,9 @@ function AISettingsPage() {
                   <SelectItem value="/sounds/notification.mp3">Notificação Padrão</SelectItem>
                   <SelectItem value="/sounds/police.mp3">Sirene Policial</SelectItem>
                   <SelectItem value="/sounds/ambulance.mp3">Sirene Ambulância</SelectItem>
+                  <SelectItem value="/sounds/success.mp3">Sucesso (Beep Curto)</SelectItem>
+                  <SelectItem value="/sounds/alert.mp3">Alerta (Beep Médio)</SelectItem>
+                  <SelectItem value="/sounds/magic.mp3">Mágico (Efeito Especial)</SelectItem>
                 </SelectContent>
               </Select>
             </div>

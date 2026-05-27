@@ -181,6 +181,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     const userMessage = input.trim();
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: userMessage }]);
+    playBeep(); // Emite som ao usuário enviar mensagem
     setIsLoading(true);
     setLastInteraction(Date.now());
     setIsWarningSent(false);
