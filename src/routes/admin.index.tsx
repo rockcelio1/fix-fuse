@@ -511,93 +511,116 @@ function AdminPage() {
           <TabsTrigger value="departments" className="gap-2"><Building2 className="h-4 w-4" /> Departamentos</TabsTrigger>
           <TabsTrigger value="groups" className="gap-2"><Shield className="h-4 w-4" /> Grupos Técnicos</TabsTrigger>
           <TabsTrigger value="categories" className="gap-2"><Layers className="h-4 w-4" /> Categorias</TabsTrigger>
-          <TabsTrigger value="microsoft" className="gap-2"><Globe className="h-4 w-4" /> Office 365</TabsTrigger>
-          <TabsTrigger value="participants" className="gap-2"><Users className="h-4 w-4" /> Participantes</TabsTrigger>
-          <TabsTrigger value="sync-history" className="gap-2"><RefreshCw className="h-4 w-4" /> Histórico Sync</TabsTrigger>
           <TabsTrigger value="subjects" className="gap-2"><MessageSquare className="h-4 w-4" /> Assuntos</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Usuários e Perfis</CardTitle>
-                <CardDescription>Gerencie o acesso e permissões de todos os usuários do sistema.</CardDescription>
-              </div>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setIsSyncModalOpen(true)}
-                  className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary"
-                >
-                  <Globe className="mr-2 h-4 w-4" /> Sincronizar Office 365
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
-                  <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
-                </Button>
-                <Button 
-                  size="sm" 
-                  onClick={() => toast.success("Configurações de usuários salvas")}
-                  className="bg-primary hover:bg-primary/90"
-                >
-                  <Save className="mr-2 h-4 w-4" /> Salvar
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nome</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Papel</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Grupo Técnico</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {profiles?.map((profile: any) => (
-                    <TableRow key={profile.id}>
-                      <TableCell className="font-medium">{profile.full_name}</TableCell>
-                      <TableCell>{profile.email}</TableCell>
-                      <TableCell>
-                        <Select 
-                          defaultValue={profile.user_roles?.[0]?.role || "solicitante"}
-                          onValueChange={(value) => handleUpdateRole(profile.id, value)}
-                        >
-                          <SelectTrigger className="h-8 w-[140px] capitalize">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="solicitante">Solicitante</SelectItem>
-                            <SelectItem value="tecnico">Técnico</SelectItem>
-                            <SelectItem value="coordenador">Coordenador</SelectItem>
-                            <SelectItem value="administrador">Administrador</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell><Badge variant={profile.is_active ? "default" : "secondary"}>{profile.is_active ? "Ativo" : "Inativo"}</Badge></TableCell>
-                      <TableCell>
-                        <Select onValueChange={async (groupId) => {
-                          const { error } = await supabase.from("user_groups").upsert({ user_id: profile.id, group_id: groupId }, { onConflict: 'user_id,group_id' });
-                          if (error) toast.error("Erro ao atribuir grupo");
-                          else toast.success("Grupo atribuído");
-                        }}>
-                          <SelectTrigger className="h-8 w-[150px]"><SelectValue placeholder="Sem grupo" /></SelectTrigger>
-                          <SelectContent>
-                            {groups?.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell className="text-right"><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <Tabs defaultValue="profiles" className="space-y-4">
+            <TabsList className="grid grid-cols-4 w-[600px] h-9 bg-muted/30">
+              <TabsTrigger value="profiles" className="text-xs">Usuários e Perfis</TabsTrigger>
+              <TabsTrigger value="microsoft" className="text-xs">Office 365</TabsTrigger>
+              <TabsTrigger value="participants" className="text-xs">Participantes</TabsTrigger>
+              <TabsTrigger value="sync-history" className="text-xs">Histórico Sync</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="profiles">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Usuários e Perfis</CardTitle>
+                    <CardDescription>Gerencie o acesso e permissões de todos os usuários do sistema.</CardDescription>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setIsSyncModalOpen(true)}
+                      className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary"
+                    >
+                      <Globe className="mr-2 h-4 w-4" /> Sincronizar Office 365
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
+                      <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      onClick={() => toast.success("Configurações de usuários salvas")}
+                      className="bg-primary hover:bg-primary/90"
+                    >
+                      <Save className="mr-2 h-4 w-4" /> Salvar
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Papel</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Grupo Técnico</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {profiles?.map((profile: any) => (
+                        <TableRow key={profile.id}>
+                          <TableCell className="font-medium">{profile.full_name}</TableCell>
+                          <TableCell>{profile.email}</TableCell>
+                          <TableCell>
+                            <Select 
+                              defaultValue={profile.user_roles?.[0]?.role || "solicitante"}
+                              onValueChange={(value) => handleUpdateRole(profile.id, value)}
+                            >
+                              <SelectTrigger className="h-8 w-[140px] capitalize">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="solicitante">Solicitante</SelectItem>
+                                <SelectItem value="tecnico">Técnico</SelectItem>
+                                <SelectItem value="coordenador">Coordenador</SelectItem>
+                                <SelectItem value="administrador">Administrador</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell><Badge variant={profile.is_active ? "default" : "secondary"}>{profile.is_active ? "Ativo" : "Inativo"}</Badge></TableCell>
+                          <TableCell>
+                            <Select onValueChange={async (groupId) => {
+                              const { error } = await supabase.from("user_groups").upsert({ user_id: profile.id, group_id: groupId }, { onConflict: 'user_id,group_id' });
+                              if (error) toast.error("Erro ao atribuir grupo");
+                              else toast.success("Grupo atribuído");
+                            }}>
+                              <SelectTrigger className="h-8 w-[150px]"><SelectValue placeholder="Sem grupo" /></SelectTrigger>
+                              <SelectContent>
+                                {groups?.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell className="text-right"><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="microsoft">
+              <MicrosoftIntegration />
+            </TabsContent>
+
+            <TabsContent value="participants">
+              <Card>
+                <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
+                <CardContent><ParticipantsTable /></CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="sync-history">
+              <SyncHistoryTable />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
         <TabsContent value="departments">
@@ -678,20 +701,6 @@ function AdminPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="microsoft">
-          <MicrosoftIntegration />
-        </TabsContent>
-
-        <TabsContent value="participants">
-          <Card>
-            <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
-            <CardContent><ParticipantsTable /></CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="sync-history">
-          <SyncHistoryTable />
-        </TabsContent>
 
         <TabsContent value="subjects">
           <Card>

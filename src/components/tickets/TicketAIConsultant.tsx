@@ -147,6 +147,24 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   };
 
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf("image") !== -1) {
+        const file = items[i].getAsFile();
+        if (file) {
+          // Criar um evento simulado para reutilizar o handleImageUpload
+          const simulatedEvent = {
+            target: {
+              files: [file]
+            }
+          } as unknown as React.ChangeEvent<HTMLInputElement>;
+          handleImageUpload(simulatedEvent);
+        }
+      }
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
 
@@ -406,13 +424,14 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
             >
               <div className="flex-1 flex gap-2">
                 <Input 
-                  placeholder="Descreva o problema aqui..." 
+                  placeholder="Descreva o problema aqui (você pode colar prints)..." 
                   value={input}
                   onChange={(e) => {
                     setInput(e.target.value);
                     setLastInteraction(Date.now());
                     setIsWarningSent(false);
                   }}
+                  onPaste={handlePaste}
                   disabled={isLoading}
                   className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold flex-1"
                 />
