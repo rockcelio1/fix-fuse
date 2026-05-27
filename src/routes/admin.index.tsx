@@ -73,6 +73,39 @@ function SyncHistoryTable() {
   );
 }
 
+function SubcategoriesList({ categoryId }: { categoryId: string }) {
+  const { data: subcategories } = useQuery({
+    queryKey: ["admin_subcategories", categoryId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ticket_subcategories")
+        .select("*")
+        .eq("category_id", categoryId)
+        .order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <>
+      {subcategories?.map((sub: any) => (
+        <TableRow key={sub.id}>
+          <TableCell className="font-medium pl-6">{sub.name}</TableCell>
+          <TableCell>
+            <Badge variant="outline" className="capitalize">{sub.priority_default || "Média"}</Badge>
+          </TableCell>
+          <TableCell>{sub.sla_default_hours}h</TableCell>
+          <TableCell>{sub.group_default || "-"}</TableCell>
+          <TableCell className="text-right pr-6">
+            <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
+          </TableCell>
+        </TableRow>
+      ))}
+    </>
+  );
+}
+
 export const Route = createFileRoute("/admin/")({
   validateSearch: (search: Record<string, unknown>) => {
     return {
@@ -84,7 +117,6 @@ export const Route = createFileRoute("/admin/")({
 
 function AdminPage() {
   const { tab } = useSearch({ from: "/admin/" });
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
@@ -99,6 +131,24 @@ function AdminPage() {
   const [newUserPhone, setNewUserPhone] = useState("");
   const [newUserRole, setNewUserRole] = useState("solicitante");
   const [isCreatingUser, setIsCreatingUser] = useState(false);
+
+  const { data: groups } = useQuery({
+    queryKey: ["admin_groups"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("technical_groups").select("*").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: categories } = useQuery({
+    queryKey: ["admin_categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ticket_categories").select("*").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const { data: usersCount } = useQuery({
     queryKey: ["admin_users_count"],
@@ -305,7 +355,7 @@ function AdminPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {groups?.map((group) => (
+                  {groups?.map((group: any) => (
                     <TableRow key={group.id}>
                       <TableCell className="font-medium">{group.name}</TableCell>
                       <TableCell>{group.description || "-"}</TableCell>
