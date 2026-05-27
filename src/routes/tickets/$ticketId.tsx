@@ -247,6 +247,9 @@ function TicketDetailsPage() {
         }).then(({ error }) => {
           if (error) console.error("Erro ao enviar e-mail:", error);
         });
+        
+        // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
+        // O Edge Function atual envia subject diferente dependendo do type.
       }
     },
     onError: (error: any) => {
