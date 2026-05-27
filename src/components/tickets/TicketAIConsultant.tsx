@@ -296,6 +296,16 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
                       </span>
                     </div>
                     <div className="text-sm leading-relaxed whitespace-pre-line">
+                      {m.image_url && (
+                        <div className="mb-3 rounded-lg overflow-hidden border border-white/20 shadow-md">
+                          <img 
+                            src={m.image_url} 
+                            alt="Upload do usuário" 
+                            className="max-w-full h-auto cursor-pointer hover:scale-105 transition-transform" 
+                            onClick={() => window.open(m.image_url, '_blank')}
+                          />
+                        </div>
+                      )}
                       {m.content.split('\n').map((line, index) => (
                         <div key={index} className={line.trim().startsWith('-') || /^\d+\./.test(line.trim()) ? "ml-2 mt-1" : ""}>
                           {line}
