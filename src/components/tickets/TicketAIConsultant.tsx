@@ -3,14 +3,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bot, User, Send, Sparkles, MessageSquare, X, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Bot, User, Send, Sparkles, MessageSquare, X, CheckCircle2, AlertTriangle, Paperclip, ImageIcon, Camera } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
+import { uploadProcessedImage } from "@/utils/imageProcessing";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
+  image_url?: string;
 }
 
 interface TicketAIConsultantProps {
