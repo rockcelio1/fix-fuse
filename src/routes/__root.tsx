@@ -39,7 +39,7 @@ function RootLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   
-  const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
+  const isAuthPage = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/verify-email" || location.pathname === "/forgot-password" || location.pathname === "/reset-password";
 
   useEffect(() => {
     // Salva o caminho relativo e a busca atual para restauração
@@ -108,6 +108,43 @@ function RootLayout() {
       <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
         <Outlet />
         <Toaster position="top-right" />
+      </div>
+    );
+  }
+
+  if (user && user.status === "blocked") {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background p-4 text-center">
+        <div className="max-w-md space-y-4">
+          <ShieldAlert className="h-16 w-16 text-destructive mx-auto" />
+          <h1 className="text-2xl font-bold">Acesso Bloqueado</h1>
+          <p className="text-muted-foreground">
+            Seu usuário está bloqueado. Entre em contato com o administrador do sistema para mais informações.
+          </p>
+          <Button onClick={handleLogout} variant="outline" className="w-full">
+            <LogOut className="mr-2 h-4 w-4" /> Sair
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (user && !user.email_confirmed) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background p-4 text-center">
+        <div className="max-w-md space-y-4">
+          <Mail className="h-16 w-16 text-amber-500 mx-auto" />
+          <h1 className="text-2xl font-bold">E-mail não confirmado</h1>
+          <p className="text-muted-foreground">
+            Sua conta ainda não foi confirmada. Verifique seu e-mail e utilize o código enviado.
+          </p>
+          <Button onClick={() => navigate({ to: "/verify-email", search: { email: user.email } as any })} className="w-full">
+            Informar Código
+          </Button>
+          <Button onClick={handleLogout} variant="ghost" className="w-full">
+            Sair
+          </Button>
+        </div>
       </div>
     );
   }
