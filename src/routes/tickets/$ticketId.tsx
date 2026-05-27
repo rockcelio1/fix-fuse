@@ -143,6 +143,17 @@ function TicketDetailsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
+      // Enviar e-mail de atualização
+      if (ticket) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "update",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then();
+      }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
       setComment("");
       toast.success("Comentário adicionado");
