@@ -360,12 +360,30 @@ export function UserManagement() {
     }
   };
 
-  const filteredUsers = users?.filter(user => {
-    const fullName = (user.full_name || "").toLowerCase();
-    const email = (user.email || "").toLowerCase();
-    const search = searchTerm.toLowerCase();
-    return fullName.includes(search) || email.includes(search);
-  });
+  const filteredUsers = useMemo(() => {
+    let result = users || [];
+    
+    if (searchTerm) {
+      const search = searchTerm.toLowerCase();
+      result = result.filter(user => {
+        const fullName = (user.full_name || "").toLowerCase();
+        const email = (user.email || "").toLowerCase();
+        return fullName.includes(search) || email.includes(search);
+      });
+    }
+
+    if (sortConfig) {
+      result = [...result].sort((a, b) => {
+        const valA = a[sortConfig.key] || "";
+        const valB = b[sortConfig.key] || "";
+        if (valA < valB) return sortConfig.direction === "asc" ? -1 : 1;
+        if (valA > valB) return sortConfig.direction === "asc" ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [users, searchTerm, sortConfig]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
