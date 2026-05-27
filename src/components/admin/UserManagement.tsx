@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -41,10 +41,17 @@ import {
   RefreshCw,
   Edit2,
   Download,
-  Lock
+  Lock,
+  ArrowUpDown,
+  Plus,
+  Trash2,
+  ShieldCheck,
+  UserPlus
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 export function UserManagement() {
   const queryClient = useQueryClient();
