@@ -1043,7 +1043,10 @@ function AdminPage() {
             </Button>
           </DialogFooter>
         </DialogContent>
+      </Dialog>
+
       <Dialog open={isCreateUserOpen} onOpenChange={setIsCreateUserOpen}>
+
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Criar Novo Usuário (Fase 1)</DialogTitle>
