@@ -207,33 +207,68 @@ function DashboardComponent() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-        <motion.div variants={item} className="col-span-4">
-          <Card className="glass-card border-none shadow-2xl overflow-hidden h-full">
-            <CardHeader className="flex flex-row items-center justify-between">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
+        <motion.div 
+          variants={item} 
+          className="lg:col-span-8"
+          whileHover={{ translateZ: 20 }}
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          <Card 
+            className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)] transition-all duration-500"
+            onClick={() => navigate({ to: "/tickets" })}
+          >
+            <CardHeader className="flex flex-row items-center justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 animate-pulse" />
               <div>
-                <CardTitle className="text-lg font-bold">Fluxo de Demandas</CardTitle>
-                <CardDescription>Análise semanal de incidentes.</CardDescription>
+                <CardTitle className="text-lg font-bold flex items-center gap-2">
+                  <Zap className="h-5 w-5 text-facom-yellow animate-bounce" />
+                  Fluxo de Demandas
+                </CardTitle>
+                <CardDescription>Análise semanal de incidentes com flash intermitente.</CardDescription>
               </div>
-              <Zap className="h-5 w-5 text-facom-yellow animate-pulse" />
+              <div className="flex gap-2">
+                <div className="h-2 w-2 rounded-full bg-blue-500 animate-ping" />
+                <div className="h-2 w-2 rounded-full bg-blue-500" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <div className="h-[300px] chart-3d-container">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data}>
                     <defs>
                       <linearGradient id="colorChamados" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.3}/>
+                        <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.4}/>
                         <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0}/>
                       </linearGradient>
+                      <filter id="shadow" height="200%">
+                        <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
+                        <feOffset dx="2" dy="4" result="offsetblur" />
+                        <feComponentTransfer>
+                          <feFuncA type="linear" slope="0.5" />
+                        </feComponentTransfer>
+                        <feMerge>
+                          <feMergeNode />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
                     <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
                     <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', background: 'rgba(255,255,255,0.9)' }}
                     />
-                    <Area type="monotone" dataKey="chamados" stroke="var(--color-primary)" strokeWidth={3} fillOpacity={1} fill="url(#colorChamados)" />
+                    <Area 
+                      type="monotone" 
+                      dataKey="chamados" 
+                      stroke="var(--color-primary)" 
+                      strokeWidth={4} 
+                      fillOpacity={1} 
+                      fill="url(#colorChamados)" 
+                      filter="url(#shadow)"
+                      className="animate-chart-flash"
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -241,14 +276,25 @@ function DashboardComponent() {
           </Card>
         </motion.div>
 
-        <motion.div variants={item} className="col-span-3">
-          <Card className="glass-card border-none shadow-2xl h-full">
+        <motion.div 
+          variants={item} 
+          className="lg:col-span-4"
+          whileHover={{ translateZ: 20 }}
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          <Card 
+            className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(232,93,58,0.15)] transition-all duration-500"
+            onClick={() => navigate({ to: "/tickets" })}
+          >
             <CardHeader>
-              <CardTitle className="text-lg font-bold">Categorias em Foco</CardTitle>
-              <CardDescription>Distribuição por tipo de serviço.</CardDescription>
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-facom-yellow" />
+                Categorias em Foco
+              </CardTitle>
+              <CardDescription>Distribuição com efeito flash.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[250px] relative">
+              <div className="h-[250px] relative chart-3d-container">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -260,9 +306,10 @@ function DashboardComponent() {
                       paddingAngle={8}
                       dataKey="value"
                       stroke="none"
+                      className="animate-chart-flash"
                     >
                       {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} filter="url(#shadow)" />
                       ))}
                     </Pie>
                     <Tooltip />
@@ -271,17 +318,70 @@ function DashboardComponent() {
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                    <div className="text-center">
                      <p className="text-2xl font-black">100%</p>
-                     <p className="text-[8px] uppercase font-bold opacity-50">Ativos</p>
+                     <p className="text-[8px] uppercase font-bold opacity-50">Distribuição</p>
                    </div>
                 </div>
               </div>
               <div className="mt-6 grid grid-cols-2 gap-4">
                 {pieData.map((entry, index) => (
-                  <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20">
-                    <div className="h-3 w-3 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                    <span className="text-xs font-bold opacity-70 truncate">{entry.name}</span>
+                  <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20 shadow-sm">
+                    <div className="h-3 w-3 rounded-full shrink-0 shadow-[0_2px_4px_rgba(0,0,0,0.2)]" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                    <span className="text-[10px] font-bold opacity-70 truncate uppercase tracking-tighter">{entry.name}</span>
                   </div>
                 ))}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div 
+          variants={item} 
+          className="lg:col-span-12"
+          whileHover={{ scale: 1.01 }}
+        >
+          <Card 
+            className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] cursor-pointer hover:shadow-[0_30px_60px_rgba(16,185,129,0.15)] transition-all duration-500"
+            onClick={() => navigate({ to: "/admin/evaluations" })}
+          >
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
+                  <Star className="h-6 w-6 text-facom-yellow animate-pulse" fill="currentColor" />
+                  Avaliação de Chamados
+                </CardTitle>
+                <CardDescription>Satisfação dos usuários com gráficos 3D e cores das estrelas.</CardDescription>
+              </div>
+              <Badge variant="outline" className="border-green-500/20 text-green-500 bg-green-500/5">Tempo Real</Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] chart-3d-container">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={evaluationData}>
+                    <defs>
+                      <filter id="barShadow">
+                        <feDropShadow dx="2" dy="4" stdDeviation="3" floodOpacity="0.3" />
+                      </filter>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
+                    <Tooltip 
+                      cursor={{fill: 'rgba(0,0,0,0.02)'}}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}
+                    />
+                    <Bar 
+                      dataKey="value" 
+                      radius={[10, 10, 0, 0]} 
+                      barSize={60}
+                      animationBegin={200}
+                      animationDuration={1500}
+                    >
+                      {evaluationData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} filter="url(#barShadow)" />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             </CardContent>
           </Card>
