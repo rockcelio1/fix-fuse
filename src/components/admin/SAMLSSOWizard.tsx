@@ -260,6 +260,72 @@ export function SAMLSSOWizard() {
             <Button className="w-full gap-2" onClick={handleAdminLogin} disabled={!adminEmail}>
               Entrar com Microsoft <ArrowRight className="h-4 w-4" />
             </Button>
+
+            <div className="grid gap-2 md:grid-cols-2 pt-2 border-t mt-4">
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={handleSaveOnly}
+                disabled={saving || loading}
+              >
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                Salvar Configuração
+              </Button>
+              <Button
+                className={`gap-2 text-white ${
+                  testResult === null
+                    ? "bg-slate-500 hover:bg-slate-600"
+                    : testResult.success
+                    ? "bg-green-600 hover:bg-green-700"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+                onClick={handleTestLogin}
+                disabled={loading || saving}
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : testResult?.success ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : testResult && !testResult.success ? (
+                  <AlertCircle className="h-4 w-4" />
+                ) : (
+                  <Shield className="h-4 w-4" />
+                )}
+                {testResult === null
+                  ? "Verificar Status"
+                  : testResult.success
+                  ? "Funcionando"
+                  : "Com Defeito"}
+              </Button>
+            </div>
+
+            {(saving || loading) && progressLabel && (
+              <div className="space-y-2 p-3 rounded-lg border bg-primary/5">
+                <div className="flex items-center gap-2 text-sm">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  <span>{progressLabel}</span>
+                  <span className="ml-auto font-mono text-xs">{progress}%</span>
+                </div>
+                <Progress value={progress} className="h-1.5" />
+              </div>
+            )}
+
+            {testResult && (
+              <div
+                className={`p-3 rounded-lg border text-sm flex gap-2 ${
+                  testResult.success
+                    ? "bg-green-50 border-green-200 text-green-800"
+                    : "bg-red-50 border-red-200 text-red-800"
+                }`}
+              >
+                {testResult.success ? (
+                  <Check className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                )}
+                {testResult.message}
+              </div>
+            )}
           </div>
         );
 
