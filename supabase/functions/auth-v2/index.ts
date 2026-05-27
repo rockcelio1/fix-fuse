@@ -46,7 +46,7 @@ serve(async (req) => {
         if (existing.email_confirmed_at) {
           return new Response(
             JSON.stringify({ success: false, error: "Este e-mail já está cadastrado. Faça login ou recupere sua senha." }),
-            { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
 
@@ -189,7 +189,7 @@ serve(async (req) => {
   } catch (error) {
     console.error("Function error:", error);
     return new Response(JSON.stringify({ success: false, error: error.message }), {
-      status: 400,
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
