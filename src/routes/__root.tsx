@@ -89,7 +89,6 @@ function RootLayout() {
             }}
             className="h-40 w-40 drop-shadow-[0_0_30px_rgba(232,93,58,0.4)]"
           />
-          />
           <div className="text-center">
             <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Estamos restaurando sua página</p>
             <p className="text-[10px] text-muted-foreground font-bold mt-2 uppercase tracking-widest">Protocolo FACOM v2.0</p>
