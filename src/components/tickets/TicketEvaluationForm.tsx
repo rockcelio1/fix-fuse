@@ -60,16 +60,16 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
   };
 
   return (
-    <Card className="glass-card border-2 border-primary/20">
+    <Card className="glass-card border-2 border-primary/20 shadow-2xl">
       <CardHeader>
-        <CardTitle className="text-center facom-text-shimmer">Avalie nosso Atendimento</CardTitle>
+        <CardTitle className="text-center facom-text-shimmer uppercase tracking-tighter text-xl">Avalie nosso Atendimento</CardTitle>
       </CardHeader>
       <CardContent className="space-y-8">
         <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-muted-foreground">Média de Satisfação</span>
-            <span className="text-lg font-bold text-primary">
-              {rating === 0 ? "Arraste para avaliar" : classifications[rating - 1]?.label}
+          <div className="flex justify-between items-center bg-primary/5 p-3 rounded-lg border border-primary/10">
+            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Satisfação</span>
+            <span className="text-sm font-black text-primary uppercase">
+              {rating === 0 ? "Arraste a barra" : classifications[rating - 1]?.label}
             </span>
           </div>
           
@@ -77,10 +77,11 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
             <Slider
               defaultValue={[0]}
               max={6}
+              min={0}
               step={1}
               value={[rating]}
               onValueChange={(vals) => setRating(vals[0])}
-              className="py-4"
+              className="py-4 cursor-pointer"
             />
           </div>
 

@@ -32,19 +32,34 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       content: `${getTimeGreeting()}! Sou o Assistente Virtual FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!`
     }
   ]);
+
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isApproved, setIsApproved] = useState(false);
   const [beepEnabled, setBeepEnabled] = useState(true);
-  const [beepSound, setBeepSound] = useState("/sounds/notification.mp3");
+  const [beepSound, setBeepSound] = useState("notification");
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const playBeep = () => {
+    if (beepEnabled) {
+      const soundPath = beepSound.startsWith('/') ? beepSound : `/sounds/${beepSound}.mp3`;
+      const audio = new Audio(soundPath);
+      audio.play().catch(e => console.warn("Erro ao tocar beep (interação necessária):", e));
+    }
+  };
+
+  useEffect(() => {
+    if (messages.length > 1 && messages[messages.length - 1].role === "assistant") {
+      playBeep();
+    }
+  }, [messages]);
 
   useEffect(() => {
     const loadAISettings = async () => {
       const { data } = await supabase.from("ai_settings").select("beep_enabled, beep_sound").maybeSingle();
       if (data) {
         setBeepEnabled(data.beep_enabled ?? true);
-        setBeepSound(data.beep_sound ?? "/sounds/notification.mp3");
+        setBeepSound(data.beep_sound ?? "notification");
       }
     };
     loadAISettings();
@@ -61,14 +76,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }
     }
   }, [messages, isLoading]);
-
-  const playBeep = () => {
-    if (beepEnabled) {
-      const audio = new Audio(beepSound);
-      audio.play().catch(e => console.error("Erro ao tocar beep:", e));
-    }
-  };
-
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
@@ -100,7 +107,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setIsApproved(true);
         reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-        playBeep();
         
         // Auto-release the form after a short delay
         setTimeout(() => {
@@ -113,7 +119,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         }, 1500);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-        playBeep();
       }
     } catch (error) {
       console.error("AI Error:", error);

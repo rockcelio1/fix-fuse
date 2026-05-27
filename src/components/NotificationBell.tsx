@@ -140,8 +140,8 @@ export function NotificationBell() {
                   value={settings.soundType} 
                   onValueChange={(val: any) => {
                     updateSettings({ soundType: val });
-                    // Toca um preview
-                    setTimeout(() => playNotificationSound(), 100);
+                    // Toca um preview usando o som selecionado
+                    setTimeout(() => playNotificationSound(val), 100);
                   }}
                 >
                   <SelectTrigger className="bg-primary/5 border-transparent h-11 rounded-xl">

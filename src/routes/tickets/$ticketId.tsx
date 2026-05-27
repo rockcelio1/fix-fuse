@@ -199,8 +199,17 @@ function TicketDetailsPage() {
           link: `/tickets/${ticket.id}`
         }).then();
 
-        // Simulação de envio de e-mail (em um sistema real, isso seria um trigger ou edge function)
-        console.log(`Enviando e-mail para ${ticket.requester?.email || 'usuário'}: Chamado ${ticket.ticket_number} fechado. Por favor, avalie em: ${window.location.origin}/tickets/${ticket.id}`);
+        // Enviar e-mail via Edge Function
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "resolved",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then(({ error }) => {
+          if (error) console.error("Erro ao enviar e-mail:", error);
+        });
       }
     },
     onError: (error: any) => {
