@@ -126,85 +126,71 @@ serve(async (req) => {
       const { users, domains } = params;
       const domain = Array.isArray(domains) ? domains.join(', ') : (params.domain || 'N/A');
       const startTime = Date.now();
-      let imported = 0;
-      let updated = 0;
-      let ignored = 0;
 
-      for (const u of users) {
+      // Build participants payload
+      const participantsPayload = users.map((u: any) => {
         const email = u.mail || u.userPrincipalName;
-        
-        // Define participant data, prioritizing existing values if Microsoft ones are null/empty
-        const participantData: any = {
+        const data: any = {
           microsoft_user_id: u.id,
           full_name: u.displayName,
-          email: email,
+          email,
           email_login: u.userPrincipalName,
           is_active_microsoft: u.accountEnabled,
           origin: 'office_365',
-          last_sync_at: new Date().toISOString()
+          last_sync_at: new Date().toISOString(),
         };
+        if (u.businessPhones?.[0]) data.phone = u.businessPhones[0];
+        if (u.mobilePhone) data.mobile_whatsapp = u.mobilePhone;
+        if (u.jobTitle) data.job_title = u.jobTitle;
+        if (u.department) data.department = u.department;
+        if (u.officeLocation) data.location = u.officeLocation;
+        return data;
+      });
 
-        // Only update fields from Microsoft if they are NOT null or empty
-        if (u.businessPhones?.[0]) participantData.phone = u.businessPhones[0];
-        if (u.mobilePhone) participantData.mobile_whatsapp = u.mobilePhone;
-        if (u.jobTitle) participantData.job_title = u.jobTitle;
-        if (u.department) participantData.department = u.department;
-        if (u.officeLocation) participantData.location = u.officeLocation;
+      // Check existing emails to compute imported vs updated counts
+      const emails = participantsPayload.map((p: any) => p.email).filter(Boolean);
+      const { data: existingParts } = await supabaseClient
+        .from("participants")
+        .select("email")
+        .in("email", emails);
+      const existingEmails = new Set((existingParts ?? []).map((r: any) => r.email));
+      const imported = participantsPayload.filter((p: any) => !existingEmails.has(p.email)).length;
+      const updated = participantsPayload.length - imported;
 
-        const { data: existing } = await supabaseClient
-          .from("participants")
-          .select("id")
-          .or(`microsoft_user_id.eq.${u.id},email.eq.${email}`)
-          .maybeSingle();
+      // Batch upsert participants by email
+      const { error: partErr } = await supabaseClient
+        .from("participants")
+        .upsert(participantsPayload, { onConflict: "email" });
+      if (partErr) throw partErr;
 
-        if (existing) {
-          await supabaseClient.from("participants").update(participantData).eq("id", existing.id);
-          updated++;
-        } else {
-          await supabaseClient.from("participants").insert(participantData);
-          imported++;
-        }
+      // Batch upsert profiles by email
+      const profilesPayload = users.map((u: any) => ({
+        id: crypto.randomUUID(),
+        microsoft_user_id: u.id,
+        full_name: u.displayName,
+        email: u.mail || u.userPrincipalName,
+        job_title: u.jobTitle,
+        is_active: u.accountEnabled,
+        phone: u.businessPhones?.[0] || u.mobilePhone,
+        updated_at: new Date().toISOString(),
+      }));
 
-        // Also sync to profiles table for system management
-        const profileData = {
-          microsoft_user_id: u.id,
-          full_name: u.displayName,
-          email: email,
-          job_title: u.jobTitle,
-          is_active: u.accountEnabled,
-          phone: u.businessPhones?.[0] || u.mobilePhone,
-          updated_at: new Date().toISOString()
-        };
-
-        const { data: existingProfile } = await supabaseClient
-          .from("profiles")
-          .select("id")
-          .or(`microsoft_user_id.eq.${u.id},email.eq.${email}`)
-          .maybeSingle();
-
-        if (existingProfile) {
-          await supabaseClient.from("profiles").update(profileData).eq("id", existingProfile.id);
-        } else {
-          // Only insert into profiles if we want them to appear in the system users list
-          // Note: Without an auth.user, they won't be able to log in, but they will be "manipuláveis"
-          await supabaseClient.from("profiles").insert({
-            ...profileData,
-            id: crypto.randomUUID() // Create a random UUID if no auth user exists yet
-          });
-        }
-      }
+      const { error: profErr } = await supabaseClient
+        .from("profiles")
+        .upsert(profilesPayload, { onConflict: "email", ignoreDuplicates: false });
+      if (profErr) console.error("Profile upsert warning:", profErr.message);
 
       await supabaseClient.from("microsoft_365_sync_history").insert({
         domain,
         total_found: users.length,
         total_imported: imported,
         total_updated: updated,
-        total_ignored: ignored,
+        total_ignored: 0,
         status: 'success',
         execution_time_ms: Date.now() - startTime
       });
 
-      return new Response(JSON.stringify({ success: true, summary: { imported, updated, ignored } }), {
+      return new Response(JSON.stringify({ success: true, summary: { imported, updated, ignored: 0 } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
