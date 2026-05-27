@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe, MessageSquare, Download, Trash2, Edit, RefreshCw } from "lucide-react";
+import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe, MessageSquare, Download, Trash2, Edit, RefreshCw, UserPlus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 function ParticipantsTable() {
+  const queryClient = useQueryClient();
   const { data: participants } = useQuery({
     queryKey: ["admin_participants"],
     queryFn: async () => {
@@ -32,37 +33,103 @@ function ParticipantsTable() {
     },
   });
 
+  const exportToUsers = async () => {
+    if (!participants || participants.length === 0) {
+      toast.error("Nenhum participante para exportar.");
+      return;
+    }
+
+    const toastId = toast.loading("Exportando participantes para usuários...");
+    
+    try {
+      let imported = 0;
+      let updated = 0;
+
+      for (const p of participants) {
+        // Dados para o perfil
+        const profileData = {
+          microsoft_user_id: p.microsoft_user_id,
+          full_name: p.full_name,
+          email: p.email,
+          job_title: p.job_title,
+          is_active: p.is_active_microsoft !== false, // Default para ativo se não explicitamente inativo
+          phone: p.phone || p.mobile_whatsapp,
+          updated_at: new Date().toISOString()
+        };
+
+        // Verifica se já existe perfil com este e-mail ou microsoft_user_id
+        let query = supabase.from("profiles").select("id").eq("email", p.email);
+        if (p.microsoft_user_id) {
+          query = supabase.from("profiles").select("id").or(`email.eq.${p.email},microsoft_user_id.eq.${p.microsoft_user_id}`);
+        }
+        
+        const { data: existingProfile } = await query.maybeSingle();
+
+        if (existingProfile) {
+          const { error: updateError } = await supabase.from("profiles").update(profileData).eq("id", existingProfile.id);
+          if (!updateError) updated++;
+        } else {
+          // Insere novo perfil com ID aleatório (já que não tem auth.user vinculado ainda)
+          const { error: insertError } = await supabase.from("profiles").insert({
+            ...profileData,
+            id: crypto.randomUUID()
+          });
+          if (!insertError) imported++;
+        }
+      }
+
+      toast.success(`Exportação concluída: ${imported} novos usuários, ${updated} atualizados.`, { id: toastId });
+      queryClient.invalidateQueries({ queryKey: ["admin_profiles"] });
+    } catch (error: any) {
+      toast.error("Erro na exportação: " + error.message, { id: toastId });
+    }
+  };
+
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Nome</TableHead>
-          <TableHead>E-mail</TableHead>
-          <TableHead>Cargo</TableHead>
-          <TableHead>Origem</TableHead>
-          <TableHead>Status MS</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {participants?.map((p: any) => (
-          <TableRow key={p.id}>
-            <TableCell className="font-medium">{p.full_name}</TableCell>
-            <TableCell>{p.email}</TableCell>
-            <TableCell>{p.job_title}</TableCell>
-            <TableCell>
-              <Badge variant={p.origin === "office_365" ? "default" : "secondary"}>
-                {p.origin === "office_365" ? "Office 365" : "Manual"}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <Badge variant={p.is_active_microsoft ? "secondary" : "destructive"}>
-                {p.is_active_microsoft ? "Ativo" : "Inativo"}
-              </Badge>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={exportToUsers}
+          className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary"
+        >
+          <UserPlus className="mr-2 h-4 w-4" /> Exportar para Usuários
+        </Button>
+      </div>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nome</TableHead>
+              <TableHead>E-mail</TableHead>
+              <TableHead>Cargo</TableHead>
+              <TableHead>Origem</TableHead>
+              <TableHead>Status MS</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {participants?.map((p: any) => (
+              <TableRow key={p.id}>
+                <TableCell className="font-medium">{p.full_name}</TableCell>
+                <TableCell>{p.email}</TableCell>
+                <TableCell>{p.job_title}</TableCell>
+                <TableCell>
+                  <Badge variant={p.origin === "office_365" ? "default" : "secondary"}>
+                    {p.origin === "office_365" ? "Office 365" : "Manual"}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={p.is_active_microsoft ? "secondary" : "destructive"}>
+                    {p.is_active_microsoft ? "Ativo" : "Inativo"}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
   );
 }
 
