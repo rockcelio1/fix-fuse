@@ -33,12 +33,13 @@ const STEPS = [
   { title: "Conclusão", icon: ArrowRight },
 ];
 
-const FIXED_DATA = {
+const DEFAULTS = {
   acs_url: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs",
   entity_id: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata",
   domain: "facom.com.br",
   app_name: "FACOM Service Desk",
 };
+const FIXED_DATA = DEFAULTS;
 
 export function SAMLSSOWizard() {
   const [currentStep, setCurrentStep] = useState(0);
