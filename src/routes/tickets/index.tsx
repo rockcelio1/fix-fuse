@@ -133,6 +133,7 @@ function TicketListPage() {
       case "priority": return ticket.priority;
       case "status": return ticket.status;
       case "created_at": return new Date(ticket.created_at).getTime();
+      case "actions": return ticket.id;
       default: return "";
     }
   };
