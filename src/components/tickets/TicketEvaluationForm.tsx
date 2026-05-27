@@ -173,7 +173,7 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
               setFeedback(e.target.value);
               if (getWordCount(e.target.value) >= 5) setShowError(false);
             }}
-            className={`min-h-[120px] transition-all duration-300 ${showError ? 'border-red-500 ring-4 ring-red-500/20 animate-pulse border-2' : ''}`}
+            className={`min-h-[120px] transition-all duration-300 ${showError ? 'animate-pulse-red-border border-red-500 ring-red-500/20' : ''}`}
           />
         </div>
 
