@@ -37,6 +37,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState } from "react";
 import { toast } from "sonner";
+import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
