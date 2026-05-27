@@ -572,9 +572,17 @@ function AdminPage() {
           <h1 className="text-2xl font-bold tracking-tight">Painel Administrativo</h1>
           <p className="text-muted-foreground">Gerencie usuários, departamentos, grupos e categorias do sistema.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setIsSettingsOpen(true)}>
-          <Settings2 className="mr-2 h-4 w-4" /> Configurações Gerais
-        </Button>
+        <div className="flex gap-2">
+          <Card className="flex items-center px-4 py-2 bg-primary/5 border-primary/20">
+            <Users className="h-4 w-4 mr-2 text-primary" />
+            <div className="text-sm font-bold">
+              {profiles?.length || 0} Usuários
+            </div>
+          </Card>
+          <Button variant="outline" size="sm" onClick={() => setIsSettingsOpen(true)}>
+            <Settings2 className="mr-2 h-4 w-4" /> Configurações Gerais
+          </Button>
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-6">
