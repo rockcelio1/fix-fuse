@@ -160,6 +160,8 @@ export function SAMLSSOWizard() {
         entity_id: entityId.trim(),
         acs_url: acsUrl.trim(),
         metadata_url: metadataUrl.trim() || null,
+        app_id: appId.trim() || null,
+        tenant_id: tenantId.trim() || null,
         provider: "microsoft",
         active: true,
         configured_by: user?.id,
