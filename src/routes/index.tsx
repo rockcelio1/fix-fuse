@@ -83,7 +83,7 @@ function DashboardComponent() {
         
         let ticketsQuery = supabase
           .from("tickets")
-          .select("status, created_at, title, ticket_number, id, user_id");
+          .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)");
           
         let evaluationsQuery = supabase
           .from("ticket_evaluations")
@@ -135,21 +135,45 @@ function DashboardComponent() {
     }
   }, [user, role]);
 
-  const data = [
-    { name: "Seg", chamados: 12 },
-    { name: "Ter", chamados: 19 },
-    { name: "Qua", chamados: 15 },
-    { name: "Qui", chamados: 22 },
-    { name: "Sex", chamados: 30 },
-    { name: "Sab", chamados: 8 },
-    { name: "Dom", chamados: 3 },
+  // Gerar dados reais para os gráficos baseados nos chamados do usuário
+  const getWeeklyData = () => {
+    const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - (6 - i));
+      return { 
+        name: days[d.getDay()], 
+        chamados: recentTickets.filter(t => {
+          const ticketDate = new Date(t.created_at);
+          return ticketDate.getDate() === d.getDate() && ticketDate.getMonth() === d.getMonth();
+        }).length 
+      };
+    });
+    return last7Days;
+  };
+
+  const getPieData = () => {
+    const categories: Record<string, number> = {};
+    recentTickets.forEach(t => {
+      const catName = t.ticket_categories?.name || "Outros";
+      categories[catName] = (categories[catName] || 0) + 1;
+    });
+    
+    return Object.entries(categories).map(([name, value]) => ({ name, value }));
+  };
+
+  const data = recentTickets.length > 0 ? getWeeklyData() : [
+    { name: "Seg", chamados: 0 },
+    { name: "Ter", chamados: 0 },
+    { name: "Qua", chamados: 0 },
+    { name: "Qui", chamados: 0 },
+    { name: "Sex", chamados: 0 },
+    { name: "Sab", chamados: 0 },
+    { name: "Dom", chamados: 0 },
   ];
 
-  const pieData = [
-    { name: "Software", value: 400 },
-    { name: "Hardware", value: 300 },
-    { name: "Rede", value: 200 },
-    { name: "Acessos", value: 100 },
+  const pieData = recentTickets.length > 0 ? getPieData() : [
+    { name: "Sem Dados", value: 1 },
   ];
 
   const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
