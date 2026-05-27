@@ -115,7 +115,14 @@ function DashboardComponent() {
   if (loading) return (
     <div className="flex h-[60vh] w-full items-center justify-center">
        <div className="flex flex-col items-center gap-4">
-          <img src={facomLogo} alt="FACOM" className="h-32 w-32 animate-pulse drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" />
+          <motion.img 
+            src={facomLogo} 
+            alt="FACOM" 
+            initial={{ rotate: 0 }}
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
+            className="h-32 w-32 drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" 
+          />
           <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Dados...</p>
        </div>
     </div>
