@@ -24,7 +24,7 @@ interface Step {
   animation_type: string;
 }
 
-export function HelpTutorial() {
+export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { user } = useCurrentUser();
   const [isOpen, setIsOpen] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
