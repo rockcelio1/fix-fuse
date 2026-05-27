@@ -17,7 +17,8 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { action, email, password, fullName, phone, code, role } = await req.json();
+    const body = await req.json();
+    const { action, email, password, fullName, phone, code, role } = body;
 
     if (action === "register") {
       let userId: string | null = null;
@@ -85,7 +86,6 @@ serve(async (req) => {
     }
 
     if (action === "verify") {
-      // 1. Get user profile - using ilike for case-insensitivity
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, status")
@@ -94,10 +94,6 @@ serve(async (req) => {
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
 
-      // 2. Check failed attempts (optional but requested)
-      // Implementation omitted for brevity in this initial version but could be added
-
-      // 3. Get valid code
       const encoder = new TextEncoder();
       const data = encoder.encode(code);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -119,13 +115,11 @@ serve(async (req) => {
         throw new Error("Código inválido ou expirado.");
       }
 
-      // 4. Mark as used
       await supabaseClient
         .from("email_verification_codes")
         .update({ used: true, used_at: new Date().toISOString() })
         .eq("id", codeData.id);
 
-      // 5. Update user and profile
       await supabaseClient.auth.admin.updateUserById(codeData.user_id, {
         email_confirm: true,
       });
@@ -139,7 +133,6 @@ serve(async (req) => {
         })
         .eq("id", codeData.user_id);
 
-      // 6. Log audit
       await supabaseClient.from("user_audit_logs").insert({
         user_id: codeData.user_id,
         action: "email_confirmed",
@@ -152,7 +145,6 @@ serve(async (req) => {
     }
 
     if (action === "resend") {
-       // Similar to register logic but only for existing user
        const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, full_name")
@@ -184,8 +176,62 @@ serve(async (req) => {
       });
     }
 
+    if (action === "create-user") {
+      const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
+        email,
+        password: password || "@@@123a",
+        email_confirm: true,
+        user_metadata: { full_name: fullName, phone },
+      });
+
+      if (authError) throw authError;
+
+      const userId = authUser.user.id;
+      
+      if (role) {
+        await supabaseClient.from("user_roles").insert({
+          user_id: userId,
+          role: role
+        });
+      }
+
+      await supabaseClient.from("profiles").update({
+        force_password_change: true,
+        status: "active",
+        email_confirmed: true,
+        full_name: fullName,
+        phone
+      }).eq("id", userId);
+
+      return new Response(JSON.stringify({ success: true, userId }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "delete-user") {
+      const { userId } = body;
+      const { error } = await supabaseClient.auth.admin.deleteUser(userId);
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "bulk-update-roles") {
+      const { userIds, role: newRole } = body;
+      
+      for (const id of userIds) {
+        await supabaseClient.from("user_roles").delete().eq("user_id", id);
+        await supabaseClient.from("user_roles").insert({ user_id: id, role: newRole });
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "export-participants") {
-      // 1. Get all participants who are not yet users
       const { data: participants, error: participantsError } = await supabaseClient
         .from("participants")
         .select("*")
@@ -200,7 +246,6 @@ serve(async (req) => {
 
       for (const p of participants) {
         try {
-          // Check if profile already exists
           const { data: existingProfile } = await supabaseClient
             .from("profiles")
             .select("id")
@@ -212,7 +257,6 @@ serve(async (req) => {
             continue;
           }
 
-          // Create auth user
           const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
             email: p.email,
             password: defaultPassword,
@@ -228,9 +272,7 @@ serve(async (req) => {
 
           const userId = authUser.user.id;
 
-          // Profile is created by trigger in DB, but we need to update it
-          // with status 'active', confirmed, and force_password_change
-          const { error: profileError } = await supabaseClient
+          await supabaseClient
             .from("profiles")
             .update({
               full_name: p.full_name,
@@ -244,13 +286,6 @@ serve(async (req) => {
             })
             .eq("id", userId);
 
-          if (profileError) {
-            console.error(`Error updating profile for ${p.email}:`, profileError);
-            errors++;
-            continue;
-          }
-
-          // Assign role if specified in participant or default to solicitante
           const userRole = p.internal_role || "solicitante";
           await supabaseClient.from("user_roles").insert({
             user_id: userId,
@@ -292,12 +327,7 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
       .limit(1)
       .maybeSingle();
 
-    if (!settings) {
-      console.error("M365 settings not found, falling back to log (or you should configure a provider)");
-      // If no M365, we might need another way or just fail. 
-      // But based on previous files, M365 is the way.
-      throw new Error("Configurações de e-mail não encontradas.");
-    }
+    if (!settings) throw new Error("Configurações de e-mail não encontradas.");
 
     const { tenant_id, client_id, client_secret } = settings;
     const tokenResponse = await fetch(`https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`, {

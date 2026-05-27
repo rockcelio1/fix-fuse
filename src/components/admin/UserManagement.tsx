@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -41,10 +41,17 @@ import {
   RefreshCw,
   Edit2,
   Download,
-  Lock
+  Lock,
+  ArrowUpDown,
+  Plus,
+  Trash2,
+  ShieldCheck,
+  UserPlus
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 export function UserManagement() {
   const queryClient = useQueryClient();
@@ -53,6 +60,134 @@ export function UserManagement() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
+  
+  // Selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  
+  // Sorting state
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
+  
+  // Resizing state
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
+    selection: 40,
+    full_name: 200,
+    email: 220,
+    role: 140,
+    status: 120,
+    email_confirmed: 140,
+    last_login_at: 150,
+    actions: 80,
+  });
+
+  const [newUser, setNewUser] = useState({
+    full_name: "",
+    email: "",
+    password: "@@@123a",
+    role: "solicitante"
+  });
+
+  const handleSort = (key: string) => {
+    let direction: "asc" | "desc" = "asc";
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked && filteredUsers) {
+      setSelectedIds(new Set(filteredUsers.map(u => u.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    setSelectedIds(next);
+  };
+
+  const startResizing = (key: string, e: React.MouseEvent) => {
+    const startX = e.clientX;
+    const startWidth = columnWidths[key];
+    
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const currentX = moveEvent.clientX;
+      const newWidth = Math.max(50, startWidth + (currentX - startX));
+      setColumnWidths(prev => ({ ...prev, [key]: newWidth }));
+    };
+    
+    const onMouseUp = () => {
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+    
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  };
+
+  const handleCreateUser = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { 
+          action: "create-user", 
+          email: newUser.email,
+          fullName: newUser.full_name,
+          password: newUser.password,
+          role: newUser.role
+        },
+      });
+
+      if (error || !data.success) throw new Error(data?.error || "Erro ao criar usuário.");
+
+      toast.success("Usuário criado com sucesso!");
+      setIsCreateDialogOpen(false);
+      setNewUser({ full_name: "", email: "", password: "@@@123a", role: "solicitante" });
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm("Tem certeza que deseja excluir permanentemente este usuário?")) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "delete-user", userId },
+      });
+      if (error || !data.success) throw new Error(data?.error || "Erro ao excluir usuário.");
+      toast.success("Usuário excluído com sucesso.");
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
+
+  const handleBulkUpdateRole = async (role: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { 
+          action: "bulk-update-roles", 
+          userIds: Array.from(selectedIds),
+          role 
+        },
+      });
+      if (error || !data.success) throw new Error(data?.error || "Erro ao atualizar permissões.");
+      toast.success("Permissões atualizadas com sucesso!");
+      setIsBulkRoleDialogOpen(false);
+      setSelectedIds(new Set());
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ["admin_users_full"],
@@ -187,9 +322,6 @@ export function UserManagement() {
   const handleExportSingleParticipant = async (email: string) => {
     setIsExporting(true);
     try {
-      // We'll reuse the same export-participants logic but we could optimize it
-      // for a single user if needed. For now, calling the same action is safe
-      // as it skips already existing users.
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "export-participants" },
       });
@@ -225,12 +357,30 @@ export function UserManagement() {
     }
   };
 
-  const filteredUsers = users?.filter(user => {
-    const fullName = (user.full_name || "").toLowerCase();
-    const email = (user.email || "").toLowerCase();
-    const search = searchTerm.toLowerCase();
-    return fullName.includes(search) || email.includes(search);
-  });
+  const filteredUsers = useMemo(() => {
+    let result = users || [];
+    
+    if (searchTerm) {
+      const search = searchTerm.toLowerCase();
+      result = result.filter(user => {
+        const fullName = (user.full_name || "").toLowerCase();
+        const email = (user.email || "").toLowerCase();
+        return fullName.includes(search) || email.includes(search);
+      });
+    }
+
+    if (sortConfig) {
+      result = [...result].sort((a, b) => {
+        const valA = a[sortConfig.key] || "";
+        const valB = b[sortConfig.key] || "";
+        if (valA < valB) return sortConfig.direction === "asc" ? -1 : 1;
+        if (valA > valB) return sortConfig.direction === "asc" ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [users, searchTerm, sortConfig]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -254,8 +404,8 @@ export function UserManagement() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[300px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Buscar por nome ou e-mail..." 
@@ -281,40 +431,92 @@ export function UserManagement() {
           )}
           Exportar Participantes para Usuários
         </Button>
+
+        <Button 
+          variant="default" 
+          size="sm" 
+          onClick={() => setIsCreateDialogOpen(true)}
+          className="bg-green-600 hover:bg-green-700 text-white"
+        >
+          <UserPlus className="mr-2 h-4 w-4" /> Criar Usuário
+        </Button>
+
+        {selectedIds.size > 0 && (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setIsBulkRoleDialogOpen(true)}
+            className="border-primary text-primary"
+          >
+            <ShieldCheck className="mr-2 h-4 w-4" /> Permissão em Massa ({selectedIds.size})
+          </Button>
+        )}
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>E-mail</TableHead>
-              <TableHead>Perfil</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>E-mail Confirmado</TableHead>
-              <TableHead>Último Login</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead style={{ width: columnWidths.selection }}>
+                <Checkbox 
+                  checked={filteredUsers.length > 0 && selectedIds.size === filteredUsers.length}
+                  onCheckedChange={handleSelectAll}
+                />
+              </TableHead>
+              {[
+                { key: "full_name", label: "Nome" },
+                { key: "email", label: "E-mail" },
+                { key: "role", label: "Perfil" },
+                { key: "status", label: "Status" },
+                { key: "email_confirmed", label: "E-mail Confirmado" },
+                { key: "last_login_at", label: "Último Login" },
+              ].map((col) => (
+                <TableHead 
+                  key={col.key} 
+                  style={{ width: columnWidths[col.key], position: "relative" }}
+                  className="group"
+                >
+                  <div 
+                    className="flex items-center gap-1 cursor-pointer select-none"
+                    onClick={() => handleSort(col.key)}
+                  >
+                    {col.label}
+                    <ArrowUpDown className="h-3 w-3 opacity-50" />
+                  </div>
+                  <div 
+                    className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/50 transition-colors"
+                    onMouseDown={(e) => startResizing(col.key, e)}
+                  />
+                </TableHead>
+              ))}
+              <TableHead className="text-right" style={{ width: columnWidths.actions }}>Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8">Carregando...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="text-center py-8">Carregando...</TableCell></TableRow>
             ) : filteredUsers?.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
             ) : filteredUsers?.map((user: any) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
+              <TableRow key={user.id} className={selectedIds.has(user.id) ? "bg-muted/50" : ""}>
+                <TableCell>
+                  <Checkbox 
+                    checked={selectedIds.has(user.id)}
+                    onCheckedChange={(checked) => handleSelectOne(user.id, checked as boolean)}
+                  />
+                </TableCell>
+                <TableCell className="font-medium whitespace-nowrap">
                   {user.full_name}
                   {getForceChangeBadge(user.force_password_change)}
                 </TableCell>
-                <TableCell>{user.email}</TableCell>
+                <TableCell className="whitespace-nowrap">{user.email}</TableCell>
                 <TableCell>
                   {!user.is_participant_only ? (
                     <Select 
                       defaultValue={user.user_roles?.[0]?.role || "solicitante"}
                       onValueChange={(val) => handleUpdateRole(user.id, val)}
                     >
-                      <SelectTrigger className="h-8 w-[140px] capitalize">
+                      <SelectTrigger className="h-8 w-full capitalize">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -336,7 +538,7 @@ export function UserManagement() {
                     <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]">Pendente</Badge>
                   )}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                   {user.last_login_at ? format(new Date(user.last_login_at), "dd/MM/yy HH:mm") : "-"}
                 </TableCell>
                 <TableCell className="text-right">
@@ -392,6 +594,10 @@ export function UserManagement() {
                               <UserMinus className="mr-2 h-4 w-4" /> Inativar Usuário
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteUser(user.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Deletar Usuário
+                          </DropdownMenuItem>
                         </>
                       )}
                     </DropdownMenuContent>
@@ -467,6 +673,87 @@ export function UserManagement() {
               </div>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create User Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Criar Novo Usuário</DialogTitle>
+            <DialogDescription>Informe os dados para cadastrar um novo usuário no sistema.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Nome Completo</Label>
+              <Input 
+                id="fullName" 
+                value={newUser.full_name} 
+                onChange={(e) => setNewUser({...newUser, full_name: e.target.value})} 
+                placeholder="Ex: João Silva"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                value={newUser.email} 
+                onChange={(e) => setNewUser({...newUser, email: e.target.value})} 
+                placeholder="joao@facom.com.br"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="role">Perfil</Label>
+              <Select value={newUser.role} onValueChange={(val) => setNewUser({...newUser, role: val})}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="solicitante">Solicitante</SelectItem>
+                  <SelectItem value="tecnico">Técnico</SelectItem>
+                  <SelectItem value="coordenador">Coordenador</SelectItem>
+                  <SelectItem value="administrador">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
+              <Lock className="h-4 w-4 shrink-0" />
+              <p>A senha padrão será <strong>@@@123a</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleCreateUser} disabled={!newUser.full_name || !newUser.email}>Criar Usuário</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Role Dialog */}
+      <Dialog open={isBulkRoleDialogOpen} onOpenChange={setIsBulkRoleDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar Permissão em Massa</DialogTitle>
+            <DialogDescription>
+              Selecione o novo perfil para os {selectedIds.size} usuários selecionados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Select onValueChange={handleBulkUpdateRole}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o novo perfil..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="solicitante">Solicitante</SelectItem>
+                <SelectItem value="tecnico">Técnico</SelectItem>
+                <SelectItem value="coordenador">Coordenador</SelectItem>
+                <SelectItem value="administrador">Administrador</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBulkRoleDialogOpen(false)}>Cancelar</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
