@@ -97,7 +97,7 @@ export function MicrosoftIntegration() {
 
   const handleSaveAppSettings = async () => {
     const promises = Object.entries(appSettings).map(([key, value]) => 
-      supabase.from("app_settings").upsert({ key, value })
+      supabase.from("app_settings").upsert({ key, value: value as any })
     );
     await Promise.all(promises);
     toast.success("Configurações de sincronização salvas.");
