@@ -54,7 +54,13 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
         }
         return { role: m.role, content: m.content };
       }),
-      { role: "user", content: message }
+      { 
+        role: "user", 
+        content: image_url ? [
+          { type: "text", text: message },
+          { type: "image_url", image_url: { url: image_url } }
+        ] : message
+      }
     ];
 
     // Decide which provider to use
