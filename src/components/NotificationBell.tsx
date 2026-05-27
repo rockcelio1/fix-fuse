@@ -118,7 +118,7 @@ export function NotificationBell() {
                     size="sm" 
                     variant="ghost" 
                     className="hover:bg-white/20 text-white"
-                    onClick={() => setHasNew(false)}
+                    onClick={handleClear}
                   >
                     OK
                   </Button>
