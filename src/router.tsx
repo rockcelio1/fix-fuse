@@ -11,10 +11,7 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     defaultNotFoundComponent: () => {
-      if (window.location.pathname !== "/") {
-        window.location.href = "/";
-      }
-      return null;
+      return <div>Página não encontrada</div>;
     },
   });
 
