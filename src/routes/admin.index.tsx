@@ -812,6 +812,7 @@ function AdminPage() {
             </TabsContent>
           </Tabs>
         </TabsContent>
+      </Tabs>
 
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
         <DialogContent>
