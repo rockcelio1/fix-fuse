@@ -106,7 +106,11 @@ function KnowledgeBasePage() {
                 <Button 
                   key={cat.id} 
                   variant={selectedCategoryId === cat.id ? "secondary" : "ghost"} 
-                  className={`w-full justify-start font-normal ${selectedCategoryId === cat.id ? "" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`w-full justify-start font-normal transition-all duration-300 ${
+                    selectedCategoryId === cat.id 
+                      ? "bg-primary/10 text-primary font-bold shadow-inner ring-1 ring-primary/20" 
+                      : "text-muted-foreground hover:text-foreground hover:bg-primary/5"
+                  }`}
                   onClick={() => setSelectedCategoryId(cat.id)}
                 >
                   {cat.name}
