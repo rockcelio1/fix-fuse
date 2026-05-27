@@ -894,6 +894,7 @@ export type Database = {
           microsoft_user_id: string | null
           phone: string | null
           provider: string | null
+          role: string | null
           tenant_id: string | null
           updated_at: string
         }
@@ -911,6 +912,7 @@ export type Database = {
           microsoft_user_id?: string | null
           phone?: string | null
           provider?: string | null
+          role?: string | null
           tenant_id?: string | null
           updated_at?: string
         }
@@ -928,6 +930,7 @@ export type Database = {
           microsoft_user_id?: string | null
           phone?: string | null
           provider?: string | null
+          role?: string | null
           tenant_id?: string | null
           updated_at?: string
         }

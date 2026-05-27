@@ -8,6 +8,10 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
@@ -177,12 +181,40 @@ function SettingsPage() {
               Proteja sua conta e altere sua senha.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground italic">
-              Alteração de senha e MFA em breve.
-            </p>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-password">Nova Senha</Label>
+              <div className="flex gap-2">
+                <Input 
+                  id="new-password" 
+                  type="password" 
+                  placeholder="Mínimo 6 caracteres"
+                  className="flex-1"
+                />
+                <Button 
+                  size="sm"
+                  onClick={async () => {
+                    const input = document.getElementById('new-password') as HTMLInputElement;
+                    const newPassword = input?.value;
+                    if (!newPassword || newPassword.length < 6) {
+                      toast.error("A senha deve ter pelo menos 6 caracteres.");
+                      return;
+                    }
+                    const { error } = await supabase.auth.updateUser({ password: newPassword });
+                    if (error) toast.error(error.message);
+                    else {
+                      toast.success("Senha alterada com sucesso!");
+                      input.value = "";
+                    }
+                  }}
+                >
+                  Alterar
+                </Button>
+              </div>
+            </div>
           </CardContent>
         </Card>
+
       </div>
     </div>
   );

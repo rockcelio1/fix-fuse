@@ -360,8 +360,14 @@ export function MicrosoftIntegration() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-3xl font-bold tracking-tight">Módulo Facom Microsoft 365</h2>
+        <div className="space-y-1">
+          <h2 className="text-3xl font-bold tracking-tight">Módulo Facom Microsoft 365</h2>
+          <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20 gap-1.5 py-1">
+            <Clock className="w-3.5 h-3.5" /> Desativado temporariamente (Fase 1)
+          </Badge>
+        </div>
       </div>
+
 
       <Tabs defaultValue="config" className="w-full">
         <TabsList className="grid w-full grid-cols-4 lg:w-[600px]">
