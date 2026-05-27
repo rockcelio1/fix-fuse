@@ -219,9 +219,12 @@ function NewTicketPage() {
       toast.success("Chamado aberto com sucesso!");
       navigate({ to: "/tickets" });
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error(error);
-      toast.error("Erro ao abrir chamado. Tente novamente.");
+      const message = error.message?.includes('pendente de avaliação') 
+        ? error.message 
+        : "Erro ao abrir chamado. Tente novamente.";
+      toast.error(message);
     },
   });
 

@@ -23,7 +23,7 @@ const classifications = [
 ];
 
 export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFormProps) {
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(6);
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(false);
 
