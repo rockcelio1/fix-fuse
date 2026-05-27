@@ -30,7 +30,7 @@ function LoginComponent() {
       // First check if user is confirmed in our profiles table
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("status, email_confirmed")
+        .select("status, email_confirmed, force_password_change")
         .eq("email", email)
         .maybeSingle();
 
@@ -71,6 +71,12 @@ function LoginComponent() {
         await supabase.from("profiles").update({
           last_login_at: new Date().toISOString()
         }).eq("id", authUser.user.id);
+      }
+      
+      if (profile?.force_password_change) {
+        toast.info("Por favor, altere sua senha inicial.");
+        navigate({ to: "/reset-password" });
+        return;
       }
 
       toast.success("Bem-vindo ao CHAMADOS FACOM!");
