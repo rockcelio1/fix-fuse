@@ -177,8 +177,13 @@ export function HelpAssistant() {
 
           <div className="p-4 border-t bg-muted/30 text-center">
             <p className="text-[9px] font-black uppercase tracking-widest opacity-50 mb-2">Precisa de mais ajuda?</p>
-            <Button variant="outline" size="sm" className="w-full text-[10px] font-bold uppercase tracking-widest h-10 border-primary/20 hover:bg-primary/5">
-              Falar com Técnico da FACOM
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="w-full text-[10px] font-bold uppercase tracking-widest h-10 border-primary/20 hover:bg-primary/5"
+              onClick={() => window.open('https://wa.me/5527999220732', '_blank')}
+            >
+              Falar com o técnico CELIO 27 999220732
             </Button>
           </div>
         </PopoverContent>
