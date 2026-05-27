@@ -63,7 +63,7 @@ function VerifyEmailComponent() {
       if (error || !data.success) throw new Error(data?.error || "Código inválido.");
 
       toast.success("E-mail confirmado com sucesso! Você já pode acessar o sistema.");
-      navigate({ to: "/login" });
+      navigate({ to: "/" });
     } catch (error: any) {
       toast.error(error.message);
     } finally {
