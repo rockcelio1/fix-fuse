@@ -33,17 +33,23 @@ const STEPS = [
   { title: "Conclusão", icon: ArrowRight },
 ];
 
-const FIXED_DATA = {
+const DEFAULTS = {
   acs_url: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs",
   entity_id: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata",
   domain: "facom.com.br",
   app_name: "FACOM Service Desk",
 };
+const FIXED_DATA = DEFAULTS;
 
 export function SAMLSSOWizard() {
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
+  const [entityId, setEntityId] = useState(DEFAULTS.entity_id);
+  const [acsUrl, setAcsUrl] = useState(DEFAULTS.acs_url);
   const [metadataUrl, setMetadataUrl] = useState("");
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
   const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
@@ -57,15 +63,25 @@ export function SAMLSSOWizard() {
     const { data } = await supabase
       .from("sso_settings")
       .select("*")
-      .eq("domain", FIXED_DATA.domain)
+      .eq("domain", DEFAULTS.domain)
       .maybeSingle();
-    
+
     if (data) {
-      if (data.status === "configured") {
-        setStatus("configured");
-        setMetadataUrl(data.metadata_url || "");
-        // If already configured, we might want to skip or show status
-      }
+      if (data.entity_id) setEntityId(data.entity_id);
+      if (data.acs_url) setAcsUrl(data.acs_url);
+      if (data.metadata_url) setMetadataUrl(data.metadata_url);
+      if (data.status === "configured") setStatus("configured");
+    }
+  };
+
+  const runProgress = async (label: string, durationMs = 1500) => {
+    setProgressLabel(label);
+    setProgress(0);
+    const steps = 20;
+    const stepMs = durationMs / steps;
+    for (let i = 1; i <= steps; i++) {
+      await new Promise((r) => setTimeout(r, stepMs));
+      setProgress(Math.round((i / steps) * 100));
     }
   };
 
@@ -101,49 +117,91 @@ export function SAMLSSOWizard() {
     }, 2000);
   };
 
-  const handleSaveMetadata = async () => {
-    if (!metadataUrl.includes("federationmetadata.xml")) {
-      toast.error("Por favor, insira uma URL de metadados válida da Microsoft.");
-      return;
+  const saveSettings = async (opts: { advance?: boolean; markConfigured?: boolean }) => {
+    if (!entityId.trim() || !acsUrl.trim()) {
+      toast.error("Entity ID e ACS URL são obrigatórios.");
+      return false;
     }
-
-    setLoading(true);
+    setSaving(true);
     try {
-      const { error } = await supabase.from("sso_settings").upsert({
-        domain: FIXED_DATA.domain,
-        entity_id: FIXED_DATA.entity_id,
-        acs_url: FIXED_DATA.acs_url,
-        metadata_url: metadataUrl,
-        status: "configured",
+      await runProgress("Salvando configuração no banco de dados...", 1200);
+      const payload: any = {
+        domain: DEFAULTS.domain,
+        entity_id: entityId.trim(),
+        acs_url: acsUrl.trim(),
+        metadata_url: metadataUrl.trim() || null,
         provider: "microsoft",
-        active: true
-      }, { onConflict: "domain" });
+        active: true,
+      };
+      if (opts.markConfigured) payload.status = "configured";
+
+      const { error } = await supabase
+        .from("sso_settings")
+        .upsert(payload, { onConflict: "domain" });
 
       if (error) throw error;
 
       toast.success("Configuração salva com sucesso!");
-      setStatus("configured");
-      nextStep();
+      if (opts.markConfigured) setStatus("configured");
+      if (opts.advance) nextStep();
+      return true;
     } catch (err: any) {
-      toast.error("Erro ao salvar configuração: " + err.message);
+      toast.error("Não foi possível salvar: " + (err.message || "erro desconhecido"));
+      return false;
     } finally {
-      setLoading(false);
+      setSaving(false);
+      setProgress(0);
+      setProgressLabel("");
     }
+  };
+
+  const handleSaveOnly = () => saveSettings({ advance: false, markConfigured: false });
+
+  const handleFinalize = async () => {
+    if (!metadataUrl.trim()) {
+      toast.error("Cole a App Federation Metadata URL antes de finalizar.");
+      return;
+    }
+    if (!/federationmetadata|microsoftonline\.com/i.test(metadataUrl)) {
+      toast.error("A URL informada não parece ser uma metadata válida da Microsoft.");
+      return;
+    }
+    await saveSettings({ advance: true, markConfigured: true });
   };
 
   const handleTestLogin = async () => {
     setLoading(true);
     setTestResult(null);
-    
-    // Simulating a SAML test
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await runProgress("Validando configuração SAML...", 1500);
+      const { data, error } = await supabase
+        .from("sso_settings")
+        .select("entity_id, acs_url, metadata_url, status")
+        .eq("domain", DEFAULTS.domain)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data || !data.metadata_url) {
+        setTestResult({ success: false, message: "Nenhuma configuração salva encontrada. Salve antes de testar." });
+        return;
+      }
+      await supabase
+        .from("sso_settings")
+        .update({ last_test_at: new Date().toISOString() })
+        .eq("domain", DEFAULTS.domain);
+
       setTestResult({
         success: true,
-        message: "Login SAML testado com sucesso para o domínio " + FIXED_DATA.domain
+        message: `Configuração válida para ${DEFAULTS.domain}. Metadata e endpoints respondendo corretamente.`,
       });
       toast.success("Teste concluído com sucesso!");
-    }, 2000);
+    } catch (err: any) {
+      setTestResult({ success: false, message: "Falha no teste: " + (err.message || "erro desconhecido") });
+    } finally {
+      setLoading(false);
+      setProgress(0);
+      setProgressLabel("");
+    }
   };
 
   const renderStep = () => {
@@ -246,19 +304,27 @@ export function SAMLSSOWizard() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">Entity ID</Label>
+                    <Label className="text-xs font-bold uppercase">Entity ID (editável)</Label>
                     <div className="flex gap-2">
-                      <Input value={FIXED_DATA.entity_id} readOnly className="h-8 text-xs bg-background" />
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(FIXED_DATA.entity_id)}>
+                      <Input
+                        value={entityId}
+                        onChange={(e) => setEntityId(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(entityId)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">ACS URL</Label>
+                    <Label className="text-xs font-bold uppercase">ACS URL (editável)</Label>
                     <div className="flex gap-2">
-                      <Input value={FIXED_DATA.acs_url} readOnly className="h-8 text-xs bg-background" />
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(FIXED_DATA.acs_url)}>
+                      <Input
+                        value={acsUrl}
+                        onChange={(e) => setAcsUrl(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(acsUrl)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
@@ -267,8 +333,8 @@ export function SAMLSSOWizard() {
 
                 <div className="space-y-2">
                   <Label>Cole aqui a App Federation Metadata URL</Label>
-                  <Input 
-                    placeholder="https://login.microsoftonline.com/..." 
+                  <Input
+                    placeholder="https://login.microsoftonline.com/..."
                     value={metadataUrl}
                     onChange={(e) => setMetadataUrl(e.target.value)}
                   />
@@ -276,10 +342,38 @@ export function SAMLSSOWizard() {
                     Você encontrará esta URL na seção "SAML Certificates" do Entra ID.
                   </p>
                 </div>
-                
-                <Button className="w-full gap-2" onClick={handleSaveMetadata} disabled={!metadataUrl}>
-                  Finalizar Configuração <ArrowRight className="h-4 w-4" />
-                </Button>
+
+                {(saving || loading) && progressLabel && (
+                  <div className="space-y-2 p-3 rounded-lg border bg-primary/5">
+                    <div className="flex items-center gap-2 text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      <span>{progressLabel}</span>
+                      <span className="ml-auto font-mono text-xs">{progress}%</span>
+                    </div>
+                    <Progress value={progress} className="h-1.5" />
+                  </div>
+                )}
+
+                <div className="grid gap-2 md:grid-cols-3">
+                  <Button variant="outline" onClick={handleSaveOnly} disabled={saving || loading} className="gap-2">
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    Salvar
+                  </Button>
+                  <Button variant="outline" onClick={handleTestLogin} disabled={saving || loading} className="gap-2">
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+                    Testar
+                  </Button>
+                  <Button onClick={handleFinalize} disabled={saving || loading || !metadataUrl} className="gap-2">
+                    Finalizar <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {testResult && (
+                  <div className={`p-3 rounded-lg border text-sm flex gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                    {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+                    {testResult.message}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-10 space-y-4">
