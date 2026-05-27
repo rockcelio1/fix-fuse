@@ -146,6 +146,9 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
       setComment("");
       toast.success("Comentário adicionado");
+      
+      // Notificar navegador
+      browserNotifications.notify("Nova Interação", `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`);
     },
     onError: () => {
       toast.error("Erro ao adicionar comentário");
