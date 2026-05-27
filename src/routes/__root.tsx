@@ -122,7 +122,7 @@ function RootLayout() {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background p-4 text-center">
         <div className="max-w-md space-y-4">
-          <ShieldAlert className="h-16 w-16 text-destructive mx-auto" />
+          <img src={facomLogo} alt="FACOM" className="h-24 w-auto mx-auto object-contain mb-6" />
           <h1 className="text-2xl font-bold">Acesso Bloqueado</h1>
           <p className="text-muted-foreground">
             Seu usuário está bloqueado. Entre em contato com o administrador do sistema para mais informações.
