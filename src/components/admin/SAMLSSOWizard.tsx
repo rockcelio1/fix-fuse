@@ -91,6 +91,8 @@ export function SAMLSSOWizard() {
         if (data.entity_id) setEntityId(data.entity_id);
         if (data.acs_url) setAcsUrl(data.acs_url);
         if (data.metadata_url) setMetadataUrl(data.metadata_url);
+        if (data.app_id) setAppId(data.app_id);
+        if (data.tenant_id) setTenantId(data.tenant_id);
         if (data.status === "configured") setStatus("configured");
       }
     } catch (err) {
