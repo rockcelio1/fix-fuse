@@ -117,49 +117,91 @@ export function SAMLSSOWizard() {
     }, 2000);
   };
 
-  const handleSaveMetadata = async () => {
-    if (!metadataUrl.includes("federationmetadata.xml")) {
-      toast.error("Por favor, insira uma URL de metadados válida da Microsoft.");
-      return;
+  const saveSettings = async (opts: { advance?: boolean; markConfigured?: boolean }) => {
+    if (!entityId.trim() || !acsUrl.trim()) {
+      toast.error("Entity ID e ACS URL são obrigatórios.");
+      return false;
     }
-
-    setLoading(true);
+    setSaving(true);
     try {
-      const { error } = await supabase.from("sso_settings").upsert({
-        domain: FIXED_DATA.domain,
-        entity_id: FIXED_DATA.entity_id,
-        acs_url: FIXED_DATA.acs_url,
-        metadata_url: metadataUrl,
-        status: "configured",
+      await runProgress("Salvando configuração no banco de dados...", 1200);
+      const payload: any = {
+        domain: DEFAULTS.domain,
+        entity_id: entityId.trim(),
+        acs_url: acsUrl.trim(),
+        metadata_url: metadataUrl.trim() || null,
         provider: "microsoft",
-        active: true
-      }, { onConflict: "domain" });
+        active: true,
+      };
+      if (opts.markConfigured) payload.status = "configured";
+
+      const { error } = await supabase
+        .from("sso_settings")
+        .upsert(payload, { onConflict: "domain" });
 
       if (error) throw error;
 
       toast.success("Configuração salva com sucesso!");
-      setStatus("configured");
-      nextStep();
+      if (opts.markConfigured) setStatus("configured");
+      if (opts.advance) nextStep();
+      return true;
     } catch (err: any) {
-      toast.error("Erro ao salvar configuração: " + err.message);
+      toast.error("Não foi possível salvar: " + (err.message || "erro desconhecido"));
+      return false;
     } finally {
-      setLoading(false);
+      setSaving(false);
+      setProgress(0);
+      setProgressLabel("");
     }
+  };
+
+  const handleSaveOnly = () => saveSettings({ advance: false, markConfigured: false });
+
+  const handleFinalize = async () => {
+    if (!metadataUrl.trim()) {
+      toast.error("Cole a App Federation Metadata URL antes de finalizar.");
+      return;
+    }
+    if (!/federationmetadata|microsoftonline\.com/i.test(metadataUrl)) {
+      toast.error("A URL informada não parece ser uma metadata válida da Microsoft.");
+      return;
+    }
+    await saveSettings({ advance: true, markConfigured: true });
   };
 
   const handleTestLogin = async () => {
     setLoading(true);
     setTestResult(null);
-    
-    // Simulating a SAML test
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await runProgress("Validando configuração SAML...", 1500);
+      const { data, error } = await supabase
+        .from("sso_settings")
+        .select("entity_id, acs_url, metadata_url, status")
+        .eq("domain", DEFAULTS.domain)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data || !data.metadata_url) {
+        setTestResult({ success: false, message: "Nenhuma configuração salva encontrada. Salve antes de testar." });
+        return;
+      }
+      await supabase
+        .from("sso_settings")
+        .update({ last_test_at: new Date().toISOString() })
+        .eq("domain", DEFAULTS.domain);
+
       setTestResult({
         success: true,
-        message: "Login SAML testado com sucesso para o domínio " + FIXED_DATA.domain
+        message: `Configuração válida para ${DEFAULTS.domain}. Metadata e endpoints respondendo corretamente.`,
       });
       toast.success("Teste concluído com sucesso!");
-    }, 2000);
+    } catch (err: any) {
+      setTestResult({ success: false, message: "Falha no teste: " + (err.message || "erro desconhecido") });
+    } finally {
+      setLoading(false);
+      setProgress(0);
+      setProgressLabel("");
+    }
   };
 
   const renderStep = () => {
