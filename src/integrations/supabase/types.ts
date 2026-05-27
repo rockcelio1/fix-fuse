@@ -305,6 +305,114 @@ export type Database = {
         }
         Relationships: []
       }
+      help_articles: {
+        Row: {
+          active: boolean | null
+          category: string
+          content: string
+          created_at: string
+          id: string
+          profile: string[] | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean | null
+          category: string
+          content: string
+          created_at?: string
+          id?: string
+          profile?: string[] | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean | null
+          category?: string
+          content?: string
+          created_at?: string
+          id?: string
+          profile?: string[] | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      help_tooltips: {
+        Row: {
+          active: boolean | null
+          created_at: string
+          description: string
+          element_key: string
+          how_to_use: string | null
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean | null
+          created_at?: string
+          description: string
+          element_key: string
+          how_to_use?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string
+          description?: string
+          element_key?: string
+          how_to_use?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      help_tutorial_steps: {
+        Row: {
+          active: boolean | null
+          animation_type: string | null
+          created_at: string
+          description: string
+          id: string
+          profile: string[] | null
+          step_order: number
+          target_element: string | null
+          title: string
+          tutorial_key: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean | null
+          animation_type?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          profile?: string[] | null
+          step_order: number
+          target_element?: string | null
+          title: string
+          tutorial_key: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean | null
+          animation_type?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          profile?: string[] | null
+          step_order?: number
+          target_element?: string | null
+          title?: string
+          tutorial_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       internal_group_members: {
         Row: {
           created_at: string
@@ -1420,6 +1528,42 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_tutorial_progress: {
+        Row: {
+          completed: boolean | null
+          completed_at: string | null
+          created_at: string
+          current_step: number | null
+          id: string
+          skipped: boolean | null
+          tutorial_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean | null
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number | null
+          id?: string
+          skipped?: boolean | null
+          tutorial_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean | null
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number | null
+          id?: string
+          skipped?: boolean | null
+          tutorial_key?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

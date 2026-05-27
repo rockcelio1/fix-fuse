@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import facomLogo from "@/assets/facom-logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { NotificationBell } from "@/components/NotificationBell";
+import { HelpAssistant } from "@/components/HelpAssistant";
+import { HelpTooltip } from "@/components/HelpTooltip";
 
 
 interface RouterContext {
@@ -175,7 +177,9 @@ function RootLayout() {
                         onClick={() => navigate({ to: item.to as any })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
                       >
-                        <item.icon />
+                        <HelpTooltip elementKey={`menu-${item.label.toLowerCase()}`}>
+                          <item.icon />
+                        </HelpTooltip>
                         <span className="font-bold">{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -290,6 +294,7 @@ function RootLayout() {
               <Footer />
             </div>
           </main>
+          <HelpAssistant />
         </div>
         <Toaster closeButton position="top-right" expand={false} richColors />
       </SidebarProvider>

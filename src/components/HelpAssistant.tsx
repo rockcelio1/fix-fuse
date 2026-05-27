@@ -1,0 +1,132 @@
+import React, { useState } from "react";
+import { 
+  Popover, 
+  PopoverContent, 
+  PopoverTrigger 
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { 
+  HelpCircle, 
+  BookOpen, 
+  PlayCircle, 
+  Search, 
+  Bot, 
+  MessageSquare, 
+  ChevronRight,
+  Book,
+  X
+} from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { motion, AnimatePresence } from "framer-motion";
+import { HelpTutorial } from "./HelpTutorial";
+
+export function HelpAssistant() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"menu" | "search" | "manual">("menu");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+
+  const menuItems = [
+    { id: "start", title: "Comece por aqui", icon: BookOpen, color: "text-blue-500" },
+    { id: "opening", title: "Como abrir um chamado", icon: PlayCircle, color: "text-green-500" },
+    { id: "tracking", title: "Como acompanhar meus chamados", icon: MessageSquare, color: "text-orange-500" },
+    { id: "ia", title: "Como usar o atendimento com IA", icon: Bot, color: "text-purple-500" },
+    { id: "kb", title: "Como consultar a base de conhecimento", icon: Search, color: "text-pink-500" },
+    { id: "tutorial", title: "Tutorial Animado", icon: PlayCircle, color: "text-primary", action: () => setIsTutorialOpen(true) },
+    { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500" },
+  ];
+
+  return (
+    <div className="fixed bottom-8 right-8 z-[50]">
+      <HelpTutorial key={isTutorialOpen ? 'open' : 'closed'} />
+      
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button 
+            className="h-16 w-16 rounded-full shadow-2xl btn-3d bg-primary hover:bg-primary/90 p-0 flex flex-col items-center justify-center gap-0.5"
+            onClick={() => setIsOpen(true)}
+          >
+            <HelpCircle className="h-7 w-7 animate-pulse" />
+            <span className="text-[10px] font-black uppercase tracking-widest">Ajuda</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-80 p-0 border-none glass-card shadow-2xl mr-4 mb-4 overflow-hidden" side="top" align="end">
+          <div className="bg-primary p-4 text-primary-foreground flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <HelpCircle className="h-5 w-5" />
+              <h3 className="font-black uppercase tracking-tighter">Central de Ajuda</h3>
+            </div>
+            <Button variant="ghost" size="icon" className="h-6 w-6 text-white hover:bg-white/10" onClick={() => setIsOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="p-4 border-b bg-muted/20">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Pesquisar dúvida..." 
+                className="pl-9 h-10 text-xs rounded-xl border-primary/10"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (e.target.value) setActiveTab("search");
+                  else setActiveTab("menu");
+                }}
+              />
+            </div>
+          </div>
+
+          <ScrollArea className="h-[400px]">
+            <div className="p-2 space-y-1">
+              <AnimatePresence mode="wait">
+                {activeTab === "menu" && (
+                  <motion.div 
+                    initial={{ opacity: 0, x: -10 }} 
+                    animate={{ opacity: 1, x: 0 }} 
+                    exit={{ opacity: 0, x: 10 }}
+                    className="space-y-1"
+                  >
+                    {menuItems.map((item) => (
+                      <Button 
+                        key={item.id}
+                        variant="ghost" 
+                        className="w-full justify-start h-12 rounded-xl group hover:bg-primary/5 px-3"
+                        onClick={item.action}
+                      >
+                        <item.icon className={`h-5 w-5 mr-3 shrink-0 ${item.color}`} />
+                        <span className="text-xs font-bold flex-1 text-left">{item.title}</span>
+                        <ChevronRight className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-all text-primary" />
+                      </Button>
+                    ))}
+                  </motion.div>
+                )}
+                
+                {activeTab === "search" && (
+                  <motion.div 
+                    initial={{ opacity: 0, x: -10 }} 
+                    animate={{ opacity: 1, x: 0 }}
+                    className="p-4 text-center space-y-2"
+                  >
+                    <div className="bg-muted p-6 rounded-2xl">
+                      <Search className="h-8 w-8 mx-auto text-muted-foreground opacity-50 mb-2" />
+                      <p className="text-xs font-bold text-muted-foreground">Pesquisando por "{searchQuery}"...</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </ScrollArea>
+
+          <div className="p-4 border-t bg-muted/30 text-center">
+            <p className="text-[9px] font-black uppercase tracking-widest opacity-50 mb-2">Precisa de mais ajuda?</p>
+            <Button variant="outline" size="sm" className="w-full text-[10px] font-bold uppercase tracking-widest h-10 border-primary/20 hover:bg-primary/5">
+              Falar com Técnico da FACOM
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
