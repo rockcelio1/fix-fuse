@@ -59,7 +59,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       const { data } = await supabase.from("ai_settings").select("beep_enabled, beep_sound").maybeSingle();
       if (data) {
         setBeepEnabled(data.beep_enabled ?? true);
-        setBeepSound(data.beep_sound ?? "/sounds/notification.mp3");
+        setBeepSound(data.beep_sound ?? "notification");
       }
     };
     loadAISettings();
@@ -76,8 +76,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }
     }
   }, [messages, isLoading]);
-
-
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
@@ -109,7 +107,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setIsApproved(true);
         reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-
         
         // Auto-release the form after a short delay
         setTimeout(() => {
@@ -122,7 +119,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         }, 1500);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-
       }
     } catch (error) {
       console.error("AI Error:", error);
