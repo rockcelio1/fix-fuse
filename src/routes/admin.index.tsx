@@ -87,7 +87,14 @@ function ParticipantsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => queryClient.invalidateQueries({ queryKey: ["admin_participants"] })}
+        >
+          <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+        </Button>
         <Button 
           variant="outline" 
           size="sm" 
