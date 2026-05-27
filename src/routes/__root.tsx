@@ -67,7 +67,7 @@ function RootLayout() {
              <Bot className="h-12 w-12 text-primary" />
           </motion.div>
           <div className="text-center">
-            <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Iniciando Sistemas</p>
+            <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Estamos restaurando sua página</p>
             <p className="text-[10px] text-muted-foreground font-bold mt-2 uppercase tracking-widest">Protocolo FACOM v2.0</p>
           </div>
         </div>
