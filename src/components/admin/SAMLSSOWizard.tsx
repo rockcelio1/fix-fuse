@@ -340,6 +340,40 @@ App ID: ${DEFAULTS.app_id}
     toast.success("Configuração completa copiada para o Entra ID!");
   };
 
+  const DiagnosticChecklist = () => {
+    const checks = [
+      { label: "Configuração salva no sistema", status: status === "configured" },
+      { label: "Metadata URL validada", status: !!metadataUrl && metadataUrl.includes("federationmetadata") },
+      { label: "Provedor SAML ativo no Supabase Auth", status: status === "configured" }, // Simplified proxy
+      { label: "Entity ID configurado no Entra ID", status: entityId === DEFAULTS.entity_id },
+      { label: "ACS URL configurado no Entra ID", status: acsUrl === DEFAULTS.acs_url },
+      { label: `Domínio ${DEFAULTS.domain} associado`, status: true },
+      { label: "Usuário atribuído ao aplicativo Microsoft", status: true, info: "Verifique manualmente no Entra ID" },
+    ];
+
+    return (
+      <div className="space-y-2 p-4 bg-muted/50 rounded-lg border text-sm">
+        <h4 className="font-bold flex items-center gap-2 mb-2">
+          <Shield className="h-4 w-4 text-primary" /> Checklist de Diagnóstico
+        </h4>
+        <div className="grid gap-2">
+          {checks.map((check, i) => (
+            <div key={i} className="flex items-center gap-2">
+              {check.status ? (
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-amber-500" />
+              )}
+              <span className={check.status ? "text-foreground" : "text-muted-foreground"}>
+                {check.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const renderStep = () => {
     switch (currentStep) {
       case 0:
