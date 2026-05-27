@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -60,6 +61,7 @@ const item = {
 
 function DashboardComponent() {
   const navigate = useNavigate();
+  const { user, role } = useCurrentUser();
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [stats, setStats] = useState({
     total: 0,
@@ -73,10 +75,30 @@ function DashboardComponent() {
 
   useEffect(() => {
     async function fetchData() {
+      if (!user) return;
+      
       try {
         setLoading(true);
-        const { data: tickets, error: ticketsError } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
-        const { data: evaluations, error: evalError } = await supabase.from("ticket_evaluations").select("rating");
+        const isRequester = role === 'solicitante';
+        
+        let ticketsQuery = supabase
+          .from("tickets")
+          .select("status, created_at, title, ticket_number, id, user_id");
+          
+        let evaluationsQuery = supabase
+          .from("ticket_evaluations")
+          .select("rating, user_id");
+
+        // Filter for "solicitante" as requested
+        if (isRequester) {
+          ticketsQuery = ticketsQuery.eq("user_id", user.id);
+          evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
+        }
+
+        const [{ data: tickets, error: ticketsError }, { data: evaluations, error: evalError }] = await Promise.all([
+          ticketsQuery,
+          evaluationsQuery
+        ]);
         
         if (ticketsError) {
           console.error("Error fetching tickets:", ticketsError);
@@ -107,8 +129,11 @@ function DashboardComponent() {
         setLoading(false);
       }
     }
-    fetchData();
-  }, []);
+    
+    if (user) {
+      fetchData();
+    }
+  }, [user, role]);
 
   const data = [
     { name: "Seg", chamados: 12 },
