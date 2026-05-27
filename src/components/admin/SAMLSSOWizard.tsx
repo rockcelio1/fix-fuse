@@ -637,19 +637,30 @@ App ID: ${DEFAULTS.app_id}
                   </div>
                 )}
 
+                <DiagnosticChecklist />
+
                 <div className="grid gap-2 md:grid-cols-3">
                   <Button variant="outline" onClick={handleSaveOnly} disabled={saving || loading} className="gap-2">
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                     Salvar
                   </Button>
-                  <Button variant="outline" onClick={handleTestLogin} disabled={saving || loading} className="gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleTestLogin} 
+                    disabled={saving || loading || status !== "configured"} 
+                    className={`gap-2 ${status !== "configured" ? "opacity-50" : ""}`}
+                  >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
-                    Testar
+                    Testar SSO
                   </Button>
                   <Button onClick={handleFinalize} disabled={saving || loading || !metadataUrl} className="gap-2">
                     Finalizar <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
+
+                <Button variant="ghost" className="w-full gap-2 text-xs" onClick={copyFullConfig}>
+                  <Copy className="h-3 w-3" /> Copiar configuração para Entra ID
+                </Button>
 
                 {testResult && (
                   <div className={`p-3 rounded-lg border text-sm flex flex-col gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
