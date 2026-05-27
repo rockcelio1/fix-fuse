@@ -67,7 +67,15 @@ function TicketDetailsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
+  const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
+
+  useEffect(() => {
+    // Parar alertas sonoros ao visualizar qualquer detalhe de chamado
+    if (ticketId) {
+      stopAllSounds();
+    }
+  }, [ticketId, stopAllSounds]);
 
   const setTab = (newTab: string) => {
     navigate({ 
