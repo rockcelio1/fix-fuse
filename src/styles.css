@@ -306,3 +306,27 @@
   animation: pulse-red-border 1s infinite;
   border-width: 3px;
 }
+
+@keyframes chart-flash {
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 0px var(--facom-blue)); }
+  50% { filter: brightness(1.5) drop-shadow(0 0 15px var(--facom-blue)); }
+}
+
+.animate-chart-flash {
+  animation: chart-flash 3s ease-in-out infinite;
+}
+
+.chart-3d-container {
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+@keyframes star-flash {
+  0% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.1); filter: brightness(1.5); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.animate-star-flash {
+  animation: star-flash 1s ease-in-out infinite;
+}
