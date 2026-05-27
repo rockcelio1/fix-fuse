@@ -88,6 +88,11 @@ function LoginComponent() {
               Cadastre-se
             </Button>
           </div>
+          <div className="pt-4 border-t w-full">
+            <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest font-bold">
+              Login Microsoft será disponibilizado em uma próxima etapa.
+            </p>
+          </div>
         </CardFooter>
       </Card>
     </div>
