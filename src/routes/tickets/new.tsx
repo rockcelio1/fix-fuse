@@ -55,9 +55,11 @@ const ticketSchema = z.object({
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
   location: z.string().optional(),
   tried_solutions: z.string().optional(),
+  requester_type: z.enum(["self", "other"]),
   full_name: z.string().min(3, "Nome completo é obrigatório"),
   job_title: z.string().min(2, "Função/Cargo é obrigatória"),
   phone: z.string().min(8, "Telefone/Ramal é obrigatório"),
+  requester_email: z.string().email("E-mail inválido").optional().or(z.literal("")),
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
