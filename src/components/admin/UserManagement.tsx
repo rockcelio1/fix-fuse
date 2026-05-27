@@ -177,6 +177,15 @@ export function UserManagement() {
     }
   };
 
+  const getForceChangeBadge = (forceChange: boolean) => {
+    if (!forceChange) return null;
+    return (
+      <Badge variant="outline" className="text-red-600 border-red-200 bg-red-50 ml-2">
+        Trocar Senha
+      </Badge>
+    );
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -228,7 +237,10 @@ export function UserManagement() {
               <TableRow><TableCell colSpan={7} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
             ) : filteredUsers?.map((user: any) => (
               <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.full_name}</TableCell>
+                <TableCell className="font-medium">
+                  {user.full_name}
+                  {getForceChangeBadge(user.force_password_change)}
+                </TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>
                   <Select 
@@ -286,6 +298,18 @@ export function UserManagement() {
                           <Ban className="mr-2 h-4 w-4" /> Bloquear Usuário
                         </DropdownMenuItem>
                       )}
+                      <DropdownMenuItem onClick={async () => {
+                        try {
+                          const { error } = await supabase.from("profiles").update({ force_password_change: true }).eq("id", user.id);
+                          if (error) throw error;
+                          toast.success("Usuário forçado a trocar senha no próximo login.");
+                          refetch();
+                        } catch (err: any) {
+                          toast.error(err.message);
+                        }
+                      }}>
+                        <Lock className="mr-2 h-4 w-4" /> Forçar Troca de Senha
+                      </DropdownMenuItem>
                       {user.status !== "inactive" && (
                         <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "inactive")}>
                           <UserMinus className="mr-2 h-4 w-4" /> Inativar Usuário
