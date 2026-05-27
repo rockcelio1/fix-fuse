@@ -276,9 +276,13 @@ function NewTicketPage() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       toast.success("Chamado aberto com sucesso!");
       discardDraft();
+      
+      // Notificar navegador
+      browserNotifications.notify("Chamado Aberto", `Seu chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
+      
       navigate({ to: "/tickets" });
     },
     onError: (error: any) => {
