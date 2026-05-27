@@ -305,20 +305,24 @@ function NewTicketPage() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables: TicketFormValues) => {
       toast.success("Chamado aberto com sucesso!");
       discardDraft();
       
       // Notificar navegador
-      browserNotifications.notify("Chamado Aberto", `Seu chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
+      browserNotifications.notify("Chamado Aberto", `O chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
       
-      // Enviar e-mail de abertura
-      if (user && data) {
+      // Enviar e-mail de abertura para o proprietário do chamado
+      const recipientEmail = variables.requester_type === "other" && variables.requester_email 
+        ? variables.requester_email 
+        : user?.email;
+
+      if (recipientEmail && data) {
         supabase.functions.invoke("send-ticket-email", {
           body: {
             ticketId: data.id,
             type: "new",
-            recipientEmail: user.email,
+            recipientEmail: recipientEmail,
             ticketNumber: data.ticket_number
           }
         }).then();
