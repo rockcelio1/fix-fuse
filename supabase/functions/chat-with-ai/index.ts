@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { message, history, systemPrompt: frontendSystemPrompt } = await req.json();
+    const { message, history, systemPrompt: frontendSystemPrompt, image_url } = await req.json();
     
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
