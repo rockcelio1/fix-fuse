@@ -348,6 +348,37 @@ function AdminPage() {
   const [syncStage, setSyncStage] = useState<string>("");
   const [isSavingProfiles, setIsSavingProfiles] = useState(false);
 
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "profiles" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin_profiles"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "participants" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin_participants"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "microsoft_365_sync_history" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin_sync_history"] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
   const { data: participants } = useQuery({
     queryKey: ["admin_participants"],
     queryFn: async () => {
