@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
-import facomLogo from "@/assets/facom-logo.png";
+import facomLogo from "@/assets/logo-facom.jpg";
 
 export const Route = createFileRoute("/login")({
   component: LoginComponent,
