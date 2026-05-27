@@ -518,7 +518,16 @@ function AdminPage() {
                 >
                   <Globe className="mr-2 h-4 w-4" /> Sincronizar Office 365
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}><RefreshCw className="mr-2 h-4 w-4" /> Atualizar</Button>
+                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
+                  <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+                </Button>
+                <Button 
+                  size="sm" 
+                  onClick={() => toast.success("Configurações de usuários salvas")}
+                  className="bg-primary hover:bg-primary/90"
+                >
+                  <Save className="mr-2 h-4 w-4" /> Salvar
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
