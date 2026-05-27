@@ -39,6 +39,8 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
+import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
+import { RefreshCw, Star } from "lucide-react";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -241,8 +243,40 @@ function TicketDetailsPage() {
     },
   });
 
+  const reopenTicketMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("tickets")
+        .update({ 
+          status: ticket?.assigned_to ? "em_atendimento" : "novo",
+          resolved_at: null,
+          closed_at: null
+        })
+        .eq("id", ticketId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      toast.success("Chamado reaberto com sucesso!");
+      
+      // Notificar o técnico se houver um atribuído
+      if (ticket?.assigned_to) {
+        supabase.from("notifications").insert({
+          user_id: ticket.assigned_to,
+          title: "Chamado Reaberto",
+          body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
+          link: `/tickets/${ticket.id}`
+        }).then();
+      }
+    },
+    onError: (error: any) => {
+      toast.error("Erro ao reabrir chamado: " + error.message);
+    },
+  });
+
   const [resolution, setResolution] = useState("");
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
+  const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
 
   if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
@@ -267,8 +301,40 @@ function TicketDetailsPage() {
             <h1 className="text-2xl font-bold tracking-tight">{ticket.title}</h1>
           </div>
         </div>
-        <div className="flex gap-2">
-          {user?.id === ticket.user_id && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+        <div className="flex flex-wrap gap-2">
+          {user?.id === ticket.user_id && (ticket.status === 'resolvido' || ticket.status === 'fechado') && (
+            <>
+              <Button 
+                variant="outline" 
+                className="bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100"
+                onClick={() => reopenTicketMutation.mutate()}
+                disabled={reopenTicketMutation.isPending}
+              >
+                <RefreshCw className={`mr-2 h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
+                Reabrir Chamado
+              </Button>
+              
+              <Dialog open={isEvaluationDialogOpen} onOpenChange={setIsEvaluationDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100">
+                    <Star className="mr-2 h-4 w-4" />
+                    Avaliar Atendimento
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md p-0 overflow-hidden border-none bg-transparent">
+                  <TicketEvaluationForm 
+                    ticketId={ticket.id} 
+                    onSuccess={() => {
+                      setIsEvaluationDialogOpen(false);
+                      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+                    }} 
+                  />
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
+
+          {user?.id === ticket.user_id && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && ticket.status !== 'resolvido' && (
             <Button variant="outline" className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200">
               Cancelar Chamado
             </Button>
