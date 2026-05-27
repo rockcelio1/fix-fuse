@@ -10,14 +10,10 @@ import {
   Clock, 
   CheckCircle2, 
   AlertCircle,
-  TrendingUp,
-  Users,
-  Building2,
-  Plus,
-  ArrowRight,
-  Sparkles,
-  Zap,
-  Bot,
+  Plus, 
+  ArrowRight, 
+  Sparkles, 
+  Zap, 
   Star
 } from "lucide-react";
 import { 
@@ -28,10 +24,10 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  AreaChart,
+  PieChart, 
+  Pie, 
+  Cell, 
+  AreaChart, 
   Area
 } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -64,6 +60,7 @@ function DashboardComponent() {
   const { user, role } = useCurrentUser();
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [allTickets, setAllTickets] = useState<any[]>([]);
+  const [evaluations, setEvaluations] = useState<any[]>([]);
   const [stats, setStats] = useState({
     total: 0,
     open: 0,
@@ -90,28 +87,30 @@ function DashboardComponent() {
           .from("ticket_evaluations")
           .select("rating, user_id");
 
-        // Filter for "solicitante" as requested
         if (isRequester) {
           ticketsQuery = ticketsQuery.eq("user_id", user.id);
           evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
         }
 
-        const [{ data: tickets, error: ticketsError }, { data: evaluations, error: evalError }] = await Promise.all([
+        const [ticketsRes, evalsRes] = await Promise.all([
           ticketsQuery,
           evaluationsQuery
         ]);
         
-        if (ticketsError) {
-          console.error("Error fetching tickets:", ticketsError);
-        } else if (tickets) {
+        if (ticketsRes.error) {
+          console.error("Error fetching tickets:", ticketsRes.error);
+        } else if (ticketsRes.data) {
+          const tickets = ticketsRes.data;
+          const evals = evalsRes.data || [];
+          
           const total = tickets.length;
           const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
           const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
           const late = 0; 
           
           let avgRating = 0;
-          if (evaluations && evaluations.length > 0) {
-            avgRating = evaluations.reduce((acc, curr) => acc + curr.rating, 0) / evaluations.length;
+          if (evals.length > 0) {
+            avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
           }
 
           setStats({ 
@@ -119,11 +118,12 @@ function DashboardComponent() {
             open, 
             closed, 
             late, 
-            evaluations: evaluations?.length || 0,
+            evaluations: evals.length,
             averageRating: Number(avgRating.toFixed(1))
           });
           setAllTickets(tickets);
           setRecentTickets(tickets.slice(0, 5));
+          setEvaluations(evals);
         }
       } catch (err) {
         console.error("Catch error in dashboard:", err);
@@ -137,34 +137,48 @@ function DashboardComponent() {
     }
   }, [user, role]);
 
-  // Gerar dados reais para os gráficos baseados nos chamados do usuário
   const getWeeklyData = () => {
     const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
     const last7Days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
-      return { 
-        name: days[d.getDay()], 
-        chamados: recentTickets.filter(t => {
-          const ticketDate = new Date(t.created_at);
-          return ticketDate.getDate() === d.getDate() && ticketDate.getMonth() === d.getMonth();
-        }).length 
-      };
+      const count = allTickets.filter(t => {
+        const ticketDate = new Date(t.created_at);
+        return ticketDate.getDate() === d.getDate() && 
+               ticketDate.getMonth() === d.getMonth() &&
+               ticketDate.getFullYear() === d.getFullYear();
+      }).length;
+      return { name: days[d.getDay()], chamados: count };
     });
     return last7Days;
   };
 
   const getPieData = () => {
     const categories: Record<string, number> = {};
-    recentTickets.forEach(t => {
-      const catName = t.ticket_categories?.name || "Outros";
+    allTickets.forEach(t => {
+      const catName = (t.ticket_categories as any)?.name || "Outros";
       categories[catName] = (categories[catName] || 0) + 1;
     });
     
     return Object.entries(categories).map(([name, value]) => ({ name, value }));
   };
 
-  const data = recentTickets.length > 0 ? getWeeklyData() : [
+  const getEvaluationData = () => {
+    const counts = [0, 0, 0, 0, 0];
+    evaluations.forEach(e => {
+      if (e.rating >= 1 && e.rating <= 5) counts[e.rating - 1]++;
+    });
+    
+    return [
+      { name: "Péssimo", value: counts[0], color: "#ef4444" },
+      { name: "Ruim", value: counts[1], color: "#f97316" },
+      { name: "Regular", value: counts[2], color: "#f59e0b" },
+      { name: "Bom", value: counts[3], color: "#84cc16" },
+      { name: "Ótimo", value: counts[4], color: "#10b981" },
+    ];
+  };
+
+  const data = allTickets.length > 0 ? getWeeklyData() : [
     { name: "Seg", chamados: 0 },
     { name: "Ter", chamados: 0 },
     { name: "Qua", chamados: 0 },
@@ -174,19 +188,12 @@ function DashboardComponent() {
     { name: "Dom", chamados: 0 },
   ];
 
-  const pieData = recentTickets.length > 0 ? getPieData() : [
+  const pieData = allTickets.length > 0 ? getPieData() : [
     { name: "Sem Dados", value: 1 },
   ];
 
   const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
-  
-  const evaluationData = [
-    { name: "Péssimo", value: 5, color: "#ef4444" },
-    { name: "Ruim", value: 10, color: "#f97316" },
-    { name: "Regular", value: 20, color: "#f59e0b" },
-    { name: "Bom", value: 45, color: "#84cc16" },
-    { name: "Ótimo", value: 80, color: "#10b981" },
-  ];
+  const evaluationData = getEvaluationData();
 
   if (loading) return (
     <div className="flex h-[60vh] w-full items-center justify-center">
@@ -199,7 +206,7 @@ function DashboardComponent() {
             transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
             className="h-32 w-32 drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" 
           />
-          <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Dados...</p>
+          <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Seus Dados...</p>
        </div>
     </div>
   );
@@ -213,13 +220,13 @@ function DashboardComponent() {
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight facom-text-shimmer">Dashboard Operacional</h1>
-          <p className="text-muted-foreground font-medium mt-1">Bem-vindo à Central de Inteligência FACOM.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight facom-text-shimmer">Painel do Solicitante</h1>
+          <p className="text-muted-foreground font-medium mt-1">Bem-vindo à sua central de chamados FACOM.</p>
         </div>
         <div className="flex items-center gap-4">
           <HelpTooltip elementKey="monitor-btn">
             <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate({ to: "/tickets" })}>
-              Monitorar Atendimentos
+              Meus Atendimentos
             </Button>
           </HelpTooltip>
           <HelpTooltip elementKey="new-ticket-btn">
@@ -232,11 +239,11 @@ function DashboardComponent() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          { title: "Total de Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Volume total histórico", path: "/tickets" },
-          { title: "Fila de Espera", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando atendimento", path: "/tickets" },
-          { title: "Resolvidos (Mês)", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Chamados finalizados", path: "/tickets" },
-          { title: "Críticos / SLA", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Prioridade crítica", path: "/tickets" },
-          { title: "Avaliações Chamados", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" }
+          { title: "Meus Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Total de solicitações", path: "/tickets" },
+          { title: "Em Aberto", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando solução", path: "/tickets" },
+          { title: "Resolvidos", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Finalizados com sucesso", path: "/tickets" },
+          { title: "SLA Crítico", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Fora do prazo esperado", path: "/tickets" },
+          { title: "Minhas Avaliações", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" }
         ].map((s, i) => (
           <motion.div 
             key={i} 
@@ -279,13 +286,9 @@ function DashboardComponent() {
               <div>
                 <CardTitle className="text-lg font-bold flex items-center gap-2">
                   <Zap className="h-5 w-5 text-facom-yellow animate-bounce" />
-                  Fluxo de Demandas
+                  Sua Atividade Semanal
                 </CardTitle>
-                <CardDescription>Análise semanal de incidentes com flash intermitente.</CardDescription>
-              </div>
-              <div className="flex gap-2">
-                <div className="h-2 w-2 rounded-full bg-blue-500 animate-ping" />
-                <div className="h-2 w-2 rounded-full bg-blue-500" />
+                <CardDescription>Fluxo de chamados abertos por você nos últimos 7 dias.</CardDescription>
               </div>
             </CardHeader>
             <CardContent>
@@ -297,17 +300,6 @@ function DashboardComponent() {
                         <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.4}/>
                         <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0}/>
                       </linearGradient>
-                      <filter id="shadow" height="200%">
-                        <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
-                        <feOffset dx="2" dy="4" result="offsetblur" />
-                        <feComponentTransfer>
-                          <feFuncA type="linear" slope="0.5" />
-                        </feComponentTransfer>
-                        <feMerge>
-                          <feMergeNode />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
@@ -322,7 +314,6 @@ function DashboardComponent() {
                       strokeWidth={4} 
                       fillOpacity={1} 
                       fill="url(#colorChamados)" 
-                      filter="url(#shadow)"
                       className="animate-chart-flash"
                     />
                   </AreaChart>
@@ -345,9 +336,9 @@ function DashboardComponent() {
             <CardHeader>
               <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-facom-yellow" />
-                Categorias em Foco
+                Suas Categorias
               </CardTitle>
-              <CardDescription>Distribuição com efeito flash.</CardDescription>
+              <CardDescription>Distribuição dos seus chamados.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-[250px] relative chart-3d-container">
@@ -365,24 +356,18 @@ function DashboardComponent() {
                       className="animate-chart-flash"
                     >
                       {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} filter="url(#shadow)" />
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                   <div className="text-center">
-                     <p className="text-2xl font-black">100%</p>
-                     <p className="text-[8px] uppercase font-bold opacity-50">Distribuição</p>
-                   </div>
-                </div>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-4">
+              <div className="mt-6 grid grid-cols-1 gap-2">
                 {pieData.map((entry, index) => (
                   <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20 shadow-sm">
-                    <div className="h-3 w-3 rounded-full shrink-0 shadow-[0_2px_4px_rgba(0,0,0,0.2)]" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                    <span className="text-[10px] font-bold opacity-70 truncate uppercase tracking-tighter">{entry.name}</span>
+                    <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                    <span className="text-[10px] font-bold opacity-70 truncate uppercase tracking-tighter">{entry.name}: {entry.value}</span>
                   </div>
                 ))}
               </div>
@@ -403,37 +388,22 @@ function DashboardComponent() {
               <div>
                 <CardTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
                   <Star className="h-6 w-6 text-facom-yellow animate-star-flash" fill="currentColor" />
-                  Avaliação de Chamados
+                  Suas Avaliações
                 </CardTitle>
-                <CardDescription>Satisfação dos usuários com gráficos 3D e cores das estrelas.</CardDescription>
+                <CardDescription>Satisfação com seus atendimentos finalizados.</CardDescription>
               </div>
-              <Badge variant="outline" className="border-green-500/20 text-green-500 bg-green-500/5">Tempo Real</Badge>
             </CardHeader>
             <CardContent>
               <div className="h-[300px] chart-3d-container">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={evaluationData}>
-                    <defs>
-                      <filter id="barShadow">
-                        <feDropShadow dx="2" dy="4" stdDeviation="3" floodOpacity="0.3" />
-                      </filter>
-                    </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
                     <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
-                    <Tooltip 
-                      cursor={{fill: 'rgba(0,0,0,0.02)'}}
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}
-                    />
-                    <Bar 
-                      dataKey="value" 
-                      radius={[10, 10, 0, 0]} 
-                      barSize={60}
-                      animationBegin={200}
-                      animationDuration={1500}
-                    >
+                    <Tooltip cursor={{fill: 'rgba(0,0,0,0.02)'}} />
+                    <Bar dataKey="value" radius={[10, 10, 0, 0]} barSize={60}>
                       {evaluationData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} filter="url(#barShadow)" />
+                        <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -453,55 +423,33 @@ function DashboardComponent() {
                    <Sparkles className="h-5 w-5 text-facom-yellow" />
                    Timeline de Ocorrências
                 </CardTitle>
-                <CardDescription>Fluxo de trabalho em tempo real.</CardDescription>
+                <CardDescription>Seus chamados mais recentes.</CardDescription>
               </div>
               <Button variant="ghost" size="sm" className="rounded-xl font-bold hover:bg-primary/10" onClick={() => navigate({ to: "/tickets" })}>
-                EXPLORAR TUDO <ArrowRight className="ml-2 h-4 w-4" />
+                VER TODOS <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
           </CardHeader>
           <CardContent className="p-0">
             {recentTickets.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground italic flex flex-col items-center gap-3">
-                <div className="p-4 bg-muted/50 rounded-full">
-                  <Ticket className="h-10 w-10 opacity-20" />
-                </div>
-                Nenhum chamado registrado para este período.
+              <div className="p-12 text-center text-muted-foreground font-medium">
+                 Nenhum chamado registrado por você ainda.
               </div>
             ) : (
-              <div className="divide-y divide-border/20">
-                {recentTickets.map((ticket) => (
-                  <div 
-                    key={ticket.id} 
-                    className="flex items-center justify-between p-6 hover:bg-primary/[0.02] transition-colors cursor-pointer group" 
-                    onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}
-                  >
-                    <div className="flex items-center gap-6">
-                      <div className="bg-primary/10 p-4 rounded-2xl text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 shadow-sm">
-                        <Ticket className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <p className="text-base font-bold leading-tight group-hover:text-primary transition-colors">{ticket.title}</p>
-                        <div className="flex items-center gap-3 mt-1.5">
-                          <Badge variant="secondary" className="text-[9px] uppercase font-black tracking-widest bg-muted/80">{ticket.ticket_number}</Badge>
-                          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
-                            {format(new Date(ticket.created_at), "dd MMM yyyy", { locale: ptBR })}
-                          </span>
+              <div className="divide-y divide-border/10">
+                {recentTickets.map((ticket, idx) => (
+                  <div key={ticket.id} className="p-6 hover:bg-primary/5 transition-colors group cursor-pointer" onClick={() => navigate({ to: `/tickets/${ticket.id}` as any })}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-bold shadow-inner">
+                          {idx + 1}
+                        </div>
+                        <div>
+                          <p className="font-black text-sm uppercase tracking-tight group-hover:text-primary transition-colors">{ticket.title}</p>
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase mt-0.5 tracking-widest">{ticket.ticket_number} • {format(new Date(ticket.created_at), "dd MMM, yyyy 'às' HH:mm", { locale: ptBR })}</p>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Badge className={`
-                        px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest
-                        ${ticket.status === 'novo' ? 'bg-blue-500/10 text-blue-500 border-blue-500/20' : 
-                          ticket.status === 'em_atendimento' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' :
-                          'bg-green-500/10 text-green-500 border-green-500/20'}
-                      `}>
-                        {ticket.status.replace("_", " ")}
-                      </Badge>
-                      <div className="h-10 w-10 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity bg-primary/10">
-                        <ArrowRight className="h-4 w-4 text-primary" />
-                      </div>
+                      <Badge variant="outline" className="font-bold border-primary/20 uppercase tracking-tighter">{ticket.status}</Badge>
                     </div>
                   </div>
                 ))}
@@ -513,3 +461,5 @@ function DashboardComponent() {
     </motion.div>
   );
 }
+
+export default DashboardComponent;
