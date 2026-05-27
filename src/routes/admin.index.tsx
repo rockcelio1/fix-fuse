@@ -512,6 +512,7 @@ function AdminPage() {
           <TabsTrigger value="groups" className="gap-2"><Shield className="h-4 w-4" /> Grupos Técnicos</TabsTrigger>
           <TabsTrigger value="categories" className="gap-2"><Layers className="h-4 w-4" /> Categorias</TabsTrigger>
           <TabsTrigger value="subjects" className="gap-2"><MessageSquare className="h-4 w-4" /> Assuntos</TabsTrigger>
+          <TabsTrigger value="help" className="gap-2"><HelpCircle className="h-4 w-4" /> Sistema de Ajuda</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users">
@@ -708,7 +709,109 @@ function AdminPage() {
             <CardContent><SubjectsTable /></CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+        <TabsContent value="help">
+          <Tabs defaultValue="articles" className="space-y-4">
+            <TabsList className="grid grid-cols-3 w-[450px] h-9 bg-muted/30">
+              <TabsTrigger value="articles" className="text-xs">Artigos do Manual</TabsTrigger>
+              <TabsTrigger value="tooltips" className="text-xs">Dicas (Tooltips)</TabsTrigger>
+              <TabsTrigger value="tutorial" className="text-xs">Passos do Tutorial</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="articles">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Manual e FAQ</CardTitle>
+                    <CardDescription>Gerencie o conteúdo do manual e perguntas frequentes.</CardDescription>
+                  </div>
+                  <Button size="sm"><Plus className="h-4 w-4 mr-2" /> Novo Artigo</Button>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Título</TableHead>
+                        <TableHead>Categoria</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell className="font-medium">O que é o sistema</TableCell>
+                        <TableCell><Badge variant="outline">Primeiros Passos</Badge></TableCell>
+                        <TableCell><Badge>Ativo</Badge></TableCell>
+                        <TableCell className="text-right"><Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button></TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="tooltips">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Explicações Automáticas (Tooltips)</CardTitle>
+                    <CardDescription>Gerencie o que aparece ao passar o mouse sobre elementos.</CardDescription>
+                  </div>
+                  <Button size="sm"><Plus className="h-4 w-4 mr-2" /> Nova Dica</Button>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Elemento</TableHead>
+                        <TableHead>Título</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell className="font-mono text-[10px]">menu-dashboard</TableCell>
+                        <TableCell>Dashboard Principal</TableCell>
+                        <TableCell className="text-right"><Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button></TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="tutorial">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Passos do Tutorial Animado</CardTitle>
+                    <CardDescription>Gerencie o fluxo do tour interativo.</CardDescription>
+                  </div>
+                  <Button size="sm"><Plus className="h-4 w-4 mr-2" /> Novo Passo</Button>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Ordem</TableHead>
+                        <TableHead>Título</TableHead>
+                        <TableHead>Alvo (CSS)</TableHead>
+                        <TableHead className="text-right">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>1</TableCell>
+                        <TableCell>Menu Lateral</TableCell>
+                        <TableCell className="font-mono text-[10px]">.sidebar</TableCell>
+                        <TableCell className="text-right"><Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button></TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </TabsContent>
 
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
         <DialogContent>
