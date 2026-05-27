@@ -407,8 +407,8 @@ export function UserManagement() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[300px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Buscar por nome ou e-mail..." 
@@ -434,6 +434,26 @@ export function UserManagement() {
           )}
           Exportar Participantes para Usuários
         </Button>
+
+        <Button 
+          variant="default" 
+          size="sm" 
+          onClick={() => setIsCreateDialogOpen(true)}
+          className="bg-green-600 hover:bg-green-700 text-white"
+        >
+          <UserPlus className="mr-2 h-4 w-4" /> Criar Usuário
+        </Button>
+
+        {selectedIds.size > 0 && (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setIsBulkRoleDialogOpen(true)}
+            className="border-primary text-primary"
+          >
+            <ShieldCheck className="mr-2 h-4 w-4" /> Permissão em Massa ({selectedIds.size})
+          </Button>
+        )}
       </div>
 
       <div className="rounded-md border">
