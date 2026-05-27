@@ -89,7 +89,7 @@ function LoginComponent() {
                 <path d="M23 11.5H11.5V23H23V11.5z" fill="#ffb900"/>
               </svg>
             )}
-            Entrar com Microsoft 365
+            Entrar com Microsoft
           </Button>
 
           <div className="relative w-full py-2">
