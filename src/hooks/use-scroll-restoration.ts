@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 
 export function useScrollRestoration(containerId?: string) {
   useEffect(() => {
-    const key = `scroll_${containerId || 'window'}_${window.location.pathname}`;
+    // Com Hash History, o pathname do window é sempre "/", a rota real está no hash
+    const currentRoute = window.location.hash || window.location.pathname;
+    const key = `scroll_${containerId || 'window'}_${currentRoute}`;
     const savedPosition = localStorage.getItem(key);
     
     const container = containerId ? document.getElementById(containerId) : window;
@@ -31,5 +33,5 @@ export function useScrollRestoration(containerId?: string) {
     return () => {
       target?.removeEventListener('scroll', handleScroll);
     };
-  }, [containerId, window.location.pathname]);
+  }, [containerId, window.location.hash, window.location.pathname]);
 }

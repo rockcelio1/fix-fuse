@@ -36,31 +36,32 @@ function RootLayout() {
   const { user, role, loading } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
-  useScrollRestoration();
+  // Usamos a restauração nativa do TanStack Router configurada no router.tsx
 
+  // Em Hash History, location.pathname já é a rota relativa (ex: /tickets)
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
 
   useEffect(() => {
-    // Save current route for restoration, but only if it's not an auth page
+    // Salva a rota atual para restauração, mas apenas se não for página de auth
     if (!loading && user && !isAuthPage) {
-      localStorage.setItem('facom_last_valid_route', location.href);
+      // Guardamos apenas o caminho relativo para evitar loops de redirecionamento
+      localStorage.setItem('facom_last_valid_route', location.pathname + location.search);
     }
-  }, [location.href, user, loading, isAuthPage]);
+  }, [location.pathname, location.search, user, loading, isAuthPage]);
 
   useEffect(() => {
-    // Only redirect to login if loading is finished AND we are sure there is no user
     if (!loading && !user && !isAuthPage) {
       console.log("Sistema: Sessão não encontrada. Redirecionando para acesso.");
       navigate({ to: "/login", replace: true });
     }
   }, [user, loading, isAuthPage, navigate]);
 
-  // Handle case where user is logged in but on login page
   useEffect(() => {
     if (!loading && user && isAuthPage) {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
-      if (lastRoute && lastRoute !== window.location.href) {
-        window.location.href = lastRoute;
+      if (lastRoute && lastRoute !== location.pathname) {
+        // Usamos navigate em vez de window.location.href para manter o estado do React
+        navigate({ to: lastRoute as any, replace: true });
       } else {
         navigate({ to: "/", replace: true });
       }
