@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +58,7 @@ function LoginComponent() {
             className="w-full bg-[#2F2F2F] hover:bg-[#1a1a1a] text-white py-6 text-lg font-semibold transition-all shadow-md flex items-center justify-center gap-3" 
             onClick={async () => {
               try {
+                setLoading(true);
                 // Check if SSO is active before initiating login
                 const { data: ssoConfig, error: configError } = await supabase
                   .from("sso_settings")
@@ -68,8 +70,9 @@ function LoginComponent() {
                   console.error("Config check error:", configError);
                 }
 
-                if (!ssoConfig || !ssoConfig.active || ssoConfig.status !== 'configured') {
+                if (!ssoConfig || !ssoConfig.active || ssoConfig.status !== 'active') {
                   toast.error("SSO Microsoft ainda não está configurado.");
+                  setLoading(false);
                   return;
                 }
 
@@ -84,33 +87,40 @@ function LoginComponent() {
               } catch (error: any) {
                 console.error("SSO Error:", error);
                 
-                // Detailed diagnostic for AADSTS700016
-                if (error.message?.includes("AADSTS700016")) {
+                // Detailed diagnostic for AADSTS700016 as requested
+                if (error.message?.includes("AADSTS700016") || error.description?.includes("AADSTS700016")) {
                   toast.error(
                     <div className="space-y-2">
-                      <p className="font-bold">Erro de Identificação (AADSTS700016):</p>
-                      <ul className="text-xs list-disc pl-4 space-y-1">
-                        <li>Verifique se o aplicativo FACOM Service Desk existe no Entra ID</li>
-                        <li>Verifique se o Entity ID no Entra ID está exatamente igual ao Supabase</li>
-                        <li>Verifique se o ACS URL está igual</li>
-                        <li>Verifique se o usuário foi atribuído ao aplicativo</li>
-                        <li>Verifique se o tenant usado é 4239dd58-b43f-4ce6-b683-427b5122c559</li>
-                      </ul>
+                      <p className="font-bold">Aplicativo Microsoft não encontrado para este Entity ID.</p>
+                      <p className="text-xs">Verifique no Entra ID se o aplicativo empresarial FACOM Service Desk possui o Identifier exatamente igual ao Entity ID do Supabase.</p>
+                      <div className="bg-muted p-2 rounded text-[10px] space-y-1 font-mono">
+                        <p>Entity ID esperado: https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata</p>
+                        <p>ACS esperado: https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs</p>
+                        <p>Tenant esperado: 4239dd58-b43f-4ce6-b683-427b5122c559</p>
+                        <p>App ID esperado: 1e9b3801-414a-4274-b4a6-9ee173503ac4</p>
+                      </div>
                     </div>,
-                    { duration: 10000 }
+                    { duration: 15000 }
                   );
                 } else {
                   toast.error("Erro ao iniciar login SSO: " + (error.message || "Tente novamente mais tarde."));
                 }
+              } finally {
+                setLoading(false);
               }
             }}
+            disabled={loading}
           >
-            <svg className="h-6 w-6" viewBox="0 0 23 23" fill="currentColor">
-              <path d="M11.5 0H0v11.5h11.5V0z" fill="#f25022"/>
-              <path d="M23 0H11.5v11.5H23V0z" fill="#7fbb00"/>
-              <path d="M11.5 11.5H0V23h11.5V11.5z" fill="#00a4ef"/>
-              <path d="M23 11.5H11.5V23H23V11.5z" fill="#ffb900"/>
-            </svg>
+            {loading ? (
+              <Loader2 className="h-6 w-6 animate-spin" />
+            ) : (
+              <svg className="h-6 w-6" viewBox="0 0 23 23" fill="currentColor">
+                <path d="M11.5 0H0v11.5h11.5V0z" fill="#f25022"/>
+                <path d="M23 0H11.5v11.5H23V0z" fill="#7fbb00"/>
+                <path d="M11.5 11.5H0V23h11.5V11.5z" fill="#00a4ef"/>
+                <path d="M23 11.5H11.5V23H23V11.5z" fill="#ffb900"/>
+              </svg>
+            )}
             Entrar com Microsoft 365
           </Button>
 
