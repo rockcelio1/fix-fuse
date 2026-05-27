@@ -147,6 +147,24 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   };
 
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = e.clipboardData.items;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf("image") !== -1) {
+        const file = items[i].getAsFile();
+        if (file) {
+          // Criar um evento simulado para reutilizar o handleImageUpload
+          const simulatedEvent = {
+            target: {
+              files: [file]
+            }
+          } as unknown as React.ChangeEvent<HTMLInputElement>;
+          handleImageUpload(simulatedEvent);
+        }
+      }
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
 
