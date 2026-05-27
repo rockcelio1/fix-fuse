@@ -156,8 +156,8 @@ serve(async (req) => {
        const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, full_name")
-        .eq("email", email)
-        .single();
+        .ilike("email", email)
+        .maybeSingle();
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
 
