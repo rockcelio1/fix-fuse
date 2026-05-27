@@ -346,7 +346,7 @@ function DashboardComponent() {
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
-                  <Star className="h-6 w-6 text-facom-yellow animate-pulse" fill="currentColor" />
+                  <Star className="h-6 w-6 text-facom-yellow animate-star-flash" fill="currentColor" />
                   Avaliação de Chamados
                 </CardTitle>
                 <CardDescription>Satisfação dos usuários com gráficos 3D e cores das estrelas.</CardDescription>
