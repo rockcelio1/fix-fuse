@@ -3,14 +3,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bot, User, Send, Sparkles, MessageSquare, X, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Bot, User, Send, Sparkles, MessageSquare, X, CheckCircle2, AlertTriangle, Paperclip, ImageIcon, Camera, Check, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
+import { uploadProcessedImage } from "@/utils/imageProcessing";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
+  image_url?: string;
 }
 
 interface TicketAIConsultantProps {
@@ -38,7 +41,14 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [isApproved, setIsApproved] = useState(false);
   const [beepEnabled, setBeepEnabled] = useState(true);
   const [beepSound, setBeepSound] = useState("notification");
+  const [lastInteraction, setLastInteraction] = useState(Date.now());
+  const [isWarningSent, setIsWarningSent] = useState(false);
+  const [summaryData, setSummaryData] = useState<{ title: string; description: string } | null>(null);
+  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const INACTIVITY_LIMIT = 5 * 60 * 1000; // 5 minutos
+  const WARNING_LIMIT = 4 * 60 * 1000; // 4 minutos para o aviso
 
   const playBeep = () => {
     if (beepEnabled) {
@@ -66,6 +76,27 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   }, []);
 
   useEffect(() => {
+    const timer = setInterval(() => {
+      const inactiveTime = Date.now() - lastInteraction;
+      
+      if (isOpen && !isApproved) {
+        if (inactiveTime >= INACTIVITY_LIMIT) {
+          setIsOpen(false);
+          toast.error("Chat encerrado por inatividade.");
+        } else if (inactiveTime >= WARNING_LIMIT && !isWarningSent) {
+          setMessages(prev => [...prev, { 
+            role: "assistant", 
+            content: "⚠️ Você ainda está aí? Preciso de sua interação para dar andamento no processo de abertura de chamado!" 
+          }]);
+          setIsWarningSent(true);
+        }
+      }
+    }, 10000);
+
+    return () => clearInterval(timer);
+  }, [lastInteraction, isOpen, isApproved, isWarningSent]);
+
+  useEffect(() => {
     if (scrollRef.current) {
       const scrollElement = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
       if (scrollElement) {
@@ -77,6 +108,45 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   }, [messages, isLoading]);
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error("Por favor, selecione uma imagem.");
+      return;
+    }
+
+    setIsLoading(true);
+    setLastInteraction(Date.now());
+    setIsWarningSent(false);
+
+    try {
+      const publicUrl = await uploadProcessedImage(file);
+      setMessages(prev => [...prev, { 
+        role: "user", 
+        content: "Enviei uma imagem para análise.",
+        image_url: publicUrl 
+      }]);
+
+      const { data, error } = await supabase.functions.invoke("chat-with-ai", {
+        body: { 
+          message: "O usuário enviu uma imagem. Analise o contexto anterior e a imagem (URL: " + publicUrl + ") para ajudar no diagnóstico.",
+          history: messages.slice(-10),
+          systemPrompt: `Você é o assistente técnico da FACOM. Analise a imagem enviada se necessário para o diagnóstico. Se precisar abrir chamado, inclua [APROVADO_PARA_CHAMADO].`
+        }
+      });
+
+      if (error) throw error;
+      setMessages(prev => [...prev, { role: "assistant", content: data.reply }]);
+    } catch (error: any) {
+      console.error("Erro no upload/análise:", error);
+      toast.error("Erro ao processar imagem.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
 
@@ -84,6 +154,8 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: userMessage }]);
     setIsLoading(true);
+    setLastInteraction(Date.now());
+    setIsWarningSent(false);
 
     try {
       const { data, error } = await supabase.functions.invoke("chat-with-ai", {
@@ -94,29 +166,30 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
           Sempre comece sua primeira interação com o cumprimento correto para o horário atual do usuário (${getTimeGreeting()}). 
           Objetivo: Fazer uma triagem. 
           1. Se o problema for simples, tente resolver.
-          2. Se o problema exigir um técnico (hardware quebrado, erro de sistema complexo, troca de senha corporativa, etc.), você DEVE incluir a palavra-chave "[APROVADO_PARA_CHAMADO]" no final da sua resposta.
-          3. Se precisar dar alternativas ou opções, use uma lista organizada (um item por linha).
-          4. Seja educado e direto.`
+          2. Se o problema exigir um técnico, você DEVE gerar um resumo formatado para o chamado e incluir [SOLICITAR_APROVACAO] seguido do resumo.
+          3. O resumo deve conter apenas as informações essenciais baseadas no que o CLIENTE falou, adequadas para um técnico.
+          4. No final do resumo, pergunte ao usuário se ele está de acordo.
+          5. Use uma linguagem técnica mas amigável.`
         }
       });
 
       if (error) throw error;
 
       let reply = data.reply;
-      if (reply.includes("[APROVADO_PARA_CHAMADO]")) {
-        setIsApproved(true);
-        reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
-        setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+      if (reply.includes("[SOLICITAR_APROVACAO]")) {
+        const parts = reply.split("[SOLICITAR_APROVACAO]");
+        const assistantText = parts[0].trim();
+        const summary = parts[1].trim();
         
-        // Auto-release the form after a short delay
-        setTimeout(() => {
-          if (onApproval) {
-            onApproval({
-              title: userMessage.slice(0, 50),
-              description: messages.map(m => `${m.role === 'user' ? 'Usuário' : 'IA'}: ${m.content}`).join("\n") + `\nUsuário: ${userMessage}`
-            });
-          }
-        }, 1500);
+        setMessages(prev => [...prev, { role: "assistant", content: assistantText || "Entendido. Preparei um resumo do seu chamado para aprovação:" }]);
+        
+        // Simular o resumo formatado como uma mensagem especial ou setar para o dialog
+        const lines = summary.split("\n");
+        const title = lines[0].replace(/Título:|Assunto:/i, "").trim() || userMessage.slice(0, 50);
+        const description = summary;
+
+        setSummaryData({ title, description });
+        setShowApprovalDialog(true);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
       }
@@ -135,6 +208,20 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }, 1500);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const confirmApproval = () => {
+    if (summaryData && onApproval) {
+      setIsApproved(true);
+      setShowApprovalDialog(false);
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: "Excelente! O conteúdo foi aprovado e o formulário de chamado foi liberado com o seu resumo." 
+      }]);
+      setTimeout(() => {
+        onApproval(summaryData);
+      }, 1500);
     }
   };
 
@@ -162,6 +249,43 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
 
   return (
     <Card className="glass-card border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+        <DialogContent className="max-w-lg border-none glass-card shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Aprovação de Conteúdo
+            </DialogTitle>
+            <DialogDescription className="font-bold text-xs uppercase tracking-widest opacity-70">
+              Revise o resumo que a IA preparou com base no seu relato
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Título Sugerido</p>
+              <p className="font-bold text-lg">{summaryData?.title}</p>
+            </div>
+            <div className="bg-muted/30 p-4 rounded-xl border border-border/50">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Resumo das Suas Falas</p>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
+                {summaryData?.description}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 p-3 bg-blue-50/50 rounded-lg border border-blue-100 text-blue-700">
+              <AlertCircle className="h-4 w-4" />
+              <p className="text-[10px] font-bold uppercase">Ao aprovar, este conteúdo será usado para abrir seu chamado.</p>
+            </div>
+          </div>
+          
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowApprovalDialog(false)} className="font-bold uppercase tracking-widest text-xs">Ajustar com a IA</Button>
+            <Button onClick={confirmApproval} className="btn-3d-ai font-bold uppercase tracking-widest text-xs h-11 px-8">
+              <Check className="mr-2 h-4 w-4" /> Estou de Acordo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <CardHeader className="p-5 border-b bg-primary/5 flex flex-row items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="bg-primary/10 p-2 rounded-xl">
@@ -210,6 +334,16 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
                       </span>
                     </div>
                     <div className="text-sm leading-relaxed whitespace-pre-line">
+                      {m.image_url && (
+                        <div className="mb-3 rounded-lg overflow-hidden border border-white/20 shadow-md">
+                          <img 
+                            src={m.image_url} 
+                            alt="Upload do usuário" 
+                            className="max-w-full h-auto cursor-pointer hover:scale-105 transition-transform" 
+                            onClick={() => window.open(m.image_url, '_blank')}
+                          />
+                        </div>
+                      )}
                       {m.content.split('\n').map((line, index) => (
                         <div key={index} className={line.trim().startsWith('-') || /^\d+\./.test(line.trim()) ? "ml-2 mt-1" : ""}>
                           {line}
@@ -255,6 +389,13 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         </ScrollArea>
         
         <div className="p-6 border-t bg-muted/20">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            className="hidden" 
+            accept="image/*" 
+            onChange={handleImageUpload}
+          />
           {!isApproved ? (
             <form 
               className="flex gap-3" 
@@ -263,13 +404,29 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
                 handleSendMessage();
               }}
             >
-              <Input 
-                placeholder="Descreva o problema aqui..." 
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                disabled={isLoading}
-                className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold"
-              />
+              <div className="flex-1 flex gap-2">
+                <Input 
+                  placeholder="Descreva o problema aqui..." 
+                  value={input}
+                  onChange={(e) => {
+                    setInput(e.target.value);
+                    setLastInteraction(Date.now());
+                    setIsWarningSent(false);
+                  }}
+                  disabled={isLoading}
+                  className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold flex-1"
+                />
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-12 w-12 shrink-0 bg-background border-2 border-primary/20 text-primary hover:bg-primary/5"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading}
+                >
+                  <Camera className="h-5 w-5" />
+                </Button>
+              </div>
               <Button 
                 type="submit" 
                 size="icon" 
