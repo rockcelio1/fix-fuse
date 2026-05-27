@@ -40,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
+import { browserNotifications } from "@/utils/browserNotifications";
 import { RefreshCw, Star } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
 
