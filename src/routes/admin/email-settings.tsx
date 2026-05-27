@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, BellRing } from "lucide-react";
 
-export const Route = createFileRoute("/email-settings" as any)({
+export const Route = createFileRoute("/admin/email-settings")({
   component: EmailSettingsPage,
 });
 

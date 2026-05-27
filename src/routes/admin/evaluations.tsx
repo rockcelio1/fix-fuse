@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Star } from "lucide-react";
 
-export const Route = createFileRoute("/evaluations" as any)({
+export const Route = createFileRoute("/admin/evaluations")({
   component: EvaluationsDashboard,
 });
 

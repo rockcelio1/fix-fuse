@@ -111,8 +111,8 @@ function RootLayout() {
                 {[
                   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
                   { label: "Chamados", icon: Ticket, to: "/tickets/" },
-                  { label: "Avaliações", icon: Star, to: "/evaluations", adminOnly: true },
-                  { label: "Notificações", icon: Mail, to: "/email-settings", adminOnly: true },
+                  { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
+                  { label: "Notificações", icon: Mail, to: "/admin/email-settings", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets/" },
                   { label: "Conhecimento", icon: FileText, to: "/knowledge/" },
                 ].map((item) => {
@@ -142,8 +142,8 @@ function RootLayout() {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         tooltip="Manutenção" 
-                        isActive={location.pathname === "/admin"} 
-                        onClick={() => navigate({ to: "/admin" })}
+                        isActive={location.pathname === "/admin/"} 
+                        onClick={() => navigate({ to: "/admin/" })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                       >
                         <Wrench />
@@ -153,8 +153,8 @@ function RootLayout() {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         tooltip="IA Central" 
-                        isActive={location.pathname === "/ai"} 
-                        onClick={() => navigate({ to: "/ai" })}
+                        isActive={location.pathname === "/admin/ai"} 
+                        onClick={() => navigate({ to: "/admin/ai" })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                       >
                         <Bot />
