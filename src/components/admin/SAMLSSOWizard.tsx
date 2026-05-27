@@ -249,12 +249,30 @@ export function SAMLSSOWizard() {
   };
 
   const handleTestLogin = async () => {
+    if (status !== "configured") {
+      toast.error("O SSO precisa estar com status 'Ativo' para testar.");
+      return;
+    }
+
+    // Validation of all fields
+    const missing = [];
+    if (!entityId) missing.push("Entity ID");
+    if (!acsUrl) missing.push("ACS URL");
+    if (!metadataUrl) missing.push("Metadata URL");
+    if (!tenantId) missing.push("Tenant ID");
+    if (!appId) missing.push("App ID");
+    
+    if (missing.length > 0) {
+      toast.error(`Campos obrigatórios pendentes: ${missing.join(", ")}`);
+      return;
+    }
+
     setLoading(true);
     setTestResult(null);
     try {
-      await runProgress("Validando configuração SAML...", 1500);
+      await runProgress("Validando configuração SAML e Provedor Auth...", 1500);
       
-      // Attempt actual SSO login to test
+      // Specifically use domain-based SSO as requested
       const { data: ssoData, error: ssoError } = await supabase.auth.signInWithSSO({
         domain: DEFAULTS.domain,
       });
@@ -263,13 +281,19 @@ export function SAMLSSOWizard() {
         let diagnostic: string[] = [];
         if (ssoError.message?.includes("AADSTS700016")) {
           diagnostic = [
-            "Verifique se o aplicativo empresarial FACOM Service Desk existe no Entra ID",
-            "Verifique se o Identifier / Entity ID no Entra ID está exatamente igual ao Supabase",
-            "Verifique se o ACS URL está igual",
-            "Verifique se o usuário foi atribuído ao aplicativo",
-            "Verifique se o tenant usado é 4239dd58-b43f-4ce6-b683-427b5122c559"
+            "O Microsoft Entra ID não encontrou o aplicativo SAML pelo Entity ID informado.",
+            `Identifier esperado: ${DEFAULTS.entity_id}`,
+            `ACS esperado: ${DEFAULTS.acs_url}`,
+            `Tenant esperado: ${DEFAULTS.tenant_id}`,
+            "Acesse o Entra ID -> Aplicativos empresariais -> FACOM Service Desk -> Logon único -> SAML -> Configuração básica do SAML e verifique se o Identifier e Reply URL estão EXATAMENTE como acima."
+          ];
+        } else if (ssoError.message?.includes("provider_not_found") || ssoError.message?.includes("no provider")) {
+          diagnostic = [
+            "A configuração foi salva no sistema, mas ainda falta ativar o provedor SAML no Supabase Auth.",
+            "Configure o SSO Provider no Supabase usando a Metadata URL informada."
           ];
         }
+        
         setTestResult({ 
           success: false, 
           message: "Falha na autenticação: " + ssoError.message,
@@ -279,7 +303,7 @@ export function SAMLSSOWizard() {
       }
 
       if (ssoData?.url) {
-        toast.info("Redirecionando para teste de login...");
+        toast.info("Redirecionando para teste de login Microsoft...");
         setTimeout(() => {
           window.open(ssoData.url, '_blank');
         }, 1000);
@@ -301,6 +325,19 @@ export function SAMLSSOWizard() {
       setProgress(0);
       setProgressLabel("");
     }
+  };
+
+  const copyFullConfig = () => {
+    const config = `
+Aplicativo: ${DEFAULTS.app_name}
+Identifier / Entity ID: ${DEFAULTS.entity_id}
+Reply URL / ACS URL: ${DEFAULTS.acs_url}
+Metadata URL: ${metadataUrl || DEFAULTS.metadata_url}
+Tenant ID: ${DEFAULTS.tenant_id}
+App ID: ${DEFAULTS.app_id}
+    `.trim();
+    copyToClipboard(config);
+    toast.success("Configuração completa copiada para o Entra ID!");
   };
 
   const renderStep = () => {
