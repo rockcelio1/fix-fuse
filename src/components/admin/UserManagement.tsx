@@ -190,7 +190,7 @@ export function UserManagement() {
               <TableRow><TableCell colSpan={7} className="text-center py-8">Carregando...</TableCell></TableRow>
             ) : filteredUsers?.length === 0 ? (
               <TableRow><TableCell colSpan={7} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
-            ) : filteredUsers?.map((user) => (
+            ) : filteredUsers?.map((user: any) => (
               <TableRow key={user.id}>
                 <TableCell className="font-medium">{user.full_name}</TableCell>
                 <TableCell>{user.email}</TableCell>
@@ -235,7 +235,7 @@ export function UserManagement() {
                         <History className="mr-2 h-4 w-4" /> Ver Histórico
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      {!user.email_confirmed && (
+                      {!user.email_confirmed && user.email && (
                         <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
                           <Mail className="mr-2 h-4 w-4" /> Reenviar Código
                         </DropdownMenuItem>
