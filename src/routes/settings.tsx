@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { User, Bell, Shield, Palette, Volume2, VolumeX, Play } from "lucide-react";
+import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key } from "lucide-react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -14,10 +14,13 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { user } = useCurrentUser();
+  const { user, role } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
+  const navigate = useNavigate();
   
   if (!settings) return null;
+
+  const isAdmin = role === 'administrador';
 
   return (
     <div className="space-y-6">
@@ -121,6 +124,31 @@ function SettingsPage() {
             </Button>
           </CardContent>
         </Card>
+
+        {isAdmin && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Key className="h-5 w-5 text-primary" />
+                <CardTitle>Autenticação</CardTitle>
+              </div>
+              <CardDescription>
+                Configurações de login corporativo e SSO.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-primary/5 rounded-lg border border-primary/10">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold">Microsoft Entra ID (SAML)</p>
+                  <p className="text-xs text-muted-foreground">Logon único para facom.com.br</p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => navigate({ to: "/admin", search: { tab: "sso" } } as any)}>
+                  Configurar
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>
