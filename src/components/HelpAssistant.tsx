@@ -21,6 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import { HelpTutorial } from "./HelpTutorial";
 import { useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
 
 export function HelpAssistant() {
   const [isOpen, setIsOpen] = useState(false);
