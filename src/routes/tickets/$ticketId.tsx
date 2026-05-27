@@ -155,7 +155,14 @@ function TicketDetailsPage() {
     },
   });
 
-  const [procedimentos, setProcedimentos] = useState(ticket.atendimento_procedimentos || "");
+  const [procedimentos, setProcedimentos] = useState("");
+
+  // Update local state when ticket data is loaded
+  useState(() => {
+    if (ticket?.atendimento_procedimentos) {
+      setProcedimentos(ticket.atendimento_procedimentos);
+    }
+  });
 
   if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
   if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
@@ -163,7 +170,6 @@ function TicketDetailsPage() {
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
 
   return (
-
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
@@ -173,8 +179,8 @@ function TicketDetailsPage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-sm font-mono font-bold text-muted-foreground">{ticket.ticket_number}</span>
-              <Badge variant={statusMap[ticket.status].variant} className={statusMap[ticket.status].color}>
-                {statusMap[ticket.status].label}
+              <Badge variant={statusMap[ticket.status]?.variant || 'default'} className={statusMap[ticket.status]?.color}>
+                {statusMap[ticket.status]?.label || ticket.status}
               </Badge>
             </div>
             <h1 className="text-2xl font-bold tracking-tight">{ticket.title}</h1>
@@ -231,7 +237,7 @@ function TicketDetailsPage() {
               <CardContent className="space-y-4">
                 <Textarea 
                   placeholder="Descreva aqui os procedimentos tomados para este chamado..." 
-                  value={procedimentos}
+                  value={procedimentos || ticket.atendimento_procedimentos || ""}
                   onChange={(e) => setProcedimentos(e.target.value)}
                   className="min-h-[150px] bg-orange-50/10 border-orange-200/50 focus:border-orange-500"
                 />
@@ -246,6 +252,7 @@ function TicketDetailsPage() {
             </Card>
           )}
 
+          <Tabs defaultValue="comments" className="w-full">
             <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
               <TabsTrigger value="comments" className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4" /> Comentários
@@ -419,7 +426,7 @@ function TicketDetailsPage() {
                   </div>
                   <p className="text-sm text-muted-foreground">Aguardando atribuição de técnico</p>
                   {(user?.job_title === 'tecnico' || user?.job_title === 'administrador') && (
-                    <Button variant="outline" size="sm" className="w-full">
+                    <Button variant="outline" size="sm" className="w-full" onClick={() => startServiceMutation.mutate()}>
                       Assumir Chamado
                     </Button>
                   )}
