@@ -349,6 +349,9 @@ function AdminPage() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState(0);
+  const [syncStage, setSyncStage] = useState<string>("");
+  const [isSavingProfiles, setIsSavingProfiles] = useState(false);
   const [appSettings, setAppSettings] = useState<any>({
     systemName: "CHAMADOS FACOM",
     maintenanceMode: false
