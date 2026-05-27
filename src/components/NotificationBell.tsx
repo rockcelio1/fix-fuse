@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { supabase } from "@/integrations/supabase/client";
+import { browserNotifications } from "@/utils/browserNotifications";
 import { 
   Popover, 
   PopoverContent, 
