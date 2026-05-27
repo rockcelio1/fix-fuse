@@ -28,11 +28,13 @@ serve(async (req) => {
     if (settingsError) throw settingsError;
 
     let reply = "";
-    const systemPrompt = `Você é o Assistente Inteligente da FACOM (Central de Chamados). 
+    const defaultSystemPrompt = `Você é o Assistente Inteligente da FACOM (Central de Chamados). 
 Seu objetivo é ajudar o usuário a resolver problemas técnicos simples (TI, Manutenção, Sistemas) ANTES de ele precisar abrir um chamado oficial.
 Seja conciso, educado e forneça passos práticos.
 Se o problema parecer complexo ou exigir intervenção física técnica, sugira gentilmente que ele abra o chamado usando o botão "Novo Chamado".
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
+
+    const systemPrompt = aiSettings?.system_prompt || defaultSystemPrompt;
 
     const messages = [
       { role: "system", content: systemPrompt },
