@@ -101,11 +101,13 @@ function RootLayout() {
     );
   }
 
-  if (isAuthPage) {
+  if (!user && !isAuthPage) {
     return (
-      <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-        <Outlet />
-        <Toaster position="top-right" />
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <p className="text-sm font-bold animate-pulse">Redirecionando para login...</p>
+        </div>
       </div>
     );
   }
