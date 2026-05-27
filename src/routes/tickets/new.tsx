@@ -72,31 +72,35 @@ function NewTicketPage() {
   const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>("new_ticket", {});
   const [showDraftDialog, setShowDraftDialog] = useState(false);
 
-  useEffect(() => {
-    async function checkPendingEvaluation() {
-      if (!user) return;
-      
-      const { data, error } = await supabase
-        .from("tickets")
-        .select("id, ticket_number, title")
-        .eq("user_id", user.id)
-        .in("status", ["resolvido", "fechado"])
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+  const checkPendingEvaluation = async () => {
+    if (!user) return;
+    
+    const { data, error } = await supabase
+      .from("tickets")
+      .select("id, ticket_number, title")
+      .eq("user_id", user.id)
+      .in("status", ["resolvido", "fechado"])
+      .order("created_at", { ascending: false });
 
-      if (data) {
+    if (data && data.length > 0) {
+      // Procurar o primeiro que não tem avaliação
+      for (const ticket of data) {
         const { data: evalData } = await supabase
           .from("ticket_evaluations")
           .select("id")
-          .eq("ticket_id", data.id)
+          .eq("ticket_id", ticket.id)
           .maybeSingle();
         
         if (!evalData) {
-          setPendingEvaluation(data);
+          setPendingEvaluation(ticket);
+          return;
         }
       }
     }
+    setPendingEvaluation(null);
+  };
+
+  useEffect(() => {
     checkPendingEvaluation();
   }, [user]);
   
@@ -309,7 +313,11 @@ function NewTicketPage() {
             <div className="max-w-md w-full">
               <TicketEvaluationForm 
                 ticketId={pendingEvaluation.id} 
-                onSuccess={() => setPendingEvaluation(null)} 
+                onSuccess={() => {
+                  setPendingEvaluation(null);
+                  checkPendingEvaluation();
+                }} 
+
               />
               <p className="text-center mt-6 text-sm font-bold text-muted-foreground uppercase tracking-widest bg-background/50 p-2 rounded-lg">
                 ⚠️ AVALIAÇÃO OBRIGATÓRIA: {pendingEvaluation.ticket_number}
