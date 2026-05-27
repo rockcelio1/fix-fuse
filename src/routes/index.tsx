@@ -63,6 +63,7 @@ function DashboardComponent() {
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
+  const [allTickets, setAllTickets] = useState<any[]>([]);
   const [stats, setStats] = useState({
     total: 0,
     open: 0,
@@ -121,6 +122,7 @@ function DashboardComponent() {
             evaluations: evaluations?.length || 0,
             averageRating: Number(avgRating.toFixed(1))
           });
+          setAllTickets(tickets);
           setRecentTickets(tickets.slice(0, 5));
         }
       } catch (err) {
