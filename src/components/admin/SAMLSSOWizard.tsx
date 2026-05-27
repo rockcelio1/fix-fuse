@@ -304,19 +304,27 @@ export function SAMLSSOWizard() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">Entity ID</Label>
+                    <Label className="text-xs font-bold uppercase">Entity ID (editável)</Label>
                     <div className="flex gap-2">
-                      <Input value={FIXED_DATA.entity_id} readOnly className="h-8 text-xs bg-background" />
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(FIXED_DATA.entity_id)}>
+                      <Input
+                        value={entityId}
+                        onChange={(e) => setEntityId(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(entityId)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">ACS URL</Label>
+                    <Label className="text-xs font-bold uppercase">ACS URL (editável)</Label>
                     <div className="flex gap-2">
-                      <Input value={FIXED_DATA.acs_url} readOnly className="h-8 text-xs bg-background" />
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(FIXED_DATA.acs_url)}>
+                      <Input
+                        value={acsUrl}
+                        onChange={(e) => setAcsUrl(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(acsUrl)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
@@ -325,8 +333,8 @@ export function SAMLSSOWizard() {
 
                 <div className="space-y-2">
                   <Label>Cole aqui a App Federation Metadata URL</Label>
-                  <Input 
-                    placeholder="https://login.microsoftonline.com/..." 
+                  <Input
+                    placeholder="https://login.microsoftonline.com/..."
                     value={metadataUrl}
                     onChange={(e) => setMetadataUrl(e.target.value)}
                   />
@@ -334,10 +342,38 @@ export function SAMLSSOWizard() {
                     Você encontrará esta URL na seção "SAML Certificates" do Entra ID.
                   </p>
                 </div>
-                
-                <Button className="w-full gap-2" onClick={handleSaveMetadata} disabled={!metadataUrl}>
-                  Finalizar Configuração <ArrowRight className="h-4 w-4" />
-                </Button>
+
+                {(saving || loading) && progressLabel && (
+                  <div className="space-y-2 p-3 rounded-lg border bg-primary/5">
+                    <div className="flex items-center gap-2 text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      <span>{progressLabel}</span>
+                      <span className="ml-auto font-mono text-xs">{progress}%</span>
+                    </div>
+                    <Progress value={progress} className="h-1.5" />
+                  </div>
+                )}
+
+                <div className="grid gap-2 md:grid-cols-3">
+                  <Button variant="outline" onClick={handleSaveOnly} disabled={saving || loading} className="gap-2">
+                    {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    Salvar
+                  </Button>
+                  <Button variant="outline" onClick={handleTestLogin} disabled={saving || loading} className="gap-2">
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+                    Testar
+                  </Button>
+                  <Button onClick={handleFinalize} disabled={saving || loading || !metadataUrl} className="gap-2">
+                    Finalizar <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {testResult && (
+                  <div className={`p-3 rounded-lg border text-sm flex gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                    {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+                    {testResult.message}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-10 space-y-4">
