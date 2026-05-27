@@ -1,0 +1,335 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle,
+  DialogFooter
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  MoreHorizontal, 
+  Search, 
+  UserCog, 
+  History, 
+  Mail, 
+  Ban, 
+  CheckCircle, 
+  UserMinus, 
+  RefreshCw,
+  Edit2
+} from "lucide-react";
+import { toast } from "sonner";
+import { format } from "date-fns";
+
+export function UserManagement() {
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isAuditOpen, setIsAuditOpen] = useState(false);
+
+  const { data: users, isLoading, refetch } = useQuery({
+    queryKey: ["admin_users_full"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*, user_roles(role)")
+        .order("full_name");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: auditLogs } = useQuery({
+    queryKey: ["user_audit", selectedUser?.id],
+    queryFn: async () => {
+      if (!selectedUser) return [];
+      const { data, error } = await supabase
+        .from("user_audit_logs")
+        .select("*")
+        .eq("user_id", selectedUser.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedUser && isAuditOpen,
+  });
+
+  const handleUpdateStatus = async (userId: string, status: string) => {
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ status })
+        .eq("id", userId);
+      
+      if (error) throw error;
+
+      await supabase.from("user_audit_logs").insert({
+        user_id: userId,
+        action: "status_changed",
+        description: `Status alterado para ${status}.`,
+      });
+
+      toast.success(`Status atualizado para ${status}`);
+      refetch();
+    } catch (error: any) {
+      toast.error("Erro ao atualizar status: " + error.message);
+    }
+  };
+
+  const handleUpdateRole = async (userId: string, role: string) => {
+    try {
+      const { error: deleteError } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId);
+
+      if (deleteError) throw deleteError;
+
+      const { error: insertError } = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role: role as any });
+
+      if (insertError) throw insertError;
+
+      await supabase.from("user_audit_logs").insert({
+        user_id: userId,
+        action: "role_changed",
+        description: `Papel alterado para ${role}.`,
+      });
+
+      toast.success("Papel atualizado com sucesso");
+      refetch();
+    } catch (error: any) {
+      toast.error("Erro ao atualizar papel: " + error.message);
+    }
+  };
+
+  const handleResendCode = async (email: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "resend", email },
+      });
+      if (error || !data.success) throw new Error(data?.error || "Erro ao reenviar código.");
+      toast.success("Código de confirmação reenviado.");
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
+
+  const filteredUsers = users?.filter(user => 
+    user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "active": return <Badge className="bg-green-500">Ativo</Badge>;
+      case "pending": return <Badge variant="secondary">Pendente</Badge>;
+      case "blocked": return <Badge variant="destructive">Bloqueado</Badge>;
+      case "inactive": return <Badge variant="outline">Inativo</Badge>;
+      default: return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Buscar por nome ou e-mail..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
+          <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+        </Button>
+      </div>
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nome</TableHead>
+              <TableHead>E-mail</TableHead>
+              <TableHead>Perfil</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>E-mail Confirmado</TableHead>
+              <TableHead>Último Login</TableHead>
+              <TableHead className="text-right">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8">Carregando...</TableCell></TableRow>
+            ) : filteredUsers?.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
+            ) : filteredUsers?.map((user) => (
+              <TableRow key={user.id}>
+                <TableCell className="font-medium">{user.full_name}</TableCell>
+                <TableCell>{user.email}</TableCell>
+                <TableCell>
+                  <Select 
+                    defaultValue={user.user_roles?.[0]?.role || "solicitante"}
+                    onValueChange={(val) => handleUpdateRole(user.id, val)}
+                  >
+                    <SelectTrigger className="h-8 w-[140px] capitalize">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="solicitante">Solicitante</SelectItem>
+                      <SelectItem value="tecnico">Técnico</SelectItem>
+                      <SelectItem value="coordenador">Coordenador</SelectItem>
+                      <SelectItem value="administrador">Administrador</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>{getStatusBadge(user.status)}</TableCell>
+                <TableCell>
+                  {user.email_confirmed ? (
+                    <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50">Confirmado</Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]">Pendente</Badge>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {user.last_login_at ? format(new Date(user.last_login_at), "dd/MM/yy HH:mm") : "-"}
+                </TableCell>
+                <TableCell className="text-right">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Ações</DropdownMenuLabel>
+                      <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDetailsOpen(true); }}>
+                        <UserCog className="mr-2 h-4 w-4" /> Detalhes / Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsAuditOpen(true); }}>
+                        <History className="mr-2 h-4 w-4" /> Ver Histórico
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      {!user.email_confirmed && (
+                        <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
+                          <Mail className="mr-2 h-4 w-4" /> Reenviar Código
+                        </DropdownMenuItem>
+                      )}
+                      {user.status !== "active" && (
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "active")}>
+                          <CheckCircle className="mr-2 h-4 w-4" /> Ativar Usuário
+                        </DropdownMenuItem>
+                      )}
+                      {user.status !== "blocked" && (
+                        <DropdownMenuItem className="text-destructive" onClick={() => handleUpdateStatus(user.id, "blocked")}>
+                          <Ban className="mr-2 h-4 w-4" /> Bloquear Usuário
+                        </DropdownMenuItem>
+                      )}
+                      {user.status !== "inactive" && (
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "inactive")}>
+                          <UserMinus className="mr-2 h-4 w-4" /> Inativar Usuário
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* User Details Dialog */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Detalhes do Usuário</DialogTitle>
+            <DialogDescription>Visualize e edite as informações de {selectedUser?.full_name}.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-4">
+             <div className="space-y-1">
+               <span className="text-xs font-semibold text-muted-foreground uppercase">Nome Completo</span>
+               <p className="text-sm">{selectedUser?.full_name}</p>
+             </div>
+             <div className="space-y-1">
+               <span className="text-xs font-semibold text-muted-foreground uppercase">E-mail</span>
+               <p className="text-sm">{selectedUser?.email}</p>
+             </div>
+             <div className="space-y-1">
+               <span className="text-xs font-semibold text-muted-foreground uppercase">Telefone</span>
+               <p className="text-sm">{selectedUser?.phone || "Não informado"}</p>
+             </div>
+             <div className="space-y-1">
+               <span className="text-xs font-semibold text-muted-foreground uppercase">Status</span>
+               <div>{getStatusBadge(selectedUser?.status)}</div>
+             </div>
+             <div className="space-y-1">
+               <span className="text-xs font-semibold text-muted-foreground uppercase">Perfil</span>
+               <p className="text-sm capitalize">{selectedUser?.user_roles?.[0]?.role}</p>
+             </div>
+             <div className="space-y-1">
+               <span className="text-xs font-semibold text-muted-foreground uppercase">Cadastro em</span>
+               <p className="text-sm">{selectedUser?.created_at ? format(new Date(selectedUser.created_at), "dd/MM/yyyy HH:mm") : "-"}</p>
+             </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Fechar</Button>
+            <Button onClick={() => { toast.info("Edição direta de dados pessoais ainda será implementada."); }}>
+              <Edit2 className="mr-2 h-4 w-4" /> Editar Dados
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Audit Logs Dialog */}
+      <Dialog open={isAuditOpen} onOpenChange={setIsAuditOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Histórico de Auditoria</DialogTitle>
+            <DialogDescription>Ações realizadas para o usuário {selectedUser?.full_name}.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            {auditLogs?.length === 0 ? (
+              <p className="text-center text-muted-foreground py-4">Nenhuma ação registrada.</p>
+            ) : auditLogs?.map((log: any) => (
+              <div key={log.id} className="flex gap-4 p-3 rounded-lg border bg-muted/30">
+                <div className="flex-1">
+                  <div className="flex justify-between items-start mb-1">
+                    <span className="font-bold text-sm capitalize">{log.action.replace(/_/g, " ")}</span>
+                    <span className="text-[10px] text-muted-foreground">{format(new Date(log.created_at), "dd/MM/yy HH:mm:ss")}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{log.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
