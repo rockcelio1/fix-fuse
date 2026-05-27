@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
+import facomLogo from "@/assets/facom-logo.png";
 
 export const Route = createFileRoute("/")({
   component: DashboardComponent,
@@ -114,7 +115,7 @@ function DashboardComponent() {
   if (loading) return (
     <div className="flex h-[60vh] w-full items-center justify-center">
        <div className="flex flex-col items-center gap-4">
-          <Bot className="h-12 w-12 text-primary animate-bounce" />
+          <img src={facomLogo} alt="FACOM" className="h-32 w-32 animate-pulse drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" />
           <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Dados...</p>
        </div>
     </div>
