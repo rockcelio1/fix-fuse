@@ -7,6 +7,7 @@ import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
+import { browserNotifications } from "@/utils/browserNotifications";
 
 interface TicketEvaluationFormProps {
   ticketId: string;
