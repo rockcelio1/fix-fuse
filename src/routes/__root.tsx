@@ -36,7 +36,7 @@ function RootLayout() {
   const { user, role, loading } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
-  useScrollRestoration();
+  // Usamos a restauração nativa do TanStack Router configurada no router.tsx
 
   // Em Hash History, location.pathname já é a rota relativa (ex: /tickets)
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
