@@ -113,7 +113,7 @@ function SyncHistoryTable() {
   );
 }
 
-export const Route = createFileRoute("/admin/" as any)({
+export const Route = createFileRoute("/admin/")({
   component: AdminPage,
 });
 

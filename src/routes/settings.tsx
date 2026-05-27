@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { User, Bell, Shield, Palette } from "lucide-react";
 
-export const Route = createFileRoute("/settings" as any)({
+export const Route = createFileRoute("/settings")({
   component: SettingsPage,
 });
 
