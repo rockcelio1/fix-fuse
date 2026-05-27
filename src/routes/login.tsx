@@ -98,7 +98,7 @@ function LoginComponent() {
                         <p>Reply URL: https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs</p>
                         <p>Tenant ID: 4239dd58-b43f-4ce6-b683-427b5122c559</p>
                       </div>
-                      <p className="text-[10px]">Acesse Logon Único -> SAML -> Configuração básica e salve os dados acima.</p>
+                      <p className="text-[10px]">Acesse Logon Único {"→"} SAML {"→"} Configuração básica e salve os dados acima.</p>
                     </div>,
                     { duration: 15000 }
                   );
