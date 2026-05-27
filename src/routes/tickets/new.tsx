@@ -207,6 +207,7 @@ function NewTicketPage() {
           department_id: user.department_id,
           status: "novo",
           ticket_number: "CH-" + Math.floor(1000 + Math.random() * 9000),
+          is_draft: false,
         })
         .select()
         .single();
