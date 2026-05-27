@@ -17,6 +17,8 @@ export type Database = {
       ai_settings: {
         Row: {
           active_provider: string
+          beep_enabled: boolean | null
+          beep_sound: string | null
           created_at: string
           gemini_api_key: string | null
           gemini_model: string | null
@@ -28,6 +30,8 @@ export type Database = {
         }
         Insert: {
           active_provider?: string
+          beep_enabled?: boolean | null
+          beep_sound?: string | null
           created_at?: string
           gemini_api_key?: string | null
           gemini_model?: string | null
@@ -39,6 +43,8 @@ export type Database = {
         }
         Update: {
           active_provider?: string
+          beep_enabled?: boolean | null
+          beep_sound?: string | null
           created_at?: string
           gemini_api_key?: string | null
           gemini_model?: string | null
