@@ -9,20 +9,28 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
 import { Route as KnowledgeIndexRouteImport } from './routes/knowledge/index'
 import { Route as AssetsIndexRouteImport } from './routes/assets/index'
-import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminAiRouteImport } from './routes/admin/ai'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as TicketsNewRouteImport } from './routes/tickets/new'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
 import { Route as KnowledgeArticleIdRouteImport } from './routes/knowledge/$articleId'
 import { Route as AssetsNewRouteImport } from './routes/assets/new'
 import { Route as AssetsAssetIdRouteImport } from './routes/assets/$assetId'
+import { Route as AdminEvaluationsRouteImport } from './routes/admin.evaluations'
+import { Route as AdminEmailSettingsRouteImport } from './routes/admin.email-settings'
+import { Route as AdminAiRouteImport } from './routes/admin.ai'
 
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -58,11 +66,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminAiRoute = AdminAiRouteImport.update({
-  id: '/admin/ai',
-  path: '/admin/ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TicketsNewRoute = TicketsNewRouteImport.update({
   id: '/tickets/new',
   path: '/tickets/new',
@@ -88,18 +91,36 @@ const AssetsAssetIdRoute = AssetsAssetIdRouteImport.update({
   path: '/assets/$assetId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminEvaluationsRoute = AdminEvaluationsRouteImport.update({
+  id: '/admin/evaluations',
+  path: '/admin/evaluations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEmailSettingsRoute = AdminEmailSettingsRouteImport.update({
+  id: '/admin/email-settings',
+  path: '/admin/email-settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminAiRoute = AdminAiRouteImport.update({
+  id: '/admin/ai',
+  path: '/admin/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/settings': typeof SettingsRoute
+  '/admin/ai': typeof AdminAiRoute
+  '/admin/email-settings': typeof AdminEmailSettingsRoute
+  '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
   '/admin/': typeof AdminIndexRoute
-  '/admin/ai': typeof AdminAiRoute
   '/assets/': typeof AssetsIndexRoute
   '/knowledge/': typeof KnowledgeIndexRoute
   '/tickets/': typeof TicketsIndexRoute
@@ -108,13 +129,16 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/settings': typeof SettingsRoute
+  '/admin/ai': typeof AdminAiRoute
+  '/admin/email-settings': typeof AdminEmailSettingsRoute
+  '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
   '/admin': typeof AdminIndexRoute
-  '/admin/ai': typeof AdminAiRoute
   '/assets': typeof AssetsIndexRoute
   '/knowledge': typeof KnowledgeIndexRoute
   '/tickets': typeof TicketsIndexRoute
@@ -124,13 +148,16 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/settings': typeof SettingsRoute
+  '/admin/ai': typeof AdminAiRoute
+  '/admin/email-settings': typeof AdminEmailSettingsRoute
+  '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
   '/admin/': typeof AdminIndexRoute
-  '/admin/ai': typeof AdminAiRoute
   '/assets/': typeof AssetsIndexRoute
   '/knowledge/': typeof KnowledgeIndexRoute
   '/tickets/': typeof TicketsIndexRoute
@@ -141,13 +168,16 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
+    | '/settings'
+    | '/admin/ai'
+    | '/admin/email-settings'
+    | '/admin/evaluations'
     | '/assets/$assetId'
     | '/assets/new'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
     | '/admin/'
-    | '/admin/ai'
     | '/assets/'
     | '/knowledge/'
     | '/tickets/'
@@ -156,13 +186,16 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
+    | '/settings'
+    | '/admin/ai'
+    | '/admin/email-settings'
+    | '/admin/evaluations'
     | '/assets/$assetId'
     | '/assets/new'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
     | '/admin'
-    | '/admin/ai'
     | '/assets'
     | '/knowledge'
     | '/tickets'
@@ -171,13 +204,16 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
+    | '/settings'
+    | '/admin/ai'
+    | '/admin/email-settings'
+    | '/admin/evaluations'
     | '/assets/$assetId'
     | '/assets/new'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
     | '/admin/'
-    | '/admin/ai'
     | '/assets/'
     | '/knowledge/'
     | '/tickets/'
@@ -187,13 +223,16 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  SettingsRoute: typeof SettingsRoute
+  AdminAiRoute: typeof AdminAiRoute
+  AdminEmailSettingsRoute: typeof AdminEmailSettingsRoute
+  AdminEvaluationsRoute: typeof AdminEvaluationsRoute
   AssetsAssetIdRoute: typeof AssetsAssetIdRoute
   AssetsNewRoute: typeof AssetsNewRoute
   KnowledgeArticleIdRoute: typeof KnowledgeArticleIdRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
   TicketsNewRoute: typeof TicketsNewRoute
   AdminIndexRoute: typeof AdminIndexRoute
-  AdminAiRoute: typeof AdminAiRoute
   AssetsIndexRoute: typeof AssetsIndexRoute
   KnowledgeIndexRoute: typeof KnowledgeIndexRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
@@ -201,6 +240,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -250,13 +296,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/ai': {
-      id: '/admin/ai'
-      path: '/admin/ai'
-      fullPath: '/admin/ai'
-      preLoaderRoute: typeof AdminAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/tickets/new': {
       id: '/tickets/new'
       path: '/tickets/new'
@@ -292,6 +331,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssetsAssetIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/evaluations': {
+      id: '/admin/evaluations'
+      path: '/admin/evaluations'
+      fullPath: '/admin/evaluations'
+      preLoaderRoute: typeof AdminEvaluationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/email-settings': {
+      id: '/admin/email-settings'
+      path: '/admin/email-settings'
+      fullPath: '/admin/email-settings'
+      preLoaderRoute: typeof AdminEmailSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/ai': {
+      id: '/admin/ai'
+      path: '/admin/ai'
+      fullPath: '/admin/ai'
+      preLoaderRoute: typeof AdminAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -299,13 +359,16 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  SettingsRoute: SettingsRoute,
+  AdminAiRoute: AdminAiRoute,
+  AdminEmailSettingsRoute: AdminEmailSettingsRoute,
+  AdminEvaluationsRoute: AdminEvaluationsRoute,
   AssetsAssetIdRoute: AssetsAssetIdRoute,
   AssetsNewRoute: AssetsNewRoute,
   KnowledgeArticleIdRoute: KnowledgeArticleIdRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
   TicketsNewRoute: TicketsNewRoute,
   AdminIndexRoute: AdminIndexRoute,
-  AdminAiRoute: AdminAiRoute,
   AssetsIndexRoute: AssetsIndexRoute,
   KnowledgeIndexRoute: KnowledgeIndexRoute,
   TicketsIndexRoute: TicketsIndexRoute,
