@@ -185,17 +185,32 @@ export function MicrosoftIntegration() {
   const handleSearchUsers = async () => {
     if (selectedDomains.length === 0) return toast.warning("Selecione ao menos um domínio.");
     setLoading(true);
-    const { data, error } = await supabase.functions.invoke("microsoft-graph", {
-      body: { action: "list-users", params: { domains: selectedDomains } }
-    });
-    if (data?.success) {
-      setMsUsers(Array.isArray(data.users) ? data.users : []);
-      logAudit("search_users", "microsoft_365", undefined, { domains: selectedDomains });
-    } else {
-      setMsUsers([]);
-      toast.error(data?.error || error?.message || "Erro ao buscar usuários.");
+    
+    try {
+      const { data: participantsData } = await supabase.from("participants").select("email");
+      const existingEmails = new Set(participantsData?.map(p => p.email) || []);
+
+      const { data, error } = await supabase.functions.invoke("microsoft-graph", {
+        body: { action: "list-users", params: { domains: selectedDomains } }
+      });
+      
+      if (data?.success) {
+        const users = Array.isArray(data.users) ? data.users : [];
+        const usersWithStatus = users.map((u: any) => ({
+          ...u,
+          isImported: existingEmails.has(u.mail || u.userPrincipalName)
+        }));
+        setMsUsers(usersWithStatus);
+        logAudit("search_users", "microsoft_365", undefined, { domains: selectedDomains });
+      } else {
+        setMsUsers([]);
+        toast.error(data?.error || error?.message || "Erro ao buscar usuários.");
+      }
+    } catch (err: any) {
+      toast.error("Erro ao buscar dados: " + err.message);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
 
@@ -627,6 +642,7 @@ export function MicrosoftIntegration() {
                           <TableHead onClick={() => handleSort('accountEnabled')} className="cursor-pointer hover:bg-muted/50 select-none">
                             Status MS {sortConfig?.field === 'accountEnabled' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '↕'}
                           </TableHead>
+                          <TableHead>Status Sist.</TableHead>
                           <TableHead className="w-12"></TableHead>
                         </TableRow>
                       </TableHeader>
@@ -681,6 +697,13 @@ export function MicrosoftIntegration() {
                             </TableCell>
                             <TableCell className="cursor-pointer hover:bg-muted/50 transition-colors">
                               <Badge variant={u.accountEnabled ? "secondary" : "destructive"}>{u.accountEnabled ? "Ativo" : "Inativo"}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              {u.isImported ? (
+                                <Badge variant="default" className="bg-green-600">Importado</Badge>
+                              ) : (
+                                <Badge variant="outline">Pendente</Badge>
+                              )}
                             </TableCell>
                             <TableCell>
                               <Button 
