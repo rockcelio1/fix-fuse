@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 function ParticipantsTable() {
+  const queryClient = useQueryClient();
   const { data: participants } = useQuery({
     queryKey: ["admin_participants"],
     queryFn: async () => {
@@ -31,6 +32,58 @@ function ParticipantsTable() {
       return data;
     },
   });
+
+  const exportToUsers = async () => {
+    if (!participants || participants.length === 0) {
+      toast.error("Nenhum participante para exportar.");
+      return;
+    }
+
+    const toastId = toast.loading("Exportando participantes para usuários...");
+    
+    try {
+      let imported = 0;
+      let updated = 0;
+
+      for (const p of participants) {
+        // Dados para o perfil
+        const profileData = {
+          microsoft_user_id: p.microsoft_user_id,
+          full_name: p.full_name,
+          email: p.email,
+          job_title: p.job_title,
+          is_active: p.is_active_microsoft !== false, // Default para ativo se não explicitamente inativo
+          phone: p.phone || p.mobile_whatsapp,
+          updated_at: new Date().toISOString()
+        };
+
+        // Verifica se já existe perfil com este e-mail ou microsoft_user_id
+        let query = supabase.from("profiles").select("id").eq("email", p.email);
+        if (p.microsoft_user_id) {
+          query = supabase.from("profiles").select("id").or(`email.eq.${p.email},microsoft_user_id.eq.${p.microsoft_user_id}`);
+        }
+        
+        const { data: existingProfile } = await query.maybeSingle();
+
+        if (existingProfile) {
+          const { error: updateError } = await supabase.from("profiles").update(profileData).eq("id", existingProfile.id);
+          if (!updateError) updated++;
+        } else {
+          // Insere novo perfil com ID aleatório (já que não tem auth.user vinculado ainda)
+          const { error: insertError } = await supabase.from("profiles").insert({
+            ...profileData,
+            id: crypto.randomUUID()
+          });
+          if (!insertError) imported++;
+        }
+      }
+
+      toast.success(`Exportação concluída: ${imported} novos usuários, ${updated} atualizados.`, { id: toastId });
+      queryClient.invalidateQueries({ queryKey: ["admin_profiles"] });
+    } catch (error: any) {
+      toast.error("Erro na exportação: " + error.message, { id: toastId });
+    }
+  };
 
   return (
     <Table>
