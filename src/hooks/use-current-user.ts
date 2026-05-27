@@ -53,8 +53,8 @@ export function useCurrentUser() {
   useEffect(() => {
     let mounted = true;
 
-    const initializeUser = async (userId: string) => {
-      const { profile, role } = await fetchUserData(userId);
+    const initializeUser = async (userId: string, metadata?: any) => {
+      const { profile, role } = await fetchUserData(userId, metadata);
       if (mounted) {
         setUser(profile);
         setRole(role);
@@ -66,7 +66,7 @@ export function useCurrentUser() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!mounted) return;
       if (session?.user) {
-        initializeUser(session.user.id);
+        initializeUser(session.user.id, session.user.user_metadata);
       } else {
         setLoading(false);
       }
@@ -78,7 +78,7 @@ export function useCurrentUser() {
       
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || (event === 'INITIAL_SESSION' && session)) {
         if (session?.user) {
-          initializeUser(session.user.id);
+          initializeUser(session.user.id, session.user.user_metadata);
         }
       } else if (event === 'SIGNED_OUT') {
         setUser(null);
