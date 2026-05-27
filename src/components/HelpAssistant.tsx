@@ -95,7 +95,7 @@ export function HelpAssistant() {
 
   return (
     <div className="fixed bottom-8 right-8 z-[50]">
-      <HelpTutorial key={isTutorialOpen ? 'open' : 'closed'} />
+      <HelpTutorial open={isTutorialOpen} onOpenChange={setIsTutorialOpen} />
       
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
