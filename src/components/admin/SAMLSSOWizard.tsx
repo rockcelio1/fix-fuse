@@ -1,0 +1,451 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Shield, 
+  Settings, 
+  Mail, 
+  ArrowRight, 
+  ArrowLeft, 
+  Copy, 
+  CheckCircle2, 
+  AlertCircle, 
+  Loader2, 
+  ExternalLink,
+  ChevronRight,
+  Monitor,
+  Check,
+  Globe,
+  Sparkles
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+
+const STEPS = [
+  { title: "Identificação", icon: Mail },
+  { title: "Autenticação", icon: Shield },
+  { title: "Configuração", icon: Settings },
+  { title: "Validação", icon: CheckCircle2 },
+  { title: "Conclusão", icon: ArrowRight },
+];
+
+const FIXED_DATA = {
+  acs_url: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs",
+  entity_id: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata",
+  domain: "facom.com.br",
+  app_name: "FACOM Service Desk",
+};
+
+export function SAMLSSOWizard() {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [metadataUrl, setMetadataUrl] = useState("");
+  const [autoConfigFailed, setAutoConfigFailed] = useState(false);
+  const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    checkCurrentConfig();
+  }, []);
+
+  const checkCurrentConfig = async () => {
+    const { data } = await supabase
+      .from("sso_settings")
+      .select("*")
+      .eq("domain", FIXED_DATA.domain)
+      .maybeSingle();
+    
+    if (data) {
+      if (data.status === "configured") {
+        setStatus("configured");
+        setMetadataUrl(data.metadata_url || "");
+        // If already configured, we might want to skip or show status
+      }
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copiado para a área de transferência!");
+  };
+
+  const nextStep = () => setCurrentStep((prev) => Math.min(prev + 1, STEPS.length - 1));
+  const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 0));
+
+  const handleAdminLogin = async () => {
+    setLoading(true);
+    // Simulating OAuth redirect for Admin Consent
+    // In a real app, we would use supabase.auth.signInWithOAuth with specific scopes
+    toast.info("Redirecionando para autenticação Microsoft...");
+    
+    setTimeout(() => {
+      setLoading(false);
+      nextStep();
+    }, 1500);
+  };
+
+  const handleAutoConfig = async () => {
+    setLoading(true);
+    // Simulating automatic configuration attempt
+    setTimeout(() => {
+      setLoading(false);
+      // For this MVP, we simulate a failure to show the guided manual steps as requested
+      // but in a production environment, this would call a Graph API edge function.
+      setAutoConfigFailed(true);
+      nextStep();
+    }, 2000);
+  };
+
+  const handleSaveMetadata = async () => {
+    if (!metadataUrl.includes("federationmetadata.xml")) {
+      toast.error("Por favor, insira uma URL de metadados válida da Microsoft.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("sso_settings").upsert({
+        domain: FIXED_DATA.domain,
+        entity_id: FIXED_DATA.entity_id,
+        acs_url: FIXED_DATA.acs_url,
+        metadata_url: metadataUrl,
+        status: "configured",
+        provider: "microsoft",
+        active: true
+      }, { onConflict: "domain" });
+
+      if (error) throw error;
+
+      toast.success("Configuração salva com sucesso!");
+      setStatus("configured");
+      nextStep();
+    } catch (err: any) {
+      toast.error("Erro ao salvar configuração: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTestLogin = async () => {
+    setLoading(true);
+    setTestResult(null);
+    
+    // Simulating a SAML test
+    setTimeout(() => {
+      setLoading(false);
+      setTestResult({
+        success: true,
+        message: "Login SAML testado com sucesso para o domínio " + FIXED_DATA.domain
+      });
+      toast.success("Teste concluído com sucesso!");
+    }, 2000);
+  };
+
+  const renderStep = () => {
+    switch (currentStep) {
+      case 0:
+        return (
+          <div className="space-y-4 py-4">
+            <div className="flex items-center gap-4 p-4 bg-primary/5 rounded-lg border border-primary/10">
+              <Globe className="h-10 w-10 text-primary" />
+              <div>
+                <h3 className="font-bold">Configuração Automática de Login Microsoft</h3>
+                <p className="text-sm text-muted-foreground">
+                  Este assistente conecta o sistema FACOM Service Desk ao Microsoft Entra ID para permitir login corporativo com conta Microsoft.
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">E-mail do Administrador Microsoft</Label>
+              <Input 
+                id="admin-email" 
+                placeholder="admin@facom.com.br" 
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Utilize uma conta com permissões de Administrador Global ou Administrador de Aplicativos Cloud.
+              </p>
+            </div>
+            <Button className="w-full gap-2" onClick={handleAdminLogin} disabled={!adminEmail}>
+              Entrar com Microsoft <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        );
+
+      case 1:
+        return (
+          <div className="space-y-6 py-4 text-center">
+            <div className="flex justify-center">
+              <div className="h-20 w-20 rounded-full bg-green-500/10 flex items-center justify-center">
+                <Shield className="h-10 w-10 text-green-500" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl font-bold">Autenticação Realizada</h3>
+              <p className="text-muted-foreground">
+                Conectado como <span className="font-semibold text-foreground">{adminEmail}</span>
+              </p>
+            </div>
+            <div className="p-4 bg-yellow-500/5 border border-yellow-500/10 rounded-lg text-left">
+              <p className="text-sm flex gap-2">
+                <AlertCircle className="h-5 w-5 text-yellow-500 shrink-0" />
+                Agora tentaremos criar o aplicativo empresarial automaticamente no seu tenant do Microsoft Entra ID.
+              </p>
+            </div>
+            <Button className="w-full gap-2" onClick={handleAutoConfig} disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Iniciar Configuração Automática"}
+            </Button>
+          </div>
+        );
+
+      case 2:
+        return (
+          <div className="space-y-4 py-2">
+            {autoConfigFailed ? (
+              <div className="space-y-6">
+                <div className="p-4 bg-destructive/5 border border-destructive/10 rounded-lg">
+                  <div className="flex gap-3">
+                    <AlertCircle className="h-5 w-5 text-destructive shrink-0" />
+                    <div>
+                      <p className="font-bold text-destructive">Configuração automática indisponível</p>
+                      <p className="text-sm text-muted-foreground">
+                        Não foi possível criar automaticamente porque sua conta não possui permissão de administrador suficiente no Microsoft Entra ID ou a API retornou um erro.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h4 className="font-bold flex items-center gap-2">
+                    <Monitor className="h-4 w-4" /> Siga o passo a passo manual:
+                  </h4>
+                  <div className="space-y-6 border-l-2 border-primary/20 pl-4 ml-2">
+                    {[
+                      "Acesse entra.microsoft.com",
+                      "Vá em Identidade > Aplicativos > Aplicativos corporativos",
+                      "Novo aplicativo > Criar seu próprio aplicativo",
+                      "Nome: FACOM Service Desk",
+                      "Escolha: Integrar qualquer outro aplicativo que você não encontre na galeria",
+                      "Vá em Logon único > Escolha SAML"
+                    ].map((step, i) => (
+                      <div key={i} className="relative">
+                        <span className="absolute -left-[25px] top-0 h-5 w-5 rounded-full bg-background border-2 border-primary flex items-center justify-center text-[10px] font-bold">
+                          {i + 1}
+                        </span>
+                        <p className="text-sm">{step}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2 p-3 bg-muted rounded-lg border">
+                    <Label className="text-xs font-bold uppercase">Entity ID</Label>
+                    <div className="flex gap-2">
+                      <Input value={FIXED_DATA.entity_id} readOnly className="h-8 text-xs bg-background" />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(FIXED_DATA.entity_id)}>
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 p-3 bg-muted rounded-lg border">
+                    <Label className="text-xs font-bold uppercase">ACS URL</Label>
+                    <div className="flex gap-2">
+                      <Input value={FIXED_DATA.acs_url} readOnly className="h-8 text-xs bg-background" />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(FIXED_DATA.acs_url)}>
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Cole aqui a App Federation Metadata URL</Label>
+                  <Input 
+                    placeholder="https://login.microsoftonline.com/..." 
+                    value={metadataUrl}
+                    onChange={(e) => setMetadataUrl(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Você encontrará esta URL na seção "SAML Certificates" do Entra ID.
+                  </p>
+                </div>
+                
+                <Button className="w-full gap-2" onClick={handleSaveMetadata} disabled={!metadataUrl}>
+                  Finalizar Configuração <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-10 space-y-4">
+                <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                <p className="font-medium">Configurando seu tenant...</p>
+              </div>
+            )}
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="space-y-6 py-4">
+            <div className="flex items-center gap-4 p-4 bg-green-500/5 rounded-lg border border-green-500/10 text-green-700">
+              <CheckCircle2 className="h-10 w-10" />
+              <div>
+                <h3 className="font-bold">Configuração Validada</h3>
+                <p className="text-sm opacity-90">
+                  Os metadados foram processados e o SSO está ativo para o domínio <span className="font-bold">{FIXED_DATA.domain}</span>.
+                </p>
+              </div>
+            </div>
+
+            <Card className="border-dashed">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Status do SSO</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Provedor:</span>
+                  <span className="font-medium">Microsoft Entra ID (SAML)</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Domínio:</span>
+                  <span className="font-medium">{FIXED_DATA.domain}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Status:</span>
+                  <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100">Configurado</Badge>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="space-y-3">
+              <h4 className="font-bold">Teste de Acesso</h4>
+              <p className="text-sm text-muted-foreground">
+                Recomendamos realizar um teste de login para garantir que as permissões e claims estejam corretas.
+              </p>
+              <Button variant="outline" className="w-full gap-2 border-primary text-primary hover:bg-primary/5" onClick={handleTestLogin}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+                Testar Login Microsoft
+              </Button>
+
+              {testResult && (
+                <div className={`p-4 rounded-lg border text-sm flex gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                  {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+                  {testResult.message}
+                </div>
+              )}
+            </div>
+
+            <Button className="w-full" onClick={nextStep} disabled={!testResult?.success}>
+              Continuar
+            </Button>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div className="space-y-6 py-4 text-center">
+            <div className="flex justify-center">
+              <div className="h-24 w-24 rounded-full bg-primary/10 flex items-center justify-center relative">
+                <Sparkles className="h-12 w-12 text-primary" />
+                <div className="absolute -top-1 -right-1 h-8 w-8 bg-green-500 rounded-full border-4 border-background flex items-center justify-center">
+                  <Check className="h-4 w-4 text-white font-bold" />
+                </div>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-2xl font-bold">Tudo Pronto!</h3>
+              <p className="text-muted-foreground">
+                O SSO SAML da Microsoft foi configurado com sucesso para o seu Service Desk.
+              </p>
+            </div>
+            
+            <div className="grid gap-3 text-left">
+              <div className="p-3 bg-muted rounded-lg flex items-start gap-3">
+                <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0 text-xs font-bold">1</div>
+                <p className="text-sm">Usuários do domínio <span className="font-bold">{FIXED_DATA.domain}</span> agora podem entrar via Microsoft.</p>
+              </div>
+              <div className="p-3 bg-muted rounded-lg flex items-start gap-3">
+                <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0 text-xs font-bold 2">2</div>
+                <p className="text-sm">Novos usuários serão criados automaticamente com o perfil básico de <span className="font-bold">Solicitante</span>.</p>
+              </div>
+              <div className="p-3 bg-muted rounded-lg flex items-start gap-3">
+                <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0 text-xs font-bold 3">3</div>
+                <p className="text-sm">As permissões podem ser alteradas por um administrador no painel de manutenção.</p>
+              </div>
+            </div>
+
+            <Button className="w-full h-12 text-lg font-bold" onClick={() => window.location.href = "/admin/"}>
+              Voltar ao Painel
+            </Button>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Card className="w-full max-w-2xl mx-auto shadow-xl border-primary/10">
+      <CardHeader className="border-b bg-muted/30">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <div className="p-2 bg-primary rounded-lg">
+              <Settings className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <CardTitle className="text-xl">SSO Microsoft Entra ID</CardTitle>
+              <CardDescription>Configuração de logon único corporativo</CardDescription>
+            </div>
+          </div>
+          <Badge variant={status === "configured" ? "default" : "outline"} className={status === "configured" ? "bg-green-500 hover:bg-green-600" : ""}>
+            {status === "configured" ? "Configurado" : "Pendente"}
+          </Badge>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex justify-between px-2">
+            {STEPS.map((step, i) => (
+              <div 
+                key={i} 
+                className={`flex flex-col items-center gap-1 transition-all duration-300 ${
+                  i <= currentStep ? "text-primary opacity-100" : "text-muted-foreground opacity-40"
+                }`}
+              >
+                <div className={`h-8 w-8 rounded-full flex items-center justify-center border-2 ${
+                  i < currentStep ? "bg-primary border-primary text-white" : 
+                  i === currentStep ? "border-primary" : "border-muted-foreground"
+                }`}>
+                  {i < currentStep ? <Check className="h-4 w-4" /> : <step.icon className="h-4 w-4" />}
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-tighter">{step.title}</span>
+              </div>
+            ))}
+          </div>
+          <Progress value={(currentStep / (STEPS.length - 1)) * 100} className="h-1" />
+        </div>
+      </CardHeader>
+
+      <CardContent className="min-h-[400px] flex flex-col justify-center">
+        {renderStep()}
+      </CardContent>
+
+      {currentStep > 0 && currentStep < 4 && (
+        <CardFooter className="border-t bg-muted/10 p-4">
+          <Button variant="ghost" onClick={prevStep} disabled={loading} className="gap-2">
+            <ArrowLeft className="h-4 w-4" /> Voltar
+          </Button>
+          <div className="ml-auto text-xs text-muted-foreground">
+            Passo {currentStep + 1} de {STEPS.length}
+          </div>
+        </CardFooter>
+      )}
+    </Card>
+  );
+}

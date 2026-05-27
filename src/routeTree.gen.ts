@@ -24,6 +24,7 @@ import { Route as AssetsNewRouteImport } from './routes/assets/new'
 import { Route as AssetsAssetIdRouteImport } from './routes/assets/$assetId'
 import { Route as AdminEvaluationsRouteImport } from './routes/admin.evaluations'
 import { Route as AdminEmailSettingsRouteImport } from './routes/admin.email-settings'
+import { Route as AdminAuthSsoRouteImport } from './routes/admin.auth-sso'
 import { Route as AdminAiRouteImport } from './routes/admin.ai'
 import { Route as TicketsEditTicketIdRouteImport } from './routes/tickets/edit.$ticketId'
 
@@ -102,6 +103,11 @@ const AdminEmailSettingsRoute = AdminEmailSettingsRouteImport.update({
   path: '/admin/email-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAuthSsoRoute = AdminAuthSsoRouteImport.update({
+  id: '/admin/auth-sso',
+  path: '/admin/auth-sso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAiRoute = AdminAiRouteImport.update({
   id: '/admin/ai',
   path: '/admin/ai',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/admin/ai': typeof AdminAiRoute
+  '/admin/auth-sso': typeof AdminAuthSsoRoute
   '/admin/email-settings': typeof AdminEmailSettingsRoute
   '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/admin/ai': typeof AdminAiRoute
+  '/admin/auth-sso': typeof AdminAuthSsoRoute
   '/admin/email-settings': typeof AdminEmailSettingsRoute
   '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/admin/ai': typeof AdminAiRoute
+  '/admin/auth-sso': typeof AdminAuthSsoRoute
   '/admin/email-settings': typeof AdminEmailSettingsRoute
   '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/settings'
     | '/admin/ai'
+    | '/admin/auth-sso'
     | '/admin/email-settings'
     | '/admin/evaluations'
     | '/assets/$assetId'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/settings'
     | '/admin/ai'
+    | '/admin/auth-sso'
     | '/admin/email-settings'
     | '/admin/evaluations'
     | '/assets/$assetId'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/settings'
     | '/admin/ai'
+    | '/admin/auth-sso'
     | '/admin/email-settings'
     | '/admin/evaluations'
     | '/assets/$assetId'
@@ -237,6 +249,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
   AdminAiRoute: typeof AdminAiRoute
+  AdminAuthSsoRoute: typeof AdminAuthSsoRoute
   AdminEmailSettingsRoute: typeof AdminEmailSettingsRoute
   AdminEvaluationsRoute: typeof AdminEvaluationsRoute
   AssetsAssetIdRoute: typeof AssetsAssetIdRoute
@@ -358,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEmailSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/auth-sso': {
+      id: '/admin/auth-sso'
+      path: '/admin/auth-sso'
+      fullPath: '/admin/auth-sso'
+      preLoaderRoute: typeof AdminAuthSsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/ai': {
       id: '/admin/ai'
       path: '/admin/ai'
@@ -381,6 +401,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
   AdminAiRoute: AdminAiRoute,
+  AdminAuthSsoRoute: AdminAuthSsoRoute,
   AdminEmailSettingsRoute: AdminEmailSettingsRoute,
   AdminEvaluationsRoute: AdminEvaluationsRoute,
   AssetsAssetIdRoute: AssetsAssetIdRoute,

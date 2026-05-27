@@ -15,6 +15,8 @@ import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Glob
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
+import { SAMLSSOWizard } from "@/components/admin/SAMLSSOWizard";
+
 import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -598,12 +600,14 @@ function AdminPage() {
 
         <TabsContent value="users">
           <Tabs defaultValue="profiles" className="space-y-4">
-            <TabsList className="grid grid-cols-4 w-[600px] h-9 bg-muted/30">
+            <TabsList className="grid grid-cols-5 w-[750px] h-9 bg-muted/30">
               <TabsTrigger value="profiles" className="text-xs">Usuários e Perfis ({profiles?.length || 0})</TabsTrigger>
               <TabsTrigger value="microsoft" className="text-xs">Office 365</TabsTrigger>
+              <TabsTrigger value="sso" className="text-xs">SSO Microsoft</TabsTrigger>
               <TabsTrigger value="participants" className="text-xs">Participantes ({participants?.length || 0})</TabsTrigger>
               <TabsTrigger value="sync-history" className="text-xs">Histórico Sync</TabsTrigger>
             </TabsList>
+
 
             <TabsContent value="profiles">
               <Card>
@@ -699,7 +703,12 @@ function AdminPage() {
               <MicrosoftIntegration />
             </TabsContent>
 
+            <TabsContent value="sso">
+              <SAMLSSOWizard />
+            </TabsContent>
+
             <TabsContent value="participants">
+
               <Card>
                 <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
                 <CardContent><ParticipantsTable participants={participants} /></CardContent>

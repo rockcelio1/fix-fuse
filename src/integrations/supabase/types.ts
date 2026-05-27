@@ -893,6 +893,87 @@ export type Database = {
           },
         ]
       }
+      sso_settings: {
+        Row: {
+          acs_url: string
+          active: boolean | null
+          app_id: string | null
+          configured_at: string | null
+          configured_by: string | null
+          created_at: string | null
+          domain: string
+          entity_id: string
+          id: string
+          last_test_at: string | null
+          metadata_url: string | null
+          provider: string
+          status: string
+          tenant_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          acs_url: string
+          active?: boolean | null
+          app_id?: string | null
+          configured_at?: string | null
+          configured_by?: string | null
+          created_at?: string | null
+          domain: string
+          entity_id: string
+          id?: string
+          last_test_at?: string | null
+          metadata_url?: string | null
+          provider?: string
+          status?: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          acs_url?: string
+          active?: boolean | null
+          app_id?: string | null
+          configured_at?: string | null
+          configured_by?: string | null
+          created_at?: string | null
+          domain?: string
+          entity_id?: string
+          id?: string
+          last_test_at?: string | null
+          metadata_url?: string | null
+          provider?: string
+          status?: string
+          tenant_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      sso_test_logs: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          id: string
+          message: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          message?: string | null
+          status: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          message?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       system_audit_logs: {
         Row: {
           action: string
