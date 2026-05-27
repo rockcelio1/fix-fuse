@@ -923,6 +923,7 @@ export type Database = {
           email: string
           email_confirmed: boolean | null
           email_confirmed_at: string | null
+          force_password_change: boolean | null
           full_name: string
           id: string
           is_active: boolean
@@ -944,6 +945,7 @@ export type Database = {
           email: string
           email_confirmed?: boolean | null
           email_confirmed_at?: string | null
+          force_password_change?: boolean | null
           full_name?: string
           id: string
           is_active?: boolean
@@ -965,6 +967,7 @@ export type Database = {
           email?: string
           email_confirmed?: boolean | null
           email_confirmed_at?: string | null
+          force_password_change?: boolean | null
           full_name?: string
           id?: string
           is_active?: boolean
@@ -1781,6 +1784,10 @@ export type Database = {
       current_user_has_any_role: {
         Args: { _roles: Database["public"]["Enums"]["app_role"][] }
         Returns: boolean
+      }
+      export_participants_to_users: {
+        Args: { default_password_hash: string }
+        Returns: Json
       }
       has_role: {
         Args: {
