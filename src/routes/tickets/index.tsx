@@ -24,7 +24,8 @@ import {
   ArrowUpDown,
   CheckCircle2,
   Trash2,
-  Edit
+  Edit,
+  RefreshCw
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -154,6 +155,39 @@ function TicketListPage() {
     },
     onError: (error: any) => {
       toast.error("Erro ao fechar chamado: " + error.message);
+    },
+  });
+
+  const reopenTicketMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
+      
+      const { error } = await supabase
+        .from("tickets")
+        .update({ 
+          status: ticket?.assigned_to ? "em_atendimento" : "novo",
+          resolved_at: null,
+          closed_at: null
+        })
+        .eq("id", id);
+      if (error) throw error;
+
+      // Notificar o técnico se houver um atribuído
+      if (ticket?.assigned_to) {
+        await supabase.from("notifications").insert({
+          user_id: ticket.assigned_to,
+          title: "Chamado Reaberto",
+          body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
+          link: `/tickets/${ticket.id}`
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      toast.success("Chamado reaberto com sucesso!");
+    },
+    onError: (error: any) => {
+      toast.error("Erro ao reabrir chamado: " + error.message);
     },
   });
 
@@ -336,6 +370,17 @@ function TicketListPage() {
                                 <CheckCircle2 className="h-4 w-4" />
                               </Button>
                             )}
+                            {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                onClick={() => reopenTicketMutation.mutate(ticket.id)}
+                                title="Reabrir Chamado"
+                              >
+                                <RefreshCw className={`h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
+                              </Button>
+                            )}
                             <Button 
                               variant="ghost" 
                               size="icon" 
@@ -370,7 +415,15 @@ function TicketListPage() {
                                 >
                                   <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
                                 </DropdownMenuItem>
-                              )}
+                                )}
+                               {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
+                                 <DropdownMenuItem 
+                                   className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
+                                   onClick={() => reopenTicketMutation.mutate(ticket.id)}
+                                 >
+                                   <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
+                                 </DropdownMenuItem>
+                               )}
                               <DropdownMenuItem 
                                 className="text-destructive focus:text-destructive focus:bg-destructive/10"
                                 onClick={() => {
