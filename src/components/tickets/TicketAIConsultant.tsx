@@ -424,13 +424,14 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
             >
               <div className="flex-1 flex gap-2">
                 <Input 
-                  placeholder="Descreva o problema aqui..." 
+                  placeholder="Descreva o problema aqui (você pode colar prints)..." 
                   value={input}
                   onChange={(e) => {
                     setInput(e.target.value);
                     setLastInteraction(Date.now());
                     setIsWarningSent(false);
                   }}
+                  onPaste={handlePaste}
                   disabled={isLoading}
                   className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold flex-1"
                 />
