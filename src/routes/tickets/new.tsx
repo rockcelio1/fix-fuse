@@ -31,6 +31,7 @@ import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle } from "lucide-
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
+import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ticketSchema = z.object({
@@ -57,6 +58,35 @@ function NewTicketPage() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
   const [showForm, setShowForm] = useState(false);
+  const [pendingEvaluation, setPendingEvaluation] = useState<any>(null);
+
+  useEffect(() => {
+    async function checkPendingEvaluation() {
+      if (!user) return;
+      
+      const { data, error } = await supabase
+        .from("tickets")
+        .select("id, ticket_number, title")
+        .eq("user_id", user.id)
+        .in("status", ["resolvido", "fechado"])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (data) {
+        const { data: evalData } = await supabase
+          .from("ticket_evaluations")
+          .select("id")
+          .eq("ticket_id", data.id)
+          .maybeSingle();
+        
+        if (!evalData) {
+          setPendingEvaluation(data);
+        }
+      }
+    }
+    checkPendingEvaluation();
+  }, [user]);
   
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
@@ -194,6 +224,10 @@ function NewTicketPage() {
   });
 
   const handleAIApproval = (data: { title: string; description: string }) => {
+    if (pendingEvaluation) {
+      toast.error("Você possui um chamado pendente de avaliação. Por favor, avalie antes de abrir um novo.");
+      return;
+    }
     form.setValue("title", data.title);
     form.setValue("description", data.description);
     setShowForm(true);
@@ -201,7 +235,28 @@ function NewTicketPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-12">
+    <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
+      <AnimatePresence>
+        {pendingEvaluation && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <div className="max-w-md w-full">
+              <TicketEvaluationForm 
+                ticketId={pendingEvaluation.id} 
+                onSuccess={() => setPendingEvaluation(null)} 
+              />
+              <p className="text-center mt-6 text-sm font-bold text-muted-foreground uppercase tracking-widest bg-background/50 p-2 rounded-lg">
+                ⚠️ AVALIAÇÃO OBRIGATÓRIA: {pendingEvaluation.ticket_number}
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}

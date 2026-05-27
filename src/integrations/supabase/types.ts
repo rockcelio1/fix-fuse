@@ -269,6 +269,36 @@ export type Database = {
         }
         Relationships: []
       }
+      email_notifications_settings: {
+        Row: {
+          created_at: string
+          description: string | null
+          event_type: string
+          id: string
+          is_enabled: boolean
+          sender_email: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          event_type: string
+          id?: string
+          is_enabled?: boolean
+          sender_email?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          event_type?: string
+          id?: string
+          is_enabled?: boolean
+          sender_email?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       internal_group_members: {
         Row: {
           created_at: string
@@ -946,6 +976,44 @@ export type Database = {
             foreignKeyName: "ticket_comments_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_evaluations: {
+        Row: {
+          classification: string
+          created_at: string
+          feedback_text: string | null
+          id: string
+          rating: number
+          ticket_id: string
+          user_id: string
+        }
+        Insert: {
+          classification: string
+          created_at?: string
+          feedback_text?: string | null
+          id?: string
+          rating: number
+          ticket_id: string
+          user_id: string
+        }
+        Update: {
+          classification?: string
+          created_at?: string
+          feedback_text?: string | null
+          id?: string
+          rating?: number
+          ticket_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_evaluations_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: true
             referencedRelation: "tickets"
             referencedColumns: ["id"]
           },

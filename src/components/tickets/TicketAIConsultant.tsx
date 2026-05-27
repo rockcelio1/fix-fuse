@@ -22,7 +22,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Olá! Sou o Assistente Inteligente FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!"
+      content: "Olá! Sou o Assistente Virtual FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!"
     }
   ]);
   const [input, setInput] = useState("");
@@ -208,7 +208,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={isLoading}
-                className="h-12 bg-background border-border/50 focus-visible:ring-primary shadow-inner"
+                className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold"
               />
               <Button 
                 type="submit" 
