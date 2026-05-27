@@ -46,6 +46,7 @@ const DEFAULTS = {
 };
 const FIXED_DATA = DEFAULTS;
 
+
 export function SAMLSSOWizard() {
   const [currentStep, setCurrentStep] = useState(0);
   const { user, role, loading: userLoading } = useCurrentUser();
