@@ -23,16 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 
-function ParticipantsTable() {
+function ParticipantsTable({ participants }: { participants: any[] | undefined }) {
   const queryClient = useQueryClient();
-  const { data: participants } = useQuery({
-    queryKey: ["admin_participants"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("participants").select("*").order("full_name");
-      if (error) throw error;
-      return data;
-    },
-  });
 
   const exportToUsers = async () => {
     if (!participants || participants.length === 0) {
@@ -353,6 +345,15 @@ function AdminPage() {
   const [syncProgress, setSyncProgress] = useState(0);
   const [syncStage, setSyncStage] = useState<string>("");
   const [isSavingProfiles, setIsSavingProfiles] = useState(false);
+
+  const { data: participants } = useQuery({
+    queryKey: ["admin_participants"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("participants").select("*").order("full_name");
+      if (error) throw error;
+      return data;
+    },
+  });
   const [appSettings, setAppSettings] = useState<any>({
     systemName: "CHAMADOS FACOM",
     maintenanceMode: false
@@ -598,9 +599,9 @@ function AdminPage() {
         <TabsContent value="users">
           <Tabs defaultValue="profiles" className="space-y-4">
             <TabsList className="grid grid-cols-4 w-[600px] h-9 bg-muted/30">
-              <TabsTrigger value="profiles" className="text-xs">Usuários e Perfis</TabsTrigger>
+              <TabsTrigger value="profiles" className="text-xs">Usuários e Perfis ({profiles?.length || 0})</TabsTrigger>
               <TabsTrigger value="microsoft" className="text-xs">Office 365</TabsTrigger>
-              <TabsTrigger value="participants" className="text-xs">Participantes</TabsTrigger>
+              <TabsTrigger value="participants" className="text-xs">Participantes ({participants?.length || 0})</TabsTrigger>
               <TabsTrigger value="sync-history" className="text-xs">Histórico Sync</TabsTrigger>
             </TabsList>
 
@@ -701,7 +702,7 @@ function AdminPage() {
             <TabsContent value="participants">
               <Card>
                 <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
-                <CardContent><ParticipantsTable /></CardContent>
+                <CardContent><ParticipantsTable participants={participants} /></CardContent>
               </Card>
             </TabsContent>
 
