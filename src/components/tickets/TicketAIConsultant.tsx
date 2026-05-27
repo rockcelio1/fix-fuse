@@ -75,6 +75,27 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   }, []);
 
   useEffect(() => {
+    const timer = setInterval(() => {
+      const inactiveTime = Date.now() - lastInteraction;
+      
+      if (isOpen && !isApproved) {
+        if (inactiveTime >= INACTIVITY_LIMIT) {
+          setIsOpen(false);
+          toast.error("Chat encerrado por inatividade.");
+        } else if (inactiveTime >= WARNING_LIMIT && !isWarningSent) {
+          setMessages(prev => [...prev, { 
+            role: "assistant", 
+            content: "⚠️ Você ainda está aí? Preciso de sua interação para dar andamento no processo de abertura de chamado!" 
+          }]);
+          setIsWarningSent(true);
+        }
+      }
+    }, 10000);
+
+    return () => clearInterval(timer);
+  }, [lastInteraction, isOpen, isApproved, isWarningSent]);
+
+  useEffect(() => {
     if (scrollRef.current) {
       const scrollElement = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
       if (scrollElement) {
@@ -85,6 +106,45 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }
     }
   }, [messages, isLoading]);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error("Por favor, selecione uma imagem.");
+      return;
+    }
+
+    setIsLoading(true);
+    setLastInteraction(Date.now());
+    setIsWarningSent(false);
+
+    try {
+      const publicUrl = await uploadProcessedImage(file);
+      setMessages(prev => [...prev, { 
+        role: "user", 
+        content: "Enviei uma imagem para análise.",
+        image_url: publicUrl 
+      }]);
+
+      const { data, error } = await supabase.functions.invoke("chat-with-ai", {
+        body: { 
+          message: "O usuário enviu uma imagem. Analise o contexto anterior e a imagem (URL: " + publicUrl + ") para ajudar no diagnóstico.",
+          history: messages.slice(-10),
+          systemPrompt: `Você é o assistente técnico da FACOM. Analise a imagem enviada se necessário para o diagnóstico. Se precisar abrir chamado, inclua [APROVADO_PARA_CHAMADO].`
+        }
+      });
+
+      if (error) throw error;
+      setMessages(prev => [...prev, { role: "assistant", content: data.reply }]);
+    } catch (error: any) {
+      console.error("Erro no upload/análise:", error);
+      toast.error("Erro ao processar imagem.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
