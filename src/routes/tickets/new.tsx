@@ -71,6 +71,26 @@ function NewTicketPage() {
   const [pendingEvaluation, setPendingEvaluation] = useState<any>(null);
   const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>("new_ticket", {});
   const [showDraftDialog, setShowDraftDialog] = useState(false);
+  const [viewTicketId, setViewTicketId] = useState<string | null>(null);
+
+  const { data: viewTicketData } = useQuery({
+    queryKey: ["ticket_preview", viewTicketId],
+    queryFn: async () => {
+      if (!viewTicketId) return null;
+      const { data, error } = await supabase
+        .from("tickets")
+        .select(`
+          *,
+          category:ticket_categories(name),
+          subcategory:ticket_subcategories(name)
+        `)
+        .eq("id", viewTicketId)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!viewTicketId,
+  });
 
   const checkPendingEvaluation = async () => {
     if (!user) return;
