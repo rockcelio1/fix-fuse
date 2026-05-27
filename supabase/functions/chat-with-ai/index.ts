@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { message, history } = await req.json();
+    const { message, history, systemPrompt: frontendSystemPrompt } = await req.json();
     
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -31,10 +31,14 @@ serve(async (req) => {
     const defaultSystemPrompt = `Você é o Assistente Inteligente da FACOM (Central de Chamados). 
 Seu objetivo é ajudar o usuário a resolver problemas técnicos simples (TI, Manutenção, Sistemas) ANTES de ele precisar abrir um chamado oficial.
 Seja conciso, educado e forneça passos práticos.
-Se o problema parecer complexo ou exigir intervenção física técnica, sugira gentilmente que ele abra o chamado usando o botão "Novo Chamado".
+Se o problema parecer complexo ou exigir intervenção física técnica, sugira gentilmente que ele abra o chamado.
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
-    const systemPrompt = aiSettings?.system_prompt || defaultSystemPrompt;
+    // Combine database prompt with frontend instructions if provided
+    const basePrompt = aiSettings?.system_prompt || defaultSystemPrompt;
+    const systemPrompt = frontendSystemPrompt 
+      ? `${basePrompt}\n\nINSTRUÇÕES ADICIONAIS PARA ESTA INTERAÇÃO:\n${frontendSystemPrompt}`
+      : basePrompt;
 
     const messages = [
       { role: "system", content: systemPrompt },
