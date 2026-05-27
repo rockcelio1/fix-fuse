@@ -176,6 +176,9 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Atendimento iniciado!");
       
+      // Notificar navegador
+      browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
+      
       // Notificar o usuário
       if (ticket) {
         supabase.from("notifications").insert({
