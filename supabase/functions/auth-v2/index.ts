@@ -184,86 +184,62 @@ serve(async (req) => {
       });
     }
 
-    if (action === "export-participants") {
-      // 1. Get all participants who are not yet users
-      const { data: participants, error: participantsError } = await supabaseClient
-        .from("participants")
-        .select("*")
-        .eq("is_active_system", true);
+    if (action === "create-user") {
+      const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
+        email,
+        password: password || "@@@123a",
+        email_confirm: true,
+        user_metadata: { full_name: fullName, phone },
+      });
 
-      if (participantsError) throw participantsError;
+      if (authError) throw authError;
 
-      const defaultPassword = "@@@123a";
-      let imported = 0;
-      let alreadyExists = 0;
-      let errors = 0;
-
-      for (const p of participants) {
-        try {
-          // Check if profile already exists
-          const { data: existingProfile } = await supabaseClient
-            .from("profiles")
-            .select("id")
-            .ilike("email", p.email)
-            .maybeSingle();
-
-          if (existingProfile) {
-            alreadyExists++;
-            continue;
-          }
-
-          // Create auth user
-          const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
-            email: p.email,
-            password: defaultPassword,
-            email_confirm: true,
-            user_metadata: { full_name: p.full_name, phone: p.phone },
-          });
-
-          if (authError) {
-            console.error(`Error creating auth user for ${p.email}:`, authError);
-            errors++;
-            continue;
-          }
-
-          const userId = authUser.user.id;
-
-          // Profile is created by trigger in DB, but we need to update it
-          // with status 'active', confirmed, and force_password_change
-          const { error: profileError } = await supabaseClient
-            .from("profiles")
-            .update({
-              full_name: p.full_name,
-              status: "active",
-              email_confirmed: true,
-              email_confirmed_at: new Date().toISOString(),
-              force_password_change: true,
-              phone: p.phone,
-              job_title: p.job_title,
-              microsoft_user_id: p.microsoft_user_id
-            })
-            .eq("id", userId);
-
-          if (profileError) {
-            console.error(`Error updating profile for ${p.email}:`, profileError);
-            errors++;
-            continue;
-          }
-
-          // Assign role if specified in participant or default to solicitante
-          const userRole = p.internal_role || "solicitante";
-          await supabaseClient.from("user_roles").insert({
-            user_id: userId,
-            role: userRole
-          });
-
-          imported++;
-        } catch (err) {
-          console.error(`Failed to process participant ${p.email}:`, err);
-          errors++;
-        }
+      const userId = authUser.user.id;
+      
+      // Assign role
+      if (role) {
+        await supabaseClient.from("user_roles").insert({
+          user_id: userId,
+          role: role
+        });
       }
 
+      await supabaseClient.from("profiles").update({
+        force_password_change: true,
+        status: "active",
+        email_confirmed: true
+      }).eq("id", userId);
+
+      return new Response(JSON.stringify({ success: true, userId }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "delete-user") {
+      const { userId } = await req.json();
+      const { error } = await supabaseClient.auth.admin.deleteUser(userId);
+      if (error) throw error;
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "bulk-update-roles") {
+      const { userIds, role: newRole } = await req.json();
+      
+      for (const id of userIds) {
+        await supabaseClient.from("user_roles").delete().eq("user_id", id);
+        await supabaseClient.from("user_roles").insert({ user_id: id, role: newRole });
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "export-participants") {
+...
       return new Response(JSON.stringify({ 
         success: true, 
         summary: { imported, alreadyExists, errors } 
