@@ -283,6 +283,18 @@ function NewTicketPage() {
       // Notificar navegador
       browserNotifications.notify("Chamado Aberto", `Seu chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
       
+      // Enviar e-mail de abertura
+      if (user && data) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: data.id,
+            type: "new",
+            recipientEmail: user.email,
+            ticketNumber: data.ticket_number
+          }
+        }).then();
+      }
+      
       navigate({ to: "/tickets" });
     },
     onError: (error: any) => {
