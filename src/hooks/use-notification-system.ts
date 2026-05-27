@@ -28,14 +28,21 @@ export function useNotificationSystem() {
       audioRef.current.currentTime = 0;
     }
 
-    const soundPath = `${window.location.origin}/sounds/${settings.soundType}.mp3`;
+    const soundPath = `/sounds/${settings.soundType}.mp3`;
     const audio = new Audio(soundPath);
     audio.volume = settings.volume;
     audioRef.current = audio;
     
-    audio.play().catch(err => {
-      console.warn("Audio play failed, possibly due to browser restriction:", err);
-    });
+    // Força o carregamento
+    audio.load();
+    
+    // Toca o som
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        console.warn("Reprodução automática bloqueada pelo navegador. O usuário precisa interagir com a página primeiro.", err);
+      });
+    }
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
