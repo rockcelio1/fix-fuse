@@ -70,35 +70,32 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 };
 
 function TicketListPage() {
+  const { search: searchParam, sortField: sortFieldParam, sortDirection: sortDirectionParam } = useSearch({ from: "/tickets/" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortField, setSortField] = useState<string>("created_at");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  
+  const [searchTerm, setSearchTerm] = useState(searchParam || "");
+  const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
 
-  const { data: tickets, isLoading } = useQuery({
-    queryKey: ["tickets"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tickets")
-        .select(`
-          *,
-          profiles!tickets_user_id_fkey (full_name),
-          ticket_categories (name)
-        `);
+  const updateFilters = (updates: any) => {
+    navigate({
+      to: "/tickets",
+      search: (prev: any) => ({ ...prev, ...updates }),
+      replace: true
+    });
+  };
 
-      if (error) throw error;
-      return data;
-    },
-  });
+  const handleSearchChange = (val: string) => {
+    setSearchTerm(val);
+    updateFilters({ search: val });
+  };
 
   const handleSort = (field: string) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortDirection("asc");
-    }
+    const newDir = sortField === field && sortDirection === "asc" ? "desc" : "asc";
+    setSortField(field);
+    setSortDirection(newDir);
+    updateFilters({ sortField: field, sortDirection: newDir });
   };
 
   const deleteTicketMutation = useMutation({
