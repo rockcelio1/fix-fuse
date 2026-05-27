@@ -37,6 +37,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,6 +77,7 @@ function TicketListPage() {
   const { search: searchParam, sortField: sortFieldParam, sortDirection: sortDirectionParam } = useSearch({ from: "/tickets/" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user, role } = useCurrentUser();
   
   const [searchTerm, setSearchTerm] = useState(searchParam || "");
   const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
@@ -126,13 +128,19 @@ function TicketListPage() {
   const { data: tickets, isLoading } = useQuery({
     queryKey: ["tickets"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("tickets")
         .select(`
           *,
           profiles!tickets_user_id_fkey (full_name),
           ticket_categories (name)
         `);
+
+      if (role === 'solicitante' && user) {
+        query = query.eq("user_id", user.id);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       return data;
