@@ -163,6 +163,10 @@ function TicketListPage() {
     mutationFn: async (id: string) => {
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
       
+      if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
+        throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
+      }
+
       const { error } = await supabase
         .from("tickets")
         .update({ 
