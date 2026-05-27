@@ -119,11 +119,6 @@ function TicketDetailsPage() {
     addCommentMutation.mutate(comment);
   };
 
-  if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
-  if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
-
-  return (
-    <div className="space-y-6">
   const startServiceMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Usuário não autenticado");
@@ -146,10 +141,10 @@ function TicketDetailsPage() {
   });
 
   const updateProceduresMutation = useMutation({
-    mutationFn: async (procedimentos: string) => {
+    mutationFn: async (procs: string) => {
       const { error } = await supabase
         .from("tickets")
-        .update({ atendimento_procedimentos: procedimentos })
+        .update({ atendimento_procedimentos: procs })
         .eq("id", ticketId);
       if (error) throw error;
     },
@@ -167,6 +162,7 @@ function TicketDetailsPage() {
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
 
   return (
+
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
