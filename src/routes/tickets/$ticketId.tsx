@@ -41,6 +41,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { RefreshCw, Star } from "lucide-react";
+import { canReopenTicket } from "@/utils/businessDays";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
   validateSearch: (search: Record<string, unknown>) => {
