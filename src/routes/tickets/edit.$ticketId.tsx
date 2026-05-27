@@ -82,12 +82,12 @@ function EditTicketPage() {
   useEffect(() => {
     if (ticket) {
       form.reset({
-        title: ticket.title,
-        description: ticket.description,
-        category_id: ticket.category_id,
-        subcategory_id: ticket.subcategory_id,
-        urgency: ticket.urgency as any,
-        impact: ticket.impact as any,
+        title: ticket.title || "",
+        description: ticket.description || "",
+        category_id: ticket.category_id || "",
+        subcategory_id: ticket.subcategory_id || "",
+        urgency: (ticket.urgency as any) || "media",
+        impact: (ticket.impact as any) || "medio",
         location: ticket.location || "",
         tried_solutions: ticket.tried_solutions || "",
       });
