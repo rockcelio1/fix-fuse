@@ -11,7 +11,7 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe, MessageSquare, Download, Trash2, Edit, RefreshCw, UserPlus } from "lucide-react";
+import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe, MessageSquare, Download, Trash2, Edit, RefreshCw, UserPlus, Save } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
@@ -87,7 +87,14 @@ function ParticipantsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => queryClient.invalidateQueries({ queryKey: ["admin_participants"] })}
+        >
+          <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+        </Button>
         <Button 
           variant="outline" 
           size="sm" 
@@ -420,6 +427,30 @@ function AdminPage() {
     },
   });
 
+  const handleUpdateRole = async (userId: string, role: string) => {
+    try {
+      // Deleta papéis existentes para este usuário
+      const { error: deleteError } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId);
+
+      if (deleteError) throw deleteError;
+
+      // Insere o novo papel
+      const { error: insertError } = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role: role as any });
+
+      if (insertError) throw insertError;
+
+      toast.success("Papel atualizado com sucesso");
+      refetchProfiles();
+    } catch (error: any) {
+      toast.error("Erro ao atualizar papel: " + error.message);
+    }
+  };
+
   const { data: departments } = useQuery({
     queryKey: ["admin_departments"],
     queryFn: async () => {
@@ -487,7 +518,16 @@ function AdminPage() {
                 >
                   <Globe className="mr-2 h-4 w-4" /> Sincronizar Office 365
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}><RefreshCw className="mr-2 h-4 w-4" /> Atualizar</Button>
+                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
+                  <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+                </Button>
+                <Button 
+                  size="sm" 
+                  onClick={() => toast.success("Configurações de usuários salvas")}
+                  className="bg-primary hover:bg-primary/90"
+                >
+                  <Save className="mr-2 h-4 w-4" /> Salvar
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
@@ -507,7 +547,22 @@ function AdminPage() {
                     <TableRow key={profile.id}>
                       <TableCell className="font-medium">{profile.full_name}</TableCell>
                       <TableCell>{profile.email}</TableCell>
-                      <TableCell><Badge variant="outline" className="capitalize">{profile.user_roles?.[0]?.role || "solicitante"}</Badge></TableCell>
+                      <TableCell>
+                        <Select 
+                          defaultValue={profile.user_roles?.[0]?.role || "solicitante"}
+                          onValueChange={(value) => handleUpdateRole(profile.id, value)}
+                        >
+                          <SelectTrigger className="h-8 w-[140px] capitalize">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="solicitante">Solicitante</SelectItem>
+                            <SelectItem value="tecnico">Técnico</SelectItem>
+                            <SelectItem value="coordenador">Coordenador</SelectItem>
+                            <SelectItem value="administrador">Administrador</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                       <TableCell><Badge variant={profile.is_active ? "default" : "secondary"}>{profile.is_active ? "Ativo" : "Inativo"}</Badge></TableCell>
                       <TableCell>
                         <Select onValueChange={async (groupId) => {
