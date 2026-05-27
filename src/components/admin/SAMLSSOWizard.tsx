@@ -566,38 +566,39 @@ App ID: ${DEFAULTS.app_id}
       case 2:
         return (
           <div className="space-y-4 py-2">
-            {autoConfigFailed ? (
+            {autoConfigFailed || entityId.includes("supabase.co") ? (
               <div className="space-y-6">
-                <div className="p-4 bg-destructive/5 border border-destructive/10 rounded-lg">
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
                   <div className="flex gap-3">
-                    <AlertCircle className="h-5 w-5 text-destructive shrink-0" />
+                    <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
                     <div>
-                      <p className="font-bold text-destructive">Configuração automática indisponível</p>
-                      <p className="text-sm text-muted-foreground">
-                        Não foi possível criar automaticamente porque sua conta não possui permissão de administrador suficiente no Microsoft Entra ID ou a API retornou um erro.
+                      <p className="font-bold text-amber-800 text-sm">Configuração manual obrigatória</p>
+                      <p className="text-xs text-amber-700">
+                        O Entity ID utiliza o domínio supabase.co. O Microsoft Entra ID exige que os identificadores automáticos pertençam a um domínio verificado no seu tenant.
                       </p>
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-4">
-                  <h4 className="font-bold flex items-center gap-2">
-                    <Monitor className="h-4 w-4" /> Siga o passo a passo manual:
+                  <h4 className="font-bold flex items-center gap-2 text-sm">
+                    <Monitor className="h-4 w-4" /> Passo a passo manual no Portal Entra ID:
                   </h4>
-                  <div className="space-y-6 border-l-2 border-primary/20 pl-4 ml-2">
+                  <div className="space-y-3 bg-muted/30 p-4 rounded-lg border text-xs">
                     {[
-                      "Acesse entra.microsoft.com",
+                      "Acesse https://entra.microsoft.com",
                       "Vá em Identidade > Aplicativos > Aplicativos corporativos",
-                      "Novo aplicativo > Criar seu próprio aplicativo",
-                      "Nome: FACOM Service Desk",
-                      "Escolha: Integrar qualquer outro aplicativo que você não encontre na galeria",
-                      "Vá em Logon único > Escolha SAML"
+                      "Abra o aplicativo 'FACOM Service Desk'",
+                      "Vá em Logon único > Escolha SAML",
+                      "Em 'Configuração básica do SAML', clique em Editar",
+                      "Em Identifier / Entity ID, cole o valor abaixo",
+                      "Em Reply URL / ACS URL, cole o valor abaixo",
+                      "Salve e aguarde 1 minuto",
+                      "Atribua os usuários permitidos em 'Usuários e grupos'"
                     ].map((step, i) => (
-                      <div key={i} className="relative">
-                        <span className="absolute -left-[25px] top-0 h-5 w-5 rounded-full bg-background border-2 border-primary flex items-center justify-center text-[10px] font-bold">
-                          {i + 1}
-                        </span>
-                        <p className="text-sm">{step}</p>
+                      <div key={i} className="flex gap-2">
+                        <span className="font-bold text-primary">{i + 1}.</span>
+                        <p>{step}</p>
                       </div>
                     ))}
                   </div>
@@ -605,12 +606,12 @@ App ID: ${DEFAULTS.app_id}
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">Entity ID (Identifier)</Label>
+                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Identifier / Entity ID</Label>
                     <div className="flex gap-2">
                       <Input
                         value={entityId}
-                        onChange={(e) => setEntityId(e.target.value)}
-                        className="h-8 text-xs bg-background"
+                        readOnly
+                        className="h-8 text-[10px] bg-background font-mono"
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(entityId)}>
                         <Copy className="h-3 w-3" />
@@ -618,12 +619,12 @@ App ID: ${DEFAULTS.app_id}
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">ACS URL (Reply URL)</Label>
+                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Reply URL / ACS URL</Label>
                     <div className="flex gap-2">
                       <Input
                         value={acsUrl}
-                        onChange={(e) => setAcsUrl(e.target.value)}
-                        className="h-8 text-xs bg-background"
+                        readOnly
+                        className="h-8 text-[10px] bg-background font-mono"
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(acsUrl)}>
                         <Copy className="h-3 w-3" />
@@ -631,12 +632,12 @@ App ID: ${DEFAULTS.app_id}
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">App ID (Client ID)</Label>
+                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">App ID (Client ID)</Label>
                     <div className="flex gap-2">
                       <Input
                         value={appId}
-                        onChange={(e) => setAppId(e.target.value)}
-                        className="h-8 text-xs bg-background"
+                        readOnly
+                        className="h-8 text-[10px] bg-background font-mono"
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(appId)}>
                         <Copy className="h-3 w-3" />
@@ -644,12 +645,12 @@ App ID: ${DEFAULTS.app_id}
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">Tenant ID (Directory ID)</Label>
+                    <Label className="text-[10px] font-bold uppercase text-muted-foreground">Tenant ID</Label>
                     <div className="flex gap-2">
                       <Input
                         value={tenantId}
-                        onChange={(e) => setTenantId(e.target.value)}
-                        className="h-8 text-xs bg-background"
+                        readOnly
+                        className="h-8 text-[10px] bg-background font-mono"
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(tenantId)}>
                         <Copy className="h-3 w-3" />
@@ -658,52 +659,46 @@ App ID: ${DEFAULTS.app_id}
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>Cole aqui a App Federation Metadata URL</Label>
+                <div className="space-y-2 pt-2 border-t">
+                  <Label className="text-sm">Federation Metadata URL (Cole aqui após configurar no Entra ID)</Label>
                   <Input
                     placeholder="https://login.microsoftonline.com/..."
                     value={metadataUrl}
                     onChange={(e) => setMetadataUrl(e.target.value)}
+                    className="text-xs"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Você encontrará esta URL na seção "SAML Certificates" do Entra ID.
+                </div>
+
+                <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg space-y-2">
+                  <h5 className="text-xs font-bold flex items-center gap-2">
+                    <Sparkles className="h-3 w-3 text-primary" /> Configuração automática avançada
+                  </h5>
+                  <p className="text-[11px] text-muted-foreground">
+                    Para permitir automação total via Microsoft Graph, configure um domínio customizado (ex: auth.facom.com.br) no Supabase. Isso permitirá que o Entity ID use seu domínio verificado.
                   </p>
                 </div>
 
-                {(saving || loading) && progressLabel && (
-                  <div className="space-y-2 p-3 rounded-lg border bg-primary/5">
-                    <div className="flex items-center gap-2 text-sm">
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                      <span>{progressLabel}</span>
-                      <span className="ml-auto font-mono text-xs">{progress}%</span>
-                    </div>
-                    <Progress value={progress} className="h-1.5" />
-                  </div>
-                )}
-
-                <DiagnosticChecklist />
-
-                <div className="grid gap-2 md:grid-cols-3">
+                <div className="grid gap-2 md:grid-cols-2">
                   <Button variant="outline" onClick={handleSaveOnly} disabled={saving || loading} className="gap-2">
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                    Salvar
+                    Salvar Dados
                   </Button>
                   <Button 
                     variant="outline" 
                     onClick={handleTestLogin} 
-                    disabled={saving || loading || status !== "configured"} 
-                    className={`gap-2 ${status !== "configured" ? "opacity-50" : ""}`}
+                    className="gap-2 border-slate-300"
                   >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
                     Testar SSO
                   </Button>
-                  <Button onClick={handleFinalize} disabled={saving || loading || !metadataUrl} className="gap-2">
-                    Finalizar <ArrowRight className="h-4 w-4" />
-                  </Button>
                 </div>
 
-                <Button variant="ghost" className="w-full gap-2 text-xs" onClick={copyFullConfig}>
-                  <Copy className="h-3 w-3" /> Copiar configuração para Entra ID
+                <Button 
+                  onClick={handleFinalize} 
+                  disabled={saving || loading || !metadataUrl} 
+                  className="w-full gap-2 bg-green-600 hover:bg-green-700"
+                >
+                  Confirmar Configuração Manual <ArrowRight className="h-4 w-4" />
                 </Button>
 
                 {testResult && (
@@ -725,9 +720,10 @@ App ID: ${DEFAULTS.app_id}
             ) : (
               <div className="flex flex-col items-center justify-center py-10 space-y-4">
                 <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                <p className="font-medium">Configurando seu tenant...</p>
+                <p className="font-medium">Tentando configuração automática...</p>
               </div>
             )}
+
           </div>
         );
 
