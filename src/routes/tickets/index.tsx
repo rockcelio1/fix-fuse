@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -40,6 +40,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
 export const Route = createFileRoute("/tickets/")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      search: (search.search as string) || "",
+      sortField: (search.sortField as string) || "created_at",
+      sortDirection: (search.sortDirection as "asc" | "desc") || "desc",
+    };
+  },
   component: TicketListPage,
 });
 
@@ -177,7 +184,7 @@ function TicketListPage() {
                 placeholder="Pesquisar por título ou número..."
                 className="pl-9"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto">
