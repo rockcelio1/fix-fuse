@@ -78,20 +78,17 @@ function RootLayout() {
           <motion.img
             src={facomLogo}
             alt="FACOM"
-            initial={{ scale: 0.9, opacity: 0.7, rotate: 0 }}
+            initial={{ scale: 1, opacity: 1, rotate: 0 }}
             animate={{ 
-              scale: [0.95, 1.05, 0.95], 
-              opacity: [0.8, 1, 0.8],
-              rotate: [0, 360]
+              rotate: 360
             }}
             transition={{ 
               repeat: Infinity, 
               duration: 3, 
-              ease: "linear",
-              scale: { duration: 2, repeat: Infinity, ease: "easeInOut" },
-              opacity: { duration: 2, repeat: Infinity, ease: "easeInOut" }
+              ease: "linear"
             }}
             className="h-40 w-40 drop-shadow-[0_0_30px_rgba(232,93,58,0.4)]"
+          />
           />
           <div className="text-center">
             <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Estamos restaurando sua página</p>
