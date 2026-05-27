@@ -13,19 +13,6 @@
   <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/5Sbs2umBpcUwsJQ83UCjE1joeg72/social-images/social-1779816489536-Logo_FACOM_transparente.webp">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
-  <script>
-    (function() {
-      // SPA redirect to Hash History
-      // Se o usuário acessar uma rota direta como /tickets, redirecionamos para /#/tickets
-      // Isso evita o erro 404 em servidores que não suportam fallback de SPA
-      var path = window.location.pathname;
-      var search = window.location.search;
-      if (path !== '/' && !path.includes('.') && !window.location.hash) {
-        var target = '/#' + path + search;
-        window.location.replace(target);
-      }
-    })();
-  </script>
 </head>
   <body class="bg-background text-foreground min-h-screen">
     <div id="root"></div>
