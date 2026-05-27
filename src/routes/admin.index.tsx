@@ -191,7 +191,7 @@ export const Route = createFileRoute("/admin/")({
   validateSearch: (search: Record<string, unknown>) => {
     return {
       tab: (search.tab as string) || "users",
-    };
+    } as { tab: string };
   },
   component: AdminPage,
 });
@@ -355,7 +355,11 @@ function AdminPage() {
   });
 
   const setTab = (newTab: string) => {
-    navigate({ search: { tab: newTab }, replace: true });
+    navigate({ 
+      to: "/admin",
+      search: { tab: newTab }, 
+      replace: true 
+    });
   };
 
   const { data: dbSettings } = useQuery({
