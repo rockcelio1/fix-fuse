@@ -240,10 +240,8 @@ export function MicrosoftIntegration() {
   const handleSaveUserSelection = async () => {
     if (selectedUsers.length === 0) return toast.warning("Nenhum usuário selecionado.");
     
-    // "Salvar seleção" can mean saving the current list of selected users to history or similar.
-    // Given the request, we'll just acknowledge and maybe prepare for import.
-    toast.success(`${selectedUsers.length} usuários marcados e salvos temporariamente na lista.`);
-    logAudit("save_user_selection", "microsoft_365", undefined, { count: selectedUsers.length });
+    // Agora o botão "Salvar" executa a importação definitiva imediatamente
+    await handleImport();
   };
 
   const handleImport = async () => {
