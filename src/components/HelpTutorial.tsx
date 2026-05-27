@@ -91,7 +91,7 @@ export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenCha
 
   const handleStart = async () => {
     setShowPrompt(false);
-    setIsOpen(true);
+    handleInternalOpenChange(true);
     if (user) {
       await supabase.from("user_tutorial_progress").upsert({
         user_id: user.id,
