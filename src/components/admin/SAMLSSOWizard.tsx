@@ -216,7 +216,7 @@ export function SAMLSSOWizard() {
       });
 
       if (ssoError) {
-        let diagnostic = [];
+        let diagnostic: string[] = [];
         if (ssoError.message?.includes("AADSTS700016")) {
           diagnostic = [
             "Verifique se o aplicativo empresarial FACOM Service Desk existe no Entra ID",
