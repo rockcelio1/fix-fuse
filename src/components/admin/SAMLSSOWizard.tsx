@@ -340,18 +340,27 @@ export function SAMLSSOWizard() {
 
             {testResult && (
               <div
-                className={`p-3 rounded-lg border text-sm flex gap-2 ${
+                className={`p-3 rounded-lg border text-sm flex flex-col gap-2 ${
                   testResult.success
                     ? "bg-green-50 border-green-200 text-green-800"
                     : "bg-red-50 border-red-200 text-red-800"
                 }`}
               >
-                {testResult.success ? (
-                  <Check className="h-4 w-4 shrink-0" />
-                ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="flex gap-2">
+                  {testResult.success ? (
+                    <Check className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="font-semibold">{testResult.message}</span>
+                </div>
+                {testResult.diagnostic && (
+                  <ul className="text-xs list-disc pl-6 space-y-1 mt-1 opacity-90">
+                    {testResult.diagnostic.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
                 )}
-                {testResult.message}
               </div>
             )}
           </div>
