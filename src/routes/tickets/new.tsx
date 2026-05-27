@@ -672,6 +672,32 @@ function NewTicketPage() {
                         )}
                       />
                     </div>
+
+                    <div className="grid grid-cols-1 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="requester_email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">
+                              {form.watch("requester_type") === "self" ? "Seu E-mail (Opcional)" : "E-mail do Proprietário (Obrigatório)"}
+                            </FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="usuario@facom.com.br" 
+                                className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" 
+                                {...field} 
+                                required={form.watch("requester_type") === "other"}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-[10px] uppercase font-bold tracking-tighter opacity-50">
+                              As notificações de andamento serão enviadas para este endereço.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </CardContent>
                 </Card>
 
