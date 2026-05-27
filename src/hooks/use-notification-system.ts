@@ -33,7 +33,16 @@ export function useNotificationSystem() {
     audio.volume = settings.volume;
     audioRef.current = audio;
     
-    audio.play().catch(err => console.error("Error playing sound:", err));
+    // Força o carregamento
+    audio.load();
+    
+    // Toca o som
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(err => {
+        console.warn("Reprodução automática bloqueada pelo navegador. O usuário precisa interagir com a página primeiro.", err);
+      });
+    }
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
