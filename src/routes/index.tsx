@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -165,12 +166,16 @@ function DashboardComponent() {
           <p className="text-muted-foreground font-medium mt-1">Bem-vindo à Central de Inteligência FACOM.</p>
         </div>
         <div className="flex items-center gap-4">
-          <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate({ to: "/tickets" })}>
-            Monitorar Atendimentos
-          </Button>
-          <Button className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate({ to: "/tickets/new" })}>
-            <Plus className="mr-2 h-5 w-5" /> NOVO CHAMADO
-          </Button>
+          <HelpTooltip elementKey="monitor-btn">
+            <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate({ to: "/tickets" })}>
+              Monitorar Atendimentos
+            </Button>
+          </HelpTooltip>
+          <HelpTooltip elementKey="new-ticket-btn">
+            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate({ to: "/tickets/new" })}>
+              <Plus className="mr-2 h-5 w-5" /> NOVO CHAMADO
+            </Button>
+          </HelpTooltip>
         </div>
       </div>
 
