@@ -1,16 +1,30 @@
-I will implement the requested features for ticket management:
+# Plan: Transition from SAML to Microsoft OAuth
 
-1.  **Notification on Resolution**: Ensure the user receives a clear notification when their ticket is marked as "Resolvido".
-2.  **Reopen Ticket**: Add a "Reabrir Chamado" button in the ticket details page for tickets that are "Resolvido" or "Fechado". This will set the status back to "em_atendimento" (or "novo" if unassigned) and notify the technician.
-3.  **Evaluate Ticket**: Add an "Avaliar Atendimento" button in the ticket details page for tickets that are "Resolvido" or "Fechado". This will open a dialog with the evaluation form.
-4.  **Enforced Evaluation Logic**:
-    *   Reopening a ticket is allowed without evaluation.
-    *   Creating a *new* ticket requires evaluating any pending "Resolvido" or "Fechado" tickets (this is already partially implemented, I will ensure it's robust).
+## Database Changes
+- Create `auth_provider_settings` table to store OAuth configuration status.
+- Deactivate current SAML configuration in `sso_settings` to prevent conflicts.
+- Add RLS policies and grants for the new table.
 
-### Technical Details:
-*   **src/routes/tickets/$ticketId.tsx**:
-    *   Add `reopenTicketMutation` to update ticket status.
-    *   Add UI buttons for "Reabrir Chamado" and "Avaliar Atendimento".
-    *   Wrap `TicketEvaluationForm` in a Dialog for easier access from the details page.
-*   **src/routes/tickets/new.tsx**:
-    *   Ensure the "Pending Evaluation" block properly prevents form submission or display until evaluated.
+## Frontend - Authentication
+- Create a new route `/auth/callback` to handle the OAuth redirect from Supabase.
+- Implement domain validation in the callback: only `@facom.com.br` emails allowed.
+- Handle automatic profile creation/update during the callback flow.
+- Update the login page (`src/routes/login.tsx`) to use `signInWithOAuth` with the `azure` provider.
+
+## Frontend - Admin Panel
+- Replace the SAML SSO wizard with a new Microsoft OAuth configuration screen in `src/routes/admin.auth-sso.tsx`.
+- Display step-by-step instructions for the administrator to configure the Azure provider in the Supabase Dashboard and Microsoft Entra ID.
+- Show the current status of the OAuth integration (Active/Inactive) and the allowed domain.
+
+## Technical Details
+- Table `auth_provider_settings`:
+    - `id` (UUID, PK)
+    - `provider` (TEXT, e.g., 'azure')
+    - `provider_type` (TEXT, 'oauth')
+    - `domain` (TEXT, 'facom.com.br')
+    - `status` (TEXT, 'active')
+    - `active` (BOOLEAN, true)
+    - `configured_at` (TIMESTAMP)
+- OAuth Scopes: `email openid profile`.
+- Domain enforcement: check `user.email.endsWith('@facom.com.br')`.
+- Profile mapping: use Microsoft metadata (name/avatar) if available.
