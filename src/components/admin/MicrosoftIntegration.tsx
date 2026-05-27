@@ -26,6 +26,14 @@ export function MicrosoftIntegration() {
     auto_sync_enabled: false,
     sync_interval_minutes: 60
   });
+  const [appSettings, setAppSettings] = useState<any>({
+    m365_import_domain: "",
+    m365_import_active_only: true,
+    m365_sync_frequency_daily: 1,
+    m365_auto_import_enabled: false,
+    m365_password_sync_enabled: false,
+    m365_allowed_access_domains: ""
+  });
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<"idle" | "connected" | "error">("idle");
@@ -50,6 +58,7 @@ export function MicrosoftIntegration() {
 
   useEffect(() => {
     fetchSettings();
+    fetchAppSettings();
     fetchHistory();
     fetchAuditLogs();
     fetchInternalGroups();
@@ -71,6 +80,28 @@ export function MicrosoftIntegration() {
   const fetchSettings = async () => {
     const { data } = await supabase.from("microsoft_365_settings").select("*").maybeSingle();
     if (data) setSettings(data);
+  };
+
+  const fetchAppSettings = async () => {
+    const { data } = await supabase.from("app_settings").select("*");
+    if (data) {
+      const settingsMap: any = { ...appSettings };
+      data.forEach(s => {
+        if (s.key.startsWith('m365_')) {
+          settingsMap[s.key] = s.value;
+        }
+      });
+      setAppSettings(settingsMap);
+    }
+  };
+
+  const handleSaveAppSettings = async () => {
+    const promises = Object.entries(appSettings).map(([key, value]) => 
+      supabase.from("app_settings").upsert({ key, value })
+    );
+    await Promise.all(promises);
+    toast.success("Configurações de sincronização salvas.");
+    logAudit("save_app_settings", "settings", undefined, appSettings);
   };
 
   const fetchHistory = async () => {
@@ -433,6 +464,88 @@ export function MicrosoftIntegration() {
                 </div>
                 <Button variant="ghost" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeletionTarget({ id: 'config', title: 'Configuração', table: 'microsoft_365_settings' })}>
                   <Trash2 className="w-4 h-4 mr-2"/> Apagar dados do menu
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="mt-6 border-primary/20 bg-primary/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Globe className="h-5 w-5 text-primary" />
+                Parâmetros de Importação e Acesso
+              </CardTitle>
+              <CardDescription>Defina os padrões para o sincronismo diário com o Office 365.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Domínio Padrão para Importação</Label>
+                  <Input 
+                    placeholder="ex: facom.com.br" 
+                    value={appSettings.m365_import_domain} 
+                    onChange={e => setAppSettings({...appSettings, m365_import_domain: e.target.value})} 
+                  />
+                  <p className="text-[10px] text-muted-foreground">O sistema priorizará este domínio ao buscar usuários.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Domínios com Acesso Permitido</Label>
+                  <Input 
+                    placeholder="ex: facom.com.br, parceiro.com" 
+                    value={appSettings.m365_allowed_access_domains} 
+                    onChange={e => setAppSettings({...appSettings, m365_allowed_access_domains: e.target.value})} 
+                  />
+                  <p className="text-[10px] text-muted-foreground">Liste os domínios autorizados a logar (separados por vírgula).</p>
+                </div>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-3">
+                <div className="space-y-2">
+                  <Label>Tipos de Usuários</Label>
+                  <Select 
+                    value={appSettings.m365_import_active_only ? "active" : "all"} 
+                    onValueChange={v => setAppSettings({...appSettings, m365_import_active_only: v === "active"})}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Apenas Ativos</SelectItem>
+                      <SelectItem value="all">Todos (Ativos e Inativos)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Sincronismos por Dia</Label>
+                  <Input 
+                    type="number" 
+                    min="1" 
+                    max="24"
+                    value={appSettings.m365_sync_frequency_daily} 
+                    onChange={e => setAppSettings({...appSettings, m365_sync_frequency_daily: parseInt(e.target.value) || 1})} 
+                  />
+                </div>
+                <div className="flex flex-col gap-4 justify-center">
+                  <div className="flex items-center space-x-2">
+                    <Switch 
+                      id="auto-import" 
+                      checked={appSettings.m365_auto_import_enabled} 
+                      onCheckedChange={v => setAppSettings({...appSettings, m365_auto_import_enabled: v})} 
+                    />
+                    <Label htmlFor="auto-import" className="cursor-pointer">Importação Automática</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch 
+                      id="pass-sync" 
+                      checked={appSettings.m365_password_sync_enabled} 
+                      onCheckedChange={v => setAppSettings({...appSettings, m365_password_sync_enabled: v})} 
+                    />
+                    <Label htmlFor="pass-sync" className="cursor-pointer">Sincronizar Senhas</Label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-end">
+                <Button onClick={handleSaveAppSettings} className="gap-2">
+                  <Save className="h-4 w-4" /> Salvar Parâmetros
                 </Button>
               </div>
             </CardContent>
