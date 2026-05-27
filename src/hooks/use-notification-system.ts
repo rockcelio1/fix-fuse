@@ -28,17 +28,13 @@ export function useNotificationSystem() {
       audioRef.current.currentTime = 0;
     }
 
-    const soundPath = `/sounds/${settings.soundType}.mp3`;
+    const soundPath = `${window.location.origin}/sounds/${settings.soundType}.mp3`;
     const audio = new Audio(soundPath);
     audio.volume = settings.volume;
     audioRef.current = audio;
     
-    // Tentativa de carregar explicitamente antes de tocar
-    audio.load();
-    
     audio.play().catch(err => {
       console.warn("Audio play failed, possibly due to browser restriction:", err);
-      // Se falhou por interação, tentamos garantir que o usuário interaja primeiro
     });
   };
 
