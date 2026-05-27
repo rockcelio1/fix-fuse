@@ -303,6 +303,18 @@ function TicketDetailsPage() {
       // Notificar navegador
       browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
       
+      // Enviar e-mail de atualização
+      if (ticket) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "update",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then();
+      }
+
       // Notificar o técnico se houver um atribuído
       if (ticket?.assigned_to) {
         supabase.from("notifications").insert({
