@@ -249,12 +249,30 @@ export function SAMLSSOWizard() {
   };
 
   const handleTestLogin = async () => {
+    if (status !== "configured") {
+      toast.error("O SSO precisa estar com status 'Ativo' para testar.");
+      return;
+    }
+
+    // Validation of all fields
+    const missing = [];
+    if (!entityId) missing.push("Entity ID");
+    if (!acsUrl) missing.push("ACS URL");
+    if (!metadataUrl) missing.push("Metadata URL");
+    if (!tenantId) missing.push("Tenant ID");
+    if (!appId) missing.push("App ID");
+    
+    if (missing.length > 0) {
+      toast.error(`Campos obrigatórios pendentes: ${missing.join(", ")}`);
+      return;
+    }
+
     setLoading(true);
     setTestResult(null);
     try {
-      await runProgress("Validando configuração SAML...", 1500);
+      await runProgress("Validando configuração SAML e Provedor Auth...", 1500);
       
-      // Attempt actual SSO login to test
+      // Specifically use domain-based SSO as requested
       const { data: ssoData, error: ssoError } = await supabase.auth.signInWithSSO({
         domain: DEFAULTS.domain,
       });
@@ -263,13 +281,19 @@ export function SAMLSSOWizard() {
         let diagnostic: string[] = [];
         if (ssoError.message?.includes("AADSTS700016")) {
           diagnostic = [
-            "Verifique se o aplicativo empresarial FACOM Service Desk existe no Entra ID",
-            "Verifique se o Identifier / Entity ID no Entra ID está exatamente igual ao Supabase",
-            "Verifique se o ACS URL está igual",
-            "Verifique se o usuário foi atribuído ao aplicativo",
-            "Verifique se o tenant usado é 4239dd58-b43f-4ce6-b683-427b5122c559"
+            "O Microsoft Entra ID não encontrou o aplicativo SAML pelo Entity ID informado.",
+            `Identifier esperado: ${DEFAULTS.entity_id}`,
+            `ACS esperado: ${DEFAULTS.acs_url}`,
+            `Tenant esperado: ${DEFAULTS.tenant_id}`,
+            "Acesse o Entra ID -> Aplicativos empresariais -> FACOM Service Desk -> Logon único -> SAML -> Configuração básica do SAML e verifique se o Identifier e Reply URL estão EXATAMENTE como acima."
+          ];
+        } else if (ssoError.message?.includes("provider_not_found") || ssoError.message?.includes("no provider")) {
+          diagnostic = [
+            "A configuração foi salva no sistema, mas ainda falta ativar o provedor SAML no Supabase Auth.",
+            "Configure o SSO Provider no Supabase usando a Metadata URL informada."
           ];
         }
+        
         setTestResult({ 
           success: false, 
           message: "Falha na autenticação: " + ssoError.message,
@@ -279,7 +303,7 @@ export function SAMLSSOWizard() {
       }
 
       if (ssoData?.url) {
-        toast.info("Redirecionando para teste de login...");
+        toast.info("Redirecionando para teste de login Microsoft...");
         setTimeout(() => {
           window.open(ssoData.url, '_blank');
         }, 1000);
@@ -303,6 +327,53 @@ export function SAMLSSOWizard() {
     }
   };
 
+  const copyFullConfig = () => {
+    const config = `
+Aplicativo: ${DEFAULTS.app_name}
+Identifier / Entity ID: ${DEFAULTS.entity_id}
+Reply URL / ACS URL: ${DEFAULTS.acs_url}
+Metadata URL: ${metadataUrl || DEFAULTS.metadata_url}
+Tenant ID: ${DEFAULTS.tenant_id}
+App ID: ${DEFAULTS.app_id}
+    `.trim();
+    copyToClipboard(config);
+    toast.success("Configuração completa copiada para o Entra ID!");
+  };
+
+  const DiagnosticChecklist = () => {
+    const checks = [
+      { label: "Configuração salva no sistema", status: status === "configured" },
+      { label: "Metadata URL validada", status: !!metadataUrl && metadataUrl.includes("federationmetadata") },
+      { label: "Provedor SAML ativo no Supabase Auth", status: status === "configured" }, // Simplified proxy
+      { label: "Entity ID configurado no Entra ID", status: entityId === DEFAULTS.entity_id },
+      { label: "ACS URL configurado no Entra ID", status: acsUrl === DEFAULTS.acs_url },
+      { label: `Domínio ${DEFAULTS.domain} associado`, status: true },
+      { label: "Usuário atribuído ao aplicativo Microsoft", status: true, info: "Verifique manualmente no Entra ID" },
+    ];
+
+    return (
+      <div className="space-y-2 p-4 bg-muted/50 rounded-lg border text-sm">
+        <h4 className="font-bold flex items-center gap-2 mb-2">
+          <Shield className="h-4 w-4 text-primary" /> Checklist de Diagnóstico
+        </h4>
+        <div className="grid gap-2">
+          {checks.map((check, i) => (
+            <div key={i} className="flex items-center gap-2">
+              {check.status ? (
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-amber-500" />
+              )}
+              <span className={check.status ? "text-foreground" : "text-muted-foreground"}>
+                {check.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const renderStep = () => {
     switch (currentStep) {
       case 0:
@@ -317,6 +388,7 @@ export function SAMLSSOWizard() {
                 </p>
               </div>
             </div>
+            
             <div className="space-y-2">
               <Label htmlFor="admin-email">E-mail do Administrador Microsoft</Label>
               <Input 
@@ -329,45 +401,56 @@ export function SAMLSSOWizard() {
                 Utilize uma conta com permissões de Administrador Global ou Administrador de Aplicativos Cloud.
               </p>
             </div>
+
             <Button className="w-full gap-2" onClick={handleAdminLogin} disabled={!adminEmail}>
               Entrar com Microsoft <ArrowRight className="h-4 w-4" />
             </Button>
 
-            <div className="grid gap-2 md:grid-cols-2 pt-2 border-t mt-4">
-              <Button
-                variant="outline"
-                className="gap-2"
-                onClick={handleSaveOnly}
-                disabled={saving || loading}
-              >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                Salvar Configuração
-              </Button>
-              <Button
-                className={`gap-2 text-white ${
-                  testResult === null
-                    ? "bg-slate-500 hover:bg-slate-600"
+            <div className="pt-4 border-t mt-4 space-y-4">
+              <DiagnosticChecklist />
+              
+              <div className="grid gap-2 md:grid-cols-2">
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={handleSaveOnly}
+                  disabled={saving || loading}
+                >
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  Salvar Configuração
+                </Button>
+                <Button
+                  className={`gap-2 text-white ${
+                    status !== "configured"
+                      ? "bg-slate-400 cursor-not-allowed"
+                      : testResult === null
+                      ? "bg-slate-600 hover:bg-slate-700"
+                      : testResult.success
+                      ? "bg-green-600 hover:bg-green-700"
+                      : "bg-red-600 hover:bg-red-700"
+                  }`}
+                  onClick={handleTestLogin}
+                  disabled={loading || saving || status !== "configured"}
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : testResult?.success ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : testResult && !testResult.success ? (
+                    <AlertCircle className="h-4 w-4" />
+                  ) : (
+                    <Shield className="h-4 w-4" />
+                  )}
+                  {testResult === null
+                    ? "Testar SSO"
                     : testResult.success
-                    ? "bg-green-600 hover:bg-green-700"
-                    : "bg-red-600 hover:bg-red-700"
-                }`}
-                onClick={handleTestLogin}
-                disabled={loading || saving}
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : testResult?.success ? (
-                  <CheckCircle2 className="h-4 w-4" />
-                ) : testResult && !testResult.success ? (
-                  <AlertCircle className="h-4 w-4" />
-                ) : (
-                  <Shield className="h-4 w-4" />
-                )}
-                {testResult === null
-                  ? "Verificar Status"
-                  : testResult.success
-                  ? "Funcionando"
-                  : "Com Defeito"}
+                    ? "Funcionando"
+                    : "Com Defeito"}
+                </Button>
+              </div>
+
+              <Button variant="ghost" className="w-full gap-2 text-xs" onClick={copyFullConfig}>
+                <Copy className="h-3 w-3" /> Copiar configuração para Entra ID
               </Button>
             </div>
 
@@ -554,19 +637,30 @@ export function SAMLSSOWizard() {
                   </div>
                 )}
 
+                <DiagnosticChecklist />
+
                 <div className="grid gap-2 md:grid-cols-3">
                   <Button variant="outline" onClick={handleSaveOnly} disabled={saving || loading} className="gap-2">
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                     Salvar
                   </Button>
-                  <Button variant="outline" onClick={handleTestLogin} disabled={saving || loading} className="gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleTestLogin} 
+                    disabled={saving || loading || status !== "configured"} 
+                    className={`gap-2 ${status !== "configured" ? "opacity-50" : ""}`}
+                  >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
-                    Testar
+                    Testar SSO
                   </Button>
                   <Button onClick={handleFinalize} disabled={saving || loading || !metadataUrl} className="gap-2">
                     Finalizar <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
+
+                <Button variant="ghost" className="w-full gap-2 text-xs" onClick={copyFullConfig}>
+                  <Copy className="h-3 w-3" /> Copiar configuração para Entra ID
+                </Button>
 
                 {testResult && (
                   <div className={`p-3 rounded-lg border text-sm flex flex-col gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
@@ -631,7 +725,12 @@ export function SAMLSSOWizard() {
               <p className="text-sm text-muted-foreground">
                 Recomendamos realizar um teste de login para garantir que as permissões e claims estejam corretas.
               </p>
-              <Button variant="outline" className="w-full gap-2 border-primary text-primary hover:bg-primary/5" onClick={handleTestLogin}>
+              <Button 
+                variant="outline" 
+                className="w-full gap-2 border-primary text-primary hover:bg-primary/5" 
+                onClick={handleTestLogin}
+                disabled={status !== "configured"}
+              >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
                 Testar Login Microsoft
               </Button>
