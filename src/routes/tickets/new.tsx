@@ -322,6 +322,73 @@ function NewTicketPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!viewTicketId} onOpenChange={(open) => !open && setViewTicketId(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto border-none glass-card shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-2xl font-black uppercase tracking-tight">
+              <Info className="h-6 w-6 text-primary" />
+              Detalhes do Chamado
+            </DialogTitle>
+            <DialogDescription className="font-bold text-xs uppercase tracking-widest opacity-70">
+              Informações do chamado sendo avaliado
+            </DialogDescription>
+          </DialogHeader>
+          
+          {viewTicketData ? (
+            <div className="space-y-6 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Número</p>
+                  <p className="text-lg font-bold text-primary">{viewTicketData.ticket_number}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Data de Abertura</p>
+                  <p className="text-sm font-medium">{new Date(viewTicketData.created_at).toLocaleDateString('pt-BR')}</p>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Assunto</p>
+                <p className="text-md font-bold leading-tight">{viewTicketData.title}</p>
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Descrição do Problema</p>
+                <div className="bg-muted/30 p-4 rounded-xl text-sm leading-relaxed border border-primary/5">
+                  {viewTicketData.description}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Categoria</p>
+                  <p className="text-xs font-bold bg-primary/5 text-primary px-2 py-1 rounded inline-block">
+                    {viewTicketData.category?.name}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Subcategoria</p>
+                  <p className="text-xs font-bold bg-primary/5 text-primary px-2 py-1 rounded inline-block">
+                    {viewTicketData.subcategory?.name}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 gap-4">
+              <RefreshCw className="h-8 w-8 text-primary animate-spin" />
+              <p className="text-sm font-bold uppercase tracking-widest opacity-50">Carregando detalhes...</p>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button className="w-full font-black uppercase tracking-widest h-12" onClick={() => setViewTicketId(null)}>
+              Fechar Visualização
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AnimatePresence>
         {pendingEvaluation && (
           <motion.div 
@@ -337,11 +404,20 @@ function NewTicketPage() {
                   setPendingEvaluation(null);
                   checkPendingEvaluation();
                 }} 
-
               />
-              <p className="text-center mt-6 text-sm font-bold text-muted-foreground uppercase tracking-widest bg-background/50 p-2 rounded-lg">
-                ⚠️ AVALIAÇÃO OBRIGATÓRIA: {pendingEvaluation.ticket_number}
-              </p>
+              <div className="mt-8 p-6 rounded-2xl border-4 animate-border-pulse-strong bg-background/95 backdrop-blur-xl flex flex-col items-center justify-center gap-3">
+                <p className="text-center text-sm font-black uppercase tracking-tighter flex items-center gap-2 flex-wrap justify-center">
+                  <span>⚠️ AVALIAÇÃO OBRIGATÓRIA:</span>
+                  <span className="text-primary whitespace-nowrap">Nº CHAMADO:</span>
+                  <button 
+                    onClick={() => setViewTicketId(pendingEvaluation.id)}
+                    className="bg-primary/10 px-3 py-1 rounded-lg text-primary hover:bg-primary/20 transition-all font-black animate-flash-text border border-primary/20 cursor-pointer"
+                  >
+                    {pendingEvaluation.ticket_number.replace('CH-', '')}
+                  </button>
+                </p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] opacity-60">Clique no número para visualizar o chamado</p>
+              </div>
             </div>
           </motion.div>
         )}
