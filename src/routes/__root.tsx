@@ -36,40 +36,38 @@ function RootLayout() {
   const { user, role, loading } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
-  // Usamos a restauração nativa do TanStack Router configurada no router.tsx
-
-  // Em Hash History, location.pathname já é a rota relativa (ex: /tickets)
+  
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
 
   useEffect(() => {
-    // Salva a rota atual para restauração, mas apenas se estiver logado e não for página de auth
+    // Salva o caminho relativo e a busca atual para restauração
     if (!loading && user && !isAuthPage) {
-      // location.href é uma string segura (location.search é objeto parseado no TanStack Router)
-      localStorage.setItem('facom_last_valid_route', location.href);
+      const currentRoute = window.location.pathname + window.location.search + window.location.hash;
+      localStorage.setItem('facom_last_valid_route', currentRoute);
     }
-  }, [location.href, user, loading, isAuthPage]);
+  }, [location.pathname, location.search, user, loading, isAuthPage]);
 
   useEffect(() => {
-    // Redireciona para login se não estiver autenticado
+    // Redireciona para login se não estiver autenticado e não estiver em uma página de auth
     if (!loading && !user && !isAuthPage) {
       console.log("Sistema: Sessão não encontrada. Redirecionando para login.");
       navigate({ to: "/login", replace: true });
+      return;
     }
     
-    // Se o usuário estiver no login mas já estiver autenticado, manda para a última rota ou home
+    // Se o usuário estiver autenticado e na página de auth, redireciona para a última rota ou home
     if (!loading && user && isAuthPage) {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
-      // Evitamos redirecionar para o próprio login
-      if (lastRoute && lastRoute !== location.pathname && !lastRoute.includes('/login')) {
-        console.log("Sistema: Restaurando sessão em", lastRoute);
-        navigate({ to: lastRoute as any, replace: true });
-        // Opcional: Limpar após o primeiro redirecionamento para evitar comportamentos inesperados
-        // localStorage.removeItem('facom_last_valid_route');
+      
+      if (lastRoute && lastRoute !== window.location.pathname && !lastRoute.includes('/login')) {
+        console.log("Sistema: Restaurando rota salva:", lastRoute);
+        // Garantimos que o navigate receba o caminho correto
+        window.location.href = lastRoute;
       } else {
         navigate({ to: "/", replace: true });
       }
     }
-  }, [user, loading, isAuthPage, navigate, location.href]);
+  }, [user, loading, isAuthPage, navigate]);
 
   if (loading) {
     return (
