@@ -176,8 +176,6 @@ serve(async (req) => {
         updated_at: new Date().toISOString(),
       }));
 
-      // To handle transparent login, we should ideally link to auth.users if they sign in via OAuth.
-      // But for now, we ensure the profile exists so the app can recognize them.
       for (const prof of profilesPayload) {
         const { data: existingProf } = await supabaseClient
           .from("profiles")
@@ -185,13 +183,30 @@ serve(async (req) => {
           .eq("email", prof.email)
           .maybeSingle();
         
+        let profileId = prof.id;
         if (existingProf) {
+          profileId = existingProf.id;
           const { id, ...updateData } = prof;
-          await supabaseClient.from("profiles").update(updateData).eq("id", existingProf.id);
+          await supabaseClient.from("profiles").update(updateData).eq("id", profileId);
         } else {
           await supabaseClient.from("profiles").insert(prof);
         }
+
+        // Ensure user has a default role 'solicitante'
+        const { data: existingRole } = await supabaseClient
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", profileId)
+          .maybeSingle();
+        
+        if (!existingRole) {
+          await supabaseClient.from("user_roles").insert({
+            user_id: profileId,
+            role: 'solicitante'
+          });
+        }
       }
+
 
       await supabaseClient.from("microsoft_365_sync_history").insert({
         domain,
