@@ -70,7 +70,7 @@ function LoginComponent() {
                   console.error("Config check error:", configError);
                 }
 
-                if (!ssoConfig || !ssoConfig.active || ssoConfig.status !== 'active') {
+                if (!ssoConfig || !ssoConfig.active || (ssoConfig.status !== 'active' && ssoConfig.status !== 'configured')) {
                   toast.error("SSO Microsoft ainda não está configurado.");
                   setLoading(false);
                   return;
