@@ -125,7 +125,15 @@ function DashboardComponent() {
     { name: "Acessos", value: 100 },
   ];
 
-  const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444"];
+  const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
+  
+  const evaluationData = [
+    { name: "Péssimo", value: 5, color: "#ef4444" },
+    { name: "Ruim", value: 10, color: "#f97316" },
+    { name: "Regular", value: 20, color: "#f59e0b" },
+    { name: "Bom", value: 45, color: "#84cc16" },
+    { name: "Ótimo", value: 80, color: "#10b981" },
+  ];
 
   if (loading) return (
     <div className="flex h-[60vh] w-full items-center justify-center">
