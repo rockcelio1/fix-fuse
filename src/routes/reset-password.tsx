@@ -33,6 +33,15 @@ function ResetPasswordComponent() {
 
       if (error) throw error;
 
+      // Update force_password_change to false
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from("profiles")
+          .update({ force_password_change: false })
+          .eq("id", user.id);
+      }
+
       toast.success("Senha alterada com sucesso!");
       navigate({ to: "/login" });
     } catch (error: any) {

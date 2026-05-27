@@ -39,7 +39,9 @@ import {
   CheckCircle, 
   UserMinus, 
   RefreshCw,
-  Edit2
+  Edit2,
+  Download,
+  Lock
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -50,16 +52,40 @@ export function UserManagement() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ["admin_users_full"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
         .select("*, user_roles(role)")
         .order("full_name");
-      if (error) throw error;
-      return data;
+      
+      if (profilesError) throw profilesError;
+
+      const { data: participants, error: participantsError } = await supabase
+        .from("participants")
+        .select("*")
+        .order("full_name");
+      
+      if (participantsError) throw participantsError;
+
+      // Merge them. Profiles take precedence.
+      const profileEmails = new Set(profiles.map(p => p.email?.toLowerCase()));
+      
+      const unexportedParticipants = participants
+        .filter(p => p.email && !profileEmails.has(p.email.toLowerCase()))
+        .map(p => ({
+          id: `participant-${p.id}`,
+          full_name: p.full_name,
+          email: p.email,
+          status: "not_exported",
+          is_participant_only: true,
+          real_participant_id: p.id
+        }));
+
+      return [...profiles, ...unexportedParticipants];
     },
   });
 
@@ -140,6 +166,47 @@ export function UserManagement() {
     }
   };
 
+  const handleExportSingleParticipant = async (email: string) => {
+    setIsExporting(true);
+    try {
+      // We'll reuse the same export-participants logic but we could optimize it
+      // for a single user if needed. For now, calling the same action is safe
+      // as it skips already existing users.
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "export-participants" },
+      });
+
+      if (error || !data.success) throw new Error(data?.error || "Erro ao exportar participante.");
+
+      toast.success("Participante exportado com sucesso.");
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportParticipants = async () => {
+    setIsExporting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "export-participants" },
+      });
+
+      if (error || !data.success) throw new Error(data?.error || "Erro ao exportar participantes.");
+
+      toast.success(
+        `Exportação concluída: ${data.summary.imported} novos usuários criados.`
+      );
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const filteredUsers = users?.filter(user => 
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -151,8 +218,18 @@ export function UserManagement() {
       case "pending": return <Badge variant="secondary">Pendente</Badge>;
       case "blocked": return <Badge variant="destructive">Bloqueado</Badge>;
       case "inactive": return <Badge variant="outline">Inativo</Badge>;
+      case "not_exported": return <Badge variant="outline" className="text-muted-foreground italic">Não Exportado</Badge>;
       default: return <Badge variant="outline">{status}</Badge>;
     }
+  };
+
+  const getForceChangeBadge = (forceChange: boolean) => {
+    if (!forceChange) return null;
+    return (
+      <Badge variant="outline" className="text-red-600 border-red-200 bg-red-50 ml-2">
+        Trocar Senha
+      </Badge>
+    );
   };
 
   return (
@@ -169,6 +246,20 @@ export function UserManagement() {
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()}>
           <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+        </Button>
+        <Button 
+          variant="secondary" 
+          size="sm" 
+          onClick={handleExportParticipants}
+          disabled={isExporting}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
+        >
+          {isExporting ? (
+            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="mr-2 h-4 w-4" />
+          )}
+          Exportar Participantes para Usuários
         </Button>
       </div>
 
@@ -192,23 +283,30 @@ export function UserManagement() {
               <TableRow><TableCell colSpan={7} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
             ) : filteredUsers?.map((user: any) => (
               <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.full_name}</TableCell>
+                <TableCell className="font-medium">
+                  {user.full_name}
+                  {getForceChangeBadge(user.force_password_change)}
+                </TableCell>
                 <TableCell>{user.email}</TableCell>
                 <TableCell>
-                  <Select 
-                    defaultValue={user.user_roles?.[0]?.role || "solicitante"}
-                    onValueChange={(val) => handleUpdateRole(user.id, val)}
-                  >
-                    <SelectTrigger className="h-8 w-[140px] capitalize">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="solicitante">Solicitante</SelectItem>
-                      <SelectItem value="tecnico">Técnico</SelectItem>
-                      <SelectItem value="coordenador">Coordenador</SelectItem>
-                      <SelectItem value="administrador">Administrador</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {!user.is_participant_only ? (
+                    <Select 
+                      defaultValue={user.user_roles?.[0]?.role || "solicitante"}
+                      onValueChange={(val) => handleUpdateRole(user.id, val)}
+                    >
+                      <SelectTrigger className="h-8 w-[140px] capitalize">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="solicitante">Solicitante</SelectItem>
+                        <SelectItem value="tecnico">Técnico</SelectItem>
+                        <SelectItem value="coordenador">Coordenador</SelectItem>
+                        <SelectItem value="administrador">Administrador</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="text-xs text-muted-foreground italic">N/A</span>
+                  )}
                 </TableCell>
                 <TableCell>{getStatusBadge(user.status)}</TableCell>
                 <TableCell>
@@ -228,32 +326,53 @@ export function UserManagement() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDetailsOpen(true); }}>
-                        <UserCog className="mr-2 h-4 w-4" /> Detalhes / Editar
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsAuditOpen(true); }}>
-                        <History className="mr-2 h-4 w-4" /> Ver Histórico
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      {!user.email_confirmed && user.email && (
-                        <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
-                          <Mail className="mr-2 h-4 w-4" /> Reenviar Código
+                      
+                      {user.is_participant_only ? (
+                        <DropdownMenuItem onClick={() => handleExportSingleParticipant(user.email)}>
+                          <Download className="mr-2 h-4 w-4" /> Exportar para Usuários
                         </DropdownMenuItem>
-                      )}
-                      {user.status !== "active" && (
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "active")}>
-                          <CheckCircle className="mr-2 h-4 w-4" /> Ativar Usuário
-                        </DropdownMenuItem>
-                      )}
-                      {user.status !== "blocked" && (
-                        <DropdownMenuItem className="text-destructive" onClick={() => handleUpdateStatus(user.id, "blocked")}>
-                          <Ban className="mr-2 h-4 w-4" /> Bloquear Usuário
-                        </DropdownMenuItem>
-                      )}
-                      {user.status !== "inactive" && (
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "inactive")}>
-                          <UserMinus className="mr-2 h-4 w-4" /> Inativar Usuário
-                        </DropdownMenuItem>
+                      ) : (
+                        <>
+                          <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsDetailsOpen(true); }}>
+                            <UserCog className="mr-2 h-4 w-4" /> Detalhes / Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { setSelectedUser(user); setIsAuditOpen(true); }}>
+                            <History className="mr-2 h-4 w-4" /> Ver Histórico
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          {!user.email_confirmed && user.email && (
+                            <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
+                              <Mail className="mr-2 h-4 w-4" /> Reenviar Código
+                            </DropdownMenuItem>
+                          )}
+                          {user.status !== "active" && (
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "active")}>
+                              <CheckCircle className="mr-2 h-4 w-4" /> Ativar Usuário
+                            </DropdownMenuItem>
+                          )}
+                          {user.status !== "blocked" && (
+                            <DropdownMenuItem className="text-destructive" onClick={() => handleUpdateStatus(user.id, "blocked")}>
+                              <Ban className="mr-2 h-4 w-4" /> Bloquear Usuário
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={async () => {
+                            try {
+                              const { error } = await supabase.from("profiles").update({ force_password_change: true }).eq("id", user.id);
+                              if (error) throw error;
+                              toast.success("Usuário forçado a trocar senha no próximo login.");
+                              refetch();
+                            } catch (err: any) {
+                              toast.error(err.message);
+                            }
+                          }}>
+                            <Lock className="mr-2 h-4 w-4" /> Forçar Troca de Senha
+                          </DropdownMenuItem>
+                          {user.status !== "inactive" && (
+                            <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "inactive")}>
+                              <UserMinus className="mr-2 h-4 w-4" /> Inativar Usuário
+                            </DropdownMenuItem>
+                          )}
+                        </>
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
