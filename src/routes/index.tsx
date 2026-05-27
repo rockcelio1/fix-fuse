@@ -63,7 +63,9 @@ function DashboardComponent() {
     total: 0,
     open: 0,
     closed: 0,
-    late: 0
+    late: 0,
+    evaluations: 0,
+    averageRating: 0
   });
   const [loading, setLoading] = useState(true);
 
