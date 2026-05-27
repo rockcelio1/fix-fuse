@@ -153,6 +153,8 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: userMessage }]);
     setIsLoading(true);
+    setLastInteraction(Date.now());
+    setIsWarningSent(false);
 
     try {
       const { data, error } = await supabase.functions.invoke("chat-with-ai", {
@@ -163,29 +165,30 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
           Sempre comece sua primeira interação com o cumprimento correto para o horário atual do usuário (${getTimeGreeting()}). 
           Objetivo: Fazer uma triagem. 
           1. Se o problema for simples, tente resolver.
-          2. Se o problema exigir um técnico (hardware quebrado, erro de sistema complexo, troca de senha corporativa, etc.), você DEVE incluir a palavra-chave "[APROVADO_PARA_CHAMADO]" no final da sua resposta.
-          3. Se precisar dar alternativas ou opções, use uma lista organizada (um item por linha).
-          4. Seja educado e direto.`
+          2. Se o problema exigir um técnico, você DEVE gerar um resumo formatado para o chamado e incluir [SOLICITAR_APROVACAO] seguido do resumo.
+          3. O resumo deve conter apenas as informações essenciais baseadas no que o CLIENTE falou, adequadas para um técnico.
+          4. No final do resumo, pergunte ao usuário se ele está de acordo.
+          5. Use uma linguagem técnica mas amigável.`
         }
       });
 
       if (error) throw error;
 
       let reply = data.reply;
-      if (reply.includes("[APROVADO_PARA_CHAMADO]")) {
-        setIsApproved(true);
-        reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
-        setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+      if (reply.includes("[SOLICITAR_APROVACAO]")) {
+        const parts = reply.split("[SOLICITAR_APROVACAO]");
+        const assistantText = parts[0].trim();
+        const summary = parts[1].trim();
         
-        // Auto-release the form after a short delay
-        setTimeout(() => {
-          if (onApproval) {
-            onApproval({
-              title: userMessage.slice(0, 50),
-              description: messages.map(m => `${m.role === 'user' ? 'Usuário' : 'IA'}: ${m.content}`).join("\n") + `\nUsuário: ${userMessage}`
-            });
-          }
-        }, 1500);
+        setMessages(prev => [...prev, { role: "assistant", content: assistantText || "Entendido. Preparei um resumo do seu chamado para aprovação:" }]);
+        
+        // Simular o resumo formatado como uma mensagem especial ou setar para o dialog
+        const lines = summary.split("\n");
+        const title = lines[0].replace(/Título:|Assunto:/i, "").trim() || userMessage.slice(0, 50);
+        const description = summary;
+
+        setSummaryData({ title, description });
+        setShowApprovalDialog(true);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
       }
@@ -204,6 +207,20 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }, 1500);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const confirmApproval = () => {
+    if (summaryData && onApproval) {
+      setIsApproved(true);
+      setShowApprovalDialog(false);
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: "Excelente! O conteúdo foi aprovado e o formulário de chamado foi liberado com o seu resumo." 
+      }]);
+      setTimeout(() => {
+        onApproval(summaryData);
+      }, 1500);
     }
   };
 
