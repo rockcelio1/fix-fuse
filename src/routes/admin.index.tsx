@@ -348,6 +348,15 @@ function AdminPage() {
   const [syncStage, setSyncStage] = useState<string>("");
   const [isSavingProfiles, setIsSavingProfiles] = useState(false);
 
+  // New states for User Creation (Phase 1)
+  const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserFullName, setNewUserFullName] = useState("");
+  const [newUserRole, setNewUserRole] = useState("solicitante");
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
+
+
   useEffect(() => {
     const channel = supabase
       .channel("admin-realtime")
