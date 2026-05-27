@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Star } from "lucide-react";
@@ -37,13 +38,13 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Usuário não encontrado");
 
-      const classification = classifications[rating - 1 + (rating > 3 ? 1 : 0)]?.value || "bom"; // Simplistic mapping
+      const classification = classifications[rating - 1]?.value || "bom";
 
       const { error } = await supabase.from("ticket_evaluations").insert({
         ticket_id: ticketId,
         user_id: user.id,
         rating,
-        classification: rating === 1 ? 'pessimo' : rating === 2 ? 'ruim' : rating === 3 ? 'bom' : rating === 4 ? 'muito bom' : 'otimo',
+        classification,
         feedback_text: feedback
       });
 
@@ -63,26 +64,50 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
       <CardHeader>
         <CardTitle className="text-center facom-text-shimmer">Avalie nosso Atendimento</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="flex justify-center gap-2">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <motion.button
-              key={star}
-              whileHover={{ scale: 1.2 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setRating(star)}
-              className="focus:outline-none"
-            >
-              <Star 
-                className={`h-10 w-10 ${rating >= star ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`} 
-              />
-            </motion.button>
-          ))}
+      <CardContent className="space-y-8">
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <span className="text-sm font-medium text-muted-foreground">Média de Satisfação</span>
+            <span className="text-lg font-bold text-primary">
+              {rating === 0 ? "Arraste para avaliar" : classifications[rating - 1]?.label}
+            </span>
+          </div>
+          
+          <div className="px-2">
+            <Slider
+              defaultValue={[0]}
+              max={6}
+              step={1}
+              value={[rating]}
+              onValueChange={(vals) => setRating(vals[0])}
+              className="py-4"
+            />
+          </div>
+
+          <div className="flex justify-center gap-2">
+            {[1, 2, 3, 4, 5, 6].map((star) => (
+              <motion.button
+                key={star}
+                whileHover={{ scale: 1.2 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setRating(star)}
+                className="focus:outline-none"
+              >
+                <Star 
+                  className={`h-10 w-10 ${rating >= star ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`} 
+                />
+              </motion.button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-6 gap-1 text-center">
           {classifications.map((c, i) => (
-            <div key={i} className={`text-[10px] font-bold uppercase p-1 rounded ${rating === (i < 3 ? i + 1 : i) ? "bg-primary/20 text-primary" : "opacity-40"}`}>
+            <div 
+              key={i} 
+              onClick={() => setRating(i + 1)}
+              className={`text-[9px] font-bold uppercase p-1 rounded cursor-pointer transition-colors ${rating === i + 1 ? "bg-primary/20 text-primary border border-primary/30" : "opacity-40 hover:opacity-100"}`}
+            >
               {c.label}
             </div>
           ))}

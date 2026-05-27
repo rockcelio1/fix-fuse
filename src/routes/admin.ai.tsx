@@ -30,7 +30,9 @@ function AISettingsPage() {
     openai_model: "gpt-4o",
     gemini_api_key: "",
     gemini_model: "gemini-1.5-pro",
-    system_prompt: ""
+    system_prompt: "",
+    beep_sound: "/sounds/notification.mp3",
+    beep_enabled: true
   });
 
   useEffect(() => {
@@ -119,8 +121,8 @@ function AISettingsPage() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Configuração de Inteligência Artificial</h1>
-          <p className="text-muted-foreground">Gerencie os provedores de IA e modelos utilizados no sistema.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Configuração de IA & Notificações</h1>
+          <p className="text-muted-foreground">Gerencie os provedores de IA, modelos e sons de notificação do sistema.</p>
         </div>
         <Button onClick={handleSave} disabled={saving}>
           <Save className="mr-2 h-4 w-4" /> {saving ? "Salvando..." : "Salvar Configurações"}
@@ -237,6 +239,54 @@ function AISettingsPage() {
               >
                 {settings.active_provider === 'gemini' ? "Habilitado" : "Habilitar Gemini"}
               </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Notification Sound Settings */}
+        <Card className="border-2 border-primary/20 shadow-md">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-100 rounded-lg dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                <Bot className="w-6 h-6" />
+              </div>
+              <div>
+                <CardTitle>Sons da IA</CardTitle>
+                <CardDescription>Configure o aviso sonoro para quando a IA responder.</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between space-x-2">
+              <Label htmlFor="beep-enabled" className="flex flex-col space-y-1">
+                <span>Ativar Beep de Resposta</span>
+                <span className="text-xs font-normal text-muted-foreground">Emite um som sempre que a IA enviar uma mensagem.</span>
+              </Label>
+              <Switch 
+                id="beep-enabled" 
+                checked={settings.beep_enabled} 
+                onCheckedChange={v => setSettings({...settings, beep_enabled: v})}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Escolher Som do Beep</Label>
+              <Select 
+                value={settings.beep_sound} 
+                onValueChange={v => {
+                  setSettings({...settings, beep_sound: v});
+                  const audio = new Audio(v);
+                  audio.play().catch(e => console.error("Erro ao reproduzir áudio:", e));
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o som" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="/sounds/notification.mp3">Notificação Padrão</SelectItem>
+                  <SelectItem value="/sounds/police.mp3">Sirene Policial</SelectItem>
+                  <SelectItem value="/sounds/ambulance.mp3">Sirene Ambulância</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>
