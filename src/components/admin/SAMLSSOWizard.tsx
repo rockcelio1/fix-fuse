@@ -762,7 +762,13 @@ App ID: ${DEFAULTS.app_id}
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Status:</span>
-                  <Badge variant="secondary" className="bg-green-100 text-green-700 hover:bg-green-100">Configurado</Badge>
+                  <Badge 
+                    variant={status === "configured" ? "default" : "secondary"} 
+                    className={status === "configured" ? "bg-green-500 text-white" : "bg-amber-100 text-amber-700"}
+                  >
+                    {status === "configured" ? "Configurado" : "Aguardando Teste Real"}
+                  </Badge>
+
                 </div>
               </CardContent>
             </Card>
