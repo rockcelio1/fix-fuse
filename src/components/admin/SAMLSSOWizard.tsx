@@ -44,7 +44,12 @@ const FIXED_DATA = DEFAULTS;
 export function SAMLSSOWizard() {
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [progressLabel, setProgressLabel] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
+  const [entityId, setEntityId] = useState(DEFAULTS.entity_id);
+  const [acsUrl, setAcsUrl] = useState(DEFAULTS.acs_url);
   const [metadataUrl, setMetadataUrl] = useState("");
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
   const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
