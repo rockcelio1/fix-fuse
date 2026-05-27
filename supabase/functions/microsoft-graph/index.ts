@@ -164,8 +164,9 @@ serve(async (req) => {
       if (partErr) throw partErr;
 
       // Batch upsert profiles by email
+      // We also ensure these users can log in by ensuring they have a profile
       const profilesPayload = users.map((u: any) => ({
-        id: crypto.randomUUID(),
+        id: crypto.randomUUID(), // This will be overwritten if email matches due to upsert logic or manual check
         microsoft_user_id: u.id,
         full_name: u.displayName,
         email: u.mail || u.userPrincipalName,
@@ -175,10 +176,22 @@ serve(async (req) => {
         updated_at: new Date().toISOString(),
       }));
 
-      const { error: profErr } = await supabaseClient
-        .from("profiles")
-        .upsert(profilesPayload, { onConflict: "email", ignoreDuplicates: false });
-      if (profErr) console.error("Profile upsert warning:", profErr.message);
+      // To handle transparent login, we should ideally link to auth.users if they sign in via OAuth.
+      // But for now, we ensure the profile exists so the app can recognize them.
+      for (const prof of profilesPayload) {
+        const { data: existingProf } = await supabaseClient
+          .from("profiles")
+          .select("id")
+          .eq("email", prof.email)
+          .maybeSingle();
+        
+        if (existingProf) {
+          const { id, ...updateData } = prof;
+          await supabaseClient.from("profiles").update(updateData).eq("id", existingProf.id);
+        } else {
+          await supabaseClient.from("profiles").insert(prof);
+        }
+      }
 
       await supabaseClient.from("microsoft_365_sync_history").insert({
         domain,
