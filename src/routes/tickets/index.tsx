@@ -35,8 +35,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+
 import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
@@ -79,6 +80,28 @@ function TicketListPage() {
   const [searchTerm, setSearchTerm] = useState(searchParam || "");
   const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("tickets-realtime")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "tickets",
+        },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["tickets"] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
 
   const updateFilters = (updates: any) => {
     navigate({

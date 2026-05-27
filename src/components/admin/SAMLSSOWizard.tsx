@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
 import { 
   Shield, 
   Settings, 
@@ -43,6 +45,7 @@ const FIXED_DATA = DEFAULTS;
 
 export function SAMLSSOWizard() {
   const [currentStep, setCurrentStep] = useState(0);
+  const { user, role, loading: userLoading } = useCurrentUser();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -54,6 +57,9 @@ export function SAMLSSOWizard() {
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
   const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+
+  const isAdmin = role === "administrador" || (user?.job_title && /admin|administrador/i.test(user.job_title));
+
 
   useEffect(() => {
     checkCurrentConfig();
@@ -118,6 +124,10 @@ export function SAMLSSOWizard() {
   };
 
   const saveSettings = async (opts: { advance?: boolean; markConfigured?: boolean }) => {
+    if (!isAdmin) {
+      toast.error("Você não possui permissão para configurar SSO. Solicite acesso ao administrador do sistema.");
+      return false;
+    }
     if (!entityId.trim() || !acsUrl.trim()) {
       toast.error("Entity ID e ACS URL são obrigatórios.");
       return false;
@@ -132,12 +142,15 @@ export function SAMLSSOWizard() {
         metadata_url: metadataUrl.trim() || null,
         provider: "microsoft",
         active: true,
+        configured_by: user?.id,
+        configured_at: new Date().toISOString(),
       };
       if (opts.markConfigured) payload.status = "configured";
 
       const { error } = await supabase
         .from("sso_settings")
         .upsert(payload, { onConflict: "domain" });
+
 
       if (error) throw error;
 
