@@ -52,55 +52,6 @@ function LoginComponent() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Button 
-            variant="default" 
-            type="button" 
-            className="w-full bg-[#2F2F2F] hover:bg-[#1a1a1a] text-white py-6 text-lg font-semibold transition-all shadow-md flex items-center justify-center gap-3" 
-            onClick={async () => {
-              try {
-                setLoading(true);
-                
-                // Redirige para o OAuth do Azure no Supabase
-                const { error } = await supabase.auth.signInWithOAuth({
-                  provider: 'azure',
-                  options: {
-                    scopes: 'email openid profile',
-                    redirectTo: window.location.origin + '/auth/callback'
-                  }
-                });
-                
-                if (error) throw error;
-              } catch (error: any) {
-                console.error("OAuth Error:", error);
-                toast.error("Não foi possível entrar com Microsoft. Verifique se o provider Azure está habilitado no Supabase.");
-              } finally {
-                setLoading(false);
-              }
-            }}
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className="h-6 w-6 animate-spin" />
-            ) : (
-              <svg className="h-6 w-6" viewBox="0 0 23 23" fill="currentColor">
-                <path d="M11.5 0H0v11.5h11.5V0z" fill="#f25022"/>
-                <path d="M23 0H11.5v11.5H23V0z" fill="#7fbb00"/>
-                <path d="M11.5 11.5H0V23h11.5V11.5z" fill="#00a4ef"/>
-                <path d="M23 11.5H11.5V23H23V11.5z" fill="#ffb900"/>
-              </svg>
-            )}
-            Entrar com Microsoft
-          </Button>
-
-          <div className="relative w-full py-2">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground font-medium">Ou use e-mail e senha</span>
-            </div>
-          </div>
-
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
