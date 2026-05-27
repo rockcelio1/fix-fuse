@@ -243,7 +243,11 @@ function TicketListPage() {
                         Abertura <ArrowUpDown className="h-3 w-3" />
                       </div>
                     </TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead className="text-right cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("actions")}>
+                      <div className="flex items-center justify-end gap-2">
+                        Ações <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
