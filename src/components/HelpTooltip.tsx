@@ -16,7 +16,7 @@ interface HelpTooltipProps {
 }
 
 export function HelpTooltip({ children, elementKey, className, showIcon = false }: HelpTooltipProps) {
-  const [data, setData] = useState<{ title: string; description: string; how_to_use: string } | null>(null);
+  const [data, setData] = useState<{ title: string; description: string; how_to_use: string | null } | null>(null);
 
   useEffect(() => {
     const fetchTooltip = async () => {
