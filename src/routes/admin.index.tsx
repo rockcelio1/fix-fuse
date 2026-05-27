@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
 import { SAMLSSOWizard } from "@/components/admin/SAMLSSOWizard";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -347,6 +347,37 @@ function AdminPage() {
   const [syncProgress, setSyncProgress] = useState(0);
   const [syncStage, setSyncStage] = useState<string>("");
   const [isSavingProfiles, setIsSavingProfiles] = useState(false);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "profiles" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin_profiles"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "participants" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin_participants"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "microsoft_365_sync_history" },
+        () => {
+          queryClient.invalidateQueries({ queryKey: ["admin_sync_history"] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
 
   const { data: participants } = useQuery({
     queryKey: ["admin_participants"],

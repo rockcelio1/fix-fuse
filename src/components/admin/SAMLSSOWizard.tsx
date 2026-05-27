@@ -62,21 +62,35 @@ export function SAMLSSOWizard() {
 
 
   useEffect(() => {
-    checkCurrentConfig();
-  }, []);
+    if (user && role) {
+      checkCurrentConfig();
+    }
+  }, [user, role]);
 
   const checkCurrentConfig = async () => {
-    const { data } = await supabase
-      .from("sso_settings")
-      .select("*")
-      .eq("domain", DEFAULTS.domain)
-      .maybeSingle();
+    try {
+      // Only admins should be able to read sso_settings due to RLS
+      if (!isAdmin) return;
 
-    if (data) {
-      if (data.entity_id) setEntityId(data.entity_id);
-      if (data.acs_url) setAcsUrl(data.acs_url);
-      if (data.metadata_url) setMetadataUrl(data.metadata_url);
-      if (data.status === "configured") setStatus("configured");
+      const { data, error } = await supabase
+        .from("sso_settings")
+        .select("*")
+        .eq("domain", DEFAULTS.domain)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Error checking SSO config:", error);
+        return;
+      }
+
+      if (data) {
+        if (data.entity_id) setEntityId(data.entity_id);
+        if (data.acs_url) setAcsUrl(data.acs_url);
+        if (data.metadata_url) setMetadataUrl(data.metadata_url);
+        if (data.status === "configured") setStatus("configured");
+      }
+    } catch (err) {
+      console.error("SSO check failed:", err);
     }
   };
 
@@ -540,7 +554,26 @@ export function SAMLSSOWizard() {
       </CardHeader>
 
       <CardContent className="min-h-[400px] flex flex-col justify-center">
-        {renderStep()}
+        {!userLoading && !isAdmin ? (
+          <div className="text-center space-y-4 py-10">
+            <div className="flex justify-center">
+              <div className="h-20 w-20 rounded-full bg-red-100 flex items-center justify-center">
+                <Shield className="h-10 w-10 text-red-600" />
+              </div>
+            </div>
+            <div className="space-y-2 max-w-sm mx-auto">
+              <h3 className="text-xl font-bold text-red-600">Acesso Restrito</h3>
+              <p className="text-muted-foreground">
+                Você não possui permissão para configurar SSO. Solicite acesso ao administrador do sistema.
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => window.history.back()}>
+              Voltar
+            </Button>
+          </div>
+        ) : (
+          renderStep()
+        )}
       </CardContent>
 
       {currentStep > 0 && currentStep < 4 && (
