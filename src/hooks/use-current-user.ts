@@ -29,33 +29,38 @@ export function useCurrentUser() {
   useEffect(() => {
     let mounted = true;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const initializeUser = async (userId: string) => {
+      const { profile, role } = await fetchUserData(userId);
+      if (mounted) {
+        setUser(profile);
+        setRole(role);
+        setLoading(false);
+      }
+    };
+
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
       if (!mounted) return;
       if (session?.user) {
-        // Defer Supabase calls to avoid deadlock inside the auth callback
-        setTimeout(async () => {
-          const { profile, role } = await fetchUserData(session.user.id);
-          if (!mounted) return;
-          setUser(profile);
-          setRole(role);
-          setLoading(false);
-        }, 0);
+        initializeUser(session.user.id);
       } else {
-        setUser(null);
-        setRole(null);
         setLoading(false);
       }
     });
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    // Listen for changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
-      if (session?.user) {
-        const { profile, role } = await fetchUserData(session.user.id);
-        if (!mounted) return;
-        setUser(profile);
-        setRole(role);
+      
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || (event === 'INITIAL_SESSION' && session)) {
+        if (session?.user) {
+          initializeUser(session.user.id);
+        }
+      } else if (event === 'SIGNED_OUT') {
+        setUser(null);
+        setRole(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => {

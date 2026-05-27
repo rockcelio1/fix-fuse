@@ -41,16 +41,29 @@ function RootLayout() {
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
 
   useEffect(() => {
-    // Save last route to restore it if needed
-    if (!isAuthPage && user) {
-      localStorage.setItem('last_route', location.href);
+    // Save current route for restoration, but only if it's not an auth page
+    if (!loading && user && !isAuthPage) {
+      localStorage.setItem('facom_last_valid_route', location.href);
     }
-  }, [location.href, isAuthPage, user]);
+  }, [location.href, user, loading, isAuthPage]);
 
   useEffect(() => {
+    // Only redirect to login if loading is finished AND we are sure there is no user
     if (!loading && !user && !isAuthPage) {
-      console.log("No user found, redirecting to login");
+      console.log("Sistema: Sessão não encontrada. Redirecionando para acesso.");
       navigate({ to: "/login", replace: true });
+    }
+  }, [user, loading, isAuthPage, navigate]);
+
+  // Handle case where user is logged in but on login page
+  useEffect(() => {
+    if (!loading && user && isAuthPage) {
+      const lastRoute = localStorage.getItem('facom_last_valid_route');
+      if (lastRoute && lastRoute !== window.location.href) {
+        window.location.href = lastRoute;
+      } else {
+        navigate({ to: "/", replace: true });
+      }
     }
   }, [user, loading, isAuthPage, navigate]);
 
