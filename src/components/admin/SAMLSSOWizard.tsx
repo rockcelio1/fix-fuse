@@ -855,9 +855,16 @@ App ID: ${DEFAULTS.app_id}
               <CardDescription>Configuração de logon único corporativo</CardDescription>
             </div>
           </div>
-          <Badge variant={status === "configured" ? "default" : "outline"} className={status === "configured" ? "bg-green-500 hover:bg-green-600" : ""}>
-            {status === "configured" ? "Configurado" : "Pendente"}
+          <Badge 
+            variant={status === "configured" ? "default" : status === "manual_required" ? "outline" : "outline"} 
+            className={
+              status === "configured" ? "bg-green-500 hover:bg-green-600" : 
+              status === "manual_required" ? "border-amber-500 text-amber-600" : ""
+            }
+          >
+            {status === "configured" ? "Configurado" : status === "manual_required" ? "Configuração Manual Necessária" : "Pendente"}
           </Badge>
+
         </div>
 
         <div className="space-y-4">
