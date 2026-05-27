@@ -28,13 +28,46 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isApproved, setIsApproved] = useState(false);
+  const [beepEnabled, setBeepEnabled] = useState(true);
+  const [beepSound, setBeepSound] = useState("/sounds/notification.mp3");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const loadAISettings = async () => {
+      const { data } = await supabase.from("ai_settings").select("beep_enabled, beep_sound").maybeSingle();
+      if (data) {
+        setBeepEnabled(data.beep_enabled ?? true);
+        setBeepSound(data.beep_sound ?? "/sounds/notification.mp3");
+      }
+    };
+    loadAISettings();
+  }, []);
+
+  useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      const scrollElement = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollElement) {
+        scrollElement.scrollTo({
+          top: scrollElement.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
     }
-  }, [messages]);
+  }, [messages, isLoading]);
+
+  const playBeep = () => {
+    if (beepEnabled) {
+      const audio = new Audio(beepSound);
+      audio.play().catch(e => console.error("Erro ao tocar beep:", e));
+    }
+  };
+
+  const getTimeGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Bom dia";
+    if (hour >= 12 && hour < 18) return "Boa tarde";
+    return "Boa noite";
+  };
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
@@ -50,10 +83,12 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
           message: userMessage,
           history: messages.slice(-10),
           systemPrompt: `Você é o assistente técnico da FACOM. 
+          Sempre comece sua primeira interação com o cumprimento correto para o horário atual do usuário (${getTimeGreeting()}). 
           Objetivo: Fazer uma triagem. 
           1. Se o problema for simples, tente resolver.
           2. Se o problema exigir um técnico (hardware quebrado, erro de sistema complexo, troca de senha corporativa, etc.), você DEVE incluir a palavra-chave "[APROVADO_PARA_CHAMADO]" no final da sua resposta.
-          3. Seja educado e direto.`
+          3. Se precisar dar alternativas ou opções, use uma lista organizada (um item por linha).
+          4. Seja educado e direto.`
         }
       });
 
@@ -64,6 +99,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setIsApproved(true);
         reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+        playBeep();
         
         // Auto-release the form after a short delay
         setTimeout(() => {
@@ -76,6 +112,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         }, 1500);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+        playBeep();
       }
     } catch (error) {
       console.error("AI Error:", error);
@@ -129,9 +166,20 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
             <CardDescription className="text-[10px] font-medium uppercase tracking-wider">Assistente em tempo real</CardDescription>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsOpen(false)}>
-          <X className="h-5 w-5" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className={`h-9 w-9 rounded-full ${!beepEnabled ? 'text-muted-foreground' : 'text-primary'}`}
+            onClick={() => setBeepEnabled(!beepEnabled)}
+            title={beepEnabled ? "Silenciar IA" : "Ativar som da IA"}
+          >
+            {beepEnabled ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ repeat: Infinity, duration: 2 }}><Bot className="h-5 w-5" /></motion.div> : <X className="h-5 w-5" />}
+          </Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsOpen(false)}>
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="p-0">
         <ScrollArea className="h-[400px] p-6" ref={scrollRef}>
@@ -155,7 +203,13 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
                         {m.role === "assistant" ? "IA Técnico" : "Você"}
                       </span>
                     </div>
-                    <p className="text-sm leading-relaxed">{m.content}</p>
+                    <div className="text-sm leading-relaxed whitespace-pre-line">
+                      {m.content.split('\n').map((line, index) => (
+                        <div key={index} className={line.trim().startsWith('-') || /^\d+\./.test(line.trim()) ? "ml-2 mt-1" : ""}>
+                          {line}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </motion.div>
               ))}
