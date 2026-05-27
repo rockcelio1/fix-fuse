@@ -56,7 +56,8 @@ function AuthCallback() {
               email: email,
               full_name: fullName,
               is_active: true,
-              last_login_at: new Date().toISOString()
+              last_login_at: new Date().toISOString(),
+              provider: "azure"
             });
 
           if (insertError) {
@@ -75,12 +76,13 @@ function AuthCallback() {
             console.error("Role assignment error:", roleError);
           }
         } else {
-          // Update last login
+          // Update last login and provider
           await supabase
             .from("profiles")
             .update({ 
               last_login_at: new Date().toISOString(),
-              full_name: profile.full_name || fullName // Keep existing name or update if empty
+              full_name: profile.full_name || fullName, // Keep existing name or update if empty
+              provider: "azure"
             })
             .eq("id", user.id);
         }
