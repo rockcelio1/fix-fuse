@@ -27,7 +27,7 @@ serve(async (req) => {
         email,
         password,
         email_confirm: false,
-        user_metadata: { full_name: fullName, phone },
+        user_metadata: { full_name: fullName, phone, role },
       });
 
       if (authError) {

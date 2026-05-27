@@ -207,10 +207,12 @@ export function UserManagement() {
     }
   };
 
-  const filteredUsers = users?.filter(user => 
-    user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredUsers = users?.filter(user => {
+    const fullName = (user.full_name || "").toLowerCase();
+    const email = (user.email || "").toLowerCase();
+    const search = searchTerm.toLowerCase();
+    return fullName.includes(search) || email.includes(search);
+  });
 
   const getStatusBadge = (status: string) => {
     switch (status) {
