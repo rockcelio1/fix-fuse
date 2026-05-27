@@ -75,13 +75,14 @@ function RootLayout() {
       <div className="flex h-screen w-full items-center justify-center bg-background overflow-hidden relative">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.05)_0%,transparent_50%)] animate-pulse" />
         <div className="flex flex-col items-center gap-6 relative z-10">
-          <motion.div 
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-            className="p-4 rounded-3xl bg-primary/10 border border-primary/20"
-          >
-             <Bot className="h-12 w-12 text-primary" />
-          </motion.div>
+          <motion.img
+            src={facomLogo}
+            alt="FACOM"
+            initial={{ scale: 0.9, opacity: 0.7 }}
+            animate={{ scale: [0.95, 1.05, 0.95], opacity: [0.8, 1, 0.8] }}
+            transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+            className="h-40 w-40 drop-shadow-[0_0_30px_rgba(232,93,58,0.4)]"
+          />
           <div className="text-center">
             <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Estamos restaurando sua página</p>
             <p className="text-[10px] text-muted-foreground font-bold mt-2 uppercase tracking-widest">Protocolo FACOM v2.0</p>
