@@ -350,6 +350,42 @@ export type Database = {
         }
         Relationships: []
       }
+      email_verification_codes: {
+        Row: {
+          attempts: number | null
+          code_hash: string
+          created_at: string | null
+          email: string
+          expires_at: string
+          id: string
+          used: boolean | null
+          used_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          code_hash: string
+          created_at?: string | null
+          email: string
+          expires_at: string
+          id?: string
+          used?: boolean | null
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          code_hash?: string
+          created_at?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          used?: boolean | null
+          used_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       help_articles: {
         Row: {
           active: boolean | null
@@ -885,6 +921,8 @@ export type Database = {
           created_at: string
           department_id: string | null
           email: string
+          email_confirmed: boolean | null
+          email_confirmed_at: string | null
           full_name: string
           id: string
           is_active: boolean
@@ -895,6 +933,7 @@ export type Database = {
           phone: string | null
           provider: string | null
           role: string | null
+          status: string | null
           tenant_id: string | null
           updated_at: string
         }
@@ -903,6 +942,8 @@ export type Database = {
           created_at?: string
           department_id?: string | null
           email: string
+          email_confirmed?: boolean | null
+          email_confirmed_at?: string | null
           full_name?: string
           id: string
           is_active?: boolean
@@ -913,6 +954,7 @@ export type Database = {
           phone?: string | null
           provider?: string | null
           role?: string | null
+          status?: string | null
           tenant_id?: string | null
           updated_at?: string
         }
@@ -921,6 +963,8 @@ export type Database = {
           created_at?: string
           department_id?: string | null
           email?: string
+          email_confirmed?: boolean | null
+          email_confirmed_at?: string | null
           full_name?: string
           id?: string
           is_active?: boolean
@@ -931,6 +975,7 @@ export type Database = {
           phone?: string | null
           provider?: string | null
           role?: string | null
+          status?: string | null
           tenant_id?: string | null
           updated_at?: string
         }
@@ -1606,6 +1651,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_audit_logs: {
+        Row: {
+          action: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       user_groups: {
         Row: {

@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { Loader2, Eye, EyeOff } from "lucide-react";
+import { formatPhoneInput, unmask } from "@/utils/masks";
 
 export const Route = createFileRoute("/register")({
   component: RegisterComponent,
@@ -14,29 +16,55 @@ export const Route = createFileRoute("/register")({
 function RegisterComponent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const validatePassword = (pass: string) => {
+    const minLength = pass.length >= 8;
+    const hasUpper = /[A-Z]/.test(pass);
+    const hasLower = /[a-z]/.test(pass);
+    const hasNumber = /[0-9]/.test(pass);
+    return minLength && hasUpper && hasLower && hasNumber;
+  };
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!validatePassword(password)) {
+      toast.error("A senha deve ter no mínimo 8 caracteres, uma letra maiúscula, uma letra minúscula e um número.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast.error("As senhas não coincidem.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-          },
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { 
+          action: "register", 
+          email, 
+          password, 
+          fullName, 
+          phone: unmask(phone) 
         },
       });
 
-      if (error) throw error;
+      if (error || !data.success) throw new Error(data?.error || "Erro ao criar conta.");
 
-      toast.success("Conta criada com sucesso! Verifique seu e-mail.");
-      navigate({ to: "/login" });
+      toast.success("Cadastro realizado com sucesso! Enviamos um código para confirmar seu e-mail.");
+      navigate({ 
+        to: "/verify-email", 
+        search: { email } 
+      });
     } catch (error: any) {
       toast.error(error.message || "Erro ao criar conta.");
     } finally {
@@ -45,7 +73,7 @@ function RegisterComponent() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50">
+    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">Criar Conta</CardTitle>
@@ -59,7 +87,7 @@ function RegisterComponent() {
               <Label htmlFor="fullName">Nome Completo</Label>
               <Input
                 id="fullName"
-                placeholder="Seu nome"
+                placeholder="Seu nome completo"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -77,19 +105,60 @@ function RegisterComponent() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <Label htmlFor="phone">Telefone</Label>
               <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                id="phone"
+                placeholder="(00) 00000-0000"
+                value={phone}
+                onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
                 required
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirmar Senha</Label>
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
             <Button className="w-full" type="submit" disabled={loading}>
-              {loading ? "Criando conta..." : "Cadastrar"}
+              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Cadastrar
             </Button>
             <div className="text-sm text-center text-muted-foreground">
               Já tem uma conta?{" "}
