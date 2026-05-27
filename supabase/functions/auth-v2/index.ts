@@ -85,12 +85,12 @@ serve(async (req) => {
     }
 
     if (action === "verify") {
-      // 1. Get user profile
+      // 1. Get user profile - using ilike for case-insensitivity
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, status")
-        .eq("email", email)
-        .single();
+        .ilike("email", email)
+        .maybeSingle();
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
 
