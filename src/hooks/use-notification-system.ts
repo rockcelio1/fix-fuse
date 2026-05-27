@@ -37,6 +37,7 @@ export function useNotificationSystem() {
       ? soundTypeToPlay 
       : `/sounds/${soundTypeToPlay}.mp3`;
       
+    console.log("Tentando reproduzir som:", soundPath);
     const audio = new Audio(soundPath);
     audio.volume = settings.volume;
     audioRef.current = audio;

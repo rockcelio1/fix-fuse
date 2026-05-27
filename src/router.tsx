@@ -19,6 +19,7 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    trailingSlash: 'never',
     defaultPreloadStaleTime: 0,
     // Garante que o roteamento seja resiliente a barras finais e casos sensitivos
     caseSensitive: false,
