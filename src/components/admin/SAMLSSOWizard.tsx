@@ -191,7 +191,13 @@ export function SAMLSSOWizard() {
       if (error) throw error;
 
       toast.success("Configuração salva com sucesso!");
-      if (opts.markConfigured) setStatus("configured");
+      if (opts.markConfigured) {
+        setStatus("configured");
+        setLoginSuccess(true);
+      } else if (entityId.includes("supabase.co")) {
+        setStatus("manual_required");
+      }
+
       if (opts.advance) nextStep();
       return true;
     } catch (err: any) {
