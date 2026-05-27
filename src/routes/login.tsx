@@ -59,52 +59,20 @@ function LoginComponent() {
             onClick={async () => {
               try {
                 setLoading(true);
-                // Check if SSO is active before initiating login
-                const { data: ssoConfig, error: configError } = await supabase
-                  .from("sso_settings")
-                  .select("active, status")
-                  .eq("domain", "facom.com.br")
-                  .maybeSingle();
-
-                if (configError) {
-                  console.error("Config check error:", configError);
-                }
-
-                if (!ssoConfig || !ssoConfig.active || (ssoConfig.status !== 'active' && ssoConfig.status !== 'configured')) {
-                  toast.error("SSO Microsoft ainda não está configurado.");
-                  setLoading(false);
-                  return;
-                }
-
-                const { data, error } = await supabase.auth.signInWithSSO({
-                  domain: 'facom.com.br'
+                
+                // Redirige para o OAuth do Azure no Supabase
+                const { error } = await supabase.auth.signInWithOAuth({
+                  provider: 'azure',
+                  options: {
+                    scopes: 'email openid profile',
+                    redirectTo: window.location.origin + '/auth/callback'
+                  }
                 });
                 
                 if (error) throw error;
-                if (data?.url) {
-                  window.location.href = data.url;
-                }
               } catch (error: any) {
-                console.error("SSO Error:", error);
-                
-                // Detailed diagnostic for AADSTS700016 as requested
-                if (error.message?.includes("AADSTS700016") || error.description?.includes("AADSTS700016")) {
-                  toast.error(
-                    <div className="space-y-2">
-                      <p className="font-bold">O Microsoft Entra ID não encontrou o aplicativo SAML pelo Entity ID informado.</p>
-                      <p className="text-xs">Verifique no Entra ID se o aplicativo empresarial FACOM Service Desk possui exatamente este Identifier:</p>
-                      <div className="bg-muted p-2 rounded text-[10px] space-y-1 font-mono">
-                        <p>Identifier: https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata</p>
-                        <p>Reply URL: https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs</p>
-                        <p>Tenant ID: 4239dd58-b43f-4ce6-b683-427b5122c559</p>
-                      </div>
-                      <p className="text-[10px]">Acesse Logon Único {"→"} SAML {"→"} Configuração básica e salve os dados acima.</p>
-                    </div>,
-                    { duration: 15000 }
-                  );
-                } else {
-                  toast.error("Erro ao iniciar login SSO: " + (error.message || "Tente novamente mais tarde."));
-                }
+                console.error("OAuth Error:", error);
+                toast.error("Não foi possível entrar com Microsoft. Verifique se o provider Azure está habilitado no Supabase.");
               } finally {
                 setLoading(false);
               }
