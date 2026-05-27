@@ -31,6 +31,7 @@ import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle } from "lucide-
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
+import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ticketSchema = z.object({

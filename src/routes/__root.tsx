@@ -1,7 +1,7 @@
 import { createRootRouteWithContext, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -151,6 +151,17 @@ function RootLayout() {
                         <Bot />
                         <span className="font-bold">IA Central</span>
                         <Sparkles className="ml-auto h-3 w-3 text-facom-yellow animate-pulse group-data-[collapsible=icon]:hidden" />
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton 
+                        tooltip="Avaliações" 
+                        isActive={location.pathname === "/admin/evaluations"} 
+                        onClick={() => navigate({ to: "/admin/evaluations" })}
+                        className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                      >
+                        <Star />
+                        <span className="font-bold">Avaliações</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
