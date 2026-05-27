@@ -69,7 +69,7 @@ function RootLayout() {
         navigate({ to: "/", replace: true });
       }
     }
-  }, [user, loading, isAuthPage, navigate, location.pathname]);
+  }, [user, loading, isAuthPage, navigate, location.href]);
 
   if (loading) {
     return (
