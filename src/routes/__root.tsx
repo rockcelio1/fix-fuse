@@ -163,7 +163,6 @@ function RootLayout() {
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   </div>
-                  </div>
                 )}
               </SidebarMenu>
             </SidebarContent>

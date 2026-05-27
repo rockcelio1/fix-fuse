@@ -11,18 +11,16 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe, MessageSquare, Download, Trash2, Edit } from "lucide-react";
+import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Globe, MessageSquare, Download, Trash2, Edit, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
-import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
 
 function ParticipantsTable() {
   const { data: participants } = useQuery({
@@ -298,7 +296,6 @@ function AdminPage() {
     setIsSettingsOpen(false);
   };
 
-
   const { data: profiles, refetch: refetchProfiles } = useQuery({
     queryKey: ["admin_profiles"],
     queryFn: async () => {
@@ -335,7 +332,6 @@ function AdminPage() {
     },
   });
 
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -348,35 +344,17 @@ function AdminPage() {
         </Button>
       </div>
 
-
       <Tabs defaultValue="users" className="space-y-6">
-        <TabsList className="bg-muted/50 p-1">
-          <TabsTrigger value="users" className="gap-2">
-            <Users className="h-4 w-4" /> Usuários
-          </TabsTrigger>
-          <TabsTrigger value="departments" className="gap-2">
-            <Building2 className="h-4 w-4" /> Departamentos
-          </TabsTrigger>
-          <TabsTrigger value="groups" className="gap-2">
-            <Shield className="h-4 w-4" /> Grupos Técnicos
-          </TabsTrigger>
-          <TabsTrigger value="categories" className="gap-2">
-            <Layers className="h-4 w-4" /> Categorias
-          </TabsTrigger>
-          <TabsTrigger value="microsoft" className="gap-2">
-            <Globe className="h-4 w-4" /> Configuração Office 365
-          </TabsTrigger>
-          <TabsTrigger value="participants" className="gap-2">
-            <Users className="h-4 w-4" /> Participantes
-          </TabsTrigger>
-          <TabsTrigger value="sync-history" className="gap-2">
-            <RefreshCw className="h-4 w-4" /> Histórico de Sincronização
-          </TabsTrigger>
-          <TabsTrigger value="subjects" className="gap-2">
-            <MessageSquare className="h-4 w-4" /> Assuntos
-          </TabsTrigger>
+        <TabsList className="bg-muted/50 p-1 flex flex-wrap h-auto">
+          <TabsTrigger value="users" className="gap-2"><Users className="h-4 w-4" /> Usuários</TabsTrigger>
+          <TabsTrigger value="departments" className="gap-2"><Building2 className="h-4 w-4" /> Departamentos</TabsTrigger>
+          <TabsTrigger value="groups" className="gap-2"><Shield className="h-4 w-4" /> Grupos Técnicos</TabsTrigger>
+          <TabsTrigger value="categories" className="gap-2"><Layers className="h-4 w-4" /> Categorias</TabsTrigger>
+          <TabsTrigger value="microsoft" className="gap-2"><Globe className="h-4 w-4" /> Office 365</TabsTrigger>
+          <TabsTrigger value="participants" className="gap-2"><Users className="h-4 w-4" /> Participantes</TabsTrigger>
+          <TabsTrigger value="sync-history" className="gap-2"><RefreshCw className="h-4 w-4" /> Histórico Sync</TabsTrigger>
+          <TabsTrigger value="subjects" className="gap-2"><MessageSquare className="h-4 w-4" /> Assuntos</TabsTrigger>
         </TabsList>
-
 
         <TabsContent value="users">
           <Card>
@@ -385,15 +363,7 @@ function AdminPage() {
                 <CardTitle>Usuários e Perfis</CardTitle>
                 <CardDescription>Gerencie o acesso e permissões de todos os usuários do sistema.</CardDescription>
               </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
-                  <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
-                </Button>
-                <Button size="sm">
-                  <Plus className="mr-2 h-4 w-4" /> Convidar Usuário
-                </Button>
-              </div>
-
+              <Button variant="outline" size="sm" onClick={() => refetchProfiles()}><RefreshCw className="mr-2 h-4 w-4" /> Atualizar</Button>
             </CardHeader>
             <CardContent>
               <Table>
@@ -405,7 +375,6 @@ function AdminPage() {
                     <TableHead>Status</TableHead>
                     <TableHead>Grupo Técnico</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
-
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -413,41 +382,21 @@ function AdminPage() {
                     <TableRow key={profile.id}>
                       <TableCell className="font-medium">{profile.full_name}</TableCell>
                       <TableCell>{profile.email}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="capitalize">
-                          {profile.user_roles?.[0]?.role || "solicitante"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={profile.is_active ? "default" : "secondary"}>
-                          {profile.is_active ? "Ativo" : "Inativo"}
-                        </Badge>
-                      </TableCell>
+                      <TableCell><Badge variant="outline" className="capitalize">{profile.user_roles?.[0]?.role || "solicitante"}</Badge></TableCell>
+                      <TableCell><Badge variant={profile.is_active ? "default" : "secondary"}>{profile.is_active ? "Ativo" : "Inativo"}</Badge></TableCell>
                       <TableCell>
                         <Select onValueChange={async (groupId) => {
-                          const { error } = await supabase.from("user_groups").upsert({ 
-                            user_id: profile.id, 
-                            group_id: groupId 
-                          }, { onConflict: 'user_id,group_id' });
+                          const { error } = await supabase.from("user_groups").upsert({ user_id: profile.id, group_id: groupId }, { onConflict: 'user_id,group_id' });
                           if (error) toast.error("Erro ao atribuir grupo");
                           else toast.success("Grupo atribuído");
                         }}>
-                          <SelectTrigger className="h-8 w-[150px]">
-                            <SelectValue placeholder="Sem grupo" />
-                          </SelectTrigger>
+                          <SelectTrigger className="h-8 w-[150px]"><SelectValue placeholder="Sem grupo" /></SelectTrigger>
                           <SelectContent>
-                            {groups?.map((g: any) => (
-                              <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
-                            ))}
+                            {groups?.map((g: any) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </TableCell>
-
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
+                      <TableCell className="text-right"><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -458,22 +407,13 @@ function AdminPage() {
 
         <TabsContent value="departments">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Departamentos</CardTitle>
-                <CardDescription>Estrutura organizacional da empresa.</CardDescription>
-              </div>
-              <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" /> Novo Departamento
-              </Button>
-            </CardHeader>
+            <CardHeader><CardTitle>Departamentos</CardTitle></CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Nome</TableHead>
                     <TableHead>Descrição</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -481,11 +421,6 @@ function AdminPage() {
                     <TableRow key={dept.id}>
                       <TableCell className="font-medium">{dept.name}</TableCell>
                       <TableCell>{dept.description || "-"}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -496,22 +431,13 @@ function AdminPage() {
 
         <TabsContent value="groups">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Grupos Técnicos</CardTitle>
-                <CardDescription>Equipes responsáveis pelo atendimento dos chamados.</CardDescription>
-              </div>
-              <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" /> Novo Grupo
-              </Button>
-            </CardHeader>
+            <CardHeader><CardTitle>Grupos Técnicos</CardTitle></CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Nome</TableHead>
                     <TableHead>Descrição</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -519,11 +445,6 @@ function AdminPage() {
                     <TableRow key={group.id}>
                       <TableCell className="font-medium">{group.name}</TableCell>
                       <TableCell>{group.description || "-"}</TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -533,66 +454,33 @@ function AdminPage() {
         </TabsContent>
 
         <TabsContent value="categories">
-          <div className="space-y-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>Categorias e Subcategorias</CardTitle>
-                  <CardDescription>Estrutura corporativa de atendimento.</CardDescription>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => {/* TODO: CSV Import */}}>
-                    <Download className="mr-2 h-4 w-4" /> Importar CSV
-                  </Button>
-                  <Button size="sm">
-                    <Plus className="mr-2 h-4 w-4" /> Nova Categoria
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                  {categories?.map((cat: any) => (
-                    <div key={cat.id} className="border rounded-lg overflow-hidden">
-                      <div className="bg-muted/30 p-4 flex items-center justify-between border-b">
-                        <div className="flex items-center gap-3">
-                          <Layers className="h-5 w-5 text-primary" />
-                          <div>
-                            <h3 className="font-semibold text-lg flex items-center gap-2">
-                              {cat.name}
-                              {!cat.active && <Badge variant="secondary">Inativo</Badge>}
-                            </h3>
-                            <p className="text-sm text-muted-foreground flex items-center gap-1">
-                              Ícone: <Badge variant="outline" className="text-[10px] uppercase">{cat.icon}</Badge>
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button variant="ghost" size="sm"><Edit className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="sm" className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                        </div>
-                      </div>
-                      <div className="p-0">
-                        <Table>
-                          <TableHeader className="bg-muted/10">
-                            <TableRow>
-                              <TableHead className="pl-6">Subcategoria</TableHead>
-                              <TableHead>Prioridade</TableHead>
-                              <TableHead>SLA</TableHead>
-                              <TableHead>Grupo Padrão</TableHead>
-                              <TableHead className="text-right pr-6">Ações</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            <SubcategoriesList categoryId={cat.id} />
-                          </TableBody>
-                        </Table>
-                      </div>
+          <Card>
+            <CardHeader><CardTitle>Categorias e Subcategorias</CardTitle></CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {categories?.map((cat: any) => (
+                  <div key={cat.id} className="border rounded-lg overflow-hidden">
+                    <div className="bg-muted/30 p-4 flex items-center justify-between border-b">
+                      <h3 className="font-semibold text-lg">{cat.name}</h3>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                    <Table>
+                      <TableHeader className="bg-muted/10">
+                        <TableRow>
+                          <TableHead className="pl-6">Subcategoria</TableHead>
+                          <TableHead>Prioridade</TableHead>
+                          <TableHead>SLA</TableHead>
+                          <TableHead>Grupo Padrão</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <SubcategoriesList categoryId={cat.id} />
+                      </TableBody>
+                    </Table>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="microsoft">
@@ -601,15 +489,8 @@ function AdminPage() {
 
         <TabsContent value="participants">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Participantes do Fluxo</CardTitle>
-                <CardDescription>Usuários importados ou vinculados ao Office 365.</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <ParticipantsTable />
-            </CardContent>
+            <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
+            <CardContent><ParticipantsTable /></CardContent>
           </Card>
         </TabsContent>
 
@@ -619,13 +500,8 @@ function AdminPage() {
 
         <TabsContent value="subjects">
           <Card>
-            <CardHeader>
-              <CardTitle>Assuntos Pré-definidos</CardTitle>
-              <CardDescription>Gerencie os assuntos frequentes para facilitar a abertura de chamados.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SubjectsTable />
-            </CardContent>
+            <CardHeader><CardTitle>Assuntos Pré-definidos</CardTitle></CardHeader>
+            <CardContent><SubjectsTable /></CardContent>
           </Card>
         </TabsContent>
       </Tabs>
@@ -633,28 +509,16 @@ function AdminPage() {
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Configurações Gerais do Sistema</DialogTitle>
-            <DialogDescription>Ajuste as preferências globais do Facom Desk.</DialogDescription>
+            <DialogTitle>Configurações Gerais</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="sys-name">Nome do Sistema</Label>
-              <Input 
-                id="sys-name" 
-                value={appSettings.systemName} 
-                onChange={e => setAppSettings({...appSettings, systemName: e.target.value})} 
-              />
+              <Label>Nome do Sistema</Label>
+              <Input value={appSettings.systemName} onChange={e => setAppSettings({...appSettings, systemName: e.target.value})} />
             </div>
             <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Modo de Manutenção</Label>
-                <p className="text-sm text-muted-foreground">Impede o acesso de usuários comuns.</p>
-              </div>
-              {/* Simple switch simulation using a select or checkbox if switch not imported, but I imported switch in MicrosoftIntegration. Let's use a checkbox for simplicity here or import Switch if available in admin/index too. I'll use a Button toggle. */}
-              <Button 
-                variant={appSettings.maintenanceMode ? "destructive" : "outline"}
-                onClick={() => setAppSettings({...appSettings, maintenanceMode: !appSettings.maintenanceMode})}
-              >
+              <Label>Modo de Manutenção</Label>
+              <Button variant={appSettings.maintenanceMode ? "destructive" : "outline"} onClick={() => setAppSettings({...appSettings, maintenanceMode: !appSettings.maintenanceMode})}>
                 {appSettings.maintenanceMode ? "Ativado" : "Desativado"}
               </Button>
             </div>
@@ -662,10 +526,8 @@ function AdminPage() {
           <DialogFooter>
             <Button onClick={saveAppSettings}>Salvar Alterações</Button>
           </DialogFooter>
-
         </DialogContent>
       </Dialog>
     </div>
   );
 }
-
