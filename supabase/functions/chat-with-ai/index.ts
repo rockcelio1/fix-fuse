@@ -42,7 +42,18 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
     const messages = [
       { role: "system", content: systemPrompt },
-      ...(history || []).map((m: any) => ({ role: m.role, content: m.content })),
+      ...(history || []).map((m: any) => {
+        if (m.image_url) {
+          return {
+            role: m.role,
+            content: [
+              { type: "text", text: m.content || "Imagem enviada." },
+              { type: "image_url", image_url: { url: m.image_url } }
+            ]
+          };
+        }
+        return { role: m.role, content: m.content };
+      }),
       { role: "user", content: message }
     ];
 
