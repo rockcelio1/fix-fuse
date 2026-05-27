@@ -9,8 +9,19 @@ interface NotificationSettings {
 
 export function useNotificationSystem() {
   const [settings, setSettings] = useState<NotificationSettings>(() => {
-    const saved = localStorage.getItem('notification-settings');
-    return saved ? JSON.parse(saved) : { soundType: 'police', volume: 0.5, enabled: true };
+    try {
+      const saved = localStorage.getItem('notification-settings');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Validar se os campos básicos existem para evitar crashes após atualizações
+        if (parsed && typeof parsed === 'object' && 'enabled' in parsed) {
+          return parsed;
+        }
+      }
+    } catch (err) {
+      console.error("Erro ao carregar configurações de notificação:", err);
+    }
+    return { soundType: 'police', volume: 0.5, enabled: true };
   });
 
   useEffect(() => {
