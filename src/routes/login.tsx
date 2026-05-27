@@ -106,7 +106,7 @@ function LoginComponent() {
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
-          <img src={facomLogo} alt="FACOM" className="h-20 w-20 mx-auto" />
+          <img src={facomLogo} alt="FACOM" className="h-20 w-auto mx-auto object-contain" />
           <CardTitle className="text-2xl font-bold text-center">CHAMADOS FACOM</CardTitle>
           <CardDescription className="text-center">
             Entre com seu e-mail e senha institucional
