@@ -37,6 +37,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useState } from "react";
 import { toast } from "sonner";
+import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
@@ -162,6 +163,10 @@ function TicketListPage() {
     mutationFn: async (id: string) => {
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
       
+      if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
+        throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
+      }
+
       const { error } = await supabase
         .from("tickets")
         .update({ 
@@ -374,9 +379,15 @@ function TicketListPage() {
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                onClick={() => reopenTicketMutation.mutate(ticket.id)}
-                                title="Reabrir Chamado"
+                                className={`h-8 w-8 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
+                                onClick={() => {
+                                  if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
+                                    reopenTicketMutation.mutate(ticket.id);
+                                  } else {
+                                    toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
+                                  }
+                                }}
+                                title={canReopenTicket(ticket.resolved_at || ticket.closed_at) ? "Reabrir Chamado" : "Prazo de reabertura expirado"}
                               >
                                 <RefreshCw className={`h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
                               </Button>

@@ -41,6 +41,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { RefreshCw, Star } from "lucide-react";
+import { canReopenTicket } from "@/utils/businessDays";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -245,6 +246,10 @@ function TicketDetailsPage() {
 
   const reopenTicketMutation = useMutation({
     mutationFn: async () => {
+      if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
+        throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
+      }
+
       const { error } = await supabase
         .from("tickets")
         .update({ 
@@ -306,9 +311,16 @@ function TicketDetailsPage() {
             <>
               <Button 
                 variant="outline" 
-                className="bg-blue-50 text-blue-600 border-blue-200 hover:bg-blue-100"
-                onClick={() => reopenTicketMutation.mutate()}
+                className={`border-blue-200 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'bg-blue-50 text-blue-600 hover:bg-blue-100' : 'bg-gray-50 text-gray-400 opacity-50 cursor-not-allowed'}`}
+                onClick={() => {
+                  if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
+                    reopenTicketMutation.mutate();
+                  } else {
+                    toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
+                  }
+                }}
                 disabled={reopenTicketMutation.isPending}
+                title={canReopenTicket(ticket.resolved_at || ticket.closed_at) ? "Reabrir Chamado" : "Prazo de reabertura expirado"}
               >
                 <RefreshCw className={`mr-2 h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
                 Reabrir Chamado
