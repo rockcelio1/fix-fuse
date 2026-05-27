@@ -14,22 +14,34 @@ interface TicketEvaluationFormProps {
 }
 
 const classifications = [
-  { value: "pessimo", label: "Péssimo" },
-  { value: "mui ruim", label: "Muito Ruim" },
-  { value: "ruim", label: "Ruim" },
-  { value: "bom", label: "Bom" },
-  { value: "muito bom", label: "Muito Bom" },
-  { value: "otimo", label: "Ótimo" },
+  { value: "pessimo", label: "Péssimo", color: "#ef4444" },
+  { value: "ruim", label: "Ruim", color: "#f97316" },
+  { value: "regular", label: "Regular", color: "#eab308" },
+  { value: "bom", label: "Bom", color: "#84cc16" },
+  { value: "otimo", label: "Ótimo", color: "#22c55e" },
 ];
 
 export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFormProps) {
-  const [rating, setRating] = useState(6);
+  const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showError, setShowError] = useState(false);
+
+  const getWordCount = (text: string) => {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+  };
 
   const handleSubmit = async () => {
     if (rating === 0) {
       toast.error("Por favor, selecione uma nota.");
+      return;
+    }
+
+    const wordCount = getWordCount(feedback);
+    if (wordCount < 5) {
+      setShowError(true);
+      toast.error("A avaliação deve conter pelo menos 5 palavras.");
+      setTimeout(() => setShowError(false), 3000);
       return;
     }
 
@@ -60,68 +72,116 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
   };
 
   return (
-    <Card className="glass-card border-2 border-primary/20 shadow-2xl">
+    <Card className="glass-card border-2 border-primary/20 shadow-2xl overflow-hidden">
       <CardHeader>
         <CardTitle className="text-center facom-text-shimmer uppercase tracking-tighter text-xl">Avalie nosso Atendimento</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-8">
+      <CardContent className="space-y-8 relative">
         <div className="space-y-6">
           <div className="flex justify-between items-center bg-primary/5 p-3 rounded-lg border border-primary/10">
             <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Satisfação</span>
-            <span className="text-sm font-black text-primary uppercase">
-              {rating === 0 ? "Arraste a barra" : classifications[rating - 1]?.label}
+            <span 
+              className="text-sm font-black uppercase"
+              style={{ color: rating > 0 ? classifications[rating - 1].color : undefined }}
+            >
+              {rating === 0 ? "Selecione as estrelas" : classifications[rating - 1]?.label}
             </span>
           </div>
           
-          <div className="px-2">
-            <Slider
-              defaultValue={[0]}
-              max={6}
-              min={0}
-              step={1}
-              value={[rating]}
-              onValueChange={(vals) => setRating(vals[0])}
-              className="py-4 cursor-pointer"
-            />
-          </div>
-
-          <div className="flex justify-center gap-2">
-            {[1, 2, 3, 4, 5, 6].map((star) => (
-              <motion.button
-                key={star}
-                whileHover={{ scale: 1.2 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setRating(star)}
-                className="focus:outline-none"
+          <div className="relative pt-2">
+            {/* Animated Arrow */}
+            {rating === 0 && (
+              <motion.div 
+                initial={{ x: -20, opacity: 0 }}
+                animate={{ x: [0, 10, 0], opacity: 1 }}
+                transition={{ repeat: Infinity, duration: 1.5 }}
+                className="absolute -top-4 left-0 flex items-center gap-2 text-primary/60 font-bold text-[10px] uppercase italic"
               >
-                <Star 
-                  className={`h-10 w-10 ${rating >= star ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`} 
-                />
-              </motion.button>
-            ))}
+                Avalie aqui <span className="text-lg">→</span>
+              </motion.div>
+            )}
+
+            <div className="flex justify-center gap-3 relative">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <motion.button
+                  key={star}
+                  whileHover={{ scale: 1.25 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setRating(star)}
+                  className="focus:outline-none relative group"
+                >
+                  {/* Flash Effect Container */}
+                  <div className="relative">
+                    <Star 
+                      className="h-12 w-12 transition-all duration-300" 
+                      style={{ 
+                        fill: rating >= star ? classifications[star - 1].color : "transparent",
+                        color: rating >= star ? classifications[star - 1].color : "#94a3b8",
+                        filter: rating >= star ? `drop-shadow(0 0 8px ${classifications[star - 1].color}44)` : 'none'
+                      }}
+                    />
+                    
+                    {/* Intermittent Flash Overlay */}
+                    <motion.div
+                      animate={{
+                        left: ["-100%", "200%"],
+                        opacity: [0, 0.5, 0]
+                      }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 2,
+                        delay: star * 0.2,
+                        repeatDelay: 3
+                      }}
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/80 to-transparent skew-x-[-30deg] pointer-events-none"
+                    />
+                  </div>
+                </motion.button>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-6 gap-1 text-center">
+        <div className="grid grid-cols-5 gap-1 text-center">
           {classifications.map((c, i) => (
             <div 
               key={i} 
               onClick={() => setRating(i + 1)}
-              className={`text-[9px] font-bold uppercase p-1 rounded cursor-pointer transition-colors ${rating === i + 1 ? "bg-primary/20 text-primary border border-primary/30" : "opacity-40 hover:opacity-100"}`}
+              className={`text-[10px] font-bold uppercase p-2 rounded cursor-pointer transition-all duration-300 ${rating === i + 1 ? "scale-105 border-2" : "opacity-40 grayscale hover:opacity-100 hover:grayscale-0"}`}
+              style={{ 
+                backgroundColor: rating === i + 1 ? `${c.color}22` : 'transparent',
+                borderColor: rating === i + 1 ? c.color : 'transparent',
+                color: rating === i + 1 ? c.color : 'inherit'
+              }}
             >
               {c.label}
             </div>
           ))}
         </div>
 
-        <Textarea 
-          placeholder="Conte-nos mais sobre sua experiência..." 
-          value={feedback}
-          onChange={(e) => setFeedback(e.target.value)}
-          className="min-h-[100px]"
-        />
+        <div className="space-y-2">
+          <div className="flex justify-between items-center px-1">
+            <span className="text-[10px] font-bold uppercase text-muted-foreground">Seu comentário (mín. 5 palavras)</span>
+            <span className={`text-[10px] font-bold ${getWordCount(feedback) >= 5 ? 'text-green-500' : 'text-orange-500'}`}>
+              {getWordCount(feedback)}/5 palavras
+            </span>
+          </div>
+          <Textarea 
+            placeholder="Conte-nos mais sobre sua experiência... Sua opinião é fundamental!" 
+            value={feedback}
+            onChange={(e) => {
+              setFeedback(e.target.value);
+              if (getWordCount(e.target.value) >= 5) setShowError(false);
+            }}
+            className={`min-h-[120px] transition-all duration-300 ${showError ? 'border-red-500 ring-4 ring-red-500/20 animate-pulse border-2' : ''}`}
+          />
+        </div>
 
-        <Button className="w-full btn-3d-ai font-bold h-12" onClick={handleSubmit} disabled={loading}>
+        <Button 
+          className="w-full btn-3d-ai font-bold h-14 text-lg" 
+          onClick={handleSubmit} 
+          disabled={loading}
+        >
           {loading ? "ENVIANDO..." : "ENVIAR AVALIAÇÃO"}
         </Button>
       </CardContent>
