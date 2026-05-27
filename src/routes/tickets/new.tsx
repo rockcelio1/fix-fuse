@@ -27,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle, RefreshCw, Users } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { browserNotifications } from "@/utils/browserNotifications";
@@ -43,6 +43,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const ticketSchema = z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
@@ -53,9 +55,11 @@ const ticketSchema = z.object({
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
   location: z.string().optional(),
   tried_solutions: z.string().optional(),
+  requester_type: z.enum(["self", "other"]),
   full_name: z.string().min(3, "Nome completo é obrigatório"),
   job_title: z.string().min(2, "Função/Cargo é obrigatória"),
   phone: z.string().min(8, "Telefone/Ramal é obrigatório"),
+  requester_email: z.string().email("E-mail inválido").optional().or(z.literal("")),
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
@@ -134,9 +138,11 @@ function NewTicketPage() {
       impact: "medio",
       location: "",
       tried_solutions: "",
+      requester_type: "self",
       full_name: "",
       job_title: "",
       phone: "",
+      requester_email: "",
     },
   });
 
@@ -230,16 +236,35 @@ function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
+      let onBehalfOfId = null;
+      if (values.requester_type === "other" && values.requester_email) {
+        // Tentar encontrar o perfil pelo email
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("email", values.requester_email)
+          .maybeSingle();
+        
+        if (profile) {
+          onBehalfOfId = profile.id;
+        } else {
+          toast.info("Usuário responsável não encontrado pelo e-mail informado. O chamado será aberto, mas sem vínculo automático de perfil.");
+        }
+      }
+
       if (values.title) {
         await supabase.from("ticket_subjects").upsert({ subject: values.title }, { onConflict: 'subject' });
       }
 
-      if (values.full_name !== user.full_name || values.phone !== user.phone || values.job_title !== user.job_title) {
-        await supabase.from("profiles").update({
-          full_name: values.full_name,
-          phone: values.phone,
-          job_title: values.job_title
-        }).eq("id", user.id);
+      // Se estiver abrindo para si mesmo, pode atualizar o perfil
+      if (values.requester_type === "self") {
+        if (values.full_name !== user.full_name || values.phone !== user.phone || values.job_title !== user.job_title) {
+          await supabase.from("profiles").update({
+            full_name: values.full_name,
+            phone: values.phone,
+            job_title: values.job_title
+          }).eq("id", user.id);
+        }
       }
 
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
@@ -264,11 +289,15 @@ function NewTicketPage() {
           priority,
           location: values.location,
           tried_solutions: values.tried_solutions,
-          user_id: user.id,
+          user_id: onBehalfOfId || user.id, // Se for on behalf, o owner é o outro usuário
+          opened_by_id: user.id,
+          on_behalf_of_id: onBehalfOfId,
           department_id: user.department_id,
           status: "novo",
           ticket_number: "CH-" + Math.floor(1000 + Math.random() * 9000),
           is_draft: false,
+          // Guardar metadados do solicitante caso o perfil não exista ou para log
+          rating_comment: values.requester_type === "other" ? `Solicitado por: ${values.full_name} (${values.requester_email})` : null
         })
         .select()
         .single();
@@ -276,20 +305,24 @@ function NewTicketPage() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data: any, variables: TicketFormValues) => {
       toast.success("Chamado aberto com sucesso!");
       discardDraft();
       
       // Notificar navegador
-      browserNotifications.notify("Chamado Aberto", `Seu chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
+      browserNotifications.notify("Chamado Aberto", `O chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
       
-      // Enviar e-mail de abertura
-      if (user && data) {
+      // Enviar e-mail de abertura para o proprietário do chamado
+      const recipientEmail = variables.requester_type === "other" && variables.requester_email 
+        ? variables.requester_email 
+        : user?.email;
+
+      if (recipientEmail && data) {
         supabase.functions.invoke("send-ticket-email", {
           body: {
             ticketId: data.id,
             type: "new",
-            recipientEmail: user.email,
+            recipientEmail: recipientEmail,
             ticketNumber: data.ticket_number
           }
         }).then();
@@ -537,20 +570,76 @@ function NewTicketPage() {
                   <div className="h-2 bg-gradient-to-r from-facom-orange via-facom-yellow to-facom-blue" />
                   <CardHeader className="pb-4">
                     <CardTitle className="flex items-center gap-3 text-xl font-bold">
-                      <User className="h-6 w-6 text-primary" /> Identificação do Solicitante
+                      <Users className="h-6 w-6 text-primary" /> Proprietário do Chamado
                     </CardTitle>
-                    <CardDescription>Confirmamos estes dados do seu perfil Office 365.</CardDescription>
+                    <CardDescription>Defina para quem este chamado está sendo aberto.</CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="requester_type"
+                      render={({ field }) => (
+                        <FormItem className="space-y-3">
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                            >
+                              <FormItem>
+                                <FormLabel className="[&:has([data-state=checked])>div]:border-primary [&:has([data-state=checked])>div]:bg-primary/5 cursor-pointer">
+                                  <FormControl>
+                                    <RadioGroupItem value="self" className="sr-only" />
+                                  </FormControl>
+                                  <div className="flex items-center justify-between p-4 rounded-xl border-2 border-muted transition-all hover:bg-muted/50">
+                                    <div className="flex items-center gap-3">
+                                      <div className="bg-primary/10 p-2 rounded-lg text-primary">
+                                        <User className="h-5 w-5" />
+                                      </div>
+                                      <div className="text-left">
+                                        <p className="text-sm font-bold">Para Mim</p>
+                                        <p className="text-[10px] opacity-60 uppercase">Sou o proprietário do chamado</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem>
+                                <FormLabel className="[&:has([data-state=checked])>div]:border-primary [&:has([data-state=checked])>div]:bg-primary/5 cursor-pointer">
+                                  <FormControl>
+                                    <RadioGroupItem value="other" className="sr-only" />
+                                  </FormControl>
+                                  <div className="flex items-center justify-between p-4 rounded-xl border-2 border-muted transition-all hover:bg-muted/50">
+                                    <div className="flex items-center gap-3">
+                                      <div className="bg-orange-500/10 p-2 rounded-lg text-orange-500">
+                                        <Users className="h-5 w-5" />
+                                      </div>
+                                      <div className="text-left">
+                                        <p className="text-sm font-bold">Outro Usuário</p>
+                                        <p className="text-[10px] opacity-60 uppercase">Abrindo para outra pessoa</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </FormLabel>
+                              </FormItem>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-border/50">
                       <FormField
                         control={form.control}
                         name="full_name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Nome Completo</FormLabel>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">
+                              {form.watch("requester_type") === "self" ? "Seu Nome" : "Nome do Proprietário"}
+                            </FormLabel>
                             <FormControl>
-                              <Input className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
+                              <Input placeholder="Nome completo" className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -578,6 +667,32 @@ function NewTicketPage() {
                             <FormControl>
                               <Input className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
                             </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="requester_email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">
+                              {form.watch("requester_type") === "self" ? "Seu E-mail (Opcional)" : "E-mail do Proprietário (Obrigatório)"}
+                            </FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="usuario@facom.com.br" 
+                                className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" 
+                                {...field} 
+                                required={form.watch("requester_type") === "other"}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-[10px] uppercase font-bold tracking-tighter opacity-50">
+                              As notificações de andamento serão enviadas para este endereço.
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}

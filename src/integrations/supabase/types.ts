@@ -1212,6 +1212,8 @@ export type Database = {
           impact: Database["public"]["Enums"]["ticket_impact"]
           is_draft: boolean
           location: string | null
+          on_behalf_of_id: string | null
+          opened_by_id: string | null
           priority: Database["public"]["Enums"]["ticket_priority"]
           rating: number | null
           rating_comment: string | null
@@ -1245,6 +1247,8 @@ export type Database = {
           impact?: Database["public"]["Enums"]["ticket_impact"]
           is_draft?: boolean
           location?: string | null
+          on_behalf_of_id?: string | null
+          opened_by_id?: string | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
           rating?: number | null
           rating_comment?: string | null
@@ -1278,6 +1282,8 @@ export type Database = {
           impact?: Database["public"]["Enums"]["ticket_impact"]
           is_draft?: boolean
           location?: string | null
+          on_behalf_of_id?: string | null
+          opened_by_id?: string | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
           rating?: number | null
           rating_comment?: string | null
@@ -1329,6 +1335,20 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "technical_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_on_behalf_of_id_fkey"
+            columns: ["on_behalf_of_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_opened_by_id_fkey"
+            columns: ["opened_by_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {

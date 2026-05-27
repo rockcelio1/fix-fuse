@@ -29,7 +29,8 @@ import {
   Calendar,
   MapPin,
   Laptop,
-  Wrench
+  Wrench,
+  Users
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -98,6 +99,7 @@ function TicketDetailsPage() {
         .select(`
           *,
           requester:profiles!tickets_user_id_fkey (*),
+          opener:profiles!tickets_opened_by_id_fkey (*),
           technician:profiles!tickets_assigned_to_fkey (*),
           category:ticket_categories (name),
           subcategory:ticket_subcategories (name),
@@ -598,14 +600,28 @@ function TicketDetailsPage() {
               <CardTitle className="text-base">Informações do Chamado</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <User className="h-4 w-4" /> Solicitante
+              <div className="space-y-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <User className="h-4 w-4" /> Proprietário
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-bold">{ticket.requester?.full_name}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase">{ticket.requester?.email}</p>
+                    <p className="text-[10px] text-muted-foreground">{ticket.requester?.phone}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium">{ticket.requester?.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{ticket.department?.name}</p>
-                </div>
+
+                {ticket.opened_by_id && ticket.opened_by_id !== ticket.user_id && (
+                  <div className="flex justify-between items-center p-2 bg-primary/5 rounded-lg border border-primary/10">
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-primary uppercase">
+                      <Users className="h-3 w-3" /> Aberto por
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold">{ticket.opener?.full_name || 'Sistema'}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-between items-center">
