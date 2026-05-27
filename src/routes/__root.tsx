@@ -110,11 +110,11 @@ function RootLayout() {
               <SidebarMenu className="gap-2">
                 {[
                   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
-                  { label: "Chamados", icon: Ticket, to: "/tickets" },
+                  { label: "Chamados", icon: Ticket, to: "/tickets/" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { label: "Notificações", icon: Mail, to: "/admin/email-settings", adminOnly: true },
-                  { label: "Ativos", icon: Monitor, to: "/assets" },
-                  { label: "Conhecimento", icon: FileText, to: "/knowledge" },
+                  { label: "Ativos", icon: Monitor, to: "/assets/" },
+                  { label: "Conhecimento", icon: FileText, to: "/knowledge/" },
                 ].map((item) => {
                   if (item.adminOnly && !isAdmin) return null;
                   const isExactlyActive = location.pathname === item.to;
@@ -142,8 +142,8 @@ function RootLayout() {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         tooltip="Manutenção" 
-                        isActive={location.pathname === "/admin"} 
-                        onClick={() => navigate({ to: "/admin" })}
+                        isActive={location.pathname === "/admin/"} 
+                        onClick={() => navigate({ to: "/admin/" })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                       >
                         <Wrench />
