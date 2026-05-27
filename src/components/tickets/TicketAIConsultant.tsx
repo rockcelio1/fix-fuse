@@ -40,7 +40,14 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [isApproved, setIsApproved] = useState(false);
   const [beepEnabled, setBeepEnabled] = useState(true);
   const [beepSound, setBeepSound] = useState("notification");
+  const [lastInteraction, setLastInteraction] = useState(Date.now());
+  const [isWarningSent, setIsWarningSent] = useState(false);
+  const [summaryData, setSummaryData] = useState<{ title: string; description: string } | null>(null);
+  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const INACTIVITY_LIMIT = 5 * 60 * 1000; // 5 minutos
+  const WARNING_LIMIT = 4 * 60 * 1000; // 4 minutos para o aviso
 
   const playBeep = () => {
     if (beepEnabled) {
