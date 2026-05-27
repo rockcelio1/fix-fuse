@@ -554,7 +554,26 @@ export function SAMLSSOWizard() {
       </CardHeader>
 
       <CardContent className="min-h-[400px] flex flex-col justify-center">
-        {renderStep()}
+        {!userLoading && !isAdmin ? (
+          <div className="text-center space-y-4 py-10">
+            <div className="flex justify-center">
+              <div className="h-20 w-20 rounded-full bg-red-100 flex items-center justify-center">
+                <Shield className="h-10 w-10 text-red-600" />
+              </div>
+            </div>
+            <div className="space-y-2 max-w-sm mx-auto">
+              <h3 className="text-xl font-bold text-red-600">Acesso Restrito</h3>
+              <p className="text-muted-foreground">
+                Você não possui permissão para configurar SSO. Solicite acesso ao administrador do sistema.
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => window.history.back()}>
+              Voltar
+            </Button>
+          </div>
+        ) : (
+          renderStep()
+        )}
       </CardContent>
 
       {currentStep > 0 && currentStep < 4 && (
