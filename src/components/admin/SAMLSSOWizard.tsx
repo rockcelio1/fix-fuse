@@ -725,7 +725,12 @@ App ID: ${DEFAULTS.app_id}
               <p className="text-sm text-muted-foreground">
                 Recomendamos realizar um teste de login para garantir que as permissões e claims estejam corretas.
               </p>
-              <Button variant="outline" className="w-full gap-2 border-primary text-primary hover:bg-primary/5" onClick={handleTestLogin}>
+              <Button 
+                variant="outline" 
+                className="w-full gap-2 border-primary text-primary hover:bg-primary/5" 
+                onClick={handleTestLogin}
+                disabled={status !== "configured"}
+              >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
                 Testar Login Microsoft
               </Button>
