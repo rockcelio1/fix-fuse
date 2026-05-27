@@ -138,9 +138,11 @@ function NewTicketPage() {
       impact: "medio",
       location: "",
       tried_solutions: "",
+      requester_type: "self",
       full_name: "",
       job_title: "",
       phone: "",
+      requester_email: "",
     },
   });
 
