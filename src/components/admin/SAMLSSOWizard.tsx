@@ -354,38 +354,62 @@ App ID: ${DEFAULTS.app_id}
   };
 
   const DiagnosticChecklist = () => {
+    const isSupabaseDomain = entityId.includes("supabase.co");
+    
     const checks = [
-      { label: "Configuração salva no sistema", status: status === "configured" },
+      { label: "Configuração salva no sistema", status: !!metadataUrl },
       { label: "Metadata URL validada", status: !!metadataUrl && metadataUrl.includes("federationmetadata") },
-      { label: "Provedor SAML ativo no Supabase Auth", status: status === "configured" }, // Simplified proxy
-      { label: "Entity ID configurado no Entra ID", status: entityId === DEFAULTS.entity_id },
-      { label: "ACS URL configurado no Entra ID", status: acsUrl === DEFAULTS.acs_url },
+      { 
+        label: "Entity ID configurado no Entra ID", 
+        status: loginSuccess, 
+        manual: isSupabaseDomain && !loginSuccess,
+        info: isSupabaseDomain ? "Necessita confirmação manual" : undefined 
+      },
+      { 
+        label: "ACS URL configurado no Entra ID", 
+        status: loginSuccess, 
+        manual: isSupabaseDomain && !loginSuccess,
+        info: isSupabaseDomain ? "Necessita confirmação manual" : undefined 
+      },
       { label: `Domínio ${DEFAULTS.domain} associado`, status: true },
-      { label: "Usuário atribuído ao aplicativo Microsoft", status: true, info: "Verifique manualmente no Entra ID" },
+      { 
+        label: "Usuário atribuído ao aplicativo Microsoft", 
+        status: loginSuccess, 
+        manual: !loginSuccess,
+        info: "Verifique no Entra ID" 
+      },
     ];
 
     return (
       <div className="space-y-2 p-4 bg-muted/50 rounded-lg border text-sm">
         <h4 className="font-bold flex items-center gap-2 mb-2">
-          <Shield className="h-4 w-4 text-primary" /> Checklist de Diagnóstico
+          <Shield className="h-4 w-4 text-primary" /> Checklist de Validação
         </h4>
         <div className="grid gap-2">
           {checks.map((check, i) => (
             <div key={i} className="flex items-center gap-2">
               {check.status ? (
                 <CheckCircle2 className="h-4 w-4 text-green-500" />
-              ) : (
+              ) : check.manual ? (
                 <AlertCircle className="h-4 w-4 text-amber-500" />
+              ) : (
+                <div className="h-4 w-4 rounded-full border border-muted-foreground/30" />
               )}
-              <span className={check.status ? "text-foreground" : "text-muted-foreground"}>
-                {check.label}
-              </span>
+              <div className="flex flex-col">
+                <span className={check.status ? "text-foreground font-medium" : "text-muted-foreground"}>
+                  {check.label}
+                </span>
+                {check.info && !check.status && (
+                  <span className="text-[10px] text-amber-600 font-semibold">{check.info}</span>
+                )}
+              </div>
             </div>
           ))}
         </div>
       </div>
     );
   };
+
 
   const renderStep = () => {
     switch (currentStep) {
