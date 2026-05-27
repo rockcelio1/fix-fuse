@@ -266,6 +266,8 @@ function SubcategoriesList({ categoryId }: { categoryId: string }) {
 function AdminPage() {
   const queryClient = useQueryClient();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [appSettings, setAppSettings] = useState<any>({
     systemName: "CHAMADOS FACOM",
     maintenanceMode: false
@@ -294,6 +296,52 @@ function AdminPage() {
     await Promise.all(promises);
     toast.success("Configurações salvas");
     setIsSettingsOpen(false);
+  };
+
+  const handleSyncUsers = async () => {
+    setIsSyncing(true);
+    try {
+      // Primeiro buscamos os domínios configurados
+      const { data: domainsData } = await supabase.functions.invoke("microsoft-graph", {
+        body: { action: "list-domains" }
+      });
+      
+      const domains = domainsData?.domains?.map((d: any) => d.id) || [];
+      
+      if (domains.length === 0) {
+        toast.error("Nenhum domínio encontrado no Microsoft 365. Verifique as configurações.");
+        setIsSyncing(false);
+        return;
+      }
+
+      // Buscamos os usuários
+      const { data: usersData } = await supabase.functions.invoke("microsoft-graph", {
+        body: { action: "list-users", params: { domains } }
+      });
+
+      if (!usersData?.users || usersData.users.length === 0) {
+        toast.error("Nenhum usuário encontrado para sincronizar.");
+        setIsSyncing(false);
+        return;
+      }
+
+      // Importamos os usuários
+      const { data: importData } = await supabase.functions.invoke("microsoft-graph", {
+        body: { action: "import-users", params: { users: usersData.users, domains } }
+      });
+
+      if (importData?.success) {
+        toast.success(`Sincronização concluída: ${importData.summary.imported} novos, ${importData.summary.updated} atualizados.`);
+        refetchProfiles();
+      } else {
+        toast.error("Erro na sincronização: " + (importData?.error || "Erro desconhecido"));
+      }
+    } catch (error: any) {
+      toast.error("Erro ao conectar com Microsoft 365: " + error.message);
+    } finally {
+      setIsSyncing(false);
+      setIsSyncModalOpen(false);
+    }
   };
 
   const { data: profiles, refetch: refetchProfiles } = useQuery({
@@ -363,7 +411,17 @@ function AdminPage() {
                 <CardTitle>Usuários e Perfis</CardTitle>
                 <CardDescription>Gerencie o acesso e permissões de todos os usuários do sistema.</CardDescription>
               </div>
-              <Button variant="outline" size="sm" onClick={() => refetchProfiles()}><RefreshCw className="mr-2 h-4 w-4" /> Atualizar</Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setIsSyncModalOpen(true)}
+                  className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary"
+                >
+                  <Globe className="mr-2 h-4 w-4" /> Sincronizar Office 365
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => refetchProfiles()}><RefreshCw className="mr-2 h-4 w-4" /> Atualizar</Button>
+              </div>
             </CardHeader>
             <CardContent>
               <Table>
@@ -525,6 +583,29 @@ function AdminPage() {
           </div>
           <DialogFooter>
             <Button onClick={saveAppSettings}>Salvar Alterações</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isSyncModalOpen} onOpenChange={setIsSyncModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sincronizar com Office 365</DialogTitle>
+            <DialogDescription>
+              Esta ação irá buscar todos os usuários do seu Tenant Microsoft 365 e atualizar a base de dados local.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-6 flex flex-col items-center justify-center space-y-4">
+            <div className={`p-4 rounded-full bg-primary/10 ${isSyncing ? 'animate-pulse' : ''}`}>
+              <RefreshCw className={`h-12 w-12 text-primary ${isSyncing ? 'animate-spin' : ''}`} />
+            </div>
+            {isSyncing && <p className="text-sm font-medium animate-pulse">Conectando ao Microsoft Graph...</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSyncModalOpen(false)} disabled={isSyncing}>Cancelar</Button>
+            <Button onClick={handleSyncUsers} disabled={isSyncing}>
+              {isSyncing ? "Sincronizando..." : "Iniciar Sincronização"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
