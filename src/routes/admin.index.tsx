@@ -622,10 +622,6 @@ function AdminPage() {
                     >
                       <Save className="mr-2 h-4 w-4" /> {isSavingProfiles ? "Salvando..." : "Salvar"}
                     </Button>
-
-                    >
-                      <Save className="mr-2 h-4 w-4" /> Salvar
-                    </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
