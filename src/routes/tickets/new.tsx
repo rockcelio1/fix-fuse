@@ -58,6 +58,7 @@ function NewTicketPage() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
   const [showForm, setShowForm] = useState(false);
+  const [showAIPrompt, setShowAIPrompt] = useState(true);
   const [pendingEvaluation, setPendingEvaluation] = useState<any>(null);
 
   useEffect(() => {
@@ -206,6 +207,7 @@ function NewTicketPage() {
           department_id: user.department_id,
           status: "novo",
           ticket_number: "CH-" + Math.floor(1000 + Math.random() * 9000),
+          is_draft: false,
         })
         .select()
         .single();
@@ -279,7 +281,45 @@ function NewTicketPage() {
       </motion.div>
 
       <AnimatePresence mode="wait">
-        {!showForm ? (
+        {showAIPrompt ? (
+          <motion.div 
+            key="ai-prompt"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex flex-col items-center justify-center space-y-8 py-12"
+          >
+            <div className="bg-primary/10 p-6 rounded-full">
+              <Bot className="h-16 w-16 text-primary animate-bounce" />
+            </div>
+            <div className="text-center space-y-4 max-w-lg">
+              <h2 className="text-2xl font-black uppercase tracking-tight">Deseja falar com o Assistente Virtual?</h2>
+              <p className="text-muted-foreground font-medium">
+                Nosso assistente pode resolver seu problema instantaneamente ou ajudar a detalhar melhor seu chamado.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
+              <Button 
+                variant="default" 
+                size="lg" 
+                className="flex-1 h-14 font-bold uppercase tracking-widest"
+                onClick={() => setShowAIPrompt(false)}
+              >
+                Sim, conversar agora
+              </Button>
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="flex-1 h-14 font-bold uppercase tracking-widest border-primary/20"
+                onClick={() => {
+                  setShowAIPrompt(false);
+                  setShowForm(true);
+                }}
+              >
+                Não, abrir chamado direto
+              </Button>
+            </div>
+          </motion.div>
+        ) : !showForm ? (
           <motion.div 
             key="ai-step"
             initial={{ opacity: 0, scale: 0.95 }}

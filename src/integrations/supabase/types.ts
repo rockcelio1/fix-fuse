@@ -1199,6 +1199,7 @@ export type Database = {
         Row: {
           asset_id: string | null
           assigned_to: string | null
+          atendimento_procedimentos: string | null
           best_contact_time: string | null
           category_id: string | null
           closed_at: string | null
@@ -1231,6 +1232,7 @@ export type Database = {
         Insert: {
           asset_id?: string | null
           assigned_to?: string | null
+          atendimento_procedimentos?: string | null
           best_contact_time?: string | null
           category_id?: string | null
           closed_at?: string | null
@@ -1263,6 +1265,7 @@ export type Database = {
         Update: {
           asset_id?: string | null
           assigned_to?: string | null
+          atendimento_procedimentos?: string | null
           best_contact_time?: string | null
           category_id?: string | null
           closed_at?: string | null
