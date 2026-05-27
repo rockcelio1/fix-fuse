@@ -427,6 +427,30 @@ function AdminPage() {
     },
   });
 
+  const handleUpdateRole = async (userId: string, role: string) => {
+    try {
+      // Deleta papéis existentes para este usuário
+      const { error: deleteError } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId);
+
+      if (deleteError) throw deleteError;
+
+      // Insere o novo papel
+      const { error: insertError } = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role: role as any });
+
+      if (insertError) throw insertError;
+
+      toast.success("Papel atualizado com sucesso");
+      refetchProfiles();
+    } catch (error: any) {
+      toast.error("Erro ao atualizar papel: " + error.message);
+    }
+  };
+
   const { data: departments } = useQuery({
     queryKey: ["admin_departments"],
     queryFn: async () => {
