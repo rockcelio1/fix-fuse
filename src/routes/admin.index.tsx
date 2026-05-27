@@ -631,6 +631,7 @@ function AdminPage() {
                       <TableRow>
                         <TableHead>Nome</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Origem</TableHead>
                         <TableHead>Papel</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Grupo Técnico</TableHead>
@@ -642,6 +643,11 @@ function AdminPage() {
                         <TableRow key={profile.id}>
                           <TableCell className="font-medium">{profile.full_name}</TableCell>
                           <TableCell>{profile.email}</TableCell>
+                          <TableCell>
+                            <Badge variant={profile.microsoft_user_id ? "default" : "secondary"}>
+                              {profile.microsoft_user_id ? "Office 365" : "Manual"}
+                            </Badge>
+                          </TableCell>
                           <TableCell>
                             <Select 
                               defaultValue={profile.user_roles?.[0]?.role || "solicitante"}
