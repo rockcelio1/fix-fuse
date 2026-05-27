@@ -56,19 +56,19 @@ export function NotificationBell() {
           <div className="relative group">
             <motion.div
               animate={hasNew ? { 
-                rotate: [0, -20, 20, -20, 20, 0],
-                scale: [1, 1.2, 1.2, 1.2, 1.2, 1]
+                rotate: [0, -25, 25, -25, 25, 0],
+                scale: [1, 1.3, 1.3, 1.3, 1.3, 1]
               } : {}}
               transition={{ 
-                duration: 0.5, 
+                duration: 0.4, 
                 repeat: hasNew ? Infinity : 0,
-                repeatDelay: 1
+                repeatDelay: 0.5
               }}
             >
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className={`relative h-11 w-11 rounded-xl transition-all ${hasNew ? 'bg-destructive/10 text-destructive shadow-[0_0_15px_rgba(239,68,68,0.4)]' : 'bg-primary/5 hover:bg-primary/10'}`}
+                className={`relative h-11 w-11 rounded-xl transition-all ${hasNew ? 'bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,1)] border-2 border-white' : 'bg-primary/5 hover:bg-primary/10'}`}
                 onClick={() => setHasNew(false)}
               >
                 <Bell className={`h-6 w-6 ${hasNew ? 'animate-pulse' : ''}`} />
@@ -76,25 +76,43 @@ export function NotificationBell() {
                   {hasNew && (
                     <motion.span 
                       initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
+                      animate={{ scale: 1.5 }}
                       exit={{ scale: 0 }}
-                      className="absolute top-2 right-2 h-3 w-3 bg-destructive rounded-full border-2 border-background shadow-lg" 
-                    />
+                      className="absolute -top-1 -right-1 h-5 w-5 bg-white text-red-600 text-[10px] font-black flex items-center justify-center rounded-full border-2 border-red-600 shadow-lg" 
+                    >
+                      !
+                    </motion.span>
                   )}
                 </AnimatePresence>
               </Button>
             </motion.div>
             
-            {/* Tooltip chamativo que aparece quando há notificação */}
-            {hasNew && (
-              <motion.div 
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="absolute -bottom-12 left-1/2 -translate-x-1/2 whitespace-nowrap bg-destructive text-white text-[10px] font-black px-2 py-1 rounded-md uppercase tracking-tighter z-50 shadow-xl"
-              >
-                Novo Chamado!
-              </motion.div>
-            )}
+            <AnimatePresence>
+              {hasNew && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.5, y: 20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.5, y: 20 }}
+                  className="fixed top-24 right-8 bg-red-600 text-white p-4 rounded-2xl shadow-[0_0_50px_rgba(220,38,38,0.5)] border-4 border-white z-[100] flex items-center gap-4 min-w-[300px]"
+                >
+                  <div className="bg-white p-2 rounded-xl">
+                    <Siren className="h-8 w-8 text-red-600 animate-bounce" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-black uppercase tracking-tighter text-lg leading-none">ALERTA CRÍTICO!</h4>
+                    <p className="text-xs font-bold opacity-90 mt-1">NOVO CHAMADO RECEBIDO NO SISTEMA</p>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    className="hover:bg-white/20 text-white"
+                    onClick={() => setHasNew(false)}
+                  >
+                    OK
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </PopoverTrigger>
         <PopoverContent className="w-80 glass-card border-none shadow-2xl p-6" align="end">

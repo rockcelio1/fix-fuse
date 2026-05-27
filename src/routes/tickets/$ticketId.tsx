@@ -124,6 +124,50 @@ function TicketDetailsPage() {
 
   return (
     <div className="space-y-6">
+  const startServiceMutation = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const { error } = await supabase
+        .from("tickets")
+        .update({ 
+          status: "em_atendimento", 
+          assigned_to: user.id 
+        })
+        .eq("id", ticketId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      toast.success("Atendimento iniciado!");
+    },
+    onError: (error: any) => {
+      toast.error("Erro ao iniciar atendimento: " + error.message);
+    },
+  });
+
+  const updateProceduresMutation = useMutation({
+    mutationFn: async (procedimentos: string) => {
+      const { error } = await supabase
+        .from("tickets")
+        .update({ atendimento_procedimentos: procedimentos })
+        .eq("id", ticketId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      toast.success("Procedimentos atualizados!");
+    },
+  });
+
+  const [procedimentos, setProcedimentos] = useState(ticket.atendimento_procedimentos || "");
+
+  if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
+  if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
+
+  const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
+
+  return (
+    <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/tickets" })}>
@@ -145,8 +189,8 @@ function TicketDetailsPage() {
               Cancelar Chamado
             </Button>
           )}
-          {(user?.job_title === 'tecnico' || user?.job_title === 'administrador') && (
-            <Button>Atender Chamado</Button>
+          {isTechnician && ticket.status !== 'em_atendimento' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && (
+            <Button onClick={() => startServiceMutation.mutate()}>Começar Atendimento</Button>
           )}
         </div>
       </div>
@@ -179,7 +223,32 @@ function TicketDetailsPage() {
             </CardContent>
           </Card>
 
-          <Tabs defaultValue="comments" className="w-full">
+          {isTechnician && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2 text-orange-500">
+                  <Wrench className="h-5 w-5" />
+                  Procedimentos de Atendimento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Textarea 
+                  placeholder="Descreva aqui os procedimentos tomados para este chamado..." 
+                  value={procedimentos}
+                  onChange={(e) => setProcedimentos(e.target.value)}
+                  className="min-h-[150px] bg-orange-50/10 border-orange-200/50 focus:border-orange-500"
+                />
+                <Button 
+                  className="w-full bg-orange-600 hover:bg-orange-700 text-white"
+                  onClick={() => updateProceduresMutation.mutate(procedimentos)}
+                  disabled={updateProceduresMutation.isPending}
+                >
+                  Atualizar Andamento do Chamado
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
             <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
               <TabsTrigger value="comments" className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4" /> Comentários
