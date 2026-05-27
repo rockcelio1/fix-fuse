@@ -404,18 +404,34 @@ App ID: ${DEFAULTS.app_id}
   const renderStep = () => {
     switch (currentStep) {
       case 0:
+        const isSupabaseDomain = entityId.includes("supabase.co");
         return (
           <div className="space-y-4 py-4">
             <div className="flex items-center gap-4 p-4 bg-primary/5 rounded-lg border border-primary/10">
               <Globe className="h-10 w-10 text-primary" />
               <div>
-                <h3 className="font-bold">Configuração Automática de Login Microsoft</h3>
+                <h3 className="font-bold">Configuração de Login Microsoft (SAML)</h3>
                 <p className="text-sm text-muted-foreground">
-                  Este assistente conecta o sistema FACOM Service Desk ao Microsoft Entra ID para permitir login corporativo com conta Microsoft.
+                  Este assistente conecta o sistema ao Microsoft Entra ID para permitir login corporativo com o domínio {DEFAULTS.domain}.
                 </p>
               </div>
             </div>
             
+            {isSupabaseDomain && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                <div className="flex gap-3">
+                  <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
+                  <div className="text-sm">
+                    <p className="font-bold text-amber-800">Atenção: Entity ID usa domínio Supabase</p>
+                    <p className="text-amber-700">
+                      A configuração automática via Microsoft Graph não é permitida pelo Microsoft Entra ID porque o domínio supabase.co não pertence ao seu tenant.
+                      <span className="font-bold block mt-1">Será necessário configurar manualmente no portal Entra ID.</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="admin-email">E-mail do Administrador Microsoft</Label>
               <Input 
@@ -425,13 +441,14 @@ App ID: ${DEFAULTS.app_id}
                 onChange={(e) => setAdminEmail(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Utilize uma conta com permissões de Administrador Global ou Administrador de Aplicativos Cloud.
+                Utilize uma conta com permissões de Administrador Global para validar o acesso inicial.
               </p>
             </div>
 
             <Button className="w-full gap-2" onClick={handleAdminLogin} disabled={!adminEmail}>
-              Entrar com Microsoft <ArrowRight className="h-4 w-4" />
+              Continuar para Configuração <ArrowRight className="h-4 w-4" />
             </Button>
+
 
             <div className="pt-4 border-t mt-4 space-y-4">
               <DiagnosticChecklist />
