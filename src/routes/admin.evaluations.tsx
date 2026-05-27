@@ -3,10 +3,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Star } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 export const Route = createFileRoute("/admin/evaluations")({
   component: EvaluationsDashboard,
 });
+
+const starLevels = [
+  { rating: 1, label: "Péssimo", color: "#ef4444" },
+  { rating: 2, label: "Ruim", color: "#f97316" },
+  { rating: 3, label: "Regular", color: "#eab308" },
+  { rating: 4, label: "Bom", color: "#84cc16" },
+  { rating: 5, label: "Ótimo", color: "#22c55e" },
+];
 
 function EvaluationsDashboard() {
   const [evaluations, setEvaluations] = useState<any[]>([]);
@@ -32,6 +41,12 @@ function EvaluationsDashboard() {
     fetchData();
   }, []);
 
+  const chartData = starLevels.map(level => ({
+    name: level.label,
+    count: evaluations.filter(e => e.rating === level.rating).length,
+    color: level.color
+  }));
+
   const avgRating = evaluations.length > 0 
     ? (evaluations.reduce((acc, curr) => acc + curr.rating, 0) / evaluations.length).toFixed(1)
     : 0;
@@ -40,55 +55,99 @@ function EvaluationsDashboard() {
 
   return (
     <div className="space-y-8 p-6">
-      <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">Dashboard de Avaliações</h1>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Média de Satisfação</CardTitle>
-            <CardDescription>Média geral de 1 a 5 estrelas</CardDescription>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">Dashboard de Avaliações</h1>
+          <p className="text-muted-foreground italic">Acompanhe o nível de satisfação dos usuários</p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card className="glass-card">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Média Geral</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-black flex items-center gap-2">
               {avgRating} <Star className="h-8 w-8 text-yellow-400 fill-yellow-400" />
             </div>
+            <p className="text-xs text-muted-foreground mt-2">Baseado em {evaluations.length} avaliações</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Total de Avaliações</CardTitle>
-            <CardDescription>Volume total recebido</CardDescription>
+
+        <Card className="md:col-span-2 glass-card">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Distribuição de Satisfação</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-4xl font-black">{evaluations.length}</div>
+          <CardContent className="h-[200px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#88888822" />
+                <XAxis 
+                  dataKey="name" 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 10, fontWeight: 'bold' }}
+                />
+                <YAxis hide />
+                <Tooltip 
+                  cursor={{ fill: 'transparent' }}
+                  contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '8px', fontSize: '12px' }}
+                />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      <Card className="glass-card">
         <CardHeader>
-          <CardTitle>Feedbacks Recentes</CardTitle>
+          <CardTitle className="flex justify-between items-center">
+            <span>Feedbacks Detalhados</span>
+            <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">{evaluations.length} registros</span>
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {evaluations.length === 0 ? (
-              <p className="text-muted-foreground italic">Nenhuma avaliação registrada ainda.</p>
+              <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação registrada ainda.</p>
             ) : (
-              evaluations.map((ev) => (
-                <div key={ev.id} className="p-4 bg-muted/50 rounded-xl border border-border/50">
-                   <div className="flex justify-between items-start">
-                     <span className="font-bold">{ev.profiles?.full_name || "Usuário"}</span>
-                     <div className="flex gap-0.5">
-                       {[1,2,3,4,5].map(i => (
-                         <Star key={i} className={`h-3 w-3 ${ev.rating >= i ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`} />
-                       ))}
-                     </div>
-                   </div>
-                   <p className="text-sm mt-2">"{ev.feedback_text}"</p>
-                   <p className="text-[10px] mt-2 font-bold uppercase text-primary">
-                     {ev.tickets?.ticket_number} - {ev.tickets?.title}
-                   </p>
-                </div>
-              ))
+              evaluations.map((ev) => {
+                const level = starLevels.find(l => l.rating === ev.rating);
+                return (
+                  <div key={ev.id} className="p-4 bg-muted/30 rounded-xl border border-border/50 flex flex-col justify-between hover:bg-muted/50 transition-colors group">
+                    <div>
+                      <div className="flex justify-between items-start mb-2">
+                        <span className="font-bold text-sm truncate max-w-[120px]">{ev.profiles?.full_name || "Usuário"}</span>
+                        <div className="flex gap-0.5">
+                          {[1,2,3,4,5].map(i => (
+                            <Star 
+                              key={i} 
+                              className={`h-3 w-3 ${ev.rating >= i ? "" : "text-muted-foreground/30"}`} 
+                              style={{ 
+                                fill: ev.rating >= i ? level?.color : 'none',
+                                color: ev.rating >= i ? level?.color : undefined
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-sm italic text-foreground/80 line-clamp-3">"{ev.feedback_text}"</p>
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-border/30">
+                      <p className="text-[10px] font-bold uppercase text-primary flex justify-between">
+                        <span>{ev.tickets?.ticket_number}</span>
+                        <span className="text-muted-foreground lowercase truncate ml-2">{ev.tickets?.title}</span>
+                      </p>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         </CardContent>
