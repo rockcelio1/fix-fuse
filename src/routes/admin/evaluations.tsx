@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Star } from "lucide-react";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 
-export const Route = createFileRoute("/admin/evaluations")({
+export const Route = createFileRoute("/admin/evaluations" as any)({
   component: EvaluationsDashboard,
 });
 
