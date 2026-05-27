@@ -5,7 +5,7 @@ import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import facomLogo from "@/assets/facom-logo.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { NotificationBell } from "@/components/NotificationBell";
+import { useScrollRestoration } from "@/hooks/use-scroll-restoration";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -35,8 +36,16 @@ function RootLayout() {
   const { user, role, loading } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
+  useScrollRestoration();
 
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
+
+  useEffect(() => {
+    // Save last route to restore it if needed
+    if (!isAuthPage && user) {
+      localStorage.setItem('last_route', location.href);
+    }
+  }, [location.href, isAuthPage, user]);
 
   useEffect(() => {
     if (!loading && !user && !isAuthPage) {
@@ -58,7 +67,7 @@ function RootLayout() {
              <Bot className="h-12 w-12 text-primary" />
           </motion.div>
           <div className="text-center">
-            <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Iniciando Sistemas</p>
+            <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Estamos restaurando sua página</p>
             <p className="text-[10px] text-muted-foreground font-bold mt-2 uppercase tracking-widest">Protocolo FACOM v2.0</p>
           </div>
         </div>

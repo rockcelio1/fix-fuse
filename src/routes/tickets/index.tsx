@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -40,6 +40,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
 export const Route = createFileRoute("/tickets/")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      search: (search.search as string) || "",
+      sortField: (search.sortField as string) || "created_at",
+      sortDirection: (search.sortDirection as "asc" | "desc") || "desc",
+    };
+  },
   component: TicketListPage,
 });
 
@@ -63,11 +70,33 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 };
 
 function TicketListPage() {
+  const { search: searchParam, sortField: sortFieldParam, sortDirection: sortDirectionParam } = useSearch({ from: "/tickets/" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [sortField, setSortField] = useState<string>("created_at");
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  
+  const [searchTerm, setSearchTerm] = useState(searchParam || "");
+  const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
+
+  const updateFilters = (updates: any) => {
+    navigate({
+      to: "/tickets",
+      search: (prev: any) => ({ ...prev, ...updates }),
+      replace: true
+    });
+  };
+
+  const handleSearchChange = (val: string) => {
+    setSearchTerm(val);
+    updateFilters({ search: val });
+  };
+
+  const handleSort = (field: string) => {
+    const newDir = sortField === field && sortDirection === "asc" ? "desc" : "asc";
+    setSortField(field);
+    setSortDirection(newDir);
+    updateFilters({ sortField: field, sortDirection: newDir });
+  };
 
   const { data: tickets, isLoading } = useQuery({
     queryKey: ["tickets"],
@@ -84,15 +113,6 @@ function TicketListPage() {
       return data;
     },
   });
-
-  const handleSort = (field: string) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortDirection("asc");
-    }
-  };
 
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -177,7 +197,7 @@ function TicketListPage() {
                 placeholder="Pesquisar por título ou número..."
                 className="pl-9"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto">

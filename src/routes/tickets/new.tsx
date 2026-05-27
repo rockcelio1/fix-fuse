@@ -33,6 +33,15 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { motion, AnimatePresence } from "framer-motion";
+import { useFormDraft } from "@/hooks/use-persistence";
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const ticketSchema = z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
@@ -60,6 +69,8 @@ function NewTicketPage() {
   const [showForm, setShowForm] = useState(false);
   const [showAIPrompt, setShowAIPrompt] = useState(true);
   const [pendingEvaluation, setPendingEvaluation] = useState<any>(null);
+  const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>("new_ticket", {});
+  const [showDraftDialog, setShowDraftDialog] = useState(false);
 
   useEffect(() => {
     async function checkPendingEvaluation() {
@@ -105,7 +116,32 @@ function NewTicketPage() {
   });
 
   useEffect(() => {
-    if (user) {
+    if (draft && Object.keys(draft).length > 0 && !showForm) {
+      setShowDraftDialog(true);
+    }
+  }, []);
+
+  const handleRestoreDraft = () => {
+    if (draft) {
+      form.reset({
+        ...form.getValues(),
+        ...draft
+      });
+      setShowForm(true);
+      setShowAIPrompt(false);
+    }
+    setShowDraftDialog(false);
+  };
+
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      saveDraft(value as Partial<TicketFormValues>);
+    });
+    return () => subscription.unsubscribe();
+  }, [form.watch, saveDraft]);
+
+  useEffect(() => {
+    if (user && !draft) {
       form.reset({
         ...form.getValues(),
         full_name: user.full_name || "",
@@ -113,7 +149,7 @@ function NewTicketPage() {
         phone: user.phone || "",
       });
     }
-  }, [user, form]);
+  }, [user, form, draft]);
 
   const { data: subjects } = useQuery({
     queryKey: ["ticket_subjects"],
@@ -217,6 +253,7 @@ function NewTicketPage() {
     },
     onSuccess: () => {
       toast.success("Chamado aberto com sucesso!");
+      discardDraft();
       navigate({ to: "/tickets" });
     },
     onError: (error: any) => {
@@ -242,6 +279,25 @@ function NewTicketPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
+      <Dialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Encontramos um rascunho</DialogTitle>
+            <DialogDescription>
+              Deseja continuar preenchendo o chamado que você começou anteriormente?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2">
+            <Button variant="outline" onClick={() => { discardDraft(); setShowDraftDialog(false); }}>
+              Descartar
+            </Button>
+            <Button onClick={handleRestoreDraft}>
+              Continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AnimatePresence>
         {pendingEvaluation && (
           <motion.div 
