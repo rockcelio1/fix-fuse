@@ -61,8 +61,10 @@ export function SAMLSSOWizard() {
   const [appId, setAppId] = useState(DEFAULTS.app_id);
   const [tenantId, setTenantId] = useState(DEFAULTS.tenant_id);
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
-  const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
+  const [status, setStatus] = useState<"pending" | "manual_required" | "error" | "configured">("pending");
+  const [loginSuccess, setLoginSuccess] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string; diagnostic?: string[] } | null>(null);
+
 
   const isAdmin = role === "administrador" || (user?.job_title && /admin|administrador/i.test(user.job_title));
 
