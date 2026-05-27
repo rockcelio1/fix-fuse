@@ -88,7 +88,20 @@ function LoginComponent() {
                 <span className="bg-background px-2 text-muted-foreground">Ou continue com</span>
               </div>
             </div>
-            <Button variant="outline" type="button" className="w-full" onClick={() => toast.info("Redirecionando para login Microsoft 365...")}>
+            <Button 
+              variant="outline" 
+              type="button" 
+              className="w-full" 
+              onClick={() => {
+                supabase.auth.signInWithOAuth({
+                  provider: 'azure',
+                  options: {
+                    scopes: 'offline_access openid profile email User.Read',
+                    redirectTo: window.location.origin
+                  }
+                });
+              }}
+            >
               <svg className="mr-2 h-4 w-4" viewBox="0 0 23 23" fill="currentColor">
                 <path d="M11.5 0H0v11.5h11.5V0zM23 0H11.5v11.5H23V0zM11.5 11.5H0V23h11.5V11.5zM23 11.5H11.5V23H23V11.5z" />
               </svg>

@@ -5,14 +5,38 @@ import { type Database } from "@/integrations/supabase/types";
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type AppRole = Database["public"]["Enums"]["app_role"];
 
-async function fetchUserData(userId: string) {
+async function fetchUserData(userId: string, metadata?: any) {
   try {
     const [profileRes, rolesRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId).maybeSingle(),
     ]);
+
+    let profile = profileRes.data as Profile;
+
+    // Sync profile with metadata if needed (especially for Microsoft login)
+    if (metadata && (!profile || !profile.full_name || !profile.job_title)) {
+      const updates = {
+        full_name: profile?.full_name || metadata.full_name || metadata.name || "",
+        email: profile?.email || metadata.email || "",
+        job_title: profile?.job_title || metadata.job_title || "",
+        updated_at: new Date().toISOString()
+      };
+
+      if (!profile) {
+        const { data: newProfile } = await supabase.from("profiles").insert({
+          id: userId,
+          ...updates
+        }).select().single();
+        profile = newProfile as Profile;
+      } else {
+        const { data: updatedProfile } = await supabase.from("profiles").update(updates).eq("id", userId).select().single();
+        profile = updatedProfile as Profile;
+      }
+    }
+
     return {
-      profile: (profileRes.data as Profile) || null,
+      profile: profile || null,
       role: (rolesRes.data?.role as AppRole) || null,
     };
   } catch (e) {
