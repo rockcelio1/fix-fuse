@@ -55,12 +55,20 @@ function LoginComponent() {
             variant="default" 
             type="button" 
             className="w-full bg-[#2F2F2F] hover:bg-[#1a1a1a] text-white py-6 text-lg font-semibold transition-all shadow-md flex items-center justify-center gap-3" 
-            onClick={() => {
-              // Tentativa de login via SAML SSO para o domínio facom.com.br
-              // Se falhar ou não estiver configurado, o Supabase retornará um erro que podemos tratar
-              supabase.auth.signInWithSSO({
-                domain: 'facom.com.br'
-              });
+            onClick={async () => {
+              try {
+                const { data, error } = await supabase.auth.signInWithSSO({
+                  domain: 'facom.com.br'
+                });
+                
+                if (error) throw error;
+                if (data?.url) {
+                  window.location.href = data.url;
+                }
+              } catch (error: any) {
+                console.error("SSO Error:", error);
+                toast.error("Erro ao iniciar login SSO: " + (error.message || "Tente novamente mais tarde."));
+              }
             }}
 
           >
