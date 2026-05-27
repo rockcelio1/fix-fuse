@@ -254,6 +254,51 @@ export type Database = {
           },
         ]
       }
+      auth_provider_settings: {
+        Row: {
+          active: boolean
+          configured_at: string | null
+          configured_by: string | null
+          domain: string
+          id: string
+          last_error_message: string | null
+          last_test_at: string | null
+          last_test_status: string | null
+          provider: string
+          provider_type: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          active?: boolean
+          configured_at?: string | null
+          configured_by?: string | null
+          domain: string
+          id?: string
+          last_error_message?: string | null
+          last_test_at?: string | null
+          last_test_status?: string | null
+          provider: string
+          provider_type?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean
+          configured_at?: string | null
+          configured_by?: string | null
+          domain?: string
+          id?: string
+          last_error_message?: string | null
+          last_test_at?: string | null
+          last_test_status?: string | null
+          provider?: string
+          provider_type?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       departments: {
         Row: {
           created_at: string
