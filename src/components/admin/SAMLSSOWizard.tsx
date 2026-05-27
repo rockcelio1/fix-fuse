@@ -42,6 +42,7 @@ const DEFAULTS = {
   app_name: "FACOM Service Desk",
   app_id: "1e9b3801-414a-4274-b4a6-9ee173503ac4",
   tenant_id: "4239dd58-b43f-4ce6-b683-427b5122c559",
+  metadata_url: "https://login.microsoftonline.com/4239dd58-b43f-4ce6-b683-427b5122c559/federationmetadata/2007-06/federationmetadata.xml?appid=1e9b3801-414a-4274-b4a6-9ee173503ac4"
 };
 const FIXED_DATA = DEFAULTS;
 
@@ -55,7 +56,7 @@ export function SAMLSSOWizard() {
   const [adminEmail, setAdminEmail] = useState("");
   const [entityId, setEntityId] = useState(DEFAULTS.entity_id);
   const [acsUrl, setAcsUrl] = useState(DEFAULTS.acs_url);
-  const [metadataUrl, setMetadataUrl] = useState("");
+  const [metadataUrl, setMetadataUrl] = useState(DEFAULTS.metadata_url);
   const [appId, setAppId] = useState(DEFAULTS.app_id);
   const [tenantId, setTenantId] = useState(DEFAULTS.tenant_id);
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
@@ -162,12 +163,12 @@ export function SAMLSSOWizard() {
         metadata_url: metadataUrl.trim() || null,
         app_id: appId.trim() || null,
         tenant_id: tenantId.trim() || null,
-        provider: "microsoft",
+        provider: "microsoft_saml",
         active: true,
         configured_by: user?.id,
         configured_at: new Date().toISOString(),
+        status: "active",
       };
-      if (opts.markConfigured) payload.status = "configured";
 
       const { error } = await supabase
         .from("sso_settings")
@@ -206,6 +207,27 @@ export function SAMLSSOWizard() {
 
     if (!/federationmetadata|microsoftonline\.com/i.test(metadataUrl)) {
       toast.error("A URL informada não parece ser uma metadata válida da Microsoft.");
+      return;
+    }
+
+    // Official data validation
+    if (!metadataUrl.includes("4239dd58-b43f-4ce6-b683-427b5122c559")) {
+      toast.error("A Metadata URL deve conter o Tenant ID correto.");
+      return;
+    }
+
+    if (!metadataUrl.includes("appid=1e9b3801-414a-4274-b4a6-9ee173503ac4")) {
+      toast.error("A Metadata URL deve conter o App ID correto.");
+      return;
+    }
+
+    if (entityId !== DEFAULTS.entity_id) {
+      toast.error(`O Entity ID deve ser exatamente: ${DEFAULTS.entity_id}`);
+      return;
+    }
+
+    if (acsUrl !== DEFAULTS.acs_url) {
+      toast.error(`O ACS URL deve ser exatamente: ${DEFAULTS.acs_url}`);
       return;
     }
 
