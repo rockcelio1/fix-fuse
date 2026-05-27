@@ -118,6 +118,7 @@ export const Route = createFileRoute("/admin/")({
 function AdminPage() {
   const { tab } = useSearch({ from: "/admin/" });
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
