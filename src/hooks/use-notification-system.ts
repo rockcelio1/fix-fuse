@@ -33,7 +33,13 @@ export function useNotificationSystem() {
     audio.volume = settings.volume;
     audioRef.current = audio;
     
-    audio.play().catch(err => console.error("Error playing sound:", err));
+    // Tentativa de carregar explicitamente antes de tocar
+    audio.load();
+    
+    audio.play().catch(err => {
+      console.warn("Audio play failed, possibly due to browser restriction:", err);
+      // Se falhou por interação, tentamos garantir que o usuário interaja primeiro
+    });
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
