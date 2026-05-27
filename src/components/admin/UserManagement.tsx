@@ -39,7 +39,8 @@ import {
   CheckCircle, 
   UserMinus, 
   RefreshCw,
-  Edit2
+  Edit2,
+  Download
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -50,6 +51,7 @@ export function UserManagement() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ["admin_users_full"],
@@ -140,6 +142,26 @@ export function UserManagement() {
     }
   };
 
+  const handleExportParticipants = async () => {
+    setIsExporting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "export-participants" },
+      });
+
+      if (error || !data.success) throw new Error(data?.error || "Erro ao exportar participantes.");
+
+      toast.success(
+        `Exportação concluída: ${data.summary.imported} novos usuários criados.`
+      );
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const filteredUsers = users?.filter(user => 
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -169,6 +191,20 @@ export function UserManagement() {
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()}>
           <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
+        </Button>
+        <Button 
+          variant="secondary" 
+          size="sm" 
+          onClick={handleExportParticipants}
+          disabled={isExporting}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
+        >
+          {isExporting ? (
+            <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="mr-2 h-4 w-4" />
+          )}
+          Exportar Participantes para Usuários
         </Button>
       </div>
 
