@@ -262,21 +262,9 @@ export function SAMLSSOWizard() {
   };
 
   const handleTestLogin = async () => {
-    if (status !== "configured") {
-      toast.error("O SSO precisa estar com status 'Ativo' para testar.");
-      return;
-    }
-
-    // Validation of all fields
-    const missing = [];
-    if (!entityId) missing.push("Entity ID");
-    if (!acsUrl) missing.push("ACS URL");
-    if (!metadataUrl) missing.push("Metadata URL");
-    if (!tenantId) missing.push("Tenant ID");
-    if (!appId) missing.push("App ID");
-    
-    if (missing.length > 0) {
-      toast.error(`Campos obrigatórios pendentes: ${missing.join(", ")}`);
+    // Basic validation
+    if (!metadataUrl.trim()) {
+      toast.error("O SSO precisa de uma Metadata URL para ser testado.");
       return;
     }
 
@@ -294,11 +282,11 @@ export function SAMLSSOWizard() {
         let diagnostic: string[] = [];
         if (ssoError.message?.includes("AADSTS700016")) {
           diagnostic = [
-            "O Microsoft Entra ID não encontrou o aplicativo SAML pelo Entity ID informado.",
-            `Identifier esperado: ${DEFAULTS.entity_id}`,
-            `ACS esperado: ${DEFAULTS.acs_url}`,
-            `Tenant esperado: ${DEFAULTS.tenant_id}`,
-            "Acesse o Entra ID -> Aplicativos empresariais -> FACOM Service Desk -> Logon único -> SAML -> Configuração básica do SAML e verifique se o Identifier e Reply URL estão EXATAMENTE como acima."
+            "O Microsoft Entra ID ainda não encontrou o aplicativo SAML pelo Entity ID informado.",
+            "Esse campo não pode ser configurado automaticamente via Microsoft Graph enquanto usar domínio supabase.co.",
+            "Confira manualmente no portal Entra ID se o campo Identifier / Entity ID foi salvo exatamente igual ao valor abaixo:",
+            `${DEFAULTS.entity_id}`,
+            `Reply URL / ACS URL: ${DEFAULTS.acs_url}`
           ];
         } else if (ssoError.message?.includes("provider_not_found") || ssoError.message?.includes("no provider")) {
           diagnostic = [
@@ -322,6 +310,7 @@ export function SAMLSSOWizard() {
         }, 1000);
       }
 
+      // We don't mark as configured here yet, we wait for a real session or user confirmation
       await supabase
         .from("sso_settings")
         .update({ last_test_at: new Date().toISOString() })
@@ -339,6 +328,7 @@ export function SAMLSSOWizard() {
       setProgressLabel("");
     }
   };
+
 
   const copyFullConfig = () => {
     const config = `
