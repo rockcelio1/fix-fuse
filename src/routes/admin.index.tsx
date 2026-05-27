@@ -355,7 +355,7 @@ function AdminPage() {
   });
 
   const setTab = (newTab: string) => {
-    navigate({ search: (prev: any) => ({ ...prev, tab: newTab }), replace: true });
+    navigate({ search: { tab: newTab }, replace: true });
   };
 
   const { data: dbSettings } = useQuery({
