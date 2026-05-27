@@ -506,7 +506,7 @@ function AdminPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-        <TabsList className="bg-muted/50 p-1 flex flex-wrap h-auto">
+        <TabsList className="bg-muted/50 p-1 flex flex-wrap h-auto gap-1">
           <TabsTrigger value="users" className="gap-2"><Users className="h-4 w-4" /> Usuários</TabsTrigger>
           <TabsTrigger value="departments" className="gap-2"><Building2 className="h-4 w-4" /> Departamentos</TabsTrigger>
           <TabsTrigger value="groups" className="gap-2"><Shield className="h-4 w-4" /> Grupos Técnicos</TabsTrigger>
