@@ -19,6 +19,7 @@ import {
 import { Bell, Volume2, VolumeX, Settings, Siren } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 
 export function NotificationBell() {
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();

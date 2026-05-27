@@ -146,12 +146,14 @@ function TicketDetailsPage() {
       toast.success("Atendimento iniciado!");
       
       // Notificar o usuário
-      supabase.from("notifications").insert({
-        user_id: ticket.user_id,
-        title: "Seu chamado está em atendimento",
-        body: `O técnico ${user?.full_name} começou a atender o chamado ${ticket.ticket_number}.`,
-        link: `/tickets/${ticket.id}`
-      }).then();
+      if (ticket) {
+        supabase.from("notifications").insert({
+          user_id: ticket.user_id,
+          title: "Seu chamado está em atendimento",
+          body: `O técnico ${user?.full_name} começou a atender o chamado ${ticket.ticket_number}.`,
+          link: `/tickets/${ticket.id}`
+        }).then();
+      }
     },
     onError: (error: any) => {
       toast.error("Erro ao iniciar atendimento: " + error.message);
@@ -189,15 +191,17 @@ function TicketDetailsPage() {
       toast.success("Chamado fechado com sucesso!");
       
       // Notificar o usuário sobre a necessidade de avaliação
-      supabase.from("notifications").insert({
-        user_id: ticket.user_id,
-        title: "Chamado Resolvido - Avaliação Necessária",
-        body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
-        link: `/tickets/${ticket.id}`
-      }).then();
+      if (ticket) {
+        supabase.from("notifications").insert({
+          user_id: ticket.user_id,
+          title: "Chamado Resolvido - Avaliação Necessária",
+          body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
+          link: `/tickets/${ticket.id}`
+        }).then();
 
-      // Simulação de envio de e-mail (em um sistema real, isso seria um trigger ou edge function)
-      console.log(`Enviando e-mail para ${ticket.requester?.email || 'usuário'}: Chamado ${ticket.ticket_number} fechado. Por favor, avalie em: ${window.location.origin}/tickets/${ticket.id}`);
+        // Simulação de envio de e-mail (em um sistema real, isso seria um trigger ou edge function)
+        console.log(`Enviando e-mail para ${ticket.requester?.email || 'usuário'}: Chamado ${ticket.ticket_number} fechado. Por favor, avalie em: ${window.location.origin}/tickets/${ticket.id}`);
+      }
     },
     onError: (error: any) => {
       toast.error("Erro ao fechar chamado: " + error.message);
@@ -206,14 +210,7 @@ function TicketDetailsPage() {
 
   const [resolution, setResolution] = useState("");
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
-  const [procedimentos, setProcedimentos] = useState("");
-
-  // Update local state when ticket data is loaded
-  useState(() => {
-    if (ticket?.atendimento_procedimentos) {
-      setProcedimentos(ticket.atendimento_procedimentos);
-    }
-  });
+  const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
 
   if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
   if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
