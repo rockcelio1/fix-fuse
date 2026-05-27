@@ -73,17 +73,30 @@ function DashboardComponent() {
     async function fetchData() {
       try {
         setLoading(true);
-        const { data: tickets, error } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
+        const { data: tickets, error: ticketsError } = await supabase.from("tickets").select("status, created_at, title, ticket_number, id");
+        const { data: evaluations, error: evalError } = await supabase.from("ticket_evaluations").select("rating");
         
-        if (error) {
-          console.error("Error fetching tickets:", error);
+        if (ticketsError) {
+          console.error("Error fetching tickets:", ticketsError);
         } else if (tickets) {
           const total = tickets.length;
           const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
           const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
           const late = 0; 
           
-          setStats({ total, open, closed, late });
+          let avgRating = 0;
+          if (evaluations && evaluations.length > 0) {
+            avgRating = evaluations.reduce((acc, curr) => acc + curr.rating, 0) / evaluations.length;
+          }
+
+          setStats({ 
+            total, 
+            open, 
+            closed, 
+            late, 
+            evaluations: evaluations?.length || 0,
+            averageRating: Number(avgRating.toFixed(1))
+          });
           setRecentTickets(tickets.slice(0, 5));
         }
       } catch (err) {
