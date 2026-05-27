@@ -112,15 +112,20 @@ function RootLayout() {
                   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
                   { label: "Chamados", icon: Ticket, to: "/tickets" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
+                  { label: "Notificações", icon: Mail, to: "/admin/email-settings", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
                   { label: "Conhecimento", icon: FileText, to: "/knowledge" },
                 ].map((item) => {
                   if (item.adminOnly && !isAdmin) return null;
+                  const isExactlyActive = location.pathname === item.to;
+                  // For sub-paths, we only want to match if it's not a generic admin path unless it's the specific menu item
+                  const isSubActive = item.to !== "/" && location.pathname.startsWith(item.to);
+                  
                   return (
                     <SidebarMenuItem key={item.to}>
                       <SidebarMenuButton 
                         tooltip={item.label} 
-                        isActive={location.pathname === item.to || (item.to !== "/" && location.pathname.startsWith(item.to))} 
+                        isActive={isExactlyActive || isSubActive} 
                         onClick={() => navigate({ to: item.to as any })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
                       >
@@ -137,7 +142,7 @@ function RootLayout() {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         tooltip="Manutenção" 
-                        isActive={location.pathname.startsWith("/admin") && !location.pathname.startsWith("/admin/ai")} 
+                        isActive={location.pathname === "/admin"} 
                         onClick={() => navigate({ to: "/admin" })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                       >
@@ -148,7 +153,7 @@ function RootLayout() {
                     <SidebarMenuItem>
                       <SidebarMenuButton 
                         tooltip="IA Central" 
-                        isActive={location.pathname.startsWith("/admin/ai")} 
+                        isActive={location.pathname === "/admin/ai"} 
                         onClick={() => navigate({ to: "/admin/ai" })}
                         className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                       >
@@ -157,17 +162,7 @@ function RootLayout() {
                         <Sparkles className="ml-auto h-3 w-3 text-facom-yellow animate-pulse group-data-[collapsible=icon]:hidden" />
                       </SidebarMenuButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem>
-                      <SidebarMenuButton 
-                        tooltip="Config. E-mail" 
-                        isActive={location.pathname === "/admin/email-settings"} 
-                        onClick={() => navigate({ to: "/admin/email-settings" })}
-                        className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
-                      >
-                        <Mail />
-                        <span className="font-bold">Notificações</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
+                  </div>
                   </div>
                 )}
               </SidebarMenu>
