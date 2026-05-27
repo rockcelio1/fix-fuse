@@ -63,15 +63,25 @@ export function SAMLSSOWizard() {
     const { data } = await supabase
       .from("sso_settings")
       .select("*")
-      .eq("domain", FIXED_DATA.domain)
+      .eq("domain", DEFAULTS.domain)
       .maybeSingle();
-    
+
     if (data) {
-      if (data.status === "configured") {
-        setStatus("configured");
-        setMetadataUrl(data.metadata_url || "");
-        // If already configured, we might want to skip or show status
-      }
+      if (data.entity_id) setEntityId(data.entity_id);
+      if (data.acs_url) setAcsUrl(data.acs_url);
+      if (data.metadata_url) setMetadataUrl(data.metadata_url);
+      if (data.status === "configured") setStatus("configured");
+    }
+  };
+
+  const runProgress = async (label: string, durationMs = 1500) => {
+    setProgressLabel(label);
+    setProgress(0);
+    const steps = 20;
+    const stepMs = durationMs / steps;
+    for (let i = 1; i <= steps; i++) {
+      await new Promise((r) => setTimeout(r, stepMs));
+      setProgress(Math.round((i / steps) * 100));
     }
   };
 
