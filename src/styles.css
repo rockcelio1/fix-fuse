@@ -153,6 +153,11 @@
   100% { background-position: 200% 0; }
 }
 
+@keyframes facom-shimmer-reverse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .facom-text-shimmer {
   background: linear-gradient(
     90deg,
@@ -165,6 +170,20 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: facom-shimmer 8s linear infinite;
+}
+
+.facom-text-shimmer-reverse {
+  background: linear-gradient(
+    90deg,
+    var(--facom-blue) 0%,
+    var(--facom-yellow) 50%,
+    var(--facom-orange) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: facom-shimmer-reverse 8s linear infinite;
 }
 
 .glass-card {

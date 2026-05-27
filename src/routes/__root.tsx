@@ -153,6 +153,17 @@ function RootLayout() {
                         <Sparkles className="ml-auto h-3 w-3 text-facom-yellow animate-pulse group-data-[collapsible=icon]:hidden" />
                       </SidebarMenuButton>
                     </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton 
+                        tooltip="Config. E-mail" 
+                        isActive={location.pathname === "/admin/email-settings"} 
+                        onClick={() => navigate({ to: "/admin/email-settings" })}
+                        className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                      >
+                        <Mail />
+                        <span className="font-bold">Notificações</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
                   </div>
                 )}
               </SidebarMenu>
