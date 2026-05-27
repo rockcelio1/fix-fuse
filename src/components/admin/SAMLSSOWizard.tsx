@@ -40,6 +40,8 @@ const DEFAULTS = {
   entity_id: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata",
   domain: "facom.com.br",
   app_name: "FACOM Service Desk",
+  app_id: "1e9b3801-414a-4274-b4a6-9ee173503ac4",
+  tenant_id: "4239dd58-b43f-4ce6-b683-427b5122c559",
 };
 const FIXED_DATA = DEFAULTS;
 
@@ -54,9 +56,11 @@ export function SAMLSSOWizard() {
   const [entityId, setEntityId] = useState(DEFAULTS.entity_id);
   const [acsUrl, setAcsUrl] = useState(DEFAULTS.acs_url);
   const [metadataUrl, setMetadataUrl] = useState("");
+  const [appId, setAppId] = useState(DEFAULTS.app_id);
+  const [tenantId, setTenantId] = useState(DEFAULTS.tenant_id);
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
   const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string; diagnostic?: string[] } | null>(null);
 
   const isAdmin = role === "administrador" || (user?.job_title && /admin|administrador/i.test(user.job_title));
 
