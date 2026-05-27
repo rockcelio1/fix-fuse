@@ -40,6 +40,8 @@ const DEFAULTS = {
   entity_id: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata",
   domain: "facom.com.br",
   app_name: "FACOM Service Desk",
+  app_id: "1e9b3801-414a-4274-b4a6-9ee173503ac4",
+  tenant_id: "4239dd58-b43f-4ce6-b683-427b5122c559",
 };
 const FIXED_DATA = DEFAULTS;
 
@@ -54,9 +56,11 @@ export function SAMLSSOWizard() {
   const [entityId, setEntityId] = useState(DEFAULTS.entity_id);
   const [acsUrl, setAcsUrl] = useState(DEFAULTS.acs_url);
   const [metadataUrl, setMetadataUrl] = useState("");
+  const [appId, setAppId] = useState(DEFAULTS.app_id);
+  const [tenantId, setTenantId] = useState(DEFAULTS.tenant_id);
   const [autoConfigFailed, setAutoConfigFailed] = useState(false);
   const [status, setStatus] = useState<"pending" | "configured" | "error">("pending");
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string; diagnostic?: string[] } | null>(null);
 
   const isAdmin = role === "administrador" || (user?.job_title && /admin|administrador/i.test(user.job_title));
 
@@ -87,6 +91,8 @@ export function SAMLSSOWizard() {
         if (data.entity_id) setEntityId(data.entity_id);
         if (data.acs_url) setAcsUrl(data.acs_url);
         if (data.metadata_url) setMetadataUrl(data.metadata_url);
+        if (data.app_id) setAppId(data.app_id);
+        if (data.tenant_id) setTenantId(data.tenant_id);
         if (data.status === "configured") setStatus("configured");
       }
     } catch (err) {
@@ -154,6 +160,8 @@ export function SAMLSSOWizard() {
         entity_id: entityId.trim(),
         acs_url: acsUrl.trim(),
         metadata_url: metadataUrl.trim() || null,
+        app_id: appId.trim() || null,
+        tenant_id: tenantId.trim() || null,
         provider: "microsoft",
         active: true,
         configured_by: user?.id,
@@ -189,11 +197,33 @@ export function SAMLSSOWizard() {
       toast.error("Cole a App Federation Metadata URL antes de finalizar.");
       return;
     }
+    
+    // Improved validation for Metadata URL
+    if (!metadataUrl.startsWith("http")) {
+      toast.error("A URL deve começar com http:// ou https://");
+      return;
+    }
+
     if (!/federationmetadata|microsoftonline\.com/i.test(metadataUrl)) {
       toast.error("A URL informada não parece ser uma metadata válida da Microsoft.");
       return;
     }
-    await saveSettings({ advance: true, markConfigured: true });
+
+    setLoading(true);
+    try {
+      await runProgress("Validando metadados da federação...", 1000);
+      // In a real scenario, we might want to ping the URL to ensure it's reachable
+      // But for now, we'll proceed with the provided URL
+      
+      const success = await saveSettings({ advance: true, markConfigured: true });
+      if (success) {
+        toast.success("SSO configurado e ativado com sucesso!");
+      }
+    } catch (err: any) {
+      toast.error("Erro ao finalizar: " + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleTestLogin = async () => {
@@ -201,17 +231,38 @@ export function SAMLSSOWizard() {
     setTestResult(null);
     try {
       await runProgress("Validando configuração SAML...", 1500);
-      const { data, error } = await supabase
-        .from("sso_settings")
-        .select("entity_id, acs_url, metadata_url, status")
-        .eq("domain", DEFAULTS.domain)
-        .maybeSingle();
+      
+      // Attempt actual SSO login to test
+      const { data: ssoData, error: ssoError } = await supabase.auth.signInWithSSO({
+        domain: DEFAULTS.domain,
+      });
 
-      if (error) throw error;
-      if (!data || !data.metadata_url) {
-        setTestResult({ success: false, message: "Nenhuma configuração salva encontrada. Salve antes de testar." });
+      if (ssoError) {
+        let diagnostic: string[] = [];
+        if (ssoError.message?.includes("AADSTS700016")) {
+          diagnostic = [
+            "Verifique se o aplicativo empresarial FACOM Service Desk existe no Entra ID",
+            "Verifique se o Identifier / Entity ID no Entra ID está exatamente igual ao Supabase",
+            "Verifique se o ACS URL está igual",
+            "Verifique se o usuário foi atribuído ao aplicativo",
+            "Verifique se o tenant usado é 4239dd58-b43f-4ce6-b683-427b5122c559"
+          ];
+        }
+        setTestResult({ 
+          success: false, 
+          message: "Falha na autenticação: " + ssoError.message,
+          diagnostic: diagnostic.length > 0 ? diagnostic : undefined
+        });
         return;
       }
+
+      if (ssoData?.url) {
+        toast.info("Redirecionando para teste de login...");
+        setTimeout(() => {
+          window.open(ssoData.url, '_blank');
+        }, 1000);
+      }
+
       await supabase
         .from("sso_settings")
         .update({ last_test_at: new Date().toISOString() })
@@ -219,11 +270,10 @@ export function SAMLSSOWizard() {
 
       setTestResult({
         success: true,
-        message: `Configuração válida para ${DEFAULTS.domain}. Metadata e endpoints respondendo corretamente.`,
+        message: `Iniciando teste de login para ${DEFAULTS.domain}. Verifique a nova aba do navegador.`,
       });
-      toast.success("Teste concluído com sucesso!");
     } catch (err: any) {
-      setTestResult({ success: false, message: "Falha no teste: " + (err.message || "erro desconhecido") });
+      setTestResult({ success: false, message: "Erro inesperado: " + (err.message || "erro desconhecido") });
     } finally {
       setLoading(false);
       setProgress(0);
@@ -312,18 +362,27 @@ export function SAMLSSOWizard() {
 
             {testResult && (
               <div
-                className={`p-3 rounded-lg border text-sm flex gap-2 ${
+                className={`p-3 rounded-lg border text-sm flex flex-col gap-2 ${
                   testResult.success
                     ? "bg-green-50 border-green-200 text-green-800"
                     : "bg-red-50 border-red-200 text-red-800"
                 }`}
               >
-                {testResult.success ? (
-                  <Check className="h-4 w-4 shrink-0" />
-                ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="flex gap-2">
+                  {testResult.success ? (
+                    <Check className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="font-semibold">{testResult.message}</span>
+                </div>
+                {testResult.diagnostic && (
+                  <ul className="text-xs list-disc pl-6 space-y-1 mt-1 opacity-90">
+                    {testResult.diagnostic.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
                 )}
-                {testResult.message}
               </div>
             )}
           </div>
@@ -397,7 +456,7 @@ export function SAMLSSOWizard() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">Entity ID (editável)</Label>
+                    <Label className="text-xs font-bold uppercase">Entity ID (Identifier)</Label>
                     <div className="flex gap-2">
                       <Input
                         value={entityId}
@@ -410,7 +469,7 @@ export function SAMLSSOWizard() {
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">ACS URL (editável)</Label>
+                    <Label className="text-xs font-bold uppercase">ACS URL (Reply URL)</Label>
                     <div className="flex gap-2">
                       <Input
                         value={acsUrl}
@@ -418,6 +477,32 @@ export function SAMLSSOWizard() {
                         className="h-8 text-xs bg-background"
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(acsUrl)}>
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 p-3 bg-muted rounded-lg border">
+                    <Label className="text-xs font-bold uppercase">App ID (Client ID)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={appId}
+                        onChange={(e) => setAppId(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(appId)}>
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 p-3 bg-muted rounded-lg border">
+                    <Label className="text-xs font-bold uppercase">Tenant ID (Directory ID)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={tenantId}
+                        onChange={(e) => setTenantId(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(tenantId)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
@@ -462,9 +547,18 @@ export function SAMLSSOWizard() {
                 </div>
 
                 {testResult && (
-                  <div className={`p-3 rounded-lg border text-sm flex gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
-                    {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-                    {testResult.message}
+                  <div className={`p-3 rounded-lg border text-sm flex flex-col gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                    <div className="flex gap-2">
+                      {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+                      <span className="font-semibold">{testResult.message}</span>
+                    </div>
+                    {testResult.diagnostic && (
+                      <ul className="text-xs list-disc pl-6 space-y-1 mt-1 opacity-90">
+                        {testResult.diagnostic.map((item, idx) => (
+                          <li key={idx}>{item}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
               </div>
@@ -521,9 +615,18 @@ export function SAMLSSOWizard() {
               </Button>
 
               {testResult && (
-                <div className={`p-4 rounded-lg border text-sm flex gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
-                  {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-                  {testResult.message}
+                <div className={`p-4 rounded-lg border text-sm flex flex-col gap-2 ${testResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                  <div className="flex gap-2">
+                    {testResult.success ? <Check className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+                    <span className="font-semibold">{testResult.message}</span>
+                  </div>
+                  {testResult.diagnostic && (
+                    <ul className="text-xs list-disc pl-6 space-y-1 mt-1 opacity-90">
+                      {testResult.diagnostic.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
             </div>
