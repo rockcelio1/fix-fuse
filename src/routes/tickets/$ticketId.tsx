@@ -98,6 +98,7 @@ function TicketDetailsPage() {
         .select(`
           *,
           requester:profiles!tickets_user_id_fkey (*),
+          opener:profiles!tickets_opened_by_id_fkey (*),
           technician:profiles!tickets_assigned_to_fkey (*),
           category:ticket_categories (name),
           subcategory:ticket_subcategories (name),
