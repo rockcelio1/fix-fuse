@@ -98,6 +98,22 @@ function TicketListPage() {
     updateFilters({ sortField: field, sortDirection: newDir });
   };
 
+  const { data: tickets, isLoading } = useQuery({
+    queryKey: ["tickets"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select(`
+          *,
+          profiles!tickets_user_id_fkey (full_name),
+          ticket_categories (name)
+        `);
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("tickets").delete().eq("id", id);
