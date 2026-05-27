@@ -150,7 +150,7 @@ export function NotificationBell() {
                   <SelectContent>
                     <SelectItem value="police" className="font-bold">🚨 Polícia (Alta Prioridade)</SelectItem>
                     <SelectItem value="ambulance" className="font-bold">🚑 Ambulância (Urgente)</SelectItem>
-                    <SelectItem value="notification" className="font-bold">🔔 Sino Padrão</SelectItem>
+                    <SelectItem value="notification" className="font-bold">🔔 Beep (Sino Padrão)</SelectItem>
                     <SelectItem value="none" className="font-bold">🔇 Silencioso</SelectItem>
                   </SelectContent>
                 </Select>
