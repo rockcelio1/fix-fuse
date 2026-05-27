@@ -33,6 +33,18 @@ export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenCha
   const [highlightRect, setHighlightRect] = useState<DOMRect | null>(null);
 
   useEffect(() => {
+    if (open !== undefined) {
+      setIsOpen(open);
+      if (open) setShowPrompt(false);
+    }
+  }, [open]);
+
+  const handleInternalOpenChange = (val: boolean) => {
+    setIsOpen(val);
+    onOpenChange?.(val);
+  };
+
+  useEffect(() => {
     if (!user) return;
 
     const checkProgress = async () => {
