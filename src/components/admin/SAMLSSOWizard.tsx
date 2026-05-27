@@ -773,16 +773,15 @@ App ID: ${DEFAULTS.app_id}
               </CardContent>
             </Card>
 
-            <div className="space-y-3">
-              <h4 className="font-bold">Teste de Acesso</h4>
-              <p className="text-sm text-muted-foreground">
-                Recomendamos realizar um teste de login para garantir que as permissões e claims estejam corretas.
+            <div className="space-y-3 pt-2">
+              <h4 className="font-bold text-sm">Teste de Acesso Obrigatório</h4>
+              <p className="text-xs text-muted-foreground">
+                Para finalizar, realize um teste de login. Se você for redirecionado para a tela da Microsoft, a configuração básica está correta.
               </p>
               <Button 
                 variant="outline" 
                 className="w-full gap-2 border-primary text-primary hover:bg-primary/5" 
                 onClick={handleTestLogin}
-                disabled={status !== "configured"}
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
                 Testar Login Microsoft
@@ -805,9 +804,35 @@ App ID: ${DEFAULTS.app_id}
               )}
             </div>
 
-            <Button className="w-full" onClick={nextStep} disabled={!testResult?.success}>
-              Continuar
-            </Button>
+            <div className="pt-4 space-y-4 border-t mt-4">
+              <div className="flex items-center space-x-2 p-3 bg-primary/5 rounded border border-primary/20">
+                <input 
+                  type="checkbox" 
+                  id="confirm-login" 
+                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  onChange={(e) => setLoginSuccess(e.target.checked)}
+                  checked={loginSuccess}
+                />
+                <label htmlFor="confirm-login" className="text-xs font-medium leading-tight cursor-pointer">
+                  Confirmo que o teste de login redirecionou corretamente para a Microsoft
+                </label>
+              </div>
+
+              <Button 
+                className={`w-full ${loginSuccess ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                onClick={async () => {
+                  if (loginSuccess) {
+                    await saveSettings({ advance: true, markConfigured: true });
+                  } else {
+                    toast.error("Você precisa confirmar que o login funcionou.");
+                  }
+                }} 
+                disabled={!loginSuccess || loading}
+              >
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Finalizar e Ativar SSO"}
+              </Button>
+            </div>
+
           </div>
         );
 
