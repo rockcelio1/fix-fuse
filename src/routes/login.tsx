@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
+
 import facomLogo from "@/assets/facom-logo.png";
 
 export const Route = createFileRoute("/login")({
