@@ -20,7 +20,9 @@ serve(async (req) => {
     const { action, email, password, fullName, phone, code } = await req.json();
 
     if (action === "register") {
-      // 1. Create auth user
+      let userId: string | null = null;
+
+      // 1. Try to create auth user
       const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
         email,
         password,
@@ -28,31 +30,56 @@ serve(async (req) => {
         user_metadata: { full_name: fullName, phone },
       });
 
-      if (authError) throw authError;
+      if (authError) {
+        // If user already exists, check if it's unconfirmed - if so, resend code
+        const isExisting = (authError as any).code === "email_exists" ||
+          /already.*registered|already been registered/i.test(authError.message);
+
+        if (!isExisting) throw authError;
+
+        // Find existing user
+        const { data: list } = await supabaseClient.auth.admin.listUsers();
+        const existing = list?.users?.find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
+
+        if (!existing) throw authError;
+
+        if (existing.email_confirmed_at) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Este e-mail já está cadastrado. Faça login ou recupere sua senha." }),
+            { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        // Unconfirmed: update password/metadata and resend code
+        await supabaseClient.auth.admin.updateUserById(existing.id, {
+          password,
+          user_metadata: { full_name: fullName, phone },
+        });
+        userId = existing.id;
+      } else {
+        userId = authUser.user.id;
+      }
 
       // 2. Generate 6-digit code
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
-      // 3. Hash code (using simple SHA-256 for now in Edge Function)
       const encoder = new TextEncoder();
       const data = encoder.encode(otp);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
-      // 4. Save to email_verification_codes
       await supabaseClient.from("email_verification_codes").insert({
-        user_id: authUser.user.id,
+        user_id: userId,
         email,
         code_hash: codeHash,
         expires_at: expiresAt,
       });
 
-      // 5. Send email (using existing logic or similar)
       await sendEmail(supabaseClient, email, fullName, otp);
 
-      return new Response(JSON.stringify({ success: true, userId: authUser.user.id }), {
+      return new Response(JSON.stringify({ success: true, userId }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
