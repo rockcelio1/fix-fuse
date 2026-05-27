@@ -31,6 +31,27 @@ export function HelpAssistant() {
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const navigate = useNavigate();
 
+  React.useEffect(() => {
+    const delayDebounceFn = setTimeout(async () => {
+      if (searchQuery.length >= 3) {
+        setIsSearching(true);
+        const { data } = await supabase
+          .from("help_articles")
+          .select("*")
+          .or(`title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`)
+          .eq("active", true)
+          .limit(5);
+        
+        setSearchResults(data || []);
+        setIsSearching(false);
+      } else {
+        setSearchResults([]);
+      }
+    }, 300);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
+
   const menuItems = [
     { 
       id: "start", 
