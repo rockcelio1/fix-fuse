@@ -231,9 +231,10 @@ function NewTicketPage() {
       return;
     }
     form.setValue("title", data.title);
-    form.setValue("description", data.description);
+    // Não preenchemos a descrição automaticamente conforme solicitado
+    form.setValue("description", ""); 
     setShowForm(true);
-    toast.info("Formulário liberado com base no seu relato.");
+    toast.info("Formulário liberado. Por favor, preencha a descrição manualmente.");
   };
 
   return (

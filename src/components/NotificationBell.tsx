@@ -19,6 +19,7 @@ import {
 import { Bell, Volume2, VolumeX, Settings, Siren } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 
 export function NotificationBell() {
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
@@ -35,6 +36,11 @@ export function NotificationBell() {
           console.log('Novo chamado detectado via Realtime:', payload);
           setHasNew(true);
           playNotificationSound();
+          toast.error("ALERTA: Novo chamado aberto no sistema!", {
+            duration: 10000,
+            position: "top-center",
+            style: { backgroundColor: "#ef4444", color: "white", fontWeight: "bold" }
+          });
         }
       )
       .subscribe();
