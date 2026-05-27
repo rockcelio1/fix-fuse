@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      tab: (search.tab as string) || "comments",
+    };
+  },
   component: TicketDetailsPage,
 });
 
@@ -57,10 +62,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
 function TicketDetailsPage() {
   const { ticketId } = useParams({ from: "/tickets/$ticketId" });
+  const { tab } = useSearch({ from: "/tickets/$ticketId" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
   const [comment, setComment] = useState("");
+
+  const setTab = (newTab: string) => {
+    navigate({ 
+      to: "/tickets/$ticketId",
+      params: { ticketId },
+      search: { tab: newTab }, 
+      replace: true 
+    });
+  };
 
   const { data: ticket, isLoading } = useQuery({
     queryKey: ["ticket", ticketId],
@@ -344,7 +359,7 @@ function TicketDetailsPage() {
             </Card>
           )}
 
-          <Tabs defaultValue="comments" className="w-full">
+          <Tabs value={tab} onValueChange={setTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
               <TabsTrigger value="comments" className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4" /> Comentários
