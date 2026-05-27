@@ -224,6 +224,9 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Chamado fechado com sucesso!");
       
+      // Notificar navegador
+      browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
+      
       // Notificar o usuário sobre a necessidade de avaliação
       if (ticket) {
         supabase.from("notifications").insert({
