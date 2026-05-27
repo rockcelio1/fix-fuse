@@ -422,7 +422,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
             ref={fileInputRef} 
             className="hidden" 
             accept="image/*" 
-            onChange={handleImageUpload}
+            onChange={handleFileChange}
           />
           {!isApproved ? (
             <form 
