@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
 
 function ParticipantsTable() {
   const queryClient = useQueryClient();
@@ -349,6 +350,9 @@ function AdminPage() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState(0);
+  const [syncStage, setSyncStage] = useState<string>("");
+  const [isSavingProfiles, setIsSavingProfiles] = useState(false);
   const [appSettings, setAppSettings] = useState<any>({
     systemName: "CHAMADOS FACOM",
     maintenanceMode: false
@@ -389,8 +393,11 @@ function AdminPage() {
 
   const handleSyncUsers = async () => {
     setIsSyncing(true);
+    setSyncProgress(5);
+    setSyncStage("Conectando ao Microsoft Graph...");
     try {
-      // Primeiro buscamos os domínios configurados
+      setSyncProgress(20);
+      setSyncStage("Carregando domínios do Tenant...");
       const { data: domainsData } = await supabase.functions.invoke("microsoft-graph", {
         body: { action: "list-domains" }
       });
@@ -400,10 +407,12 @@ function AdminPage() {
       if (domains.length === 0) {
         toast.error("Nenhum domínio encontrado no Microsoft 365. Verifique as configurações.");
         setIsSyncing(false);
+        setSyncProgress(0);
         return;
       }
 
-      // Buscamos os usuários
+      setSyncProgress(45);
+      setSyncStage(`Buscando usuários em ${domains.length} domínio(s)...`);
       const { data: usersData } = await supabase.functions.invoke("microsoft-graph", {
         body: { action: "list-users", params: { domains } }
       });
@@ -411,27 +420,90 @@ function AdminPage() {
       if (!usersData?.users || usersData.users.length === 0) {
         toast.error("Nenhum usuário encontrado para sincronizar.");
         setIsSyncing(false);
+        setSyncProgress(0);
         return;
       }
 
-      // Importamos os usuários
+      setSyncProgress(75);
+      setSyncStage(`Importando ${usersData.users.length} usuários...`);
       const { data: importData } = await supabase.functions.invoke("microsoft-graph", {
         body: { action: "import-users", params: { users: usersData.users, domains } }
       });
 
+      setSyncProgress(100);
+      setSyncStage("Concluído!");
+
       if (importData?.success) {
         toast.success(`Sincronização concluída: ${importData.summary.imported} novos, ${importData.summary.updated} atualizados.`);
         refetchProfiles();
+        queryClient.invalidateQueries({ queryKey: ["admin_participants"] });
       } else {
         toast.error("Erro na sincronização: " + (importData?.error || "Erro desconhecido"));
       }
     } catch (error: any) {
       toast.error("Erro ao conectar com Microsoft 365: " + error.message);
     } finally {
-      setIsSyncing(false);
-      setIsSyncModalOpen(false);
+      setTimeout(() => {
+        setIsSyncing(false);
+        setSyncProgress(0);
+        setSyncStage("");
+        setIsSyncModalOpen(false);
+      }, 800);
     }
   };
+
+  const handleSaveProfiles = async () => {
+    setIsSavingProfiles(true);
+    const toastId = toast.loading("Salvando usuários e perfis...");
+    try {
+      const { data: parts, error: pErr } = await supabase
+        .from("participants")
+        .select("*")
+        .eq("origin", "office_365");
+      if (pErr) throw pErr;
+
+      let imported = 0;
+      let updated = 0;
+      for (const p of parts || []) {
+        const profileData: any = {
+          microsoft_user_id: p.microsoft_user_id,
+          full_name: p.full_name,
+          email: p.email,
+          job_title: p.job_title,
+          is_active: p.is_active_microsoft !== false,
+          phone: p.phone || p.mobile_whatsapp,
+          updated_at: new Date().toISOString(),
+        };
+        const { data: existing } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("email", p.email)
+          .maybeSingle();
+        if (existing) {
+          await supabase.from("profiles").update(profileData).eq("id", existing.id);
+          updated++;
+        } else {
+          await supabase.from("profiles").insert({ ...profileData, id: crypto.randomUUID() });
+          imported++;
+        }
+      }
+      toast.success(`Perfis salvos: ${imported} novos, ${updated} atualizados.`, { id: toastId });
+      refetchProfiles();
+    } catch (error: any) {
+      toast.error("Erro ao salvar perfis: " + error.message, { id: toastId });
+    } finally {
+      setIsSavingProfiles(false);
+    }
+  };
+
+  const handleRefreshProfiles = async () => {
+    await Promise.all([
+      refetchProfiles(),
+      queryClient.invalidateQueries({ queryKey: ["admin_participants"] }),
+    ]);
+    toast.success("Lista de usuários atualizada.");
+  };
+
 
   const { data: profiles, refetch: refetchProfiles } = useQuery({
     queryKey: ["admin_profiles"],
@@ -540,15 +612,16 @@ function AdminPage() {
                     >
                       <Globe className="mr-2 h-4 w-4" /> Sincronizar Office 365
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => refetchProfiles()}>
+                    <Button variant="outline" size="sm" onClick={handleRefreshProfiles}>
                       <RefreshCw className="mr-2 h-4 w-4" /> Atualizar
                     </Button>
                     <Button 
                       size="sm" 
-                      onClick={() => toast.success("Configurações de usuários salvas")}
+                      onClick={handleSaveProfiles}
+                      disabled={isSavingProfiles}
                       className="bg-primary hover:bg-primary/90"
                     >
-                      <Save className="mr-2 h-4 w-4" /> Salvar
+                      <Save className="mr-2 h-4 w-4" /> {isSavingProfiles ? "Salvando..." : "Salvar"}
                     </Button>
                   </div>
                 </CardHeader>
@@ -849,8 +922,15 @@ function AdminPage() {
             <div className={`p-4 rounded-full bg-primary/10 ${isSyncing ? 'animate-pulse' : ''}`}>
               <RefreshCw className={`h-12 w-12 text-primary ${isSyncing ? 'animate-spin' : ''}`} />
             </div>
-            {isSyncing && <p className="text-sm font-medium animate-pulse">Conectando ao Microsoft Graph...</p>}
+            {(isSyncing || syncProgress > 0) && (
+              <div className="w-full space-y-2">
+                <p className="text-sm font-medium text-center">{syncStage || "Aguardando..."}</p>
+                <Progress value={syncProgress} className="h-2 w-full" />
+                <p className="text-xs text-muted-foreground text-center">{syncProgress}%</p>
+              </div>
+            )}
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsSyncModalOpen(false)} disabled={isSyncing}>Cancelar</Button>
             <Button onClick={handleSyncUsers} disabled={isSyncing}>
