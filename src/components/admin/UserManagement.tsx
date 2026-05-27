@@ -60,6 +60,134 @@ export function UserManagement() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
+  
+  // Selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  
+  // Sorting state
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
+  
+  // Resizing state
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
+    selection: 40,
+    full_name: 200,
+    email: 220,
+    role: 140,
+    status: 120,
+    email_confirmed: 140,
+    last_login_at: 150,
+    actions: 80,
+  });
+
+  const [newUser, setNewUser] = useState({
+    full_name: "",
+    email: "",
+    password: "@@@123a",
+    role: "solicitante"
+  });
+
+  const handleSort = (key: string) => {
+    let direction: "asc" | "desc" = "asc";
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked && filteredUsers) {
+      setSelectedIds(new Set(filteredUsers.map(u => u.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    setSelectedIds(next);
+  };
+
+  const startResizing = (key: string, e: React.MouseEvent) => {
+    const startX = e.clientX;
+    const startWidth = columnWidths[key];
+    
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const currentX = moveEvent.clientX;
+      const newWidth = Math.max(50, startWidth + (currentX - startX));
+      setColumnWidths(prev => ({ ...prev, [key]: newWidth }));
+    };
+    
+    const onMouseUp = () => {
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+    
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  };
+
+  const handleCreateUser = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { 
+          action: "create-user", 
+          email: newUser.email,
+          fullName: newUser.full_name,
+          password: newUser.password,
+          role: newUser.role
+        },
+      });
+
+      if (error || !data.success) throw new Error(data?.error || "Erro ao criar usuário.");
+
+      toast.success("Usuário criado com sucesso!");
+      setIsCreateDialogOpen(false);
+      setNewUser({ full_name: "", email: "", password: "@@@123a", role: "solicitante" });
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm("Tem certeza que deseja excluir permanentemente este usuário?")) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "delete-user", userId },
+      });
+      if (error || !data.success) throw new Error(data?.error || "Erro ao excluir usuário.");
+      toast.success("Usuário excluído com sucesso.");
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
+
+  const handleBulkUpdateRole = async (role: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { 
+          action: "bulk-update-roles", 
+          userIds: Array.from(selectedIds),
+          role 
+        },
+      });
+      if (error || !data.success) throw new Error(data?.error || "Erro ao atualizar permissões.");
+      toast.success("Permissões atualizadas com sucesso!");
+      setIsBulkRoleDialogOpen(false);
+      setSelectedIds(new Set());
+      refetch();
+    } catch (error: any) {
+      toast.error(error.message);
+    }
+  };
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ["admin_users_full"],
