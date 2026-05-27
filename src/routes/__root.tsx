@@ -61,9 +61,12 @@ function RootLayout() {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
       const currentFullRoute = window.location.pathname + window.location.search + window.location.hash;
       
+      console.log("Sistema: Usuário autenticado em página de login. Redirecionando...");
+      
       if (lastRoute && lastRoute !== currentFullRoute && !lastRoute.includes('/login')) {
         console.log("Sistema: Restaurando rota salva:", lastRoute);
-        window.location.href = lastRoute;
+        // Usar replace: true no navigate em vez de window.location.href para manter o estado do SPA
+        navigate({ to: lastRoute as any, replace: true });
       } else {
         navigate({ to: "/", replace: true });
       }
