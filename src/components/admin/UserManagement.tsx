@@ -40,7 +40,8 @@ import {
   UserMinus, 
   RefreshCw,
   Edit2,
-  Download
+  Download,
+  Lock
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
