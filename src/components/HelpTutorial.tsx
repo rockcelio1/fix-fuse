@@ -24,13 +24,25 @@ interface Step {
   animation_type: string;
 }
 
-export function HelpTutorial() {
+export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { user } = useCurrentUser();
   const [isOpen, setIsOpen] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [highlightRect, setHighlightRect] = useState<DOMRect | null>(null);
+
+  useEffect(() => {
+    if (open !== undefined) {
+      setIsOpen(open);
+      if (open) setShowPrompt(false);
+    }
+  }, [open]);
+
+  const handleInternalOpenChange = (val: boolean) => {
+    setIsOpen(val);
+    onOpenChange?.(val);
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -79,7 +91,7 @@ export function HelpTutorial() {
 
   const handleStart = async () => {
     setShowPrompt(false);
-    setIsOpen(true);
+    handleInternalOpenChange(true);
     if (user) {
       await supabase.from("user_tutorial_progress").upsert({
         user_id: user.id,
@@ -111,7 +123,7 @@ export function HelpTutorial() {
   };
 
   const handleSkip = async () => {
-    setIsOpen(false);
+    handleInternalOpenChange(false);
     setShowPrompt(false);
     if (user) {
       await supabase.from("user_tutorial_progress").upsert({
@@ -123,7 +135,7 @@ export function HelpTutorial() {
   };
 
   const handleComplete = async () => {
-    setIsOpen(false);
+    handleInternalOpenChange(false);
     if (user) {
       await supabase.from("user_tutorial_progress").update({
         completed: true,
