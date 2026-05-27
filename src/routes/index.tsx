@@ -173,23 +173,32 @@ function DashboardComponent() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          { title: "Total de Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Volume total histórico" },
-          { title: "Fila de Espera", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando atendimento" },
-          { title: "Resolvidos (Mês)", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Taxa de eficácia: 94%" },
-          { title: "Críticos / SLA", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Nenhum atraso crítico" }
+          { title: "Total de Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Volume total histórico", path: "/tickets" },
+          { title: "Fila de Espera", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando atendimento", path: "/tickets" },
+          { title: "Resolvidos (Mês)", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Chamados finalizados", path: "/tickets" },
+          { title: "Críticos / SLA", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Prioridade crítica", path: "/tickets" },
+          { title: "Avaliações Chamados", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" }
         ].map((s, i) => (
-          <motion.div key={i} variants={item}>
-            <Card className="glass-card border-none shadow-xl hover:translate-y-[-4px] transition-all duration-300">
+          <motion.div 
+            key={i} 
+            variants={item} 
+            whileHover={{ scale: 1.05, rotateY: 10 }}
+            whileTap={{ scale: 0.95 }}
+            className="cursor-pointer"
+            onClick={() => navigate({ to: s.path as any })}
+          >
+            <Card className="glass-card border-none shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_50px_rgba(232,93,58,0.2)] transition-all duration-500 relative overflow-hidden group">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider opacity-60">{s.title}</CardTitle>
-                <div className={`p-2 rounded-lg bg-background shadow-inner ${s.color}`}>
+                <CardTitle className="text-[10px] font-bold uppercase tracking-wider opacity-60">{s.title}</CardTitle>
+                <div className={`p-2 rounded-lg bg-background shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)] ${s.color}`}>
                   <s.icon className="h-4 w-4" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-black">{s.val}</div>
+                <div className="text-3xl font-black drop-shadow-sm">{s.val}</div>
                 <p className="text-[10px] font-bold mt-1 uppercase tracking-tighter opacity-50">{s.desc}</p>
               </CardContent>
             </Card>
