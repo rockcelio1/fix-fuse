@@ -76,7 +76,9 @@ function RootLayout() {
     }
   }, [user, loading, isAuthPage, navigate]);
 
-  if (loading) {
+  // Removemos o splash screen intrusivo para evitar interrupções no F5.
+  // O layout agora carrega de forma fluida, e cada página gerencia seu próprio estado de carregamento.
+  if (loading && isAuthPage) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background overflow-hidden relative">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.05)_0%,transparent_50%)] animate-pulse" />
@@ -85,20 +87,10 @@ function RootLayout() {
             src={facomLogo}
             alt="FACOM"
             initial={{ scale: 1, opacity: 1, rotate: 0 }}
-            animate={{ 
-              rotate: 360
-            }}
-            transition={{ 
-              repeat: Infinity, 
-              duration: 3, 
-              ease: "linear"
-            }}
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
             className="h-40 w-40 drop-shadow-[0_0_30px_rgba(232,93,58,0.4)]"
           />
-          <div className="text-center">
-            <p className="text-lg font-black uppercase tracking-[0.3em] facom-text-shimmer">Estamos restaurando sua página</p>
-            <p className="text-[10px] text-muted-foreground font-bold mt-2 uppercase tracking-widest">Protocolo FACOM v2.0</p>
-          </div>
         </div>
       </div>
     );
@@ -155,7 +147,7 @@ function RootLayout() {
     );
   }
 
-  if (!user && !isAuthPage) {
+  if (!user && !isAuthPage && !loading) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
