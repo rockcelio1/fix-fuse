@@ -267,36 +267,52 @@ function TicketDetailsPage() {
           {isTechnician && ticket.status !== 'em_atendimento' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && (
             <Button onClick={() => startServiceMutation.mutate()}>Começar Atendimento</Button>
           )}
-          {isTechnician && ticket.status === 'em_atendimento' && (
+          {isTechnician && (ticket.status === 'em_atendimento' || ticket.status === 'atribuido' || ticket.status === 'triagem') && (
             <Dialog open={isCloseDialogOpen} onOpenChange={setIsCloseDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="default" className="bg-green-600 hover:bg-green-700">Fechar Chamado</Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Fechar Chamado {ticket.ticket_number}</DialogTitle>
+                  <DialogTitle>Finalizar Chamado {ticket.ticket_number}</DialogTitle>
                   <DialogDescription>
-                    Descreva a solução aplicada para resolver este chamado. O usuário será notificado para avaliar o atendimento.
+                    Para concluir este atendimento, detalhe as ações realizadas e a solução aplicada.
                   </DialogDescription>
                 </DialogHeader>
-                <div className="py-4">
-                  <Textarea 
-                    placeholder="Descreva a solução..." 
-                    value={resolution}
-                    onChange={(e) => setResolution(e.target.value)}
-                    className="min-h-[100px]"
-                  />
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold uppercase tracking-wider opacity-70">Ações Realizadas / Procedimentos</label>
+                    <Textarea 
+                      placeholder="Descreva o que foi feito passo a passo..." 
+                      value={procedimentos || ticket.atendimento_procedimentos || ""}
+                      onChange={(e) => setProcedimentos(e.target.value)}
+                      className="min-h-[120px] bg-muted/30"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold uppercase tracking-wider opacity-70">Solução Definitiva</label>
+                    <Textarea 
+                      placeholder="Qual foi o desfecho final que resolveu o problema?" 
+                      value={resolution}
+                      onChange={(e) => setResolution(e.target.value)}
+                      className="min-h-[100px] border-green-200 focus:border-green-500 bg-green-50/10"
+                    />
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setIsCloseDialogOpen(false)}>Cancelar</Button>
                   <Button 
-                    disabled={!resolution.trim() || closeTicketMutation.isPending}
-                    onClick={() => {
+                    className="bg-green-600 hover:bg-green-700"
+                    disabled={!resolution.trim() || !procedimentos.trim() || closeTicketMutation.isPending}
+                    onClick={async () => {
+                      // Primeiro atualizamos os procedimentos
+                      await updateProceduresMutation.mutateAsync(procedimentos);
+                      // Depois fechamos o chamado com a resolução
                       closeTicketMutation.mutate(resolution);
                       setIsCloseDialogOpen(false);
                     }}
                   >
-                    Confirmar e Fechar
+                    Confirmar Encerramento
                   </Button>
                 </DialogFooter>
               </DialogContent>
