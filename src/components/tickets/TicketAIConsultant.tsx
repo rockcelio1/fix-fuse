@@ -351,6 +351,13 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         </ScrollArea>
         
         <div className="p-6 border-t bg-muted/20">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            className="hidden" 
+            accept="image/*" 
+            onChange={handleImageUpload}
+          />
           {!isApproved ? (
             <form 
               className="flex gap-3" 
@@ -359,13 +366,29 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
                 handleSendMessage();
               }}
             >
-              <Input 
-                placeholder="Descreva o problema aqui..." 
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                disabled={isLoading}
-                className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold"
-              />
+              <div className="flex-1 flex gap-2">
+                <Input 
+                  placeholder="Descreva o problema aqui..." 
+                  value={input}
+                  onChange={(e) => {
+                    setInput(e.target.value);
+                    setLastInteraction(Date.now());
+                    setIsWarningSent(false);
+                  }}
+                  disabled={isLoading}
+                  className="h-12 bg-background border-4 border-orange-500 animate-pulse focus-visible:ring-primary shadow-inner font-bold flex-1"
+                />
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="icon" 
+                  className="h-12 w-12 shrink-0 bg-background border-2 border-primary/20 text-primary hover:bg-primary/5"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isLoading}
+                >
+                  <Camera className="h-5 w-5" />
+                </Button>
+              </div>
               <Button 
                 type="submit" 
                 size="icon" 
