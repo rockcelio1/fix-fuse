@@ -103,6 +103,11 @@ function RootLayout() {
     );
   }
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate({ to: "/login" });
+  };
+
   if (isAuthPage) {
     return (
       <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
@@ -159,11 +164,6 @@ function RootLayout() {
       </div>
     );
   }
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate({ to: "/login" });
-  };
 
   const isAdmin = role === 'administrador';
 
