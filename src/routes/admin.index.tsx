@@ -703,7 +703,15 @@ function AdminPage() {
                     </Button>
                     <Button 
                       size="sm" 
+                      onClick={() => setIsCreateUserOpen(true)}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" /> Novo Usuário
+                    </Button>
+                    <Button 
+                      size="sm" 
                       onClick={handleSaveProfiles}
+
                       disabled={isSavingProfiles}
                       className="bg-primary hover:bg-primary/90"
                     >
