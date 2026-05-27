@@ -45,7 +45,7 @@ function RootLayout() {
     // Salva a rota atual para restauração, mas apenas se não for página de auth
     if (!loading && user && !isAuthPage) {
       // Guardamos apenas o caminho relativo para evitar loops de redirecionamento
-      localStorage.setItem('facom_last_valid_route', location.pathname + location.search);
+      localStorage.setItem('facom_last_valid_route', location.href);
     }
   }, [location.pathname, location.search, user, loading, isAuthPage]);
 
