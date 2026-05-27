@@ -258,7 +258,7 @@ export function SAMLSSOWizard() {
       
       const success = await saveSettings({ advance: true, markConfigured: false });
       if (success) {
-        toast.success("SSO configurado e ativado com sucesso!");
+        toast.success("Dados salvos! Realize a configuração manual no portal Entra ID.");
       }
     } catch (err: any) {
       toast.error("Erro ao finalizar: " + err.message);
