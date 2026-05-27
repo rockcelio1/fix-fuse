@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
 import { SAMLSSOWizard } from "@/components/admin/SAMLSSOWizard";
+import { UserManagement } from "@/components/admin/UserManagement";
 
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
