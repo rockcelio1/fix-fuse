@@ -33,6 +33,13 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   ]);
 
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isApproved, setIsApproved] = useState(false);
+  const [beepEnabled, setBeepEnabled] = useState(true);
+  const [beepSound, setBeepSound] = useState("notification");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   const playBeep = () => {
     if (beepEnabled) {
       const soundPath = beepSound.startsWith('/') ? beepSound : `/sounds/${beepSound}.mp3`;
@@ -46,12 +53,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       playBeep();
     }
   }, [messages]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isApproved, setIsApproved] = useState(false);
-  const [beepEnabled, setBeepEnabled] = useState(true);
-  const [beepSound, setBeepSound] = useState("notification");
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const loadAISettings = async () => {
@@ -76,13 +77,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   }, [messages, isLoading]);
 
-  const playBeep = () => {
-    if (beepEnabled) {
-      const soundPath = beepSound.startsWith('/') ? beepSound : `/sounds/${beepSound}.mp3`;
-      const audio = new Audio(soundPath);
-      audio.play().catch(e => console.warn("Erro ao tocar beep (interação necessária):", e));
-    }
-  };
 
 
   const handleSendMessage = async () => {
