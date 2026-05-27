@@ -62,21 +62,35 @@ export function SAMLSSOWizard() {
 
 
   useEffect(() => {
-    checkCurrentConfig();
-  }, []);
+    if (user && role) {
+      checkCurrentConfig();
+    }
+  }, [user, role]);
 
   const checkCurrentConfig = async () => {
-    const { data } = await supabase
-      .from("sso_settings")
-      .select("*")
-      .eq("domain", DEFAULTS.domain)
-      .maybeSingle();
+    try {
+      // Only admins should be able to read sso_settings due to RLS
+      if (!isAdmin) return;
 
-    if (data) {
-      if (data.entity_id) setEntityId(data.entity_id);
-      if (data.acs_url) setAcsUrl(data.acs_url);
-      if (data.metadata_url) setMetadataUrl(data.metadata_url);
-      if (data.status === "configured") setStatus("configured");
+      const { data, error } = await supabase
+        .from("sso_settings")
+        .select("*")
+        .eq("domain", DEFAULTS.domain)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Error checking SSO config:", error);
+        return;
+      }
+
+      if (data) {
+        if (data.entity_id) setEntityId(data.entity_id);
+        if (data.acs_url) setAcsUrl(data.acs_url);
+        if (data.metadata_url) setMetadataUrl(data.metadata_url);
+        if (data.status === "configured") setStatus("configured");
+      }
+    } catch (err) {
+      console.error("SSO check failed:", err);
     }
   };
 
