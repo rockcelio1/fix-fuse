@@ -15,6 +15,8 @@ import { Plus, Users, Layers, Building2, Shield, Settings2, MoreHorizontal, Glob
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MicrosoftIntegration } from "@/components/admin/MicrosoftIntegration";
+import { SAMLSSOWizard } from "@/components/admin/SAMLSSOWizard";
+
 import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
