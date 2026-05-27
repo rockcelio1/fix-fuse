@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -188,6 +188,11 @@ function SyncHistoryTable() {
 }
 
 export const Route = createFileRoute("/admin/")({
+  validateSearch: (search: Record<string, unknown>) => {
+    return {
+      tab: (search.tab as string) || "users",
+    };
+  },
   component: AdminPage,
 });
 
@@ -338,6 +343,8 @@ function SubcategoriesList({ categoryId }: { categoryId: string }) {
 }
 
 function AdminPage() {
+  const { tab } = useSearch({ from: "/admin/" });
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
@@ -346,6 +353,10 @@ function AdminPage() {
     systemName: "CHAMADOS FACOM",
     maintenanceMode: false
   });
+
+  const setTab = (newTab: string) => {
+    navigate({ search: (prev: any) => ({ ...prev, tab: newTab }), replace: true });
+  };
 
   const { data: dbSettings } = useQuery({
     queryKey: ["app_settings"],
@@ -490,7 +501,7 @@ function AdminPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="users" className="space-y-6">
+      <Tabs value={tab} onValueChange={setTab} className="space-y-6">
         <TabsList className="bg-muted/50 p-1 flex flex-wrap h-auto">
           <TabsTrigger value="users" className="gap-2"><Users className="h-4 w-4" /> Usuários</TabsTrigger>
           <TabsTrigger value="departments" className="gap-2"><Building2 className="h-4 w-4" /> Departamentos</TabsTrigger>
