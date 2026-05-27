@@ -59,10 +59,10 @@ function RootLayout() {
     // Se o usuário estiver autenticado e na página de auth, redireciona para a última rota ou home
     if (!loading && user && isAuthPage) {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
+      const currentFullRoute = window.location.pathname + window.location.search + window.location.hash;
       
-      if (lastRoute && lastRoute !== window.location.pathname && !lastRoute.includes('/login')) {
+      if (lastRoute && lastRoute !== currentFullRoute && !lastRoute.includes('/login')) {
         console.log("Sistema: Restaurando rota salva:", lastRoute);
-        // Garantimos que o navigate receba o caminho correto
         window.location.href = lastRoute;
       } else {
         navigate({ to: "/", replace: true });
