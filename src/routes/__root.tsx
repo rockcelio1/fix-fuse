@@ -44,11 +44,10 @@ function RootLayout() {
   useEffect(() => {
     // Salva a rota atual para restauração, mas apenas se estiver logado e não for página de auth
     if (!loading && user && !isAuthPage) {
-      // Guardamos apenas o pathname + search para evitar loops com href completo (que inclui origem)
-      const currentPath = location.pathname + location.search + location.hash;
-      localStorage.setItem('facom_last_valid_route', currentPath);
+      // location.href é uma string segura (location.search é objeto parseado no TanStack Router)
+      localStorage.setItem('facom_last_valid_route', location.href);
     }
-  }, [location.pathname, location.search, location.hash, user, loading, isAuthPage]);
+  }, [location.href, user, loading, isAuthPage]);
 
   useEffect(() => {
     // Redireciona para login se não estiver autenticado
@@ -70,7 +69,7 @@ function RootLayout() {
         navigate({ to: "/", replace: true });
       }
     }
-  }, [user, loading, isAuthPage, navigate, location.pathname]);
+  }, [user, loading, isAuthPage, navigate, location.href]);
 
   if (loading) {
     return (
