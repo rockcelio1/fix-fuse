@@ -20,6 +20,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as TicketsNewRouteImport } from './routes/tickets/new'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
 import { Route as KnowledgeArticleIdRouteImport } from './routes/knowledge/$articleId'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AssetsNewRouteImport } from './routes/assets/new'
 import { Route as AssetsAssetIdRouteImport } from './routes/assets/$assetId'
 import { Route as AdminEvaluationsRouteImport } from './routes/admin.evaluations'
@@ -83,6 +84,11 @@ const KnowledgeArticleIdRoute = KnowledgeArticleIdRouteImport.update({
   path: '/knowledge/$articleId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssetsNewRoute = AssetsNewRouteImport.update({
   id: '/assets/new',
   path: '/assets/new',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/admin/evaluations': typeof AdminEvaluationsRoute
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/admin/evaluations'
     | '/assets/$assetId'
     | '/assets/new'
+    | '/auth/callback'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/admin/evaluations'
     | '/assets/$assetId'
     | '/assets/new'
+    | '/auth/callback'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/admin/evaluations'
     | '/assets/$assetId'
     | '/assets/new'
+    | '/auth/callback'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
@@ -254,6 +266,7 @@ export interface RootRouteChildren {
   AdminEvaluationsRoute: typeof AdminEvaluationsRoute
   AssetsAssetIdRoute: typeof AssetsAssetIdRoute
   AssetsNewRoute: typeof AssetsNewRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   KnowledgeArticleIdRoute: typeof KnowledgeArticleIdRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
   TicketsNewRoute: typeof TicketsNewRoute
@@ -343,6 +356,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KnowledgeArticleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assets/new': {
       id: '/assets/new'
       path: '/assets/new'
@@ -406,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminEvaluationsRoute: AdminEvaluationsRoute,
   AssetsAssetIdRoute: AssetsAssetIdRoute,
   AssetsNewRoute: AssetsNewRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   KnowledgeArticleIdRoute: KnowledgeArticleIdRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
   TicketsNewRoute: TicketsNewRoute,
