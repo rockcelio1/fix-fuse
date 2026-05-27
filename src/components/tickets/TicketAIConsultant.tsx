@@ -19,10 +19,17 @@ interface TicketAIConsultantProps {
 
 export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const getTimeGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Bom dia";
+    if (hour >= 12 && hour < 18) return "Boa tarde";
+    return "Boa noite";
+  };
+
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Olá! Sou o Assistente Virtual FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!"
+      content: `${getTimeGreeting()}! Sou o Assistente Virtual FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!`
     }
   ]);
   const [input, setInput] = useState("");
@@ -62,12 +69,6 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   };
 
-  const getTimeGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return "Bom dia";
-    if (hour >= 12 && hour < 18) return "Boa tarde";
-    return "Boa noite";
-  };
 
   const handleSendMessage = async () => {
     if (!input.trim() || isLoading || isApproved) return;
