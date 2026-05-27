@@ -547,6 +547,39 @@ function AdminPage() {
     toast.success("Lista de usuários atualizada.");
   };
 
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsCreatingUser(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-create-user", {
+        body: {
+          email: newUserEmail,
+          password: newUserPassword,
+          full_name: newUserFullName,
+          role: newUserRole
+        }
+      });
+
+      if (error || !data.success) {
+        throw new Error(data?.error || error?.message || "Erro ao criar usuário");
+      }
+
+      toast.success("Usuário criado com sucesso!");
+      setIsCreateUserOpen(false);
+      setNewUserEmail("");
+      setNewUserPassword("");
+      setNewUserFullName("");
+      setNewUserRole("solicitante");
+      refetchProfiles();
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setIsCreatingUser(false);
+    }
+  };
+
+
 
   const { data: profiles, refetch: refetchProfiles } = useQuery({
     queryKey: ["admin_profiles"],
