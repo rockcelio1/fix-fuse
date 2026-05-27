@@ -236,16 +236,35 @@ function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
+      let onBehalfOfId = null;
+      if (values.requester_type === "other" && values.requester_email) {
+        // Tentar encontrar o perfil pelo email
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("email", values.requester_email)
+          .maybeSingle();
+        
+        if (profile) {
+          onBehalfOfId = profile.id;
+        } else {
+          toast.info("Usuário responsável não encontrado pelo e-mail informado. O chamado será aberto, mas sem vínculo automático de perfil.");
+        }
+      }
+
       if (values.title) {
         await supabase.from("ticket_subjects").upsert({ subject: values.title }, { onConflict: 'subject' });
       }
 
-      if (values.full_name !== user.full_name || values.phone !== user.phone || values.job_title !== user.job_title) {
-        await supabase.from("profiles").update({
-          full_name: values.full_name,
-          phone: values.phone,
-          job_title: values.job_title
-        }).eq("id", user.id);
+      // Se estiver abrindo para si mesmo, pode atualizar o perfil
+      if (values.requester_type === "self") {
+        if (values.full_name !== user.full_name || values.phone !== user.phone || values.job_title !== user.job_title) {
+          await supabase.from("profiles").update({
+            full_name: values.full_name,
+            phone: values.phone,
+            job_title: values.job_title
+          }).eq("id", user.id);
+        }
       }
 
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
@@ -270,11 +289,15 @@ function NewTicketPage() {
           priority,
           location: values.location,
           tried_solutions: values.tried_solutions,
-          user_id: user.id,
+          user_id: onBehalfOfId || user.id, // Se for on behalf, o owner é o outro usuário
+          opened_by_id: user.id,
+          on_behalf_of_id: onBehalfOfId,
           department_id: user.department_id,
           status: "novo",
           ticket_number: "CH-" + Math.floor(1000 + Math.random() * 9000),
           is_draft: false,
+          // Guardar metadados do solicitante caso o perfil não exista ou para log
+          rating_comment: values.requester_type === "other" ? `Solicitado por: ${values.full_name} (${values.requester_email})` : null
         })
         .select()
         .single();
