@@ -274,6 +274,9 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Chamado reaberto com sucesso!");
       
+      // Notificar navegador
+      browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
+      
       // Notificar o técnico se houver um atribuído
       if (ticket?.assigned_to) {
         supabase.from("notifications").insert({
