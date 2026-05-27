@@ -23,16 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 
-function ParticipantsTable() {
+function ParticipantsTable({ participants }: { participants: any[] | undefined }) {
   const queryClient = useQueryClient();
-  const { data: participants } = useQuery({
-    queryKey: ["admin_participants"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("participants").select("*").order("full_name");
-      if (error) throw error;
-      return data;
-    },
-  });
 
   const exportToUsers = async () => {
     if (!participants || participants.length === 0) {
@@ -353,6 +345,15 @@ function AdminPage() {
   const [syncProgress, setSyncProgress] = useState(0);
   const [syncStage, setSyncStage] = useState<string>("");
   const [isSavingProfiles, setIsSavingProfiles] = useState(false);
+
+  const { data: participants } = useQuery({
+    queryKey: ["admin_participants"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("participants").select("*").order("full_name");
+      if (error) throw error;
+      return data;
+    },
+  });
   const [appSettings, setAppSettings] = useState<any>({
     systemName: "CHAMADOS FACOM",
     maintenanceMode: false
@@ -572,9 +573,17 @@ function AdminPage() {
           <h1 className="text-2xl font-bold tracking-tight">Painel Administrativo</h1>
           <p className="text-muted-foreground">Gerencie usuários, departamentos, grupos e categorias do sistema.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setIsSettingsOpen(true)}>
-          <Settings2 className="mr-2 h-4 w-4" /> Configurações Gerais
-        </Button>
+        <div className="flex gap-2">
+          <Card className="flex items-center px-4 py-2 bg-primary/5 border-primary/20">
+            <Users className="h-4 w-4 mr-2 text-primary" />
+            <div className="text-sm font-bold">
+              {profiles?.length || 0} Usuários
+            </div>
+          </Card>
+          <Button variant="outline" size="sm" onClick={() => setIsSettingsOpen(true)}>
+            <Settings2 className="mr-2 h-4 w-4" /> Configurações Gerais
+          </Button>
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-6">
@@ -590,9 +599,9 @@ function AdminPage() {
         <TabsContent value="users">
           <Tabs defaultValue="profiles" className="space-y-4">
             <TabsList className="grid grid-cols-4 w-[600px] h-9 bg-muted/30">
-              <TabsTrigger value="profiles" className="text-xs">Usuários e Perfis</TabsTrigger>
+              <TabsTrigger value="profiles" className="text-xs">Usuários e Perfis ({profiles?.length || 0})</TabsTrigger>
               <TabsTrigger value="microsoft" className="text-xs">Office 365</TabsTrigger>
-              <TabsTrigger value="participants" className="text-xs">Participantes</TabsTrigger>
+              <TabsTrigger value="participants" className="text-xs">Participantes ({participants?.length || 0})</TabsTrigger>
               <TabsTrigger value="sync-history" className="text-xs">Histórico Sync</TabsTrigger>
             </TabsList>
 
@@ -631,6 +640,7 @@ function AdminPage() {
                       <TableRow>
                         <TableHead>Nome</TableHead>
                         <TableHead>Email</TableHead>
+                        <TableHead>Origem</TableHead>
                         <TableHead>Papel</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Grupo Técnico</TableHead>
@@ -642,6 +652,11 @@ function AdminPage() {
                         <TableRow key={profile.id}>
                           <TableCell className="font-medium">{profile.full_name}</TableCell>
                           <TableCell>{profile.email}</TableCell>
+                          <TableCell>
+                            <Badge variant={profile.microsoft_user_id ? "default" : "secondary"}>
+                              {profile.microsoft_user_id ? "Office 365" : "Manual"}
+                            </Badge>
+                          </TableCell>
                           <TableCell>
                             <Select 
                               defaultValue={profile.user_roles?.[0]?.role || "solicitante"}
@@ -687,7 +702,7 @@ function AdminPage() {
             <TabsContent value="participants">
               <Card>
                 <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
-                <CardContent><ParticipantsTable /></CardContent>
+                <CardContent><ParticipantsTable participants={participants} /></CardContent>
               </Card>
             </TabsContent>
 
