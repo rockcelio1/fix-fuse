@@ -59,7 +59,8 @@ function RootLayout() {
     }
     
     // Se o usuário estiver autenticado e na página de auth, redireciona para a última rota ou home
-    if (!loading && user && isAuthPage) {
+    // EXCETO se o e-mail não estiver confirmado e ele estiver indo para a verificação
+    if (!loading && user && isAuthPage && (user.email_confirmed || location.pathname !== "/verify-email")) {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
       const currentFullRoute = window.location.pathname + window.location.search + window.location.hash;
       
