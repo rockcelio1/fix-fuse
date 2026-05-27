@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-export const Route = createFileRoute("/admin/email-settings" as any)({
+export const Route = createFileRoute("/admin/email-settings")({
   component: EmailSettingsPage,
 });
 
