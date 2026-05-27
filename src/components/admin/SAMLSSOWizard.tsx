@@ -209,17 +209,38 @@ export function SAMLSSOWizard() {
     setTestResult(null);
     try {
       await runProgress("Validando configuração SAML...", 1500);
-      const { data, error } = await supabase
-        .from("sso_settings")
-        .select("entity_id, acs_url, metadata_url, status")
-        .eq("domain", DEFAULTS.domain)
-        .maybeSingle();
+      
+      // Attempt actual SSO login to test
+      const { data: ssoData, error: ssoError } = await supabase.auth.signInWithSSO({
+        domain: DEFAULTS.domain,
+      });
 
-      if (error) throw error;
-      if (!data || !data.metadata_url) {
-        setTestResult({ success: false, message: "Nenhuma configuração salva encontrada. Salve antes de testar." });
+      if (ssoError) {
+        let diagnostic = [];
+        if (ssoError.message?.includes("AADSTS700016")) {
+          diagnostic = [
+            "Verifique se o aplicativo empresarial FACOM Service Desk existe no Entra ID",
+            "Verifique se o Identifier / Entity ID no Entra ID está exatamente igual ao Supabase",
+            "Verifique se o ACS URL está igual",
+            "Verifique se o usuário foi atribuído ao aplicativo",
+            "Verifique se o tenant usado é 4239dd58-b43f-4ce6-b683-427b5122c559"
+          ];
+        }
+        setTestResult({ 
+          success: false, 
+          message: "Falha na autenticação: " + ssoError.message,
+          diagnostic: diagnostic.length > 0 ? diagnostic : undefined
+        });
         return;
       }
+
+      if (ssoData?.url) {
+        toast.info("Redirecionando para teste de login...");
+        setTimeout(() => {
+          window.open(ssoData.url, '_blank');
+        }, 1000);
+      }
+
       await supabase
         .from("sso_settings")
         .update({ last_test_at: new Date().toISOString() })
@@ -227,11 +248,10 @@ export function SAMLSSOWizard() {
 
       setTestResult({
         success: true,
-        message: `Configuração válida para ${DEFAULTS.domain}. Metadata e endpoints respondendo corretamente.`,
+        message: `Iniciando teste de login para ${DEFAULTS.domain}. Verifique a nova aba do navegador.`,
       });
-      toast.success("Teste concluído com sucesso!");
     } catch (err: any) {
-      setTestResult({ success: false, message: "Falha no teste: " + (err.message || "erro desconhecido") });
+      setTestResult({ success: false, message: "Erro inesperado: " + (err.message || "erro desconhecido") });
     } finally {
       setLoading(false);
       setProgress(0);
