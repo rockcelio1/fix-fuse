@@ -570,20 +570,76 @@ function NewTicketPage() {
                   <div className="h-2 bg-gradient-to-r from-facom-orange via-facom-yellow to-facom-blue" />
                   <CardHeader className="pb-4">
                     <CardTitle className="flex items-center gap-3 text-xl font-bold">
-                      <User className="h-6 w-6 text-primary" /> Identificação do Solicitante
+                      <Users className="h-6 w-6 text-primary" /> Proprietário do Chamado
                     </CardTitle>
-                    <CardDescription>Confirmamos estes dados do seu perfil Office 365.</CardDescription>
+                    <CardDescription>Defina para quem este chamado está sendo aberto.</CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="requester_type"
+                      render={({ field }) => (
+                        <FormItem className="space-y-3">
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                            >
+                              <FormItem>
+                                <FormLabel className="[&:has([data-state=checked])>div]:border-primary [&:has([data-state=checked])>div]:bg-primary/5 cursor-pointer">
+                                  <FormControl>
+                                    <RadioGroupItem value="self" className="sr-only" />
+                                  </FormControl>
+                                  <div className="flex items-center justify-between p-4 rounded-xl border-2 border-muted transition-all hover:bg-muted/50">
+                                    <div className="flex items-center gap-3">
+                                      <div className="bg-primary/10 p-2 rounded-lg text-primary">
+                                        <User className="h-5 w-5" />
+                                      </div>
+                                      <div className="text-left">
+                                        <p className="text-sm font-bold">Para Mim</p>
+                                        <p className="text-[10px] opacity-60 uppercase">Sou o proprietário do chamado</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem>
+                                <FormLabel className="[&:has([data-state=checked])>div]:border-primary [&:has([data-state=checked])>div]:bg-primary/5 cursor-pointer">
+                                  <FormControl>
+                                    <RadioGroupItem value="other" className="sr-only" />
+                                  </FormControl>
+                                  <div className="flex items-center justify-between p-4 rounded-xl border-2 border-muted transition-all hover:bg-muted/50">
+                                    <div className="flex items-center gap-3">
+                                      <div className="bg-orange-500/10 p-2 rounded-lg text-orange-500">
+                                        <Users className="h-5 w-5" />
+                                      </div>
+                                      <div className="text-left">
+                                        <p className="text-sm font-bold">Outro Usuário</p>
+                                        <p className="text-[10px] opacity-60 uppercase">Abrindo para outra pessoa</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </FormLabel>
+                              </FormItem>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-border/50">
                       <FormField
                         control={form.control}
                         name="full_name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">Nome Completo</FormLabel>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wider opacity-70">
+                              {form.watch("requester_type") === "self" ? "Seu Nome" : "Nome do Proprietário"}
+                            </FormLabel>
                             <FormControl>
-                              <Input className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
+                              <Input placeholder="Nome completo" className="h-11 bg-muted/50 border-transparent focus:bg-background transition-all" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
