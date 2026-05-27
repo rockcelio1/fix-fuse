@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
 export function NotificationBell() {
-  const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, stopAllSounds } = useNotificationSystem();
   const [hasNew, setHasNew] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,8 @@ export function NotificationBell() {
         (payload) => {
           console.log('Novo chamado detectado via Realtime:', payload);
           setHasNew(true);
-          playNotificationSound();
+          // Tocar som contínuo para novos chamados
+          playNotificationSound(undefined, true);
           toast.error("ALERTA: Novo chamado aberto no sistema!", {
             duration: 10000,
             position: "top-center",
@@ -50,9 +51,14 @@ export function NotificationBell() {
     };
   }, [playNotificationSound]);
 
+  const handleClear = () => {
+    setHasNew(false);
+    stopAllSounds();
+  };
+
   const triggerTest = () => {
     setHasNew(true);
-    playNotificationSound();
+    playNotificationSound(undefined, true);
   };
 
   return (
