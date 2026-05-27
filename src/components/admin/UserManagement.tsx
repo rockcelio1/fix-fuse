@@ -59,10 +59,28 @@ export function UserManagement() {
     queryFn: async () => {
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
-        .select("*, user_roles(role)")
+        .select("*")
         .order("full_name");
       
       if (profilesError) throw profilesError;
+
+      const { data: roles, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("user_id, role");
+
+      if (rolesError) throw rolesError;
+
+      const rolesByUser = new Map<string, { role: string }[]>();
+      (roles || []).forEach((r: any) => {
+        const arr = rolesByUser.get(r.user_id) || [];
+        arr.push({ role: r.role });
+        rolesByUser.set(r.user_id, arr);
+      });
+
+      const profilesWithRoles = (profiles || []).map((p: any) => ({
+        ...p,
+        user_roles: rolesByUser.get(p.id) || [],
+      }));
 
       const { data: participants, error: participantsError } = await supabase
         .from("participants")
@@ -71,10 +89,9 @@ export function UserManagement() {
       
       if (participantsError) throw participantsError;
 
-      // Merge them. Profiles take precedence.
-      const profileEmails = new Set(profiles.map(p => p.email?.toLowerCase()));
+      const profileEmails = new Set(profilesWithRoles.map(p => p.email?.toLowerCase()));
       
-      const unexportedParticipants = participants
+      const unexportedParticipants = (participants || [])
         .filter(p => p.email && !profileEmails.has(p.email.toLowerCase()))
         .map(p => ({
           id: `participant-${p.id}`,
@@ -82,10 +99,11 @@ export function UserManagement() {
           email: p.email,
           status: "not_exported",
           is_participant_only: true,
-          real_participant_id: p.id
+          real_participant_id: p.id,
+          user_roles: [],
         }));
 
-      return [...profiles, ...unexportedParticipants];
+      return [...profilesWithRoles, ...unexportedParticipants];
     },
   });
 
