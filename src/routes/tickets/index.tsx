@@ -130,11 +130,23 @@ function TicketListPage() {
 
   const closeTicketMutation = useMutation({
     mutationFn: async (id: string) => {
+      const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
+      
       const { error } = await supabase
         .from("tickets")
         .update({ status: "resolvido", resolved_at: new Date().toISOString() })
         .eq("id", id);
       if (error) throw error;
+
+      // Notificar o usuário
+      if (ticket) {
+        await supabase.from("notifications").insert({
+          user_id: ticket.user_id,
+          title: "Chamado Resolvido",
+          body: `Seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
+          link: `/tickets/${ticket.id}`
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
