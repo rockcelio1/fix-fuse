@@ -388,6 +388,7 @@ App ID: ${DEFAULTS.app_id}
                 </p>
               </div>
             </div>
+            
             <div className="space-y-2">
               <Label htmlFor="admin-email">E-mail do Administrador Microsoft</Label>
               <Input 
@@ -400,45 +401,56 @@ App ID: ${DEFAULTS.app_id}
                 Utilize uma conta com permissões de Administrador Global ou Administrador de Aplicativos Cloud.
               </p>
             </div>
+
             <Button className="w-full gap-2" onClick={handleAdminLogin} disabled={!adminEmail}>
               Entrar com Microsoft <ArrowRight className="h-4 w-4" />
             </Button>
 
-            <div className="grid gap-2 md:grid-cols-2 pt-2 border-t mt-4">
-              <Button
-                variant="outline"
-                className="gap-2"
-                onClick={handleSaveOnly}
-                disabled={saving || loading}
-              >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                Salvar Configuração
-              </Button>
-              <Button
-                className={`gap-2 text-white ${
-                  testResult === null
-                    ? "bg-slate-500 hover:bg-slate-600"
+            <div className="pt-4 border-t mt-4 space-y-4">
+              <DiagnosticChecklist />
+              
+              <div className="grid gap-2 md:grid-cols-2">
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={handleSaveOnly}
+                  disabled={saving || loading}
+                >
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  Salvar Configuração
+                </Button>
+                <Button
+                  className={`gap-2 text-white ${
+                    status !== "configured"
+                      ? "bg-slate-400 cursor-not-allowed"
+                      : testResult === null
+                      ? "bg-slate-600 hover:bg-slate-700"
+                      : testResult.success
+                      ? "bg-green-600 hover:bg-green-700"
+                      : "bg-red-600 hover:bg-red-700"
+                  }`}
+                  onClick={handleTestLogin}
+                  disabled={loading || saving || status !== "configured"}
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : testResult?.success ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : testResult && !testResult.success ? (
+                    <AlertCircle className="h-4 w-4" />
+                  ) : (
+                    <Shield className="h-4 w-4" />
+                  )}
+                  {testResult === null
+                    ? "Testar SSO"
                     : testResult.success
-                    ? "bg-green-600 hover:bg-green-700"
-                    : "bg-red-600 hover:bg-red-700"
-                }`}
-                onClick={handleTestLogin}
-                disabled={loading || saving}
-              >
-                {loading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : testResult?.success ? (
-                  <CheckCircle2 className="h-4 w-4" />
-                ) : testResult && !testResult.success ? (
-                  <AlertCircle className="h-4 w-4" />
-                ) : (
-                  <Shield className="h-4 w-4" />
-                )}
-                {testResult === null
-                  ? "Verificar Status"
-                  : testResult.success
-                  ? "Funcionando"
-                  : "Com Defeito"}
+                    ? "Funcionando"
+                    : "Com Defeito"}
+                </Button>
+              </div>
+
+              <Button variant="ghost" className="w-full gap-2 text-xs" onClick={copyFullConfig}>
+                <Copy className="h-3 w-3" /> Copiar configuração para Entra ID
               </Button>
             </div>
 
