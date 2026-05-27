@@ -465,7 +465,7 @@ App ID: ${DEFAULTS.app_id}
                 </Button>
                 <Button
                   className={`gap-2 text-white ${
-                    status !== "configured"
+                    !metadataUrl
                       ? "bg-slate-400 cursor-not-allowed"
                       : testResult === null
                       ? "bg-slate-600 hover:bg-slate-700"
@@ -474,7 +474,8 @@ App ID: ${DEFAULTS.app_id}
                       : "bg-red-600 hover:bg-red-700"
                   }`}
                   onClick={handleTestLogin}
-                  disabled={loading || saving || status !== "configured"}
+                  disabled={loading || saving || !metadataUrl}
+
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
