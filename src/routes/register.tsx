@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { formatPhoneInput, unmask } from "@/utils/masks";
+import logoFacom from "@/assets/logo-facom.jpg";
 
 export const Route = createFileRoute("/register")({
   component: RegisterComponent,
@@ -75,7 +76,12 @@ function RegisterComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
+        <CardHeader className="space-y-3">
+          <img
+            src={logoFacom}
+            alt="FACOM"
+            className="mx-auto h-20 w-auto object-contain"
+          />
           <CardTitle className="text-2xl font-bold text-center">Criar Conta</CardTitle>
           <CardDescription className="text-center">
             Cadastre-se para acessar a Central de Chamados FACOM
