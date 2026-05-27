@@ -20,21 +20,77 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import { HelpTutorial } from "./HelpTutorial";
+import { useNavigate } from "@tanstack/react-router";
 
 export function HelpAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"menu" | "search" | "manual">("menu");
   const [searchQuery, setSearchQuery] = useState("");
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+  const navigate = useNavigate();
 
   const menuItems = [
-    { id: "start", title: "Comece por aqui", icon: BookOpen, color: "text-blue-500" },
-    { id: "opening", title: "Como abrir um chamado", icon: PlayCircle, color: "text-green-500" },
-    { id: "tracking", title: "Como acompanhar meus chamados", icon: MessageSquare, color: "text-orange-500" },
-    { id: "ia", title: "Como usar o atendimento com IA", icon: Bot, color: "text-purple-500" },
-    { id: "kb", title: "Como consultar a base de conhecimento", icon: Search, color: "text-pink-500" },
-    { id: "tutorial", title: "Tutorial Animado", icon: PlayCircle, color: "text-primary", action: () => setIsTutorialOpen(true) },
-    { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500" },
+    { 
+      id: "start", 
+      title: "Comece por aqui", 
+      icon: BookOpen, 
+      color: "text-blue-500",
+      action: () => {
+        setIsTutorialOpen(true);
+        setIsOpen(false);
+      }
+    },
+    { 
+      id: "opening", 
+      title: "Como abrir um chamado", 
+      icon: PlayCircle, 
+      color: "text-green-500",
+      action: () => {
+        navigate({ to: "/tickets/new" });
+        setIsOpen(false);
+      }
+    },
+    { 
+      id: "tracking", 
+      title: "Como acompanhar meus chamados", 
+      icon: MessageSquare, 
+      color: "text-orange-500",
+      action: () => {
+        navigate({ to: "/tickets" });
+        setIsOpen(false);
+      }
+    },
+    { 
+      id: "ia", 
+      title: "Como usar o atendimento com IA", 
+      icon: Bot, 
+      color: "text-purple-500",
+      action: () => {
+        navigate({ to: "/tickets/new" });
+        setIsOpen(false);
+      }
+    },
+    { 
+      id: "kb", 
+      title: "Como consultar a base de conhecimento", 
+      icon: Search, 
+      color: "text-pink-500",
+      action: () => {
+        navigate({ to: "/knowledge" });
+        setIsOpen(false);
+      }
+    },
+    { id: "tutorial", title: "Tutorial Animado", icon: PlayCircle, color: "text-primary", action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
+    { 
+      id: "manual", 
+      title: "Manual Completo", 
+      icon: Book, 
+      color: "text-indigo-500",
+      action: () => {
+        navigate({ to: "/knowledge" });
+        setIsOpen(false);
+      }
+    },
   ];
 
   return (
