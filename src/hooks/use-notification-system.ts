@@ -24,7 +24,11 @@ export function useNotificationSystem() {
     if (soundTypeToPlay === 'none') return;
 
     console.log("Sistema: Emitindo alerta sonoro sintetizado:", soundTypeToPlay);
-    audioSynth.play(soundTypeToPlay, settings.volume);
+    try {
+      audioSynth.play(soundTypeToPlay, settings.volume);
+    } catch (err) {
+      console.error("Erro ao emitir som:", err);
+    }
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
