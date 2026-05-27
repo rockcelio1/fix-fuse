@@ -190,6 +190,18 @@ function TicketDetailsPage() {
       // Notificar navegador
       browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
       
+      // Enviar e-mail de atualização
+      if (ticket) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "update",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then();
+      }
+
       // Notificar o usuário
       if (ticket) {
         supabase.from("notifications").insert({
