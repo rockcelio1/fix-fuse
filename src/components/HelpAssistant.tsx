@@ -187,12 +187,33 @@ export function HelpAssistant() {
                   <motion.div 
                     initial={{ opacity: 0, x: -10 }} 
                     animate={{ opacity: 1, x: 0 }}
-                    className="p-4 text-center space-y-2"
+                    className="p-2 space-y-1"
                   >
-                    <div className="bg-muted p-6 rounded-2xl">
-                      <Search className="h-8 w-8 mx-auto text-muted-foreground opacity-50 mb-2" />
-                      <p className="text-xs font-bold text-muted-foreground">Pesquisando por "{searchQuery}"...</p>
-                    </div>
+                    {isSearching ? (
+                      <div className="p-8 text-center">
+                        <div className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                        <p className="text-[10px] font-bold uppercase opacity-50">Buscando na base...</p>
+                      </div>
+                    ) : searchResults.length > 0 ? (
+                      searchResults.map((article) => (
+                        <Button 
+                          key={article.id}
+                          variant="ghost" 
+                          className="w-full justify-start h-auto py-3 rounded-xl hover:bg-primary/5 px-3 flex flex-col items-start"
+                          onClick={() => navigate({ to: "/knowledge" })}
+                        >
+                          <span className="text-xs font-bold text-left">{article.title}</span>
+                          <span className="text-[10px] opacity-50 text-left line-clamp-1">{article.category}</span>
+                        </Button>
+                      ))
+                    ) : (
+                      <div className="p-8 text-center space-y-2">
+                        <div className="bg-muted p-4 rounded-2xl inline-block">
+                          <Search className="h-6 w-6 text-muted-foreground opacity-30" />
+                        </div>
+                        <p className="text-xs font-bold text-muted-foreground">Nenhum resultado para "{searchQuery}"</p>
+                      </div>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
