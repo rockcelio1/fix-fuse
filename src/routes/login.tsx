@@ -67,7 +67,26 @@ function LoginComponent() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Senha</Label>
+                <Button 
+                  variant="link" 
+                  className="px-0 h-auto font-normal text-xs" 
+                  type="button"
+                  onClick={async () => {
+                    if (!email) {
+                      toast.error("Informe seu e-mail para recuperar a senha.");
+                      return;
+                    }
+                    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                      redirectTo: window.location.origin + "/settings",
+                    });
+                    if (error) toast.error(error.message);
+                    else toast.success("E-mail de recuperação enviado!");
+                  }}
+                >
+                  Esqueceu a senha?
+                </Button>
               </div>
+
               <Input
                 id="password"
                 type="password"
