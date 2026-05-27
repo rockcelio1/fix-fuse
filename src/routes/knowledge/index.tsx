@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { CategorySuggestionDialog } from "@/components/knowledge/CategorySuggestionDialog";
 
 export const Route = createFileRoute("/knowledge/")({
   component: KnowledgeBasePage,
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/knowledge/")({
 function KnowledgeBasePage() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   const { data: articles, isLoading } = useQuery({
     queryKey: ["knowledge_articles"],
@@ -57,11 +59,16 @@ function KnowledgeBasePage() {
     },
   });
 
-  const filteredArticles = articles?.filter((article) => 
-    article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    article.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    article.tags?.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredArticles = articles?.filter((article) => {
+    const matchesSearch = 
+      article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      article.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      article.tags?.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+    
+    const matchesCategory = !selectedCategoryId || article.category_id === selectedCategoryId;
+    
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <div className="space-y-8">
@@ -88,14 +95,31 @@ function KnowledgeBasePage() {
               <HelpCircle className="h-4 w-4" /> Categorias
             </h3>
             <div className="space-y-1">
-              <Button variant="ghost" className="w-full justify-start font-normal">
+              <Button 
+                variant={!selectedCategoryId ? "secondary" : "ghost"} 
+                className="w-full justify-start font-normal"
+                onClick={() => setSelectedCategoryId(null)}
+              >
                 Todas as categorias
               </Button>
               {categories?.map((cat) => (
-                <Button key={cat.id} variant="ghost" className="w-full justify-start font-normal text-muted-foreground hover:text-foreground">
+                <Button 
+                  key={cat.id} 
+                  variant={selectedCategoryId === cat.id ? "secondary" : "ghost"} 
+                  className={`w-full justify-start font-normal transition-all duration-300 ${
+                    selectedCategoryId === cat.id 
+                      ? "bg-primary/10 text-primary font-bold shadow-inner ring-1 ring-primary/20" 
+                      : "text-muted-foreground hover:text-foreground hover:bg-primary/5"
+                  }`}
+                  onClick={() => setSelectedCategoryId(cat.id)}
+                >
                   {cat.name}
                 </Button>
               ))}
+              
+              <div className="pt-4 border-t mt-4">
+                <CategorySuggestionDialog categories={categories || []} />
+              </div>
             </div>
           </div>
         </aside>
