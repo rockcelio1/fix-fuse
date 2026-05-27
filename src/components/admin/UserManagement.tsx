@@ -322,9 +322,6 @@ export function UserManagement() {
   const handleExportSingleParticipant = async (email: string) => {
     setIsExporting(true);
     try {
-      // We'll reuse the same export-participants logic but we could optimize it
-      // for a single user if needed. For now, calling the same action is safe
-      // as it skips already existing users.
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "export-participants" },
       });
@@ -456,38 +453,70 @@ export function UserManagement() {
         )}
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Nome</TableHead>
-              <TableHead>E-mail</TableHead>
-              <TableHead>Perfil</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>E-mail Confirmado</TableHead>
-              <TableHead>Último Login</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+              <TableHead style={{ width: columnWidths.selection }}>
+                <Checkbox 
+                  checked={filteredUsers.length > 0 && selectedIds.size === filteredUsers.length}
+                  onCheckedChange={handleSelectAll}
+                />
+              </TableHead>
+              {[
+                { key: "full_name", label: "Nome" },
+                { key: "email", label: "E-mail" },
+                { key: "role", label: "Perfil" },
+                { key: "status", label: "Status" },
+                { key: "email_confirmed", label: "E-mail Confirmado" },
+                { key: "last_login_at", label: "Último Login" },
+              ].map((col) => (
+                <TableHead 
+                  key={col.key} 
+                  style={{ width: columnWidths[col.key], position: "relative" }}
+                  className="group"
+                >
+                  <div 
+                    className="flex items-center gap-1 cursor-pointer select-none"
+                    onClick={() => handleSort(col.key)}
+                  >
+                    {col.label}
+                    <ArrowUpDown className="h-3 w-3 opacity-50" />
+                  </div>
+                  <div 
+                    className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-primary/50 transition-colors"
+                    onMouseDown={(e) => startResizing(col.key, e)}
+                  />
+                </TableHead>
+              ))}
+              <TableHead className="text-right" style={{ width: columnWidths.actions }}>Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8">Carregando...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="text-center py-8">Carregando...</TableCell></TableRow>
             ) : filteredUsers?.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="text-center py-8">Nenhum usuário encontrado.</TableCell></TableRow>
             ) : filteredUsers?.map((user: any) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
+              <TableRow key={user.id} className={selectedIds.has(user.id) ? "bg-muted/50" : ""}>
+                <TableCell>
+                  <Checkbox 
+                    checked={selectedIds.has(user.id)}
+                    onCheckedChange={(checked) => handleSelectOne(user.id, checked as boolean)}
+                  />
+                </TableCell>
+                <TableCell className="font-medium whitespace-nowrap">
                   {user.full_name}
                   {getForceChangeBadge(user.force_password_change)}
                 </TableCell>
-                <TableCell>{user.email}</TableCell>
+                <TableCell className="whitespace-nowrap">{user.email}</TableCell>
                 <TableCell>
                   {!user.is_participant_only ? (
                     <Select 
                       defaultValue={user.user_roles?.[0]?.role || "solicitante"}
                       onValueChange={(val) => handleUpdateRole(user.id, val)}
                     >
-                      <SelectTrigger className="h-8 w-[140px] capitalize">
+                      <SelectTrigger className="h-8 w-full capitalize">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -509,7 +538,7 @@ export function UserManagement() {
                     <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]">Pendente</Badge>
                   )}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                   {user.last_login_at ? format(new Date(user.last_login_at), "dd/MM/yy HH:mm") : "-"}
                 </TableCell>
                 <TableCell className="text-right">
@@ -565,6 +594,10 @@ export function UserManagement() {
                               <UserMinus className="mr-2 h-4 w-4" /> Inativar Usuário
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteUser(user.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Deletar Usuário
+                          </DropdownMenuItem>
                         </>
                       )}
                     </DropdownMenuContent>
@@ -640,6 +673,87 @@ export function UserManagement() {
               </div>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create User Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Criar Novo Usuário</DialogTitle>
+            <DialogDescription>Informe os dados para cadastrar um novo usuário no sistema.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Nome Completo</Label>
+              <Input 
+                id="fullName" 
+                value={newUser.full_name} 
+                onChange={(e) => setNewUser({...newUser, full_name: e.target.value})} 
+                placeholder="Ex: João Silva"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                value={newUser.email} 
+                onChange={(e) => setNewUser({...newUser, email: e.target.value})} 
+                placeholder="joao@facom.com.br"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="role">Perfil</Label>
+              <Select value={newUser.role} onValueChange={(val) => setNewUser({...newUser, role: val})}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="solicitante">Solicitante</SelectItem>
+                  <SelectItem value="tecnico">Técnico</SelectItem>
+                  <SelectItem value="coordenador">Coordenador</SelectItem>
+                  <SelectItem value="administrador">Administrador</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
+              <Lock className="h-4 w-4 shrink-0" />
+              <p>A senha padrão será <strong>@@@123a</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleCreateUser} disabled={!newUser.full_name || !newUser.email}>Criar Usuário</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Role Dialog */}
+      <Dialog open={isBulkRoleDialogOpen} onOpenChange={setIsBulkRoleDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alterar Permissão em Massa</DialogTitle>
+            <DialogDescription>
+              Selecione o novo perfil para os {selectedIds.size} usuários selecionados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Select onValueChange={handleBulkUpdateRole}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o novo perfil..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="solicitante">Solicitante</SelectItem>
+                <SelectItem value="tecnico">Técnico</SelectItem>
+                <SelectItem value="coordenador">Coordenador</SelectItem>
+                <SelectItem value="administrador">Administrador</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBulkRoleDialogOpen(false)}>Cancelar</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
