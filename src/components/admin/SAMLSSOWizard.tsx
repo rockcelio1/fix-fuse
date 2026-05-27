@@ -250,7 +250,7 @@ export function SAMLSSOWizard() {
       // In a real scenario, we might want to ping the URL to ensure it's reachable
       // But for now, we'll proceed with the provided URL
       
-      const success = await saveSettings({ advance: true, markConfigured: true });
+      const success = await saveSettings({ advance: true, markConfigured: false });
       if (success) {
         toast.success("SSO configurado e ativado com sucesso!");
       }
