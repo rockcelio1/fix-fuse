@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { CategorySuggestionDialog } from "@/components/knowledge/CategorySuggestionDialog";
 
 export const Route = createFileRoute("/knowledge/")({
   component: KnowledgeBasePage,
