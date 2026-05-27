@@ -8,7 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Bot, Save, Sparkles, Brain, CheckCircle2 } from "lucide-react";
+import { Bot, Save, Sparkles, Brain, CheckCircle2, Trash2, Edit, ThumbsUp, Loader2 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { motion, AnimatePresence } from "framer-motion";
 
 export const Route = createFileRoute("/admin/ai")({
   component: AISettingsPage,
@@ -17,12 +21,16 @@ export const Route = createFileRoute("/admin/ai")({
 function AISettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [isEditingPrompt, setIsEditingPrompt] = useState(false);
   const [settings, setSettings] = useState<any>({
     active_provider: "openai",
     openai_api_key: "",
     openai_model: "gpt-4o",
     gemini_api_key: "",
-    gemini_model: "gemini-1.5-pro"
+    gemini_model: "gemini-1.5-pro",
+    system_prompt: ""
   });
 
   useEffect(() => {
@@ -45,17 +53,57 @@ function AISettingsPage() {
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveProgress(0);
+    setShowSuccess(false);
+
+    // Simulate progress
+    const interval = setInterval(() => {
+      setSaveProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          return 100;
+        }
+        return prev + 10;
+      });
+    }, 100);
+
     try {
       const { error } = await supabase.from("ai_settings").upsert({
         ...settings,
         updated_at: new Date().toISOString()
       });
+      
+      clearInterval(interval);
+      setSaveProgress(100);
+      
       if (error) throw error;
-      toast.success("Configurações de IA salvas com sucesso.");
+      
+      setTimeout(() => {
+        setSaving(false);
+        setShowSuccess(true);
+        setIsEditingPrompt(false);
+        setTimeout(() => setShowSuccess(false), 3000);
+      }, 500);
+
     } catch (error: any) {
-      toast.error("Erro ao salvar: " + error.message);
-    } finally {
+      clearInterval(interval);
       setSaving(false);
+      toast.error("Erro ao salvar: " + error.message);
+    }
+  };
+
+  const handleDeletePrompt = async () => {
+    try {
+      const { error } = await supabase.from("ai_settings").upsert({
+        ...settings,
+        system_prompt: "",
+        updated_at: new Date().toISOString()
+      });
+      if (error) throw error;
+      setSettings({ ...settings, system_prompt: "" });
+      toast.success("Prompt excluído com sucesso.");
+    } catch (error: any) {
+      toast.error("Erro ao excluir prompt: " + error.message);
     }
   };
 
@@ -194,16 +242,144 @@ function AISettingsPage() {
         </Card>
       </div>
       
-      <Card>
+      {/* AI Prompt Configuration Card */}
+      <Card className="border-2 border-primary/20 shadow-lg overflow-hidden bg-gradient-to-br from-white to-blue-50/30">
+        <CardHeader className="border-b bg-white/50">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-500 rounded-lg text-white shadow-md">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <CardTitle>Configuração de Prompt da IA</CardTitle>
+                <CardDescription>Defina o comportamento e personalidade da Inteligência Artificial.</CardDescription>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              {!isEditingPrompt ? (
+                <Button variant="outline" size="sm" onClick={() => setIsEditingPrompt(true)}>
+                  <Edit className="w-4 h-4 mr-2" /> Alterar
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => setIsEditingPrompt(false)}>
+                  Cancelar
+                </Button>
+              )}
+              
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="text-destructive hover:bg-destructive/10">
+                    <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Tem certeza disso?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta ação irá remover o prompt customizado e a IA voltará a usar as configurações padrão do sistema.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeletePrompt} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                      Sim, excluir
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+
+              <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 shadow-md">
+                <Save className="w-4 h-4 mr-2" /> {saving ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-6 space-y-4">
+          <div className="relative">
+            <Textarea
+              placeholder="Digite o prompt para a IA... Ex: Você é um assistente técnico especializado em TI..."
+              className={`min-h-[250px] text-base leading-relaxed p-4 transition-all duration-300 bg-white/80 border-2 ${isEditingPrompt ? 'border-primary ring-2 ring-primary/10 shadow-inner' : 'border-transparent cursor-default focus-visible:ring-0'}`}
+              value={settings.system_prompt || ""}
+              onChange={(e) => setSettings({ ...settings, system_prompt: e.target.value })}
+              readOnly={!isEditingPrompt}
+            />
+            {!isEditingPrompt && (
+              <div className="absolute inset-0 bg-transparent" onClick={() => setIsEditingPrompt(true)} />
+            )}
+          </div>
+
+          <AnimatePresence>
+            {saving && (
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="space-y-2 py-4"
+              >
+                <div className="flex justify-between text-xs font-medium text-primary">
+                  <span>Salvando configurações...</span>
+                  <span>{saveProgress}%</span>
+                </div>
+                <Progress value={saveProgress} className="h-2 bg-blue-100" />
+              </motion.div>
+            )}
+
+            {showSuccess && (
+              <motion.div
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0, opacity: 0 }}
+                className="flex flex-col items-center justify-center py-6 gap-4"
+              >
+                <div className="relative">
+                  <motion.div
+                    animate={{ 
+                      scale: [1, 1.2, 1],
+                      rotate: [0, -10, 10, 0]
+                    }}
+                    transition={{ duration: 0.5, repeat: 2 }}
+                    className="p-4 bg-green-500 rounded-full shadow-[0_0_20px_rgba(34,197,94,0.5)]"
+                  >
+                    <ThumbsUp className="w-12 h-12 text-white" />
+                  </motion.div>
+                  <motion.div
+                    animate={{ 
+                      opacity: [0, 1, 0],
+                      scale: [0.5, 1.5, 0.5],
+                    }}
+                    transition={{ duration: 1.5, repeat: Infinity }}
+                    className="absolute -top-4 -right-4"
+                  >
+                    <Sparkles className="w-8 h-8 text-yellow-400 fill-yellow-400" />
+                  </motion.div>
+                  <motion.div
+                    animate={{ 
+                      opacity: [0, 1, 0],
+                      scale: [0.5, 1.2, 0.5],
+                    }}
+                    transition={{ duration: 1.2, repeat: Infinity, delay: 0.3 }}
+                    className="absolute -bottom-2 -left-4"
+                  >
+                    <Sparkles className="w-6 h-6 text-yellow-300 fill-yellow-300" />
+                  </motion.div>
+                </div>
+                <h3 className="text-xl font-bold text-green-600">Configurações Salvas!</h3>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-muted/30">
         <CardHeader>
           <CardTitle className="text-sm flex items-center gap-2">
-            <Bot className="w-4 h-4" /> Resumo do Funcionamento
+            <Bot className="w-4 h-4 text-primary" /> Como funciona o Prompt?
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            A IA selecionada (marcada em verde) será utilizada para o assistente de suporte inteligente. 
-            Certifique-se de que a chave de API fornecida tem créditos suficientes e as permissões necessárias para o modelo selecionado.
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            O prompt é o "cérebro" da IA. Ele define como ela deve responder aos usuários, qual tom usar e quais informações priorizar.
+            Ao personalizar o prompt, você pode fazer com que a IA se comporte exatamente como um especialista técnico da FACOM.
           </p>
         </CardContent>
       </Card>
