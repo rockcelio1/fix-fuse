@@ -14,7 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 
-export const Route = createFileRoute("/admin/ai")({
+export const Route = createFileRoute("/admin/ai" as any)({
   component: AISettingsPage,
 });
 
