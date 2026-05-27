@@ -16,6 +16,8 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { user } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
+  
+  if (!settings) return null;
 
   return (
     <div className="space-y-6">
