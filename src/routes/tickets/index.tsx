@@ -212,18 +212,46 @@ function TicketListPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[120px]">Número</TableHead>
-                    <TableHead>Assunto</TableHead>
-                    <TableHead>Categoria</TableHead>
-                    <TableHead>Prioridade</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Abertura</TableHead>
+                    <TableHead className="w-[120px] cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
+                      <div className="flex items-center gap-2">
+                        Número <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
+                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("title")}>
+                      <div className="flex items-center gap-2">
+                        Assunto <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
+                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category")}>
+                      <div className="flex items-center gap-2">
+                        Categoria <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
+                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
+                      <div className="flex items-center gap-2">
+                        Prioridade <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
+                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("status")}>
+                      <div className="flex items-center gap-2">
+                        Status <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
+                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("created_at")}>
+                      <div className="flex items-center gap-2">
+                        Abertura <ArrowUpDown className="h-3 w-3" />
+                      </div>
+                    </TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredTickets?.map((ticket) => (
-                    <TableRow key={ticket.id}>
+                    <TableRow 
+                      key={ticket.id} 
+                      className="cursor-pointer hover:bg-muted/50 transition-colors group"
+                      onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}
+                    >
                       <TableCell className="font-mono text-xs font-bold">
                         {ticket.ticket_number}
                       </TableCell>
@@ -248,22 +276,44 @@ function TicketListPage() {
                       <TableCell className="text-muted-foreground text-sm">
                         {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
-                              <Eye className="mr-2 h-4 w-4" /> Visualizar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Clock className="mr-2 h-4 w-4" /> Histórico
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
+                                <Eye className="mr-2 h-4 w-4" /> Visualizar
+                              </DropdownMenuItem>
+                              {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                <>
+                                  <DropdownMenuItem onClick={() => navigate({ to: "/tickets/edit/$ticketId", params: { ticketId: ticket.id } })}>
+                                    <Edit className="mr-2 h-4 w-4" /> Alterar
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
+                                    className="text-green-600 focus:text-green-600 focus:bg-green-50"
+                                    onClick={() => closeTicketMutation.mutate(ticket.id)}
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                              <DropdownMenuItem 
+                                className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                                onClick={() => {
+                                  if (confirm("Tem certeza que deseja excluir este chamado?")) {
+                                    deleteTicketMutation.mutate(ticket.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
