@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { browserNotifications } from "@/utils/browserNotifications";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { motion, AnimatePresence } from "framer-motion";
@@ -275,9 +276,25 @@ function NewTicketPage() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       toast.success("Chamado aberto com sucesso!");
       discardDraft();
+      
+      // Notificar navegador
+      browserNotifications.notify("Chamado Aberto", `Seu chamado ${data?.ticket_number || ''} foi registrado com sucesso.`);
+      
+      // Enviar e-mail de abertura
+      if (user && data) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: data.id,
+            type: "new",
+            recipientEmail: user.email,
+            ticketNumber: data.ticket_number
+          }
+        }).then();
+      }
+      
       navigate({ to: "/tickets" });
     },
     onError: (error: any) => {

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { supabase } from "@/integrations/supabase/client";
+import { browserNotifications } from "@/utils/browserNotifications";
 import { 
   Popover, 
   PopoverContent, 
@@ -37,6 +38,10 @@ export function NotificationBell() {
           setHasNew(true);
           // Tocar som contínuo para novos chamados
           playNotificationSound(undefined, true);
+          
+          // Notificar navegador
+          browserNotifications.notify("🚨 NOVO CHAMADO", `O chamado ${payload.new.ticket_number} foi aberto.`);
+          
           toast.error("ALERTA: Novo chamado aberto no sistema!", {
             duration: 10000,
             position: "top-center",

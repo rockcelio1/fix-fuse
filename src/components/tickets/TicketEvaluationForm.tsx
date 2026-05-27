@@ -7,6 +7,7 @@ import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
+import { browserNotifications } from "@/utils/browserNotifications";
 
 interface TicketEvaluationFormProps {
   ticketId: string;
@@ -61,7 +62,10 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
       });
 
       if (error) throw error;
-
+      
+      // Notificar navegador
+      browserNotifications.notify("Avaliação Recebida", "Sua avaliação foi enviada com sucesso. Obrigado!");
+      
       toast.success("Obrigado pela sua avaliação!");
       onSuccess();
     } catch (error: any) {

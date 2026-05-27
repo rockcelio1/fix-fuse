@@ -40,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
+import { browserNotifications } from "@/utils/browserNotifications";
 import { RefreshCw, Star } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
 
@@ -142,9 +143,23 @@ function TicketDetailsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
+      // Enviar e-mail de atualização
+      if (ticket) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "update",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then();
+      }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
       setComment("");
       toast.success("Comentário adicionado");
+      
+      // Notificar navegador
+      browserNotifications.notify("Nova Interação", `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`);
     },
     onError: () => {
       toast.error("Erro ao adicionar comentário");
@@ -172,6 +187,21 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Atendimento iniciado!");
       
+      // Notificar navegador
+      browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
+      
+      // Enviar e-mail de atualização
+      if (ticket) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "update",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then();
+      }
+
       // Notificar o usuário
       if (ticket) {
         supabase.from("notifications").insert({
@@ -217,6 +247,9 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Chamado fechado com sucesso!");
       
+      // Notificar navegador
+      browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
+      
       // Notificar o usuário sobre a necessidade de avaliação
       if (ticket) {
         supabase.from("notifications").insert({
@@ -237,6 +270,9 @@ function TicketDetailsPage() {
         }).then(({ error }) => {
           if (error) console.error("Erro ao enviar e-mail:", error);
         });
+        
+        // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
+        // O Edge Function atual envia subject diferente dependendo do type.
       }
     },
     onError: (error: any) => {
@@ -264,6 +300,21 @@ function TicketDetailsPage() {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       toast.success("Chamado reaberto com sucesso!");
       
+      // Notificar navegador
+      browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
+      
+      // Enviar e-mail de atualização
+      if (ticket) {
+        supabase.functions.invoke("send-ticket-email", {
+          body: {
+            ticketId: ticket.id,
+            type: "update",
+            recipientEmail: ticket.requester?.email,
+            ticketNumber: ticket.ticket_number
+          }
+        }).then();
+      }
+
       // Notificar o técnico se houver um atribuído
       if (ticket?.assigned_to) {
         supabase.from("notifications").insert({
