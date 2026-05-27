@@ -23,6 +23,7 @@ export type Database = {
           id: string
           openai_api_key: string | null
           openai_model: string | null
+          system_prompt: string | null
           updated_at: string
         }
         Insert: {
@@ -33,6 +34,7 @@ export type Database = {
           id?: string
           openai_api_key?: string | null
           openai_model?: string | null
+          system_prompt?: string | null
           updated_at?: string
         }
         Update: {
@@ -43,6 +45,7 @@ export type Database = {
           id?: string
           openai_api_key?: string | null
           openai_model?: string | null
+          system_prompt?: string | null
           updated_at?: string
         }
         Relationships: []
