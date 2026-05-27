@@ -547,7 +547,22 @@ function AdminPage() {
                     <TableRow key={profile.id}>
                       <TableCell className="font-medium">{profile.full_name}</TableCell>
                       <TableCell>{profile.email}</TableCell>
-                      <TableCell><Badge variant="outline" className="capitalize">{profile.user_roles?.[0]?.role || "solicitante"}</Badge></TableCell>
+                      <TableCell>
+                        <Select 
+                          defaultValue={profile.user_roles?.[0]?.role || "solicitante"}
+                          onValueChange={(value) => handleUpdateRole(profile.id, value)}
+                        >
+                          <SelectTrigger className="h-8 w-[140px] capitalize">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="solicitante">Solicitante</SelectItem>
+                            <SelectItem value="tecnico">Técnico</SelectItem>
+                            <SelectItem value="coordenador">Coordenador</SelectItem>
+                            <SelectItem value="administrador">Administrador</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                       <TableCell><Badge variant={profile.is_active ? "default" : "secondary"}>{profile.is_active ? "Ativo" : "Inativo"}</Badge></TableCell>
                       <TableCell>
                         <Select onValueChange={async (groupId) => {
