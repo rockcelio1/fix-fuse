@@ -26,6 +26,8 @@ export function HelpAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"menu" | "search" | "manual">("menu");
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const navigate = useNavigate();
 
