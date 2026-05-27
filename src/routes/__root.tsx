@@ -42,31 +42,35 @@ function RootLayout() {
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register";
 
   useEffect(() => {
-    // Salva a rota atual para restauração, mas apenas se não for página de auth
+    // Salva a rota atual para restauração, mas apenas se estiver logado e não for página de auth
     if (!loading && user && !isAuthPage) {
-      // Guardamos apenas o caminho relativo para evitar loops de redirecionamento
-      localStorage.setItem('facom_last_valid_route', location.href);
+      // Guardamos apenas o pathname + search para evitar loops com href completo (que inclui origem)
+      const currentPath = location.pathname + location.search + location.hash;
+      localStorage.setItem('facom_last_valid_route', currentPath);
     }
-  }, [location.pathname, location.search, user, loading, isAuthPage]);
+  }, [location.pathname, location.search, location.hash, user, loading, isAuthPage]);
 
   useEffect(() => {
+    // Redireciona para login se não estiver autenticado
     if (!loading && !user && !isAuthPage) {
-      console.log("Sistema: Sessão não encontrada. Redirecionando para acesso.");
+      console.log("Sistema: Sessão não encontrada. Redirecionando para login.");
       navigate({ to: "/login", replace: true });
     }
-  }, [user, loading, isAuthPage, navigate]);
-
-  useEffect(() => {
+    
+    // Se o usuário estiver no login mas já estiver autenticado, manda para a última rota ou home
     if (!loading && user && isAuthPage) {
       const lastRoute = localStorage.getItem('facom_last_valid_route');
-      if (lastRoute && lastRoute !== location.href) {
-        // navigate aceita href completo via `to`
-        navigate({ to: lastRoute, replace: true });
+      // Evitamos redirecionar para o próprio login
+      if (lastRoute && lastRoute !== location.pathname && !lastRoute.includes('/login')) {
+        console.log("Sistema: Restaurando sessão em", lastRoute);
+        navigate({ to: lastRoute as any, replace: true });
+        // Opcional: Limpar após o primeiro redirecionamento para evitar comportamentos inesperados
+        // localStorage.removeItem('facom_last_valid_route');
       } else {
         navigate({ to: "/", replace: true });
       }
     }
-  }, [user, loading, isAuthPage, navigate]);
+  }, [user, loading, isAuthPage, navigate, location.pathname]);
 
   if (loading) {
     return (
