@@ -921,8 +921,15 @@ function AdminPage() {
             <div className={`p-4 rounded-full bg-primary/10 ${isSyncing ? 'animate-pulse' : ''}`}>
               <RefreshCw className={`h-12 w-12 text-primary ${isSyncing ? 'animate-spin' : ''}`} />
             </div>
-            {isSyncing && <p className="text-sm font-medium animate-pulse">Conectando ao Microsoft Graph...</p>}
+            {(isSyncing || syncProgress > 0) && (
+              <div className="w-full space-y-2">
+                <p className="text-sm font-medium text-center">{syncStage || "Aguardando..."}</p>
+                <Progress value={syncProgress} className="h-2 w-full" />
+                <p className="text-xs text-muted-foreground text-center">{syncProgress}%</p>
+              </div>
+            )}
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsSyncModalOpen(false)} disabled={isSyncing}>Cancelar</Button>
             <Button onClick={handleSyncUsers} disabled={isSyncing}>
