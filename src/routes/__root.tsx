@@ -101,6 +101,15 @@ function RootLayout() {
     );
   }
 
+  if (isAuthPage) {
+    return (
+      <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+        <Outlet />
+        <Toaster position="top-right" />
+      </div>
+    );
+  }
+
   if (!user && !isAuthPage) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
