@@ -246,6 +246,10 @@ function TicketDetailsPage() {
 
   const reopenTicketMutation = useMutation({
     mutationFn: async () => {
+      if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
+        throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
+      }
+
       const { error } = await supabase
         .from("tickets")
         .update({ 
