@@ -123,7 +123,7 @@ export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenCha
   };
 
   const handleSkip = async () => {
-    setIsOpen(false);
+    handleInternalOpenChange(false);
     setShowPrompt(false);
     if (user) {
       await supabase.from("user_tutorial_progress").upsert({
@@ -135,7 +135,7 @@ export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenCha
   };
 
   const handleComplete = async () => {
-    setIsOpen(false);
+    handleInternalOpenChange(false);
     if (user) {
       await supabase.from("user_tutorial_progress").update({
         completed: true,
