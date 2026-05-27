@@ -33,11 +33,12 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useNotificationSystem } from "@/hooks/use-notification-system";
 
 export const Route = createFileRoute("/tickets/$ticketId")({
   validateSearch: (search: Record<string, unknown>) => {
