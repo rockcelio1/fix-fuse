@@ -86,36 +86,50 @@ function ParticipantsTable() {
   };
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Nome</TableHead>
-          <TableHead>E-mail</TableHead>
-          <TableHead>Cargo</TableHead>
-          <TableHead>Origem</TableHead>
-          <TableHead>Status MS</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {participants?.map((p: any) => (
-          <TableRow key={p.id}>
-            <TableCell className="font-medium">{p.full_name}</TableCell>
-            <TableCell>{p.email}</TableCell>
-            <TableCell>{p.job_title}</TableCell>
-            <TableCell>
-              <Badge variant={p.origin === "office_365" ? "default" : "secondary"}>
-                {p.origin === "office_365" ? "Office 365" : "Manual"}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <Badge variant={p.is_active_microsoft ? "secondary" : "destructive"}>
-                {p.is_active_microsoft ? "Ativo" : "Inativo"}
-              </Badge>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={exportToUsers}
+          className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary"
+        >
+          <UserPlus className="mr-2 h-4 w-4" /> Exportar para Usuários
+        </Button>
+      </div>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nome</TableHead>
+              <TableHead>E-mail</TableHead>
+              <TableHead>Cargo</TableHead>
+              <TableHead>Origem</TableHead>
+              <TableHead>Status MS</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {participants?.map((p: any) => (
+              <TableRow key={p.id}>
+                <TableCell className="font-medium">{p.full_name}</TableCell>
+                <TableCell>{p.email}</TableCell>
+                <TableCell>{p.job_title}</TableCell>
+                <TableCell>
+                  <Badge variant={p.origin === "office_365" ? "default" : "secondary"}>
+                    {p.origin === "office_365" ? "Office 365" : "Manual"}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={p.is_active_microsoft ? "secondary" : "destructive"}>
+                    {p.is_active_microsoft ? "Ativo" : "Inativo"}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
   );
 }
 
