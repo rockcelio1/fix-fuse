@@ -17,23 +17,28 @@ export function useNotificationSystem() {
     localStorage.setItem('notification-settings', JSON.stringify(settings));
   }, [settings]);
 
-  const playNotificationSound = (customSound?: string) => {
+  const playNotificationSound = (customSound?: string, continuous: boolean = false) => {
     if (!settings.enabled && !customSound) return;
     
     const soundTypeToPlay = (customSound || settings.soundType) as SoundType;
     if (soundTypeToPlay === 'none') return;
 
-    console.log("Sistema: Emitindo alerta sonoro sintetizado:", soundTypeToPlay);
+    console.log("Sistema: Emitindo alerta sonoro sintetizado:", soundTypeToPlay, continuous ? "(contínuo)" : "(único)");
     try {
-      audioSynth.play(soundTypeToPlay, settings.volume);
+      audioSynth.play(soundTypeToPlay, settings.volume, continuous);
     } catch (err) {
       console.error("Erro ao emitir som:", err);
     }
+  };
+
+  const stopAllSounds = () => {
+    console.log("Sistema: Parando todos os alertas sonoros");
+    audioSynth.stopAll();
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
     setSettings(prev => ({ ...prev, ...newSettings }));
   };
 
-  return { settings, updateSettings, playNotificationSound };
+  return { settings, updateSettings, playNotificationSound, stopAllSounds };
 }
