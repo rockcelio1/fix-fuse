@@ -425,7 +425,7 @@ export function SAMLSSOWizard() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">Entity ID (editável)</Label>
+                    <Label className="text-xs font-bold uppercase">Entity ID (Identifier)</Label>
                     <div className="flex gap-2">
                       <Input
                         value={entityId}
@@ -438,7 +438,7 @@ export function SAMLSSOWizard() {
                     </div>
                   </div>
                   <div className="space-y-2 p-3 bg-muted rounded-lg border">
-                    <Label className="text-xs font-bold uppercase">ACS URL (editável)</Label>
+                    <Label className="text-xs font-bold uppercase">ACS URL (Reply URL)</Label>
                     <div className="flex gap-2">
                       <Input
                         value={acsUrl}
@@ -446,6 +446,32 @@ export function SAMLSSOWizard() {
                         className="h-8 text-xs bg-background"
                       />
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(acsUrl)}>
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 p-3 bg-muted rounded-lg border">
+                    <Label className="text-xs font-bold uppercase">App ID (Client ID)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={appId}
+                        onChange={(e) => setAppId(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(appId)}>
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 p-3 bg-muted rounded-lg border">
+                    <Label className="text-xs font-bold uppercase">Tenant ID (Directory ID)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={tenantId}
+                        onChange={(e) => setTenantId(e.target.value)}
+                        className="h-8 text-xs bg-background"
+                      />
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copyToClipboard(tenantId)}>
                         <Copy className="h-3 w-3" />
                       </Button>
                     </div>
