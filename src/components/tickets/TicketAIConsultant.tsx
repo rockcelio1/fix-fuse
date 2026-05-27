@@ -166,9 +166,20 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
             <CardDescription className="text-[10px] font-medium uppercase tracking-wider">Assistente em tempo real</CardDescription>
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsOpen(false)}>
-          <X className="h-5 w-5" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className={`h-9 w-9 rounded-full ${!beepEnabled ? 'text-muted-foreground' : 'text-primary'}`}
+            onClick={() => setBeepEnabled(!beepEnabled)}
+            title={beepEnabled ? "Silenciar IA" : "Ativar som da IA"}
+          >
+            {beepEnabled ? <motion.div animate={{ rotate: [0, -10, 10, 0] }} transition={{ repeat: Infinity, duration: 2 }}><Bot className="h-5 w-5" /></motion.div> : <X className="h-5 w-5" />}
+          </Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-destructive/10 hover:text-destructive" onClick={() => setIsOpen(false)}>
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="p-0">
         <ScrollArea className="h-[400px] p-6" ref={scrollRef}>
