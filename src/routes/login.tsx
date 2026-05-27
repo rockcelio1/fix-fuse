@@ -56,14 +56,13 @@ function LoginComponent() {
             type="button" 
             className="w-full bg-[#2F2F2F] hover:bg-[#1a1a1a] text-white py-6 text-lg font-semibold transition-all shadow-md flex items-center justify-center gap-3" 
             onClick={() => {
-              supabase.auth.signInWithOAuth({
-                provider: 'azure',
-                options: {
-                  scopes: 'offline_access openid profile email User.Read',
-                  redirectTo: window.location.origin
-                }
+              // Tentativa de login via SAML SSO para o domínio facom.com.br
+              // Se falhar ou não estiver configurado, o Supabase retornará um erro que podemos tratar
+              supabase.auth.signInWithSSO({
+                domain: 'facom.com.br'
               });
             }}
+
           >
             <svg className="h-6 w-6" viewBox="0 0 23 23" fill="currentColor">
               <path d="M11.5 0H0v11.5h11.5V0z" fill="#f25022"/>
