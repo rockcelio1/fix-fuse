@@ -701,7 +701,12 @@ function AdminPage() {
               <MicrosoftIntegration />
             </TabsContent>
 
+            <TabsContent value="sso">
+              <SAMLSSOWizard />
+            </TabsContent>
+
             <TabsContent value="participants">
+
               <Card>
                 <CardHeader><CardTitle>Participantes do Fluxo</CardTitle></CardHeader>
                 <CardContent><ParticipantsTable participants={participants} /></CardContent>
