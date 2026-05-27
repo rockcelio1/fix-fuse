@@ -108,8 +108,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   }, [messages, isLoading]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleImageUpload = async (file: File) => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -123,16 +122,20 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
 
     try {
       const publicUrl = await uploadProcessedImage(file);
-      setMessages(prev => [...prev, { 
+      const newUserMessage: Message = { 
         role: "user", 
         content: "Enviei uma imagem para análise.",
         image_url: publicUrl 
-      }]);
+      };
+      
+      const updatedMessages = [...messages, newUserMessage];
+      setMessages(updatedMessages);
 
       const { data, error } = await supabase.functions.invoke("chat-with-ai", {
         body: { 
-          message: "O usuário enviu uma imagem. Analise o contexto anterior e a imagem (URL: " + publicUrl + ") para ajudar no diagnóstico.",
-          history: messages.slice(-10),
+          message: "O usuário enviou uma imagem para análise.",
+          image_url: publicUrl,
+          history: updatedMessages.slice(-10),
           systemPrompt: `Você é o assistente técnico da FACOM. Analise a imagem enviada se necessário para o diagnóstico. Se precisar abrir chamado, inclua [APROVADO_PARA_CHAMADO].`
         }
       });
@@ -147,21 +150,28 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleImageUpload(file);
+  };
+
   const handlePaste = async (e: React.ClipboardEvent) => {
     const items = e.clipboardData.items;
+    let foundImage = false;
+    
     for (let i = 0; i < items.length; i++) {
       if (items[i].type.indexOf("image") !== -1) {
         const file = items[i].getAsFile();
         if (file) {
-          // Criar um evento simulado para reutilizar o handleImageUpload
-          const simulatedEvent = {
-            target: {
-              files: [file]
-            }
-          } as unknown as React.ChangeEvent<HTMLInputElement>;
-          handleImageUpload(simulatedEvent);
+          handleImageUpload(file);
+          foundImage = true;
+          break; // Processa apenas uma imagem por vez
         }
       }
+    }
+    
+    if (foundImage) {
+      e.preventDefault(); // Evita colar o conteúdo de texto se houver imagem
     }
   };
 
@@ -412,7 +422,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
             ref={fileInputRef} 
             className="hidden" 
             accept="image/*" 
-            onChange={handleImageUpload}
+            onChange={handleFileChange}
           />
           {!isApproved ? (
             <form 
