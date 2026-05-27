@@ -34,6 +34,7 @@ class AudioSynth {
     osc.connect(gain);
     gain.connect(ctx.destination);
 
+    console.log("AudioSynth: Iniciando sirene de polícia");
     osc.start();
     osc.stop(now + duration);
   }
