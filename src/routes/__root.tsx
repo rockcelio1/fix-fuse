@@ -76,9 +76,8 @@ function RootLayout() {
     }
   }, [user, loading, isAuthPage, navigate]);
 
-  // Para evitar o "stop" na exibição da página durante o F5, 
-  // permitimos que o layout seja renderizado mesmo durante o carregamento,
-  // exceto se for uma página de autenticação onde precisamos garantir o estado.
+  // Removemos o splash screen intrusivo para evitar interrupções no F5.
+  // O layout agora carrega de forma fluida, e cada página gerencia seu próprio estado de carregamento.
   if (loading && isAuthPage) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background overflow-hidden relative">
@@ -88,14 +87,8 @@ function RootLayout() {
             src={facomLogo}
             alt="FACOM"
             initial={{ scale: 1, opacity: 1, rotate: 0 }}
-            animate={{ 
-              rotate: 360
-            }}
-            transition={{ 
-              repeat: Infinity, 
-              duration: 3, 
-              ease: "linear"
-            }}
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
             className="h-40 w-40 drop-shadow-[0_0_30px_rgba(232,93,58,0.4)]"
           />
         </div>
