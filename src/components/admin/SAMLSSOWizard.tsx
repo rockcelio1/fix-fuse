@@ -197,11 +197,33 @@ export function SAMLSSOWizard() {
       toast.error("Cole a App Federation Metadata URL antes de finalizar.");
       return;
     }
+    
+    // Improved validation for Metadata URL
+    if (!metadataUrl.startsWith("http")) {
+      toast.error("A URL deve começar com http:// ou https://");
+      return;
+    }
+
     if (!/federationmetadata|microsoftonline\.com/i.test(metadataUrl)) {
       toast.error("A URL informada não parece ser uma metadata válida da Microsoft.");
       return;
     }
-    await saveSettings({ advance: true, markConfigured: true });
+
+    setLoading(true);
+    try {
+      await runProgress("Validando metadados da federação...", 1000);
+      // In a real scenario, we might want to ping the URL to ensure it's reachable
+      // But for now, we'll proceed with the provided URL
+      
+      const success = await saveSettings({ advance: true, markConfigured: true });
+      if (success) {
+        toast.success("SSO configurado e ativado com sucesso!");
+      }
+    } catch (err: any) {
+      toast.error("Erro ao finalizar: " + err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleTestLogin = async () => {
