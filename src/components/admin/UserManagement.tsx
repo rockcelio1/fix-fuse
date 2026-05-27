@@ -290,7 +290,7 @@ export function UserManagement() {
              </div>
              <div className="space-y-1">
                <span className="text-xs font-semibold text-muted-foreground uppercase">Perfil</span>
-               <p className="text-sm capitalize">{selectedUser?.user_roles?.[0]?.role}</p>
+               <p className="text-sm capitalize">{selectedUser?.user_roles?.[0]?.role || "solicitante"}</p>
              </div>
              <div className="space-y-1">
                <span className="text-xs font-semibold text-muted-foreground uppercase">Cadastro em</span>
