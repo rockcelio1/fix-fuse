@@ -7,13 +7,20 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, ArrowLeft } from "lucide-react";
+import { z } from "zod";
+
+const verifyEmailSearchSchema = z.object({
+  email: z.string().optional(),
+});
 
 export const Route = createFileRoute("/verify-email")({
+  validateSearch: (search) => verifyEmailSearchSchema.parse(search),
   component: VerifyEmailComponent,
 });
 
 function VerifyEmailComponent() {
-  const [email, setEmail] = useState("");
+  const { email: emailParam } = Route.useSearch();
+  const [email, setEmail] = useState(emailParam || "");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -21,10 +28,10 @@ function VerifyEmailComponent() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    const emailParam = searchParams.get("email");
-    if (emailParam) setEmail(emailParam);
-  }, []);
+    if (emailParam) {
+      setEmail(emailParam);
+    }
+  }, [emailParam]);
 
   useEffect(() => {
     let timer: number;
@@ -38,6 +45,10 @@ function VerifyEmailComponent() {
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email) {
+      toast.error("Informe seu e-mail.");
+      return;
+    }
     if (code.length !== 6) {
       toast.error("O código deve ter 6 dígitos.");
       return;
@@ -61,6 +72,10 @@ function VerifyEmailComponent() {
   };
 
   const handleResend = async () => {
+    if (!email) {
+      toast.error("Informe seu e-mail para reenviar o código.");
+      return;
+    }
     if (cooldown > 0) return;
 
     setResending(true);
@@ -86,7 +101,7 @@ function VerifyEmailComponent() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">Confirmar E-mail</CardTitle>
           <CardDescription className="text-center">
-            Enviamos um código de confirmação para {email}. Informe o código para ativar sua conta.
+            Informe o código de 6 dígitos enviado para seu e-mail para ativar sua conta.
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleVerify}>

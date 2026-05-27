@@ -161,15 +161,24 @@ function LoginComponent() {
             </Button>
           </form>
 
-          <Button 
-            variant="outline" 
-            className="w-full text-xs" 
-            onClick={handleResendCode}
-            disabled={resendingCode}
-          >
-            {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
-            Reenviar código de confirmação
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button 
+              variant="outline" 
+              className="text-xs" 
+              onClick={handleResendCode}
+              disabled={resendingCode}
+            >
+              {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
+              Reenviar Código
+            </Button>
+            <Button 
+              variant="outline" 
+              className="text-xs" 
+              onClick={() => navigate({ to: "/verify-email", search: email ? { email } : undefined })}
+            >
+              Informar Código
+            </Button>
+          </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
           <div className="text-sm text-center text-muted-foreground">
