@@ -308,8 +308,8 @@
 }
 
 @keyframes chart-flash {
-  0%, 100% { filter: brightness(1) drop-shadow(0 0 0px var(--facom-blue)); }
-  50% { filter: brightness(1.5) drop-shadow(0 0 15px var(--facom-blue)); }
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 2px var(--facom-blue)); }
+  50% { filter: brightness(1.4) drop-shadow(0 0 25px var(--facom-blue)); }
 }
 
 .animate-chart-flash {
