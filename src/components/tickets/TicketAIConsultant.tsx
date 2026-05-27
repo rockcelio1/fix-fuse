@@ -249,6 +249,43 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
 
   return (
     <Card className="glass-card border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+        <DialogContent className="max-w-lg border-none glass-card shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl font-black uppercase tracking-tight">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Aprovação de Conteúdo
+            </DialogTitle>
+            <DialogDescription className="font-bold text-xs uppercase tracking-widest opacity-70">
+              Revise o resumo que a IA preparou com base no seu relato
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Título Sugerido</p>
+              <p className="font-bold text-lg">{summaryData?.title}</p>
+            </div>
+            <div className="bg-muted/30 p-4 rounded-xl border border-border/50">
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Resumo das Suas Falas</p>
+              <div className="text-sm leading-relaxed whitespace-pre-line">
+                {summaryData?.description}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 p-3 bg-blue-50/50 rounded-lg border border-blue-100 text-blue-700">
+              <AlertCircle className="h-4 w-4" />
+              <p className="text-[10px] font-bold uppercase">Ao aprovar, este conteúdo será usado para abrir seu chamado.</p>
+            </div>
+          </div>
+          
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setShowApprovalDialog(false)} className="font-bold uppercase tracking-widest text-xs">Ajustar com a IA</Button>
+            <Button onClick={confirmApproval} className="btn-3d-ai font-bold uppercase tracking-widest text-xs h-11 px-8">
+              <Check className="mr-2 h-4 w-4" /> Estou de Acordo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <CardHeader className="p-5 border-b bg-primary/5 flex flex-row items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="bg-primary/10 p-2 rounded-xl">
