@@ -32,6 +32,20 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       content: `${getTimeGreeting()}! Sou o Assistente Virtual FACOM. Para agilizar seu atendimento, por favor, descreva o que está acontecendo. Analisarei se é necessária a abertura de um chamado ou se posso resolver agora!`
     }
   ]);
+
+  const playBeep = () => {
+    if (beepEnabled) {
+      const soundPath = beepSound.startsWith('/') ? beepSound : `/sounds/${beepSound}.mp3`;
+      const audio = new Audio(soundPath);
+      audio.play().catch(e => console.warn("Erro ao tocar beep (interação necessária):", e));
+    }
+  };
+
+  useEffect(() => {
+    if (messages.length > 1 && messages[messages.length - 1].role === "assistant") {
+      playBeep();
+    }
+  }, [messages]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isApproved, setIsApproved] = useState(false);
@@ -101,7 +115,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setIsApproved(true);
         reply = reply.replace("[APROVADO_PARA_CHAMADO]", "").trim();
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-        playBeep();
+
         
         // Auto-release the form after a short delay
         setTimeout(() => {
@@ -114,7 +128,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         }, 1500);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-        playBeep();
+
       }
     } catch (error) {
       console.error("AI Error:", error);
