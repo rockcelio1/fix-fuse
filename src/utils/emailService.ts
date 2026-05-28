@@ -33,10 +33,16 @@ export const emailService = {
       });
 
       if (error) throw error;
-      return { success: true, data };
+      return { 
+        success: data?.success || false, 
+        data, 
+        status: data?.status || 'unknown',
+        message: data?.message || (data?.success ? 'E-mail enviado com sucesso.' : 'Falha no envio.')
+      };
     } catch (error: any) {
       console.error(`[emailService] Failed to send email:`, error);
       return { success: false, error: error.message };
+    }
     }
   },
 
@@ -49,11 +55,12 @@ export const emailService = {
       subject: "Teste de envio - FACOM Service Desk", 
       message: "Este é um e-mail de teste do sistema FACOM Service Desk.",
       html: `
-        <div style="font-family: sans-serif; padding: 20px;">
-          <p>Olá.</p>
-          <p>Este é um e-mail de teste do sistema FACOM Service Desk.</p>
-          <p>Se você recebeu esta mensagem, o envio de e-mails pelo Lovable Emails está funcionando corretamente.</p>
-          <p style="margin-top: 20px;">FACOM F de Almeida Construções LTDA</p>
+        <div style="font-family: sans-serif; padding: 20px; color: #333;">
+          <h2 style="color: #000;">Olá.</h2>
+          <p>Este é um e-mail de teste do sistema <strong>FACOM Service Desk</strong>.</p>
+          <p>Se você recebeu esta mensagem, o envio de e-mails está funcionando corretamente.</p>
+          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #777;">FACOM F de Almeida Construções LTDA</p>
         </div>
       `,
       type: 'test' 
