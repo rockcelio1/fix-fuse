@@ -19,47 +19,61 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ArticleEditor } from "./ArticleEditor";
-import { Plus, Save, X } from "lucide-react";
+import { Plus, Save, X, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface CreateArticleDialogProps {
   categories: any[];
+  article?: any;
+  mode?: 'create' | 'edit';
 }
 
-export function CreateArticleDialog({ categories }: CreateArticleDialogProps) {
+export function CreateArticleDialog({ categories, article, mode = 'create' }: CreateArticleDialogProps) {
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [content, setContent] = useState("");
-  const [tags, setTags] = useState("");
+  const [title, setTitle] = useState(article?.title || "");
+  const [categoryId, setCategoryId] = useState(article?.category_id || "");
+  const [content, setContent] = useState(article?.content || "");
+  const [tags, setTags] = useState(article?.tags?.join(", ") || "");
 
   const mutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Usuário não autenticado");
       
-      const { error } = await supabase.from("knowledge_articles").insert({
+      const payload = {
         title,
         category_id: categoryId,
         content,
-        author_id: user.id,
-        tags: tags.split(",").map(t => t.trim()).filter(Boolean),
+        tags: tags.split(",").map((t: string) => t.trim()).filter(Boolean),
         is_published: true,
         status: 'published'
-      });
+      };
 
-      if (error) throw error;
+      if (mode === 'edit' && article?.id) {
+        const { error } = await supabase
+          .from("knowledge_articles")
+          .update(payload)
+          .eq("id", article.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("knowledge_articles").insert({
+          ...payload,
+          author_id: user.id,
+        });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["knowledge_articles"] });
+      queryClient.invalidateQueries({ queryKey: ["knowledge_article", article?.id] });
       setIsOpen(false);
-      resetForm();
-      toast.success("Artigo criado com sucesso!");
+      if (mode === 'create') resetForm();
+      toast.success(mode === 'create' ? "Artigo criado com sucesso!" : "Artigo atualizado!");
     },
     onError: (error) => {
-      toast.error("Erro ao criar artigo: " + error.message);
+      toast.error("Erro ao salvar artigo: " + error.message);
     }
   });
 
@@ -73,13 +87,19 @@ export function CreateArticleDialog({ categories }: CreateArticleDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" /> Novo Artigo
-        </Button>
+        {mode === 'create' ? (
+          <Button className="gap-2">
+            <Plus className="h-4 w-4" /> Novo Artigo
+          </Button>
+        ) : (
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-primary">
+            <Pencil className="h-4 w-4" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Criar Novo Artigo</DialogTitle>
+          <DialogTitle>{mode === 'create' ? "Criar Novo Artigo" : "Editar Artigo"}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -127,7 +147,7 @@ export function CreateArticleDialog({ categories }: CreateArticleDialogProps) {
             <X className="h-4 w-4" /> Cancelar
           </Button>
           <Button onClick={() => mutation.mutate()} disabled={!title || !categoryId || !content || mutation.isPending} className="gap-2">
-            <Save className="h-4 w-4" /> Salvar Artigo
+            <Save className="h-4 w-4" /> {mode === 'create' ? "Salvar Artigo" : "Atualizar Artigo"}
           </Button>
         </DialogFooter>
       </DialogContent>

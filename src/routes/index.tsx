@@ -87,10 +87,10 @@ function DashboardComponent() {
           .from("ticket_evaluations")
           .select("rating, user_id");
 
-        if (isRequester) {
-          ticketsQuery = ticketsQuery.eq("user_id", user.id);
-          evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
-        }
+        // Independentemente do cargo, no painel inicial mostramos apenas o que pertence ao usuário
+        // conforme determinação do usuário para manter o foco total do solicitante
+        ticketsQuery = ticketsQuery.eq("user_id", user.id);
+        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
 
         const [ticketsRes, evalsRes] = await Promise.all([
           ticketsQuery,
@@ -122,7 +122,8 @@ function DashboardComponent() {
             averageRating: Number(avgRating.toFixed(1))
           });
           setAllTickets(tickets);
-          setRecentTickets(tickets.slice(0, 5));
+          // Filtramos a timeline para exibir apenas os chamados do próprio usuário
+          setRecentTickets(tickets.filter(t => t.user_id === user.id).slice(0, 5));
           setEvaluations(evals);
         }
       } catch (err) {
