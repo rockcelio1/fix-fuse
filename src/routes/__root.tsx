@@ -180,7 +180,7 @@ function RootLayout() {
                   { label: "Dashboard", icon: LayoutDashboard, to: "/" },
                   { label: "Chamados", icon: Ticket, to: "/tickets/" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { label: "Notificações", icon: Mail, to: "/admin/email-settings", adminOnly: true },
+                  { label: "E-mail", icon: Mail, to: "/admin/email-settings", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets/" },
                   { label: "Conhecimento", icon: FileText, to: "/knowledge/" },
                 ].map((item) => {
