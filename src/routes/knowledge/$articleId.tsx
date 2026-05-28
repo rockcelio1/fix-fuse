@@ -341,7 +341,7 @@ function KnowledgeArticlePage() {
                   className="prose prose-slate dark:prose-invert max-w-none 
                     prose-headings:font-bold prose-a:text-primary prose-img:rounded-xl prose-img:shadow-md
                     prose-table:border prose-th:bg-muted/50 prose-td:border prose-td:p-2
-                    [&_*]:!initial [&_span[style]]:!initial [&_p[style]]:!initial"
+                    [&_[style]]:[color:inherit] [&_[style]]:[font-family:inherit]"
                   dangerouslySetInnerHTML={{ __html: article.content }} 
                 />
               </CardContent>
