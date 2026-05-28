@@ -109,7 +109,9 @@ serve(async (req) => {
         connection: {
           hostname: smtpSettings.host,
           port,
-          tls: port === 465,
+          tls: {
+            enabled: port === 465,
+          },
           auth: {
             username: smtpSettings.user,
             password: smtpSettings.password,
