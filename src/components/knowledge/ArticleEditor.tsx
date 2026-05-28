@@ -100,6 +100,12 @@ const MenuBar = ({ editor }: { editor: any }) => {
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   };
 
+  const colors = [
+    '#000000', '#707070', '#b8b8b8', '#eaeaea', '#ffffff',
+    '#ff0000', '#ffa500', '#ffff00', '#008000', '#0000ff',
+    '#4b0082', '#ee82ee', '#f43f5e', '#3b82f6', '#10b981',
+  ];
+
   return (
     <div className="flex flex-wrap gap-1 p-1 mb-2 border rounded-t-md bg-muted/50">
       <Button
@@ -108,6 +114,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
         onClick={() => editor.chain().focus().toggleBold().run()}
         disabled={!editor.can().chain().focus().toggleBold().run()}
         className={editor.isActive('bold') ? 'bg-muted' : ''}
+        title="Negrito"
       >
         <Bold className="h-4 w-4" />
       </Button>
@@ -117,6 +124,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
         onClick={() => editor.chain().focus().toggleItalic().run()}
         disabled={!editor.can().chain().focus().toggleItalic().run()}
         className={editor.isActive('italic') ? 'bg-muted' : ''}
+        title="Itálico"
       >
         <Italic className="h-4 w-4" />
       </Button>
@@ -125,15 +133,73 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().toggleUnderline().run()}
         className={editor.isActive('underline') ? 'bg-muted' : ''}
+        title="Sublinhado"
       >
         <UnderlineIcon className="h-4 w-4" />
       </Button>
+
       <div className="w-px h-6 bg-border mx-1 self-center" />
+
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="sm" title="Cor do Texto">
+            <Palette className="h-4 w-4" style={{ color: editor.getAttributes('textStyle').color }} />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-40 p-2">
+          <div className="grid grid-cols-5 gap-1">
+            {colors.map((color) => (
+              <button
+                key={color}
+                className="w-6 h-6 rounded-sm border border-border"
+                style={{ backgroundColor: color }}
+                onClick={() => editor.chain().focus().setColor(color).run()}
+              />
+            ))}
+            <button
+              className="col-span-5 text-xs text-center py-1 hover:bg-muted"
+              onClick={() => editor.chain().focus().unsetColor().run()}
+            >
+              Remover cor
+            </button>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="sm" title="Destaque">
+            <Highlighter className="h-4 w-4" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-40 p-2">
+          <div className="grid grid-cols-5 gap-1">
+            {['#ffeb3b', '#ffc107', '#ff9800', '#8bc34a', '#4caf50', '#03a9f4', '#e91e63'].map((color) => (
+              <button
+                key={color}
+                className="w-6 h-6 rounded-sm border border-border"
+                style={{ backgroundColor: color }}
+                onClick={() => editor.chain().focus().toggleHighlight({ color }).run()}
+              />
+            ))}
+            <button
+              className="col-span-5 text-xs text-center py-1 hover:bg-muted"
+              onClick={() => editor.chain().focus().unsetHighlight().run()}
+            >
+              Remover destaque
+            </button>
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <div className="w-px h-6 bg-border mx-1 self-center" />
+
       <Button
         variant="ghost"
         size="sm"
         onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
         className={editor.isActive('heading', { level: 1 }) ? 'bg-muted' : ''}
+        title="Título 1"
       >
         <Heading1 className="h-4 w-4" />
       </Button>
@@ -142,15 +208,19 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
         className={editor.isActive('heading', { level: 2 }) ? 'bg-muted' : ''}
+        title="Título 2"
       >
         <Heading2 className="h-4 w-4" />
       </Button>
+
       <div className="w-px h-6 bg-border mx-1 self-center" />
+
       <Button
         variant="ghost"
         size="sm"
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
         className={editor.isActive({ textAlign: 'left' }) ? 'bg-muted' : ''}
+        title="Alinhar à Esquerda"
       >
         <AlignLeft className="h-4 w-4" />
       </Button>
@@ -159,6 +229,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().setTextAlign('center').run()}
         className={editor.isActive({ textAlign: 'center' }) ? 'bg-muted' : ''}
+        title="Centralizar"
       >
         <AlignCenter className="h-4 w-4" />
       </Button>
@@ -167,15 +238,19 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().setTextAlign('right').run()}
         className={editor.isActive({ textAlign: 'right' }) ? 'bg-muted' : ''}
+        title="Alinhar à Direita"
       >
         <AlignRight className="h-4 w-4" />
       </Button>
+
       <div className="w-px h-6 bg-border mx-1 self-center" />
+
       <Button
         variant="ghost"
         size="sm"
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         className={editor.isActive('bulletList') ? 'bg-muted' : ''}
+        title="Lista de Marcadores"
       >
         <List className="h-4 w-4" />
       </Button>
@@ -184,6 +259,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         className={editor.isActive('orderedList') ? 'bg-muted' : ''}
+        title="Lista Numerada"
       >
         <ListOrdered className="h-4 w-4" />
       </Button>
@@ -192,29 +268,42 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().toggleBlockquote().run()}
         className={editor.isActive('blockquote') ? 'bg-muted' : ''}
+        title="Citação"
       >
         <Quote className="h-4 w-4" />
       </Button>
+
       <div className="w-px h-6 bg-border mx-1 self-center" />
-      <Button variant="ghost" size="sm" onClick={setLink} className={editor.isActive('link') ? 'bg-muted' : ''}>
+
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        onClick={setLink} 
+        className={editor.isActive('link') ? 'bg-muted' : ''}
+        title="Inserir Link"
+      >
         <LinkIcon className="h-4 w-4" />
       </Button>
-      <Button variant="ghost" size="sm" onClick={addImage}>
+      <Button variant="ghost" size="sm" onClick={addImage} title="Inserir Imagem">
         <ImageIcon className="h-4 w-4" />
       </Button>
       <Button 
         variant="ghost" 
         size="sm" 
         onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+        title="Inserir Tabela"
       >
         <TableIcon className="h-4 w-4" />
       </Button>
+
       <div className="w-px h-6 bg-border mx-1 self-center" />
+
       <Button
         variant="ghost"
         size="sm"
         onClick={() => editor.chain().focus().undo().run()}
         disabled={!editor.can().chain().focus().undo().run()}
+        title="Desfazer"
       >
         <Undo className="h-4 w-4" />
       </Button>
@@ -223,6 +312,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
         size="sm"
         onClick={() => editor.chain().focus().redo().run()}
         disabled={!editor.can().chain().focus().redo().run()}
+        title="Refazer"
       >
         <Redo className="h-4 w-4" />
       </Button>
@@ -234,11 +324,24 @@ export function ArticleEditor({ content, onChange, placeholder }: ArticleEditorP
   const editor = useEditor({
     extensions: [
       StarterKit,
-      Image,
+      Image.configure({
+        allowBase64: true,
+        HTMLAttributes: {
+          class: 'max-w-full h-auto rounded-lg shadow-sm my-4',
+        },
+      }),
       Link.configure({
         openOnClick: false,
+        HTMLAttributes: {
+          class: 'text-primary underline cursor-pointer',
+        },
       }),
       Underline,
+      TextStyle,
+      Color,
+      Highlight.configure({
+        multicolor: true,
+      }),
       TextAlign.configure({
         types: ['heading', 'paragraph'],
       }),
