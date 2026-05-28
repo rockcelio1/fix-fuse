@@ -33,7 +33,7 @@ function KnowledgeBasePage() {
   const { role } = useCurrentUser();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const isAdmin = role === "admin" || role === "master";
+  const isAdmin = role === "administrador" || role === "coordenador";
 
   const { data: articles, isLoading } = useQuery({
     queryKey: ["knowledge_articles"],
