@@ -52,20 +52,31 @@ function EmailSettingsPage() {
     setIsTesting(true);
     
     try {
-      const { data, error } = await supabase.functions.invoke("test-smtp-settings", {
-        body: { testEmail }
+      console.log("Iniciando teste de e-mail para:", testEmail);
+      
+      const { data, error } = await supabase.functions.invoke("send-system-email", {
+        body: { 
+          to: testEmail,
+          subject: 'Teste de envio - FACOM Service Desk',
+          message: 'Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações de SMTP estão corretas.'
+        }
       });
       
-      if (error) throw error;
+      if (error) {
+        console.error("Erro na chamada da Edge Function:", error);
+        toast.error(`Falha ao chamar função de envio: ${error.message}`);
+        return;
+      }
       
-      if (data.success) {
-        toast.success("E-mail de teste enviado com sucesso.");
+      if (data?.success) {
+        toast.success(data.message || "E-mail de teste enviado com sucesso.");
       } else {
-        throw new Error(data.error || "Erro desconhecido");
+        console.error("Erro retornado pela função:", data?.error);
+        toast.error(`Falha no envio: ${data?.error || "Erro desconhecido"}`);
       }
     } catch (error: any) {
-      console.error("Erro no teste de SMTP:", error);
-      toast.error(error.message || "Não foi possível enviar o e-mail. Verifique as variáveis SMTP configuradas no backend.");
+      console.error("Erro técnico capturado:", error);
+      toast.error(`Erro técnico ao testar SMTP: ${error.message || "Verifique as configurações no backend."}`);
     } finally {
       setIsTesting(false);
     }
@@ -91,7 +102,7 @@ function EmailSettingsPage() {
           <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 mb-4">
             <p className="text-sm font-medium text-primary">Informação de Segurança</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Por motivos de segurança, o host, porta e credenciais do servidor SMTP não são mais gerenciados por esta tela e estão armazenados de forma segura no servidor.
+              Por motivos de segurança, o host, porta e credenciais do servidor SMTP são gerenciados apenas no backend (Secrets).
             </p>
           </div>
           
