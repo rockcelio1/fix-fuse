@@ -145,7 +145,7 @@ export default function KnowledgeArticlePage() {
     },
     onSuccess: () => {
       toast.success("Artigo excluído!");
-      navigate({ to: "/knowledge" });
+      navigate("/knowledge");
     }
   });
 
@@ -196,7 +196,7 @@ export default function KnowledgeArticlePage() {
     <div className="max-w-screen-2xl mx-auto space-y-6 pb-20 px-4 md:px-8 lg:px-12">
       {/* Article Navigation & Actions */}
       <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-10 py-4 border-b">
-        <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/knowledge" })} className="hover:bg-primary/10">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/knowledge")} className="hover:bg-primary/10">
           <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para a Base
         </Button>
         <div className="flex gap-2">

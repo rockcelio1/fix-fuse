@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -33,10 +33,6 @@ import {
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const Route = createFileRoute("/assets/")({
-  component: AssetListPage,
-});
-
 const statusMap: Record<string, { label: string; color: string }> = {
   disponivel: { label: "Disponível", color: "bg-green-500 hover:bg-green-600" },
   em_uso: { label: "Em Uso", color: "bg-blue-500 hover:bg-blue-600" },
@@ -53,7 +49,7 @@ const iconMap: Record<string, any> = {
   "Servidor": Cpu,
 };
 
-function AssetListPage() {
+export default function AssetListPage() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -90,7 +86,7 @@ function AssetListPage() {
             Controle e inventário de equipamentos e recursos de TI.
           </p>
         </div>
-        <Button onClick={() => navigate({ to: "/assets/new" })}>
+        <Button onClick={() => navigate("/assets/new")}>
           <Plus className="mr-2 h-4 w-4" /> Novo Ativo
         </Button>
       </div>
@@ -124,7 +120,7 @@ function AssetListPage() {
               <Button 
                 variant="outline" 
                 className="mt-4"
-                onClick={() => navigate({ to: "/assets/new" })}
+                onClick={() => navigate("/assets/new")}
               >
                 Cadastrar Primeiro Ativo
               </Button>
@@ -174,7 +170,7 @@ function AssetListPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => navigate({ to: "/assets/$assetId", params: { assetId: asset.id } })}>
+                              <DropdownMenuItem onClick={() => navigate(`/assets/${asset.id}`)}>
                                 <Eye className="mr-2 h-4 w-4" /> Detalhes
                               </DropdownMenuItem>
                               <DropdownMenuItem>

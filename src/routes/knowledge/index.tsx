@@ -161,7 +161,7 @@ export default function KnowledgeBasePage() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {filteredArticles?.map((article) => (
-                <Card key={article.id} className="hover:border-primary/50 transition-colors cursor-pointer group relative" onClick={() => navigate({ to: "/knowledge/$articleId", params: { articleId: article.id } })}>
+                <Card key={article.id} className="hover:border-primary/50 transition-colors cursor-pointer group relative" onClick={() => navigate(`/knowledge/${article.id}`)}>
                   {isAdmin && (
                     <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
                       <CreateArticleDialog categories={categories || []} article={article} mode="edit" />

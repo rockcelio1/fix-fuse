@@ -97,7 +97,7 @@ export default function NewAssetPage() {
     },
     onSuccess: () => {
       toast.success("Ativo cadastrado com sucesso!");
-      navigate({ to: "/assets" });
+      navigate("/assets");
     },
     onError: (error: any) => {
       toast.error("Erro ao cadastrar ativo: " + error.message);
@@ -111,7 +111,7 @@ export default function NewAssetPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/assets" })}>
+        <Button variant="ghost" size="icon" onClick={() => navigate("/assets")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-2xl font-bold tracking-tight">Novo Ativo</h1>
@@ -289,7 +289,7 @@ export default function NewAssetPage() {
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
-                <Button variant="outline" type="button" onClick={() => navigate({ to: "/assets" })}>
+                <Button variant="outline" type="button" onClick={() => navigate("/assets")}>
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={mutation.isPending}>

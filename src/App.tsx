@@ -24,6 +24,13 @@ import TicketListPage from "./routes/tickets/index";
 import TicketDetailsPage from "./routes/tickets/$ticketId";
 import NewTicketPage from "./routes/tickets/new";
 import SettingsPage from "./routes/settings";
+import EvaluationsDashboard from "./routes/admin.evaluations";
+import EmailSettingsPage from "./routes/admin.email-settings";
+import AssetListPage from "./routes/assets/index";
+import NewAssetPage from "./routes/assets/new";
+import AssetDetailPage from "./routes/assets/$assetId";
+import KnowledgeBasePage from "./routes/knowledge/index";
+import KnowledgeArticlePage from "./routes/knowledge/$articleId";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -244,6 +251,13 @@ export default function App() {
             <Route path="/chamados/new" element={<NewTicketPage />} />
             <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
+            <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+            <Route path="/assets" element={<AssetListPage />} />
+            <Route path="/assets/new" element={<NewAssetPage />} />
+            <Route path="/assets/:assetId" element={<AssetDetailPage />} />
+            <Route path="/knowledge" element={<KnowledgeBasePage />} />
+            <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
             <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
