@@ -131,8 +131,6 @@ serve(async (req) => {
       
       console.log(`Connecting to ${smtpSettings.host}:${port} with encryption: ${encryption} (Implicit TLS: ${useImplicitTls})`);
 
-      const client = new SMTPClient({
-        connection: {
       const client = new SmtpClient();
 
       try {
