@@ -335,12 +335,13 @@ function KnowledgeArticlePage() {
               </div>
             </div>
 
-            <Card className="shadow-lg border-none bg-card/50 backdrop-blur-sm overflow-hidden">
-              <CardContent className="p-8 md:p-12">
+            <Card className="shadow-lg border-none bg-card/50 backdrop-blur-sm overflow-hidden min-h-[600px]">
+              <CardContent className="p-8 md:p-12 lg:p-16">
                 <div 
                   className="prose prose-slate dark:prose-invert max-w-none 
                     prose-headings:font-bold prose-a:text-primary prose-img:rounded-xl prose-img:shadow-md
-                    prose-table:border prose-th:bg-muted/50 prose-td:border prose-td:p-2"
+                    prose-table:border prose-th:bg-muted/50 prose-td:border prose-td:p-2
+                    [&_*]:!initial [&_span[style]]:!initial [&_p[style]]:!initial"
                   dangerouslySetInnerHTML={{ __html: article.content }} 
                 />
               </CardContent>
