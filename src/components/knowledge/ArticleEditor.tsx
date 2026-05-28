@@ -240,16 +240,63 @@ export function ArticleEditor({ content, onChange, placeholder }: ArticleEditorP
       TableHeader,
       TableCell,
     ],
-    content,
+    editorProps: {
+      attributes: {
+        class: 'p-4 min-h-[300px] prose prose-slate dark:prose-invert max-w-none focus:outline-none',
+      },
+      handlePaste: (view, event) => {
+        const items = event.clipboardData?.items;
+        if (!items) return false;
+
+        for (const item of items) {
+          if (item.type.indexOf('image') === 0) {
+            const file = item.getAsFile();
+            if (file) {
+              uploadImage(file).then(url => {
+                if (url) {
+                  const { schema } = view.state;
+                  const node = schema.nodes.image.create({ src: url });
+                  const transaction = view.state.tr.replaceSelectionWith(node);
+                  view.dispatch(transaction);
+                }
+              });
+              return true;
+            }
+          }
+        }
+        return false;
+      },
+    },
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML());
     },
   });
 
+  async function uploadImage(file: File) {
+    const fileExt = file.name.split('.').pop() || 'png';
+    const fileName = `${Math.random()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('knowledge-assets')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      toast.error("Erro ao fazer upload da imagem");
+      return null;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('knowledge-assets')
+      .getPublicUrl(filePath);
+
+    return publicUrl;
+  }
+
   return (
     <div className="border rounded-md focus-within:ring-1 focus-within:ring-primary transition-all">
       <MenuBar editor={editor} />
-      <EditorContent editor={editor} className="p-4 min-h-[300px] prose prose-slate dark:prose-invert max-w-none focus:outline-none" />
+      <EditorContent editor={editor} />
     </div>
   );
 }
