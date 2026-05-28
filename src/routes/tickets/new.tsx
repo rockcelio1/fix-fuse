@@ -475,7 +475,7 @@ export default function NewTicketPage() {
         className="flex items-center justify-between"
       >
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10" onClick={() => navigate({ to: "/tickets" })}>
+          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10" onClick={() => navigate("/chamados")}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
