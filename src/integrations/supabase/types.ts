@@ -1984,10 +1984,9 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      enqueue_email: {
-        Args: { payload: Json; queue_name: string }
-        Returns: number
-      }
+      enqueue_email:
+        | { Args: { message: Json; queue_name?: string }; Returns: Json }
+        | { Args: { payload: Json; queue_name: string }; Returns: number }
       export_participants_to_users: {
         Args: { default_password_hash: string }
         Returns: Json
