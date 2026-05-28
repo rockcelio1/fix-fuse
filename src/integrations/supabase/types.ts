@@ -565,6 +565,7 @@ export type Database = {
           is_public: boolean
           is_published: boolean
           not_helpful_count: number
+          status: string | null
           tags: string[]
           title: string
           updated_at: string
@@ -580,6 +581,7 @@ export type Database = {
           is_public?: boolean
           is_published?: boolean
           not_helpful_count?: number
+          status?: string | null
           tags?: string[]
           title: string
           updated_at?: string
@@ -595,6 +597,7 @@ export type Database = {
           is_public?: boolean
           is_published?: boolean
           not_helpful_count?: number
+          status?: string | null
           tags?: string[]
           title?: string
           updated_at?: string
@@ -637,6 +640,51 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      knowledge_comments: {
+        Row: {
+          article_id: string
+          content: string
+          created_at: string
+          id: string
+          is_suggestion: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          article_id: string
+          content: string
+          created_at?: string
+          id?: string
+          is_suggestion?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          article_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          is_suggestion?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_comments_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       microsoft_365_group_mappings: {
         Row: {
