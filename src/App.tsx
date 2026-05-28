@@ -16,6 +16,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { HelpAssistant } from "@/components/HelpAssistant";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Import components
 import LoginComponent from "./routes/login";
@@ -32,6 +33,7 @@ import EmailSettingsPage from "./routes/admin.email-settings.tsx";
 import EmailLogsPage from "./routes/admin.email-logs.tsx";
 import ForgotPasswordPage from "./routes/forgot-password.tsx";
 import ResetPasswordPage from "./routes/reset-password.tsx";
+import AuthCallback from "./routes/auth.callback.tsx";
 import AssetListPage from "./routes/assets/index";
 import NewAssetPage from "./routes/assets/new";
 import AssetDetailPage from "./routes/assets/$assetId";
@@ -247,35 +249,37 @@ function Layout() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <HashRouter>
-        <Routes>
-          <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/verify-email" element={<VerifyEmailComponent />} />
-          <Route path="/verify-email" element={<VerifyEmailComponent />} />
-          <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-            <Route path="/dashboard" element={<DashboardComponent />} />
-            <Route path="/chamados" element={<TicketListPage />} />
-            <Route path="/chamados/new" element={<NewTicketPage />} />
-            <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
-            <Route path="/chamados/edit/:ticketId" element={<EditTicketPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
-            <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
-            <Route path="/admin/email-logs" element={<EmailLogsPage />} />
-            <Route path="/assets" element={<AssetListPage />} />
-            <Route path="/assets/:assetId" element={<AssetDetailPage />} />
-            <Route path="/knowledge" element={<KnowledgeBasePage />} />
-            <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
-            <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </HashRouter>
-      <Toaster position="top-right" />
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <HashRouter>
+          <Routes>
+            <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailComponent />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+              <Route path="/dashboard" element={<DashboardComponent />} />
+              <Route path="/chamados" element={<TicketListPage />} />
+              <Route path="/chamados/new" element={<NewTicketPage />} />
+              <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+              <Route path="/chamados/edit/:ticketId" element={<EditTicketPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
+              <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+              <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+              <Route path="/assets" element={<AssetListPage />} />
+              <Route path="/assets/:assetId" element={<AssetDetailPage />} />
+              <Route path="/knowledge" element={<KnowledgeBasePage />} />
+              <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
+              <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </HashRouter>
+        <Toaster position="top-right" />
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
