@@ -42,42 +42,32 @@ function RootLayout() {
   const isAuthPage = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/verify-email" || location.pathname === "/forgot-password" || location.pathname === "/reset-password";
 
   useEffect(() => {
-    // Salva o caminho relativo e a busca atual para restauração
-    // Usamos window.location para garantir que estamos lidando com strings puras
-    if (!loading && user && !isAuthPage) {
-      const currentRoute = window.location.pathname + window.location.search + window.location.hash;
-      localStorage.setItem('facom_last_valid_route', currentRoute);
-    }
-  }, [location.pathname, user, loading, isAuthPage]); // Removido location.search do array de dependência para evitar loops, mas salvo no corpo do efeito
-
-  useEffect(() => {
     // Redireciona para login se não estiver autenticado e não estiver em uma página de auth
     if (!loading && !user && !isAuthPage) {
-      console.log("Sistema: Sessão não encontrada. Redirecionando para login.");
       navigate({ to: "/login", replace: true });
       return;
     }
     
-    // Se o usuário estiver autenticado e na página de auth, redireciona para a última rota ou home
-    // EXCETO se o e-mail não estiver confirmado e ele estiver indo para a verificação
+    // Se o usuário estiver autenticado e na página de auth, redireciona para o dashboard
     if (!loading && user && isAuthPage && (user.email_confirmed || location.pathname !== "/verify-email")) {
-      const lastRoute = localStorage.getItem('facom_last_valid_route');
-      const currentFullRoute = window.location.pathname + window.location.search + window.location.hash;
-      
-      console.log("Sistema: Usuário autenticado em página de login. Redirecionando...");
-      
-      if (lastRoute && lastRoute !== currentFullRoute && !lastRoute.includes('/login')) {
-        console.log("Sistema: Restaurando rota salva:", lastRoute);
-        // Usar replace: true no navigate em vez de window.location.href para manter o estado do SPA
-        navigate({ to: lastRoute as any, replace: true });
-      } else {
-        navigate({ to: "/", replace: true });
-      }
+      navigate({ to: "/", replace: true });
     }
   }, [user, loading, isAuthPage, navigate]);
 
-  // Removemos o splash screen intrusivo para evitar interrupções no F5.
-  // O layout agora carrega de forma fluida, e cada página gerencia seu próprio estado de carregamento.
+  // Simplificamos o estado de carregamento para evitar tela preta ou interrupções no F5.
+  if (loading && !user && !isAuthPage) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <motion.img
+          src={facomLogo}
+          alt="FACOM"
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
+          className="h-20 w-20"
+        />
+      </div>
+    );
+  }
   if (loading && isAuthPage) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background overflow-hidden relative">
