@@ -24,13 +24,6 @@ serve(async (req) => {
       throw new Error("E-mail do destinatário não fornecido.");
     }
 
-    // Get SMTP settings
-    const { data: smtpSettings, error: smtpError } = await supabaseClient
-      .from("smtp_settings")
-      .select("*")
-      .eq("is_active", true)
-      .maybeSingle();
-
     // Prepare email content
     let subject = "";
     let content = "";
@@ -137,7 +130,7 @@ serve(async (req) => {
   } catch (error) {
     console.error("Function error:", error);
     return new Response(JSON.stringify({ success: false, error: error.message }), {
-      status: 400,
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

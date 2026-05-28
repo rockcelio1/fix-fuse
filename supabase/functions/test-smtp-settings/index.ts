@@ -56,7 +56,7 @@ serve(async (req) => {
       throw new Error("E-mail de teste não fornecido.");
     }
 
-    // Use service role to get SMTP settings
+    // Use service role for logging
     const adminClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -87,15 +87,10 @@ serve(async (req) => {
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-
-
-    return new Response(JSON.stringify({ success: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Test SMTP error:", error);
     return new Response(JSON.stringify({ success: false, error: error.message }), {
-      status: 400,
+      status: 200, // Return 200 so the frontend can easily read the JSON error body
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

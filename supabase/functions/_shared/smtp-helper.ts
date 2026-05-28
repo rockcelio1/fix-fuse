@@ -10,16 +10,20 @@ export async function sendEmail({ to, subject, content, html, context, sentBy, s
   supabaseClient: any;
 }) {
   const host = Deno.env.get("SMTP_HOST");
-  const port = Number(Deno.env.get("SMTP_PORT")) || 587;
+  const portStr = Deno.env.get("SMTP_PORT");
   const user = Deno.env.get("SMTP_USER");
   const pass = Deno.env.get("SMTP_PASS");
-  const fromEmail = Deno.env.get("SMTP_FROM_EMAIL") || user;
+  const fromEmail = Deno.env.get("SMTP_FROM_EMAIL");
   const fromName = Deno.env.get("SMTP_FROM_NAME") || "FACOM Service Desk";
   const secure = Deno.env.get("SMTP_SECURE") === "true";
 
-  if (!host || !user || !pass) {
-    throw new Error("SMTP variables (HOST, USER, PASS) are not configured in the backend.");
-  }
+  if (!host) throw new Error("SMTP_HOST não configurado.");
+  if (!portStr) throw new Error("SMTP_PORT não configurado.");
+  if (!user) throw new Error("SMTP_USER não configurado.");
+  if (!pass) throw new Error("SMTP_PASS não configurado.");
+  if (!fromEmail) throw new Error("SMTP_FROM_EMAIL não configurado.");
+
+  const port = Number(portStr);
 
   const client = new SMTPClient({
     connection: {
