@@ -39,20 +39,33 @@ function RootLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   
-  const isAuthPage = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/verify-email" || location.pathname === "/forgot-password" || location.pathname === "/reset-password";
+  const isAuthPage = location.pathname === "/login" || 
+                     location.pathname === "/register" || 
+                     location.pathname === "/verify-email" || 
+                     location.pathname === "/forgot-password" || 
+                     location.pathname === "/reset-password";
 
   useEffect(() => {
+    if (loading) return;
+
     // Redireciona para login se não estiver autenticado e não estiver em uma página de auth
-    if (!loading && !user && !isAuthPage) {
+    if (!user && !isAuthPage) {
+      console.log("Not authenticated, redirecting to login");
       navigate({ to: "/login", replace: true });
       return;
     }
     
     // Se o usuário estiver autenticado e na página de auth, redireciona para o dashboard
-    if (!loading && user && isAuthPage && (user.email_confirmed || location.pathname !== "/verify-email")) {
-      navigate({ to: "/", replace: true });
+    if (user && isAuthPage && (user.email_confirmed || location.pathname !== "/verify-email")) {
+      console.log("Authenticated, redirecting to dashboard from auth page");
+      navigate({ to: "/dashboard", replace: true });
     }
-  }, [user, loading, isAuthPage, navigate]);
+
+    // Redireciona de / para /dashboard se autenticado
+    if (user && location.pathname === "/") {
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [user, loading, isAuthPage, navigate, location.pathname]);
 
   // Simplificamos o estado de carregamento para evitar tela preta ou interrupções no F5.
   if (loading && !user && !isAuthPage) {
@@ -177,7 +190,7 @@ function RootLayout() {
             <SidebarContent className="px-3">
               <SidebarMenu className="gap-2">
                 {[
-                  { label: "Dashboard", icon: LayoutDashboard, to: "/" },
+                  { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
                   { label: "Chamados", icon: Ticket, to: "/tickets/" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { label: "E-mail", icon: Mail, to: "/admin/email-settings", adminOnly: true },
