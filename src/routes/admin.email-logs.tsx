@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Loader2, Search, RefreshCw, Mail, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { Loader2, Search, RefreshCw, Mail, AlertCircle, CheckCircle2, Clock, Send } from "lucide-react";
 import { toast } from "sonner";
 
 export default function EmailLogsPage() {
@@ -22,7 +22,7 @@ export default function EmailLogsPage() {
     setLoading(true);
     try {
       let query = supabase
-        .from("email_send_logs")
+        .from("email_send_log")
         .select("*")
         .order("created_at", { ascending: false });
 
@@ -31,7 +31,7 @@ export default function EmailLogsPage() {
       }
 
       if (searchTerm) {
-        query = query.ilike("email_to", `%${searchTerm}%`);
+        query = query.ilike("recipient_email", `%${searchTerm}%`);
       }
 
       const { data, error } = await query.limit(100);
@@ -70,16 +70,15 @@ export default function EmailLogsPage() {
     };
 
     checkAdmin();
-  }, [filterStatus, searchTerm]);
+  }, [filterStatus]);
 
   const handleResend = async (log: any) => {
     try {
       toast.loading("Reenviando e-mail...", { id: "resend-email" });
       const { data, error } = await supabase.rpc("enqueue_email", {
         message: {
-          to: log.email_to,
+          to: log.recipient_email,
           subject: log.subject,
-          html: log.html || "Reenvio de e-mail do sistema.",
           context: log.context,
           related_user_id: log.related_user_id,
           related_ticket_id: log.related_ticket_id
@@ -87,7 +86,7 @@ export default function EmailLogsPage() {
       });
 
       if (error) throw error;
-      toast.success("E-mail reenviado com sucesso!", { id: "resend-email" });
+      toast.success("E-mail reenviado para a fila!", { id: "resend-email" });
       fetchLogs();
     } catch (error: any) {
       toast.error(`Erro ao reenviar: ${error.message}`, { id: "resend-email" });
@@ -99,9 +98,11 @@ export default function EmailLogsPage() {
       case "sent":
         return <Badge className="bg-green-500 hover:bg-green-600"><CheckCircle2 className="w-3 h-3 mr-1" /> Enviado</Badge>;
       case "failed":
+      case "dlq":
         return <Badge variant="destructive"><AlertCircle className="w-3 h-3 mr-1" /> Falhou</Badge>;
       case "pending":
-        return <Badge variant="outline" className="text-yellow-600 border-yellow-600"><Clock className="w-3 h-3 mr-1" /> Pendente</Badge>;
+      case "queued":
+        return <Badge variant="outline" className="text-yellow-600 border-yellow-600"><Clock className="w-3 h-3 mr-1" /> Na fila</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -118,10 +119,12 @@ export default function EmailLogsPage() {
           <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Logs de E-mail</h1>
           <p className="text-muted-foreground text-sm">Histórico de mensagens enviadas pelo sistema</p>
         </div>
-        <Button onClick={fetchLogs} disabled={loading} variant="outline" size="sm">
-          <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Atualizar
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={fetchLogs} disabled={loading} variant="outline" size="sm">
+            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Atualizar
+          </Button>
+        </div>
       </div>
 
       <Card className="glass-card border-primary/10">
@@ -133,6 +136,7 @@ export default function EmailLogsPage() {
                 placeholder="Buscar por destinatário..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
                 className="pl-10"
               />
             </div>
@@ -143,14 +147,15 @@ export default function EmailLogsPage() {
               <SelectContent>
                 <SelectItem value="all">Todos os Status</SelectItem>
                 <SelectItem value="sent">Enviados</SelectItem>
-                <SelectItem value="pending">Pendentes</SelectItem>
+                <SelectItem value="queued">Na fila</SelectItem>
                 <SelectItem value="failed">Falhas</SelectItem>
+                <SelectItem value="dlq">DLQ (Erro Crítico)</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -159,20 +164,21 @@ export default function EmailLogsPage() {
                   <TableHead>Assunto</TableHead>
                   <TableHead>Contexto</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>ID Mensagem</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-10">
+                    <TableCell colSpan={7} className="text-center py-10">
                       <Loader2 className="h-10 w-10 animate-spin mx-auto text-primary" />
                       <p className="mt-2 text-muted-foreground">Carregando logs...</p>
                     </TableCell>
                   </TableRow>
                 ) : logs.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-10">
+                    <TableCell colSpan={7} className="text-center py-10">
                       <Mail className="h-10 w-10 mx-auto text-muted-foreground opacity-20" />
                       <p className="mt-2 text-muted-foreground">Nenhum log encontrado.</p>
                     </TableCell>
@@ -180,24 +186,41 @@ export default function EmailLogsPage() {
                 ) : (
                   logs.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell className="text-xs">
+                      <TableCell className="text-[10px] whitespace-nowrap">
                         {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                       </TableCell>
-                      <TableCell className="font-medium">{log.email_to}</TableCell>
-                      <TableCell className="max-w-[200px] truncate">{log.subject}</TableCell>
+                      <TableCell className="font-medium text-xs">{log.recipient_email}</TableCell>
+                      <TableCell className="max-w-[150px] truncate text-xs" title={log.subject}>{log.subject || '(Sem assunto)'}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="capitalize">{log.context || "geral"}</Badge>
+                        <Badge variant="outline" className="capitalize text-[10px]">{log.context || log.template_name || "geral"}</Badge>
                       </TableCell>
                       <TableCell>{getStatusBadge(log.status)}</TableCell>
+                      <TableCell className="text-[10px] font-mono text-muted-foreground">
+                        {log.message_id ? `${log.message_id.substring(0, 8)}...` : '-'}
+                      </TableCell>
                       <TableCell className="text-right">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => handleResend(log)}
-                          title="Reenviar e-mail"
-                        >
-                          <RefreshCw className="h-4 w-4" />
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => handleResend(log)}
+                            title="Reenviar e-mail"
+                            className="h-8 w-8 p-0"
+                          >
+                            <Send className="h-3 w-3" />
+                          </Button>
+                          {log.error_message && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 text-destructive"
+                              onClick={() => toast.error(`Erro: ${log.error_message}`, { duration: 5000 })}
+                              title="Ver erro"
+                            >
+                              <AlertCircle className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
