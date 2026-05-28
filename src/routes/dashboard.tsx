@@ -37,9 +37,7 @@ import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom.jpg";
 
-export const Route = createFileRoute("/dashboard")({
-  component: DashboardComponent,
-});
+export default function DashboardComponent() {
 
 const container = {
   hidden: { opacity: 0 },
@@ -56,7 +54,6 @@ const item = {
   show: { y: 0, opacity: 1 }
 };
 
-function DashboardComponent() {
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
