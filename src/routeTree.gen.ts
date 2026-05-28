@@ -10,20 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as EmailRouteImport } from './routes/email'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
 import { Route as KnowledgeIndexRouteImport } from './routes/knowledge/index'
+import { Route as ConhecimentoIndexRouteImport } from './routes/conhecimento.index'
+import { Route as ChamadosIndexRouteImport } from './routes/chamados.index'
 import { Route as AssetsIndexRouteImport } from './routes/assets/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as TicketsNewRouteImport } from './routes/tickets/new'
 import { Route as TicketsTicketIdRouteImport } from './routes/tickets/$ticketId'
 import { Route as KnowledgeArticleIdRouteImport } from './routes/knowledge/$articleId'
+import { Route as ChamadosNewRouteImport } from './routes/chamados.new'
+import { Route as ChamadosTicketIdRouteImport } from './routes/chamados.$ticketId'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AssetsNewRouteImport } from './routes/assets/new'
 import { Route as AssetsAssetIdRouteImport } from './routes/assets/$assetId'
@@ -36,6 +43,11 @@ import { Route as TicketsEditTicketIdRouteImport } from './routes/tickets/edit.$
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsuariosRoute = UsuariosRouteImport.update({
+  id: '/usuarios',
+  path: '/usuarios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -63,9 +75,19 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmailRoute = EmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -81,6 +103,16 @@ const TicketsIndexRoute = TicketsIndexRouteImport.update({
 const KnowledgeIndexRoute = KnowledgeIndexRouteImport.update({
   id: '/knowledge/',
   path: '/knowledge/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConhecimentoIndexRoute = ConhecimentoIndexRouteImport.update({
+  id: '/conhecimento/',
+  path: '/conhecimento/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChamadosIndexRoute = ChamadosIndexRouteImport.update({
+  id: '/chamados/',
+  path: '/chamados/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssetsIndexRoute = AssetsIndexRouteImport.update({
@@ -106,6 +138,16 @@ const TicketsTicketIdRoute = TicketsTicketIdRouteImport.update({
 const KnowledgeArticleIdRoute = KnowledgeArticleIdRouteImport.update({
   id: '/knowledge/$articleId',
   path: '/knowledge/$articleId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChamadosNewRoute = ChamadosNewRouteImport.update({
+  id: '/chamados/new',
+  path: '/chamados/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChamadosTicketIdRoute = ChamadosTicketIdRouteImport.update({
+  id: '/chamados/$ticketId',
+  path: '/chamados/$ticketId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -151,12 +193,15 @@ const TicketsEditTicketIdRoute = TicketsEditTicketIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/configuracoes': typeof ConfiguracoesRoute
   '/dashboard': typeof DashboardRoute
+  '/email': typeof EmailRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/usuarios': typeof UsuariosRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/ai': typeof AdminAiRoute
   '/admin/auth-sso': typeof AdminAuthSsoRoute
@@ -165,23 +210,30 @@ export interface FileRoutesByFullPath {
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/chamados/$ticketId': typeof ChamadosTicketIdRoute
+  '/chamados/new': typeof ChamadosNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
   '/admin/': typeof AdminIndexRoute
   '/assets/': typeof AssetsIndexRoute
+  '/chamados/': typeof ChamadosIndexRoute
+  '/conhecimento/': typeof ConhecimentoIndexRoute
   '/knowledge/': typeof KnowledgeIndexRoute
   '/tickets/': typeof TicketsIndexRoute
   '/tickets/edit/$ticketId': typeof TicketsEditTicketIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/configuracoes': typeof ConfiguracoesRoute
   '/dashboard': typeof DashboardRoute
+  '/email': typeof EmailRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/usuarios': typeof UsuariosRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/ai': typeof AdminAiRoute
   '/admin/auth-sso': typeof AdminAuthSsoRoute
@@ -190,11 +242,15 @@ export interface FileRoutesByTo {
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/chamados/$ticketId': typeof ChamadosTicketIdRoute
+  '/chamados/new': typeof ChamadosNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
   '/admin': typeof AdminIndexRoute
   '/assets': typeof AssetsIndexRoute
+  '/chamados': typeof ChamadosIndexRoute
+  '/conhecimento': typeof ConhecimentoIndexRoute
   '/knowledge': typeof KnowledgeIndexRoute
   '/tickets': typeof TicketsIndexRoute
   '/tickets/edit/$ticketId': typeof TicketsEditTicketIdRoute
@@ -202,12 +258,15 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/configuracoes': typeof ConfiguracoesRoute
   '/dashboard': typeof DashboardRoute
+  '/email': typeof EmailRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/usuarios': typeof UsuariosRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/ai': typeof AdminAiRoute
   '/admin/auth-sso': typeof AdminAuthSsoRoute
@@ -216,11 +275,15 @@ export interface FileRoutesById {
   '/assets/$assetId': typeof AssetsAssetIdRoute
   '/assets/new': typeof AssetsNewRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/chamados/$ticketId': typeof ChamadosTicketIdRoute
+  '/chamados/new': typeof ChamadosNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
   '/tickets/$ticketId': typeof TicketsTicketIdRoute
   '/tickets/new': typeof TicketsNewRoute
   '/admin/': typeof AdminIndexRoute
   '/assets/': typeof AssetsIndexRoute
+  '/chamados/': typeof ChamadosIndexRoute
+  '/conhecimento/': typeof ConhecimentoIndexRoute
   '/knowledge/': typeof KnowledgeIndexRoute
   '/tickets/': typeof TicketsIndexRoute
   '/tickets/edit/$ticketId': typeof TicketsEditTicketIdRoute
@@ -229,12 +292,15 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/configuracoes'
     | '/dashboard'
+    | '/email'
     | '/forgot-password'
     | '/login'
     | '/register'
     | '/reset-password'
     | '/settings'
+    | '/usuarios'
     | '/verify-email'
     | '/admin/ai'
     | '/admin/auth-sso'
@@ -243,23 +309,30 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/assets/new'
     | '/auth/callback'
+    | '/chamados/$ticketId'
+    | '/chamados/new'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
     | '/admin/'
     | '/assets/'
+    | '/chamados/'
+    | '/conhecimento/'
     | '/knowledge/'
     | '/tickets/'
     | '/tickets/edit/$ticketId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/configuracoes'
     | '/dashboard'
+    | '/email'
     | '/forgot-password'
     | '/login'
     | '/register'
     | '/reset-password'
     | '/settings'
+    | '/usuarios'
     | '/verify-email'
     | '/admin/ai'
     | '/admin/auth-sso'
@@ -268,23 +341,30 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/assets/new'
     | '/auth/callback'
+    | '/chamados/$ticketId'
+    | '/chamados/new'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
     | '/admin'
     | '/assets'
+    | '/chamados'
+    | '/conhecimento'
     | '/knowledge'
     | '/tickets'
     | '/tickets/edit/$ticketId'
   id:
     | '__root__'
     | '/'
+    | '/configuracoes'
     | '/dashboard'
+    | '/email'
     | '/forgot-password'
     | '/login'
     | '/register'
     | '/reset-password'
     | '/settings'
+    | '/usuarios'
     | '/verify-email'
     | '/admin/ai'
     | '/admin/auth-sso'
@@ -293,11 +373,15 @@ export interface FileRouteTypes {
     | '/assets/$assetId'
     | '/assets/new'
     | '/auth/callback'
+    | '/chamados/$ticketId'
+    | '/chamados/new'
     | '/knowledge/$articleId'
     | '/tickets/$ticketId'
     | '/tickets/new'
     | '/admin/'
     | '/assets/'
+    | '/chamados/'
+    | '/conhecimento/'
     | '/knowledge/'
     | '/tickets/'
     | '/tickets/edit/$ticketId'
@@ -305,12 +389,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConfiguracoesRoute: typeof ConfiguracoesRoute
   DashboardRoute: typeof DashboardRoute
+  EmailRoute: typeof EmailRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
+  UsuariosRoute: typeof UsuariosRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AdminAiRoute: typeof AdminAiRoute
   AdminAuthSsoRoute: typeof AdminAuthSsoRoute
@@ -319,11 +406,15 @@ export interface RootRouteChildren {
   AssetsAssetIdRoute: typeof AssetsAssetIdRoute
   AssetsNewRoute: typeof AssetsNewRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  ChamadosTicketIdRoute: typeof ChamadosTicketIdRoute
+  ChamadosNewRoute: typeof ChamadosNewRoute
   KnowledgeArticleIdRoute: typeof KnowledgeArticleIdRoute
   TicketsTicketIdRoute: typeof TicketsTicketIdRoute
   TicketsNewRoute: typeof TicketsNewRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AssetsIndexRoute: typeof AssetsIndexRoute
+  ChamadosIndexRoute: typeof ChamadosIndexRoute
+  ConhecimentoIndexRoute: typeof ConhecimentoIndexRoute
   KnowledgeIndexRoute: typeof KnowledgeIndexRoute
   TicketsIndexRoute: typeof TicketsIndexRoute
   TicketsEditTicketIdRoute: typeof TicketsEditTicketIdRoute
@@ -336,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/usuarios': {
+      id: '/usuarios'
+      path: '/usuarios'
+      fullPath: '/usuarios'
+      preLoaderRoute: typeof UsuariosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -373,11 +471,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/email': {
+      id: '/email'
+      path: '/email'
+      fullPath: '/email'
+      preLoaderRoute: typeof EmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes': {
+      id: '/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof ConfiguracoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -399,6 +511,20 @@ declare module '@tanstack/react-router' {
       path: '/knowledge'
       fullPath: '/knowledge/'
       preLoaderRoute: typeof KnowledgeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conhecimento/': {
+      id: '/conhecimento/'
+      path: '/conhecimento'
+      fullPath: '/conhecimento/'
+      preLoaderRoute: typeof ConhecimentoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chamados/': {
+      id: '/chamados/'
+      path: '/chamados'
+      fullPath: '/chamados/'
+      preLoaderRoute: typeof ChamadosIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assets/': {
@@ -434,6 +560,20 @@ declare module '@tanstack/react-router' {
       path: '/knowledge/$articleId'
       fullPath: '/knowledge/$articleId'
       preLoaderRoute: typeof KnowledgeArticleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chamados/new': {
+      id: '/chamados/new'
+      path: '/chamados/new'
+      fullPath: '/chamados/new'
+      preLoaderRoute: typeof ChamadosNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chamados/$ticketId': {
+      id: '/chamados/$ticketId'
+      path: '/chamados/$ticketId'
+      fullPath: '/chamados/$ticketId'
+      preLoaderRoute: typeof ChamadosTicketIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
@@ -497,12 +637,15 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConfiguracoesRoute: ConfiguracoesRoute,
   DashboardRoute: DashboardRoute,
+  EmailRoute: EmailRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
+  UsuariosRoute: UsuariosRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AdminAiRoute: AdminAiRoute,
   AdminAuthSsoRoute: AdminAuthSsoRoute,
@@ -511,11 +654,15 @@ const rootRouteChildren: RootRouteChildren = {
   AssetsAssetIdRoute: AssetsAssetIdRoute,
   AssetsNewRoute: AssetsNewRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  ChamadosTicketIdRoute: ChamadosTicketIdRoute,
+  ChamadosNewRoute: ChamadosNewRoute,
   KnowledgeArticleIdRoute: KnowledgeArticleIdRoute,
   TicketsTicketIdRoute: TicketsTicketIdRoute,
   TicketsNewRoute: TicketsNewRoute,
   AdminIndexRoute: AdminIndexRoute,
   AssetsIndexRoute: AssetsIndexRoute,
+  ChamadosIndexRoute: ChamadosIndexRoute,
+  ConhecimentoIndexRoute: ConhecimentoIndexRoute,
   KnowledgeIndexRoute: KnowledgeIndexRoute,
   TicketsIndexRoute: TicketsIndexRoute,
   TicketsEditTicketIdRoute: TicketsEditTicketIdRoute,
