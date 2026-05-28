@@ -385,33 +385,48 @@ export type Database = {
       }
       email_send_log: {
         Row: {
+          context: string | null
           created_at: string
           error_message: string | null
           id: string
           message_id: string | null
           metadata: Json | null
           recipient_email: string
+          related_ticket_id: string | null
+          related_user_id: string | null
+          sent_at: string | null
           status: string
+          subject: string | null
           template_name: string
         }
         Insert: {
+          context?: string | null
           created_at?: string
           error_message?: string | null
           id?: string
           message_id?: string | null
           metadata?: Json | null
           recipient_email: string
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
           status: string
+          subject?: string | null
           template_name: string
         }
         Update: {
+          context?: string | null
           created_at?: string
           error_message?: string | null
           id?: string
           message_id?: string | null
           metadata?: Json | null
           recipient_email?: string
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
           status?: string
+          subject?: string | null
           template_name?: string
         }
         Relationships: []
