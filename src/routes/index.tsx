@@ -77,7 +77,7 @@ function DashboardComponent() {
       
       try {
         setLoading(true);
-        const isRequester = role === 'solicitante' || role === 'requester';
+        const isRequester = role === 'solicitante';
         
         let ticketsQuery = supabase
           .from("tickets")
