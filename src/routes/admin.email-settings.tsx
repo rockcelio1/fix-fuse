@@ -309,7 +309,11 @@ function EmailSettingsPage() {
                   placeholder="Email de teste" 
                   onChange={e => setTestEmail(e.target.value)}
                 />
-                <Button variant="outline" onClick={handleTestEmail} disabled={isTesting}>
+                <Button 
+                  variant="outline" 
+                  onClick={handleTestEmail} 
+                  disabled={isTesting || !isAdmin}
+                >
                   {isTesting ? <Loader2 className="animate-spin h-4 w-4" /> : "Testar"}
                 </Button>
               </div>
