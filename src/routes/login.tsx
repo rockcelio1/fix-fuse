@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,11 +10,7 @@ import { toast } from "sonner";
 
 import facomLogo from "@/assets/logo-facom.jpg";
 
-export const Route = createFileRoute("/login")({
-  component: LoginComponent,
-});
-
-function LoginComponent() {
+export default function LoginComponent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +32,7 @@ function LoginComponent() {
 
       if (profile && !profile.email_confirmed) {
         toast.error("Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada e informe o código recebido.");
-        navigate({ to: "/verify-email", search: { email } });
+        navigate(`/verify-email?email=${encodeURIComponent(email)}`);
         setLoading(false);
         return;
       }
@@ -53,7 +49,7 @@ function LoginComponent() {
       if (error) {
         if (error.message.includes("Email not confirmed")) {
            toast.error("Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada.");
-           navigate({ to: "/verify-email", search: { email } });
+           navigate(`/verify-email?email=${encodeURIComponent(email)}`);
            return;
         }
         throw error;
@@ -75,12 +71,12 @@ function LoginComponent() {
       
       if (profile?.force_password_change) {
         toast.info("Por favor, altere sua senha inicial.");
-        navigate({ to: "/reset-password" });
+        navigate("/reset-password");
         return;
       }
 
       toast.success("Bem-vindo ao CHAMADOS FACOM!");
-      navigate({ to: "/dashboard" });
+      navigate("/dashboard");
     } catch (error: any) {
       toast.error(error.message || "Verifique suas credenciais.");
     } finally {
@@ -100,7 +96,7 @@ function LoginComponent() {
       });
       if (error || !data.success) throw new Error(data?.error || "Erro ao reenviar código.");
       toast.success("Código de confirmação enviado para seu e-mail.");
-      navigate({ to: "/verify-email", search: { email } });
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -138,7 +134,7 @@ function LoginComponent() {
                   variant="link" 
                   className="px-0 h-auto font-normal text-xs" 
                   type="button"
-                  onClick={() => navigate({ to: "/forgot-password" })}
+                  onClick={() => navigate("/forgot-password")}
                 >
                   Esqueceu a senha?
                 </Button>
@@ -180,7 +176,7 @@ function LoginComponent() {
             <Button 
               variant="outline" 
               className="text-xs" 
-              onClick={() => navigate({ to: "/verify-email", search: email ? { email } : undefined })}
+              onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
             >
               Informar Código
             </Button>
@@ -189,7 +185,7 @@ function LoginComponent() {
         <CardFooter className="flex flex-col space-y-4">
           <div className="text-sm text-center text-muted-foreground">
             Ainda não tem uma conta?{" "}
-            <Button variant="link" className="p-0 h-auto font-normal" onClick={() => navigate({ to: "/register" })}>
+            <Button variant="link" className="p-0 h-auto font-normal" onClick={() => navigate("/register")}>
               Cadastre-se
             </Button>
           </div>

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -45,14 +45,7 @@ import { browserNotifications } from "@/utils/browserNotifications";
 import { RefreshCw, Star } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
 
-export const Route = createFileRoute("/tickets/$ticketId")({
-  validateSearch: (search: Record<string, unknown>) => {
-    return {
-      tab: (search.tab as string) || "comments",
-    };
-  },
-  component: TicketDetailsPage,
-});
+export default function TicketDetailsPage() {
 
 const statusMap: Record<string, { label: string; color: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   novo: { label: "Novo", color: "bg-blue-500", variant: "default" },
@@ -66,9 +59,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   cancelado: { label: "Cancelado", color: "bg-red-500", variant: "destructive" },
 };
 
-function TicketDetailsPage() {
-  const { ticketId } = useParams({ from: "/tickets/$ticketId" });
-  const { tab } = useSearch({ from: "/tickets/$ticketId" });
+  const { ticketId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") || "comments";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
@@ -96,7 +89,7 @@ function TicketDetailsPage() {
           filter: `id=eq.${ticketId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+          queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
         }
       )
       .on(
@@ -108,7 +101,7 @@ function TicketDetailsPage() {
           filter: `ticket_id=eq.${ticketId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
+          queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
         }
       )
       .subscribe();
@@ -120,16 +113,11 @@ function TicketDetailsPage() {
 
 
   const setTab = (newTab: string) => {
-    navigate({ 
-      to: "/tickets/$ticketId",
-      params: { ticketId },
-      search: { tab: newTab }, 
-      replace: true 
-    });
+    setSearchParams({ tab: newTab }, { replace: true });
   };
 
   const { data: ticket, isLoading } = useQuery({
-    queryKey: ["ticket", ticketId],
+    queryKey: ["ticket", ticketId!],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tickets")
@@ -142,7 +130,7 @@ function TicketDetailsPage() {
           subcategory:ticket_subcategories (name),
           department:departments (name)
         `)
-        .eq("id", ticketId)
+        .eq("id", ticketId!)
         .single();
 
       if (error) throw error;
@@ -151,7 +139,7 @@ function TicketDetailsPage() {
   });
 
   const { data: comments } = useQuery({
-    queryKey: ["ticket-comments", ticketId],
+    queryKey: ["ticket-comments", ticketId!],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("ticket_comments")
@@ -159,7 +147,7 @@ function TicketDetailsPage() {
           *,
           author:profiles (*)
         `)
-        .eq("ticket_id", ticketId)
+        .eq("ticket_id", ticketId!)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
@@ -174,7 +162,7 @@ function TicketDetailsPage() {
       const { error } = await supabase
         .from("ticket_comments")
         .insert({
-          ticket_id: ticketId,
+          ticket_id: ticketId!,
           author_id: user.id,
           body,
         });
@@ -193,7 +181,7 @@ function TicketDetailsPage() {
           }
         }).then();
       }
-      queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       setComment("");
       toast.success("Comentário adicionado");
       
@@ -219,11 +207,11 @@ function TicketDetailsPage() {
           status: "em_atendimento", 
           assigned_to: user.id 
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Atendimento iniciado!");
       
       // Notificar navegador
@@ -261,11 +249,11 @@ function TicketDetailsPage() {
       const { error } = await supabase
         .from("tickets")
         .update({ atendimento_procedimentos: procs })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Procedimentos atualizados!");
     },
   });
@@ -279,11 +267,11 @@ function TicketDetailsPage() {
           solution: resolution,
           resolved_at: new Date().toISOString()
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Chamado fechado com sucesso!");
       
       // Notificar navegador
@@ -332,11 +320,11 @@ function TicketDetailsPage() {
           resolved_at: null,
           closed_at: null
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Chamado reaberto com sucesso!");
       
       // Notificar navegador
@@ -383,7 +371,7 @@ function TicketDetailsPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/tickets" })}>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/chamados")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
@@ -428,7 +416,7 @@ function TicketDetailsPage() {
                     ticketId={ticket.id} 
                     onSuccess={() => {
                       setIsEvaluationDialogOpen(false);
-                      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+                      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
                     }} 
                   />
                 </DialogContent>

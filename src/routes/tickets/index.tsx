@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router'
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -43,16 +44,7 @@ import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
-export const Route = createFileRoute("/tickets/")({
-  validateSearch: (search: Record<string, unknown>) => {
-    return {
-      search: (search.search as string) || "",
-      sortField: (search.sortField as string) || "created_at",
-      sortDirection: (search.sortDirection as "asc" | "desc") || "desc",
-    };
-  },
-  component: TicketListPage,
-});
+export default function TicketListPage() {
 
 const statusMap: Record<string, { label: string; color: string }> = {
   novo: { label: "Novo", color: "bg-blue-500 hover:bg-blue-600" },
@@ -73,8 +65,10 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   critica: { label: "Crítica", color: "text-red-600 bg-red-50" },
 };
 
-function TicketListPage() {
-  const { search: searchParam, sortField: sortFieldParam, sortDirection: sortDirectionParam } = useSearch({ from: "/tickets/" });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParam = searchParams.get("search") || "";
+  const sortFieldParam = searchParams.get("sortField") || "created_at";
+  const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
@@ -106,11 +100,12 @@ function TicketListPage() {
 
 
   const updateFilters = (updates: any) => {
-    navigate({
-      to: "/tickets",
-      search: (prev: any) => ({ ...prev, ...updates }),
-      replace: true
+    const newParams = new URLSearchParams(searchParams);
+    Object.keys(updates).forEach(key => {
+      if (updates[key]) newParams.set(key, updates[key]);
+      else newParams.delete(key);
     });
+    setSearchParams(newParams);
   };
 
   const handleSearchChange = (val: string) => {
@@ -263,7 +258,7 @@ function TicketListPage() {
             Visualize e acompanhe o andamento de suas solicitações.
           </p>
         </div>
-        <Button onClick={() => navigate({ to: "/tickets/new" })}>
+        <Button onClick={() => navigate("/chamados/new")}>
           <Plus className="mr-2 h-4 w-4" /> Novo Chamado
         </Button>
       </div>
@@ -305,7 +300,7 @@ function TicketListPage() {
               <Button 
                 variant="outline" 
                 className="mt-4"
-                onClick={() => navigate({ to: "/tickets/new" })}
+                onClick={() => navigate("/chamados/new")}
               >
                 Abrir Novo Chamado
               </Button>
@@ -357,7 +352,7 @@ function TicketListPage() {
                     <TableRow 
                       key={ticket.id} 
                       className="cursor-pointer hover:bg-muted/50 transition-colors group"
-                      onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}
+                      onClick={() => navigate(`/chamados/${ticket.id}`)}
                     >
                       <TableCell className="font-mono text-xs font-bold">
                         {ticket.ticket_number}
@@ -390,7 +385,7 @@ function TicketListPage() {
                               variant="ghost" 
                               size="icon" 
                               className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                              onClick={() => navigate({ to: "/tickets/edit/$ticketId", params: { ticketId: ticket.id } })}
+                              onClick={() => navigate(`/chamados/edit/${ticket.id}`)}
                               title="Alterar"
                             >
                               <Edit className="h-4 w-4" />
@@ -444,10 +439,10 @@ function TicketListPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
+                              <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
                                 <Eye className="mr-2 h-4 w-4" /> Visualizar
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => navigate({ to: "/tickets/edit/$ticketId", params: { ticketId: ticket.id } })}>
+                              <DropdownMenuItem onClick={() => navigate(`/chamados/edit/${ticket.id}`)}>
                                 <Edit className="mr-2 h-4 w-4" /> Alterar
                               </DropdownMenuItem>
                               {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (

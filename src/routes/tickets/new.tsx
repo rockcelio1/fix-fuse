@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,11 +64,7 @@ const ticketSchema = z.object({
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
 
-export const Route = createFileRoute("/tickets/new")({
-  component: NewTicketPage,
-});
-
-function NewTicketPage() {
+export default function NewTicketPage() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
   const [showForm, setShowForm] = useState(false);
@@ -328,7 +324,7 @@ function NewTicketPage() {
         }).then();
       }
       
-      navigate({ to: "/tickets" });
+      navigate("/chamados");
     },
     onError: (error: any) => {
       console.error(error);
@@ -479,7 +475,7 @@ function NewTicketPage() {
         className="flex items-center justify-between"
       >
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10" onClick={() => navigate({ to: "/tickets" })}>
+          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10" onClick={() => navigate("/chamados")}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
