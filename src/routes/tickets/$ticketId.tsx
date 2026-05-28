@@ -207,7 +207,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           status: "em_atendimento", 
           assigned_to: user.id 
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
@@ -249,7 +249,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       const { error } = await supabase
         .from("tickets")
         .update({ atendimento_procedimentos: procs })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
@@ -267,7 +267,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           solution: resolution,
           resolved_at: new Date().toISOString()
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
@@ -320,7 +320,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           resolved_at: null,
           closed_at: null
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId!)
       if (error) throw error;
     },
     onSuccess: () => {
