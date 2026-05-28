@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key } from "lucide-react";
@@ -13,11 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 
-export const Route = createFileRoute("/settings")({
-  component: SettingsPage,
-});
-
-function SettingsPage() {
+export default function SettingsPage() {
   const { user, role } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
   const navigate = useNavigate();
@@ -146,7 +142,7 @@ function SettingsPage() {
                   <p className="text-sm font-bold">Microsoft Entra ID (SAML)</p>
                   <p className="text-xs text-muted-foreground">Logon único para facom.com.br</p>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => navigate({ to: "/admin", search: { tab: "sso" } } as any)}>
+                <Button size="sm" variant="outline" onClick={() => navigate("/admin?tab=sso")}>
                   Configurar
                 </Button>
               </div>
