@@ -10,6 +10,9 @@ import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
+import TextStyle from '@tiptap/extension-text-style';
+import Color from '@tiptap/extension-color';
+import Highlight from '@tiptap/extension-highlight';
 import { Button } from "@/components/ui/button";
 import { 
   Bold, 
@@ -27,10 +30,18 @@ import {
   AlignRight,
   Heading1,
   Heading2,
-  Table as TableIcon
+  Table as TableIcon,
+  Palette,
+  Highlighter,
+  Type
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 interface ArticleEditorProps {
   content: string;
