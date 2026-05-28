@@ -65,19 +65,24 @@ serve(async (req) => {
     }
 
     if (htmlContent) {
-      const client = new SmtpClient();
-      await client.connectTLS({
-        hostname: smtpSettings.host,
-        port: smtpSettings.port,
-        username: smtpSettings.user,
-        password: smtpSettings.password,
+      const port = Number(smtpSettings.port) || 587;
+      const client = new SMTPClient({
+        connection: {
+          hostname: smtpSettings.host,
+          port,
+          tls: port === 465,
+          auth: {
+            username: smtpSettings.user,
+            password: smtpSettings.password,
+          },
+        },
       });
 
       await client.send({
         from: smtpSettings.sender_email || smtpSettings.user,
         to: recipientEmail,
-        subject: subject,
-        content: htmlContent,
+        subject,
+        content: "Versão em texto do e-mail.",
         html: htmlContent,
       });
 
