@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SmtpClient } from "https://deno.land/x/smtp@v0.7.0/mod.ts";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -103,24 +103,30 @@ serve(async (req) => {
     }
 
     if (smtpSettings) {
-      const client = new SmtpClient();
-      await client.connectTLS({
-        hostname: smtpSettings.host,
-        port: smtpSettings.port,
-        username: smtpSettings.user,
-        password: smtpSettings.password,
+      const port = Number(smtpSettings.port) || 587;
+      // 465 = TLS implícito; 587/25 = STARTTLS
+      const client = new SMTPClient({
+        connection: {
+          hostname: smtpSettings.host,
+          port,
+          tls: port === 465,
+          auth: {
+            username: smtpSettings.user,
+            password: smtpSettings.password,
+          },
+        },
       });
 
       await client.send({
         from: smtpSettings.sender_email || smtpSettings.user,
         to: recipientEmail,
-        subject: subject,
-        content: content,
+        subject,
+        content: "Versão em texto do e-mail.",
         html: content,
       });
 
       await client.close();
-      
+
       return new Response(JSON.stringify({ success: true, method: "smtp" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
