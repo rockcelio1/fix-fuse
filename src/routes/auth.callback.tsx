@@ -88,7 +88,7 @@ function AuthCallback() {
         }
 
         toast.success(`Bem-vindo, ${fullName}!`);
-        navigate({ to: "/" });
+        navigate({ to: "/dashboard" });
       } catch (error: any) {
         console.error("Auth callback error:", error);
         toast.error("Erro ao processar login. Verifique se o provider Azure está habilitado.");
