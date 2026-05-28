@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Settings, Loader2, Send } from "lucide-react";
+import { Settings, Loader2, Send, CheckCircle2 } from "lucide-react";
 
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
@@ -48,7 +47,7 @@ export default function EmailSettingsPage() {
     setIsTesting(true);
     
     try {
-      console.log("Iniciando teste de e-mail para:", testEmail);
+      console.log("Iniciando teste de e-mail via Lovable Emails para:", testEmail);
       
       const { data, error } = await supabase.functions.invoke("send-email", {
         body: { 
@@ -59,19 +58,19 @@ export default function EmailSettingsPage() {
       
       if (error) {
         console.error("Erro na chamada da Edge Function:", error);
-        toast.error(`Falha ao chamar função send-email: ${error.message}`);
+        toast.error(`Não foi possível enviar o e-mail pelo Lovable Emails. Verifique se o domínio de envio está verificado.`);
         return;
       }
       
       if (data?.success) {
-        toast.success("E-mail de teste enviado com sucesso.");
+        toast.success("E-mail de teste enviado com sucesso pelo Lovable Emails.");
       } else {
         console.error("Erro retornado pela função:", data?.error);
-        toast.error(`Falha no envio: ${data?.error || "Erro desconhecido"}`);
+        toast.error(`Não foi possível enviar o e-mail pelo Lovable Emails. ${data?.error || ""}`);
       }
     } catch (error: any) {
       console.error("Erro técnico capturado:", error);
-      toast.error(`Erro técnico ao testar SMTP: ${error.message || "Verifique as configurações no backend."}`);
+      toast.error(`Erro ao enviar pelo Lovable Emails: ${error.message}`);
     } finally {
       setIsTesting(false);
     }
@@ -89,19 +88,24 @@ export default function EmailSettingsPage() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <Settings className="w-6 h-6 text-primary" />
-            <CardTitle>Teste de Envio</CardTitle>
+            <CardTitle>Status do Sistema</CardTitle>
           </div>
-          <CardDescription>As configurações SMTP ficam protegidas no backend. Informe apenas um e-mail para testar o envio.</CardDescription>
+          <CardDescription>
+            O envio de e-mails está configurado pelo Lovable Emails. As configurações SMTP foram desativadas.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 mb-4">
-            <p className="text-sm font-medium text-primary">Informação de Segurança</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Por motivos de segurança, o host, porta e credenciais do servidor SMTP são gerenciados apenas no backend (Secrets).
-            </p>
+          <div className="flex items-center gap-2 p-4 bg-green-500/10 rounded-xl border border-green-500/20 mb-4">
+            <CheckCircle2 className="w-5 h-5 text-green-500" />
+            <div>
+              <p className="text-sm font-medium text-green-600">Lovable Emails Ativo</p>
+              <p className="text-xs text-muted-foreground">
+                O sistema está utilizando a infraestrutura nativa para todos os disparos.
+              </p>
+            </div>
           </div>
           
-          <div className="space-y-2">
+          <div className="space-y-2 pt-4 border-t">
             <Label htmlFor="test-email">E-mail para teste</Label>
             <div className="flex flex-col gap-3 sm:flex-row sm:gap-2">
               <Input 
