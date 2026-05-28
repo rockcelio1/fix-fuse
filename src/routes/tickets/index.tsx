@@ -44,16 +44,7 @@ import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
-export const Route = createFileRoute("/tickets/")({
-  validateSearch: (search: Record<string, unknown>) => {
-    return {
-      search: (search.search as string) || "",
-      sortField: (search.sortField as string) || "created_at",
-      sortDirection: (search.sortDirection as "asc" | "desc") || "desc",
-    };
-  },
-  component: TicketListPage,
-});
+export default function TicketListPage() {
 
 const statusMap: Record<string, { label: string; color: string }> = {
   novo: { label: "Novo", color: "bg-blue-500 hover:bg-blue-600" },
@@ -74,7 +65,6 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   critica: { label: "Crítica", color: "text-red-600 bg-red-50" },
 };
 
-function TicketListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchParam = searchParams.get("search") || "";
   const sortFieldParam = searchParams.get("sortField") || "created_at";
@@ -449,10 +439,10 @@ function TicketListPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem onClick={() => navigate({ to: "/tickets/$ticketId", params: { ticketId: ticket.id } })}>
+                              <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
                                 <Eye className="mr-2 h-4 w-4" /> Visualizar
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => navigate({ to: "/tickets/edit/$ticketId", params: { ticketId: ticket.id } })}>
+                              <DropdownMenuItem onClick={() => navigate(`/chamados/edit/${ticket.id}`)}>
                                 <Edit className="mr-2 h-4 w-4" /> Alterar
                               </DropdownMenuItem>
                               {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
