@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
-import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -46,11 +45,6 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const UsuariosRoute = UsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -186,7 +180,6 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/settings': typeof SettingsRoute
   '/usuarios': typeof UsuariosRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/ai': typeof AdminAiRoute
@@ -216,7 +209,6 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/settings': typeof SettingsRoute
   '/usuarios': typeof UsuariosRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/ai': typeof AdminAiRoute
@@ -247,7 +239,6 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/settings': typeof SettingsRoute
   '/usuarios': typeof UsuariosRoute
   '/verify-email': typeof VerifyEmailRoute
   '/admin/ai': typeof AdminAiRoute
@@ -279,7 +270,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/register'
     | '/reset-password'
-    | '/settings'
     | '/usuarios'
     | '/verify-email'
     | '/admin/ai'
@@ -309,7 +299,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/register'
     | '/reset-password'
-    | '/settings'
     | '/usuarios'
     | '/verify-email'
     | '/admin/ai'
@@ -339,7 +328,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/register'
     | '/reset-password'
-    | '/settings'
     | '/usuarios'
     | '/verify-email'
     | '/admin/ai'
@@ -370,7 +358,6 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  SettingsRoute: typeof SettingsRoute
   UsuariosRoute: typeof UsuariosRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AdminAiRoute: typeof AdminAiRoute
@@ -408,13 +395,6 @@ declare module '@tanstack/react-router' {
       path: '/usuarios'
       fullPath: '/usuarios'
       preLoaderRoute: typeof UsuariosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -602,7 +582,6 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  SettingsRoute: SettingsRoute,
   UsuariosRoute: UsuariosRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AdminAiRoute: AdminAiRoute,
