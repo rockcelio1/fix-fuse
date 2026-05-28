@@ -63,12 +63,12 @@ function EmailSettingsPage() {
       
       if (error) {
         console.error("Erro na chamada da Edge Function:", error);
-        toast.error(`Falha ao chamar função de envio: ${error.message}`);
+        toast.error(`Falha ao chamar função send-email: ${error.message}`);
         return;
       }
       
       if (data?.success) {
-        toast.success(data.message || "E-mail de teste enviado com sucesso.");
+        toast.success("E-mail de teste enviado com sucesso.");
       } else {
         console.error("Erro retornado pela função:", data?.error);
         toast.error(`Falha no envio: ${data?.error || "Erro desconhecido"}`);
