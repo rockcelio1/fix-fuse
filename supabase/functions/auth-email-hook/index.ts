@@ -32,12 +32,14 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
   magiclink: MagicLinkEmail,
   recovery: RecoveryEmail,
   email_change: EmailChangeEmail,
-  reauthentication: ReauthenticationEmail,
+const EMAIL_SUBJECTS: Record<string, string> = {
+  signup: 'Confirme seu cadastro - FACOM Service Desk',
+  invite: 'Você foi convidado - FACOM Service Desk',
+  magiclink: 'Seu link de acesso - FACOM Service Desk',
+  recovery: 'Recuperação de senha - FACOM Service Desk',
+  email_change: 'Confirme seu novo e-mail - FACOM Service Desk',
+  reauthentication: 'Seu código de verificação - FACOM Service Desk',
 }
-
-// Configuration
-const SITE_NAME = "FACOM Service Desk"
-const SENDER_DOMAIN = "notify.chamado.facom.com.br"
 const ROOT_DOMAIN = "chamado.facom.com.br"
 const FROM_DOMAIN = "chamado.facom.com.br" // Domain shown in From address (may be root or sender subdomain)
 
