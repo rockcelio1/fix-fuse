@@ -31,31 +31,10 @@ export async function sendEmail({ to, subject, content, html, context, sentBy, s
 
     if (queueError) throw queueError;
 
-    // Log the intent to send
-    await supabaseClient.from("email_send_logs").insert({
-      email_to: to,
-      subject,
-      status: "queued",
-      provider: "lovable_emails",
-      sent_by: sentBy,
-      context,
-    });
-
+    // Note: The public.enqueue_email RPC now handles logging into email_send_log automatically.
     return { success: true };
   } catch (error: any) {
     console.error("Erro ao enfileirar e-mail:", error);
-    
-    // Log error
-    await supabaseClient.from("email_send_logs").insert({
-      email_to: to,
-      subject,
-      status: "error",
-      provider: "lovable_emails",
-      error_message: error.message,
-      sent_by: sentBy,
-      context,
-    });
-
     throw error;
   }
 }
