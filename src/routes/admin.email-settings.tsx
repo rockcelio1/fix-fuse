@@ -338,6 +338,7 @@ function EmailSettingsPage() {
                     </div>
                     <Switch 
                       checked={s.is_enabled} 
+                      disabled={!isAdmin}
                       onCheckedChange={(val) => updateSettingMutation.mutate({ id: s.id, is_enabled: val })} 
                     />
                   </div>
