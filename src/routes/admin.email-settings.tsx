@@ -54,22 +54,21 @@ function EmailSettingsPage() {
     try {
       console.log("Iniciando teste de e-mail para:", testEmail);
       
-      const { data, error } = await supabase.functions.invoke("send-system-email", {
+      const { data, error } = await supabase.functions.invoke("send-email", {
         body: { 
           to: testEmail,
-          subject: 'Teste de envio - FACOM Service Desk',
-          message: 'Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações de SMTP estão corretas.'
+          type: 'test'
         }
       });
       
       if (error) {
         console.error("Erro na chamada da Edge Function:", error);
-        toast.error(`Falha ao chamar função de envio: ${error.message}`);
+        toast.error(`Falha ao chamar função send-email: ${error.message}`);
         return;
       }
       
       if (data?.success) {
-        toast.success(data.message || "E-mail de teste enviado com sucesso.");
+        toast.success("E-mail de teste enviado com sucesso.");
       } else {
         console.error("Erro retornado pela função:", data?.error);
         toast.error(`Falha no envio: ${data?.error || "Erro desconhecido"}`);
