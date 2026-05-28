@@ -20,6 +20,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 // Import components
 import LoginComponent from "./routes/login";
 import DashboardComponent from "./routes/dashboard";
+import TicketListPage from "./routes/tickets/index";
+import TicketDetailsPage from "./routes/tickets/$ticketId";
+import NewTicketPage from "./routes/tickets/new";
+import SettingsPage from "./routes/settings";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -236,8 +240,11 @@ export default function App() {
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route path="/dashboard" element={<DashboardComponent />} />
-            <Route path="/chamados" element={<div>Chamados (Work in progress)</div>} />
-            <Route path="/configuracoes" element={<div>Configurações (Work in progress)</div>} />
+            <Route path="/chamados" element={<TicketListPage />} />
+            <Route path="/chamados/new" element={<NewTicketPage />} />
+            <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
