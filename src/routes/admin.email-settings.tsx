@@ -54,11 +54,10 @@ function EmailSettingsPage() {
     try {
       console.log("Iniciando teste de e-mail para:", testEmail);
       
-      const { data, error } = await supabase.functions.invoke("send-system-email", {
+      const { data, error } = await supabase.functions.invoke("send-email", {
         body: { 
           to: testEmail,
-          subject: 'Teste de envio - FACOM Service Desk',
-          message: 'Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações de SMTP estão corretas.'
+          type: 'test'
         }
       });
       
