@@ -70,17 +70,23 @@ serve(async (req) => {
     let result;
     if (smtpData.id) {
       // Update existing
+      const updatePayload: any = {
+        host: smtpData.host,
+        port: smtpData.port,
+        user: smtpData.user,
+        encryption: smtpData.encryption,
+        sender_email: smtpData.sender_email,
+        is_active: true
+      };
+
+      // Only update password if provided
+      if (smtpData.password && smtpData.password.trim() !== "") {
+        updatePayload.password = smtpData.password;
+      }
+
       result = await adminClient
         .from("smtp_settings")
-        .update({
-          host: smtpData.host,
-          port: smtpData.port,
-          user: smtpData.user,
-          password: smtpData.password,
-          encryption: smtpData.encryption,
-          sender_email: smtpData.sender_email,
-          is_active: true
-        })
+        .update(updatePayload)
         .eq("id", smtpData.id)
         .select()
         .single();
