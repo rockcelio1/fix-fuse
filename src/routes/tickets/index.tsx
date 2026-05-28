@@ -1,4 +1,3 @@
-import { createFileRoute } from '@tanstack/react-router'
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
