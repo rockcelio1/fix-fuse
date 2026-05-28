@@ -19,7 +19,7 @@ async function fetchUserData(userId: string, metadata?: any) {
     if (metadata && (!profile || !profile.full_name || !profile.provider)) {
       const email = metadata.email || profile?.email || "";
       
-      // Additional security: Ensure SSO users are from the correct domain if the trigger didn't catch it
+      // Additional security: Ensure SSO users are from the correct domain
       const isSSO = metadata.provider === 'sso' || metadata.iss?.includes('sso');
       if (isSSO && !email.toLowerCase().endsWith('@facom.com.br')) {
         console.error("Access denied: SSO domain mismatch", email);
@@ -33,6 +33,8 @@ async function fetchUserData(userId: string, metadata?: any) {
         email_confirmed: true,
         status: 'active',
         is_active: true,
+        role: profile?.role || 'solicitante', // Default role as requested
+        phone: profile?.phone || "", // Ensure phone is empty or kept
       };
 
       if (isSSO) {
@@ -50,11 +52,11 @@ async function fetchUserData(userId: string, metadata?: any) {
         } else {
           profile = newProfile as Profile;
           
-          // Ensure role is set
+          // Sync with user_roles table for consistency with existing system
           await supabase.from("user_roles").insert({
             user_id: userId,
             role: 'solicitante'
-          });
+          }).onConflict(['user_id', 'role']).ignore();
         }
       } else {
         const { data: updatedProfile } = await supabase.from("profiles").update(updates).eq("id", userId).select().single();
