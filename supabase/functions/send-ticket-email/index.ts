@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { sendEmail as smtpSendEmail } from "../_shared/smtp-helper.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -120,98 +120,20 @@ serve(async (req) => {
        `;
     }
 
-    if (smtpSettings) {
-      const port = Number(smtpSettings.port) || 587;
-      const encryption = smtpSettings.encryption?.toLowerCase();
-      
-      // Determine if we should use implicit TLS (SSL) or STARTTLS
-      // SSL (port 465) usually uses implicit TLS.
-      // TLS (port 587) uses STARTTLS.
-      const useImplicitTls = encryption === 'ssl' || port === 465;
-      
-      console.log(`Connecting to ${smtpSettings.host}:${port} with encryption: ${encryption} (Implicit TLS: ${useImplicitTls})`);
+    // Use the shared SMTP helper which uses environment variables
+    await smtpSendEmail({
+      to: recipientEmail,
+      subject,
+      content: type === "resolved" ? "Chamado Resolvido" : "Notificação FACOM Central",
+      html: content,
+      context: type || "ticket_notification",
+      supabaseClient,
+    });
 
-      const client = new SMTPClient({
-        connection: {
-          hostname: smtpSettings.host,
-          port: port,
-          tls: useImplicitTls,
-          auth: {
-            username: smtpSettings.user,
-            password: smtpSettings.password,
-          },
-        },
-      });
+    return new Response(JSON.stringify({ success: true, method: "smtp_env" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
 
-      try {
-        await client.send({
-          from: smtpSettings.sender_email || smtpSettings.user,
-          to: recipientEmail,
-          subject,
-          content: "Notificação FACOM Central",
-          html: content,
-        });
-      } finally {
-        try { await client.close(); } catch (_) { /* ignore */ }
-      }
-
-      return new Response(JSON.stringify({ success: true, method: "smtp" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Fallback to Microsoft Graph if no SMTP configured
-    const { data: graphSettings } = await supabaseClient
-      .from("microsoft_365_settings")
-      .select("*")
-      .maybeSingle();
-
-    if (graphSettings) {
-      const { tenant_id, client_id, client_secret } = graphSettings;
-      const tokenResponse = await fetch(
-        `https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id,
-            client_secret,
-            scope: "https://graph.microsoft.com/.default",
-            grant_type: "client_credentials",
-          }),
-        }
-      );
-      const tokenData = await tokenResponse.json();
-      if (!tokenResponse.ok) throw new Error(tokenData.error_description || tokenData.error);
-      const accessToken = tokenData.access_token;
-
-      const sendResponse = await fetch(`https://graph.microsoft.com/v1.0/users/processos@facom.com.br/sendMail`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            subject,
-            body: { contentType: "HTML", content },
-            toRecipients: [{ emailAddress: { address: recipientEmail } }],
-          },
-          saveToSentItems: "false",
-        }),
-      });
-
-      if (!sendResponse.ok) {
-        const errorData = await sendResponse.json();
-        throw new Error(`Falha ao enviar e-mail via Graph API: ${errorData?.error?.message}`);
-      }
-
-      return new Response(JSON.stringify({ success: true, method: "graph" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    throw new Error("Configurações SMTP ou Microsoft 365 não encontradas.");
   } catch (error) {
     console.error("Function error:", error);
     return new Response(JSON.stringify({ success: false, error: error.message }), {
