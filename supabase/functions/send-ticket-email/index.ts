@@ -73,16 +73,34 @@ serve(async (req) => {
     } else if (type === "test") {
       subject = "Teste de Configuração de E-mail - FACOM";
       content = `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-          <h2 style="color: #10b981;">Conexão Bem-sucedida!</h2>
-          <p>Este é um e-mail de teste enviado para validar as configurações de SMTP do sistema FACOM.</p>
-          <p>Se você recebeu este e-mail, as configurações estão corretas.</p>
-          <div style="text-align: center; margin-top: 30px;">
-            <a href="${appUrl}" 
-               style="background-color: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold;">
-               Acessar o Sistema
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; color: #1e293b;">
+          <div style="text-align: center; margin-bottom: 30px;">
+             <h1 style="color: #10b981; margin-bottom: 8px; font-size: 24px; font-weight: 800; letter-spacing: -0.025em;">FACOM CENTRAL</h1>
+             <div style="height: 4px; width: 60px; background: #10b981; margin: 0 auto; border-radius: 2px;"></div>
+          </div>
+          
+          <h2 style="color: #0f172a; font-size: 20px; font-weight: 700; margin-bottom: 16px; text-align: center;">Conexão Bem-sucedida!</h2>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 24px;">Olá,</p>
+          <p style="font-size: 16px; line-height: 1.6; margin-bottom: 24px;">Este é um e-mail de teste enviado para confirmar que as configurações de SMTP do sistema estão funcionando corretamente.</p>
+          
+          <div style="text-align: center; margin-bottom: 20px;">
+            <a href="${appUrl}/admin/email-settings" 
+               style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 15px;">
+               CONFIGURAÇÕES DE E-MAIL
             </a>
           </div>
+          
+          <div style="text-align: center;">
+            <a href="${appUrl}" 
+               style="display: inline-block; background-color: #f1f5f9; color: #475569; padding: 14px 28px; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 15px;">
+               IR PARA O DASHBOARD
+            </a>
+          </div>
+          
+          <p style="font-size: 14px; color: #64748b; text-align: center; margin-top: 40px; border-top: 1px solid #f1f5f9; padding-top: 24px;">
+            Central de Serviços FACOM<br>
+            &copy; 2026 FACOM - Tecnologia e Inovação.
+          </p>
         </div>
       `;
     } else {
@@ -104,20 +122,28 @@ serve(async (req) => {
 
     if (smtpSettings) {
       const port = Number(smtpSettings.port) || 587;
-      const useTls = port === 465;
+      const encryption = smtpSettings.encryption?.toLowerCase();
+      
+      // Determine if we should use implicit TLS (SSL) or STARTTLS
+      // SSL (port 465) usually uses implicit TLS.
+      // TLS (port 587) uses STARTTLS.
+      const useImplicitTls = encryption === 'ssl' || port === 465;
+      
+      console.log(`Connecting to ${smtpSettings.host}:${port} with encryption: ${encryption} (Implicit TLS: ${useImplicitTls})`);
+
       const client = new SMTPClient({
         connection: {
           hostname: smtpSettings.host,
           port,
-          tls: useTls,
+          tls: useImplicitTls,
           auth: {
             username: smtpSettings.user,
             password: smtpSettings.password,
           },
         },
         debug: {
-          allowUnsecure: !useTls,
-          noStartTLS: false,
+          allowUnsecure: encryption === 'none' || !useImplicitTls,
+          noStartTLS: encryption === 'none',
         },
         client: {
           warning: "log",

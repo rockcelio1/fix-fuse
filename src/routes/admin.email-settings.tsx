@@ -189,7 +189,13 @@ function EmailSettingsPage() {
                 <Label>Criptografia</Label>
                 <Select 
                   value={smtpConfig.encryption} 
-                  onValueChange={v => setSmtpConfig({...smtpConfig, encryption: v})}
+                  onValueChange={v => {
+                    let newPort = smtpConfig.port;
+                    if (v === "ssl") newPort = 465;
+                    else if (v === "tls") newPort = 587;
+                    else if (v === "none") newPort = 25;
+                    setSmtpConfig({...smtpConfig, encryption: v, port: newPort});
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione" />
