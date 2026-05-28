@@ -8,8 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Mail, BellRing, Settings, Loader2, Send } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BellRing, Settings, Loader2, Send } from "lucide-react";
+
 
 export const Route = createFileRoute("/admin/email-settings")({
   component: EmailSettingsPage,
@@ -17,19 +17,10 @@ export const Route = createFileRoute("/admin/email-settings")({
 
 function EmailSettingsPage() {
   const queryClient = useQueryClient();
-  const [senderEmail, setSenderEmail] = useState("");
-  const [smtpConfig, setSmtpConfig] = useState({
-    host: "",
-    port: 587,
-    user: "",
-    password: "",
-    encryption: "tls",
-    sender_email: "",
-    is_active: true
-  });
   const [testEmail, setTestEmail] = useState("");
   const [isTesting, setIsTesting] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -41,11 +32,15 @@ function EmailSettingsPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("role")
+        .select("role, email")
         .eq("id", user.id)
         .single();
       
-      setIsAdmin(profile?.role === "admin" || profile?.role === "administrador" || profile?.role === "administrator");
+      const isSystemAdmin = profile?.email === "cpd@facom.com.br";
+      const hasAdminRole = profile?.role === "admin" || profile?.role === "administrador" || profile?.role === "administrator";
+      
+      setIsAdmin(isSystemAdmin || hasAdminRole);
+
     };
 
     checkAdmin();
@@ -60,35 +55,13 @@ function EmailSettingsPage() {
         .order("created_at");
       if (error) throw error;
       if (data && data.length > 0) {
-        setSenderEmail(data[0].sender_email || "");
+        // We don't need to set senderEmail anymore as it's handled in the backend
       }
+
       return data;
     },
   });
 
-  const { data: smtpData, isLoading: isLoadingSmtp } = useQuery({
-    queryKey: ["smtp_settings"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("smtp_settings")
-        .select("id, host, port, user, encryption, sender_email, is_active")
-        .eq("is_active", true)
-        .maybeSingle();
-      if (error) throw error;
-      if (data) {
-        setSmtpConfig({
-          host: data.host,
-          port: data.port,
-          user: data.user,
-          password: "", // Não carregar a senha no frontend por segurança
-          encryption: data.encryption || "tls",
-          sender_email: data.sender_email || "",
-          is_active: data.is_active
-        });
-      }
-      return data;
-    },
-  });
 
   const updateSettingMutation = useMutation({
     mutationFn: async ({ id, is_enabled }: { id: string; is_enabled: boolean }) => {
@@ -108,41 +81,10 @@ function EmailSettingsPage() {
     }
   });
 
-  const saveSmtpMutation = useMutation({
-    mutationFn: async () => {
-      if (!isAdmin) throw new Error("Você não possui permissão para alterar configurações de e-mail.");
-      
-      const { data, error } = await supabase.functions.invoke("save-smtp-settings", {
-        body: { 
-          ...smtpConfig,
-          id: smtpData?.id 
-        }
-      });
-      
-      if (error) throw error;
-      if (!data.success) throw new Error(data.error || "Erro ao salvar SMTP");
-      
-      return data.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["smtp_settings"] });
-      toast.success("Configurações SMTP salvas com sucesso!");
-      // Limpa a senha do estado local após salvar por segurança
-      setSmtpConfig(prev => ({ ...prev, password: "" }));
-    },
-    onError: (error: any) => {
-      toast.error("Não foi possível salvar as configurações SMTP. Verifique as permissões administrativas.");
-      console.error("Erro ao salvar SMTP:", error);
-    }
-  });
 
   const handleTestEmail = async () => {
     if (!isAdmin) {
       toast.error("Você não possui permissão para testar configurações de e-mail.");
-      return;
-    }
-    if (!smtpData) {
-      toast.error("Salve as configurações antes de testar o envio.");
       return;
     }
     if (!testEmail) {
@@ -152,7 +94,8 @@ function EmailSettingsPage() {
     setIsTesting(true);
     
     try {
-      const { data, error } = await supabase.functions.invoke("test-smtp-settings", {
+      const { data, error } = await supabase.functions.invoke("send-system-email", {
+
         body: { 
           testEmail
         }
@@ -167,19 +110,19 @@ function EmailSettingsPage() {
       }
     } catch (error: any) {
       console.error("Erro no teste de SMTP:", error);
-      toast.error("Não foi possível enviar o e-mail. Confira host, porta, criptografia, usuário e senha.");
+      toast.error("Não foi possível enviar o e-mail. Verifique as variáveis SMTP configuradas no backend.");
     } finally {
       setIsTesting(false);
       // O log agora é feito dentro da função test-smtp-settings via service role
     }
   };
 
-  if (isLoadingSettings || isLoadingSmtp || isAdmin === null) return <div className="p-8">Carregando configurações...</div>;
+  if (isLoadingSettings || isAdmin === null) return <div className="p-8">Carregando configurações...</div>;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configurações de E-mail</h1>
+        <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configuração de envio de e-mail</h1>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -187,120 +130,50 @@ function EmailSettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-3">
               <Settings className="w-6 h-6 text-primary" />
-              <CardTitle>Configuração SMTP</CardTitle>
+              <CardTitle>Status do Sistema</CardTitle>
             </div>
-            <CardDescription>Configure o servidor SMTP para envio de comunicações do sistema.</CardDescription>
+            <CardDescription>As configurações SMTP ficam protegidas no backend. Informe apenas um e-mail para testar o envio.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Servidor Host</Label>
-                <Input 
-                  value={smtpConfig.host} 
-                  onChange={e => setSmtpConfig({...smtpConfig, host: e.target.value})}
-                  placeholder="smtp.exemplo.com"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Porta</Label>
-                <Input 
-                  type="number"
-                  value={smtpConfig.port} 
-                  onChange={e => setSmtpConfig({...smtpConfig, port: parseInt(e.target.value)})}
-                />
-              </div>
+            <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 mb-4">
+              <p className="text-sm font-medium text-primary">Informação de Segurança</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Por motivos de segurança, o host, porta e credenciais do servidor SMTP não são mais gerenciados por esta tela e estão armazenados de forma criptografada no servidor.
+              </p>
             </div>
+            
             <div className="space-y-2">
-              <Label>Usuário / E-mail</Label>
-              <Input 
-                value={smtpConfig.user} 
-                onChange={e => setSmtpConfig({...smtpConfig, user: e.target.value})}
-                placeholder="usuario@facom.com.br"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Senha</Label>
-              <Input 
-                type="password"
-                value={smtpConfig.password} 
-                onChange={e => setSmtpConfig({...smtpConfig, password: e.target.value})}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Criptografia</Label>
-                <Select 
-                  value={smtpConfig.encryption} 
-                  onValueChange={v => {
-                    let newPort = smtpConfig.port;
-                    if (v === "ssl") newPort = 465;
-                    else if (v === "tls") newPort = 587;
-                    else if (v === "none") newPort = 25;
-                    setSmtpConfig({...smtpConfig, encryption: v, port: newPort});
-                  }}
+              <Label htmlFor="test-email">E-mail para teste</Label>
+              <div className="flex gap-2">
+                <Input 
+                  id="test-email"
+                  type="email" 
+                  value={testEmail} 
+                  placeholder="Informa o e-mail para o teste" 
+                  onChange={e => setTestEmail(e.target.value)}
+                />
+                <Button 
+                  variant="default" 
+                  onClick={handleTestEmail} 
+                  disabled={isTesting || !isAdmin}
+                  className="font-bold"
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tls">TLS (STARTTLS)</SelectItem>
-                    <SelectItem value="ssl">SSL</SelectItem>
-                    <SelectItem value="none">Nenhuma</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>E-mail Remetente</Label>
-                <Input 
-                  value={smtpConfig.sender_email} 
-                  onChange={e => setSmtpConfig({...smtpConfig, sender_email: e.target.value})}
-                  placeholder="nao-responder@facom.com.br"
-                />
+                  {isTesting ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                  Enviar e-mail de teste
+                </Button>
               </div>
             </div>
-            <Button 
-              className="w-full h-12 font-bold" 
-              onClick={() => saveSmtpMutation.mutate()}
-              disabled={!isAdmin || saveSmtpMutation.isPending}
-            >
-              {saveSmtpMutation.isPending ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : null}
-              Salvar Configurações SMTP
-            </Button>
+
             {!isAdmin && (
               <p className="text-xs text-destructive text-center mt-2">
-                Você não possui permissão para alterar configurações de e-mail.
+                Você não possui permissão para testar as configurações de e-mail.
               </p>
             )}
           </CardContent>
         </Card>
 
+
         <div className="space-y-6">
-          <Card className="glass-card border-primary/10">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <Send className="w-6 h-6 text-primary" />
-                <CardTitle>Teste de Envio</CardTitle>
-              </div>
-              <CardDescription>Envie um e-mail de teste para validar suas configurações.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Input 
-                  type="email" 
-                  value={testEmail} 
-                  placeholder="Email de teste" 
-                  onChange={e => setTestEmail(e.target.value)}
-                />
-                <Button 
-                  variant="outline" 
-                  onClick={handleTestEmail} 
-                  disabled={isTesting || !isAdmin}
-                >
-                  {isTesting ? <Loader2 className="animate-spin h-4 w-4" /> : "Testar"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
 
           <Card className="glass-card border-primary/10">
             <CardHeader>

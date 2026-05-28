@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { sendEmail as smtpSendEmail } from "../_shared/smtp-helper.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -62,71 +62,32 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { data: smtpSettings, error: smtpError } = await adminClient
-      .from("smtp_settings")
-      .select("*")
-      .eq("is_active", true)
-      .maybeSingle();
+    const subject = "Teste de envio - FACOM Service Desk";
+    const body = "Este é um e-mail de teste do sistema FACOM Service Desk.\n\nSe você recebeu esta mensagem, o envio de e-mail está funcionando corretamente.";
+    const html = `
+      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+        <h1 style="color: #2563eb; text-align: center;">FACOM Service Desk</h1>
+        <p style="font-size: 16px; line-height: 1.6;">Este é um e-mail de teste do sistema <strong>FACOM Service Desk</strong>.</p>
+        <p style="font-size: 16px; line-height: 1.6;">Se você recebeu esta mensagem, o envio de e-mail está funcionando corretamente.</p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+        <p style="font-size: 12px; color: #666; text-align: center;">&copy; 2026 FACOM Central</p>
+      </div>
+    `;
 
-    if (smtpError || !smtpSettings) {
-      throw new Error("Configurações SMTP não encontradas ou inativas.");
-    }
-
-    const port = Number(smtpSettings.port) || 587;
-    const encryption = smtpSettings.encryption?.toLowerCase();
-    const useImplicitTls = encryption === 'ssl' || port === 465;
-
-    const client = new SMTPClient({
-      connection: {
-        hostname: smtpSettings.host,
-        port: port,
-        tls: useImplicitTls,
-        auth: {
-          username: smtpSettings.user,
-          password: smtpSettings.password,
-        },
-      },
+    await smtpSendEmail({
+      to: testEmail,
+      subject,
+      content: body,
+      html,
+      context: "test",
+      sentBy: user.id,
+      supabaseClient: adminClient,
     });
 
-    let status = 'failure';
-    let errorMessage = '';
+    return new Response(JSON.stringify({ success: true }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
 
-    try {
-      const subject = "Teste de Configuração de E-mail - FACOM";
-      const content = `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
-          <h1 style="color: #10b981; text-align: center;">Conexão SMTP Bem-sucedida!</h1>
-          <p>Este é um e-mail de teste enviado pela Central de Serviços FACOM.</p>
-          <p>Se você recebeu este e-mail, as configurações de SMTP estão funcionando corretamente.</p>
-          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #666; text-align: center;">&copy; 2026 FACOM Central</p>
-        </div>
-      `;
-
-      await client.send({
-        from: smtpSettings.sender_email || smtpSettings.user,
-        to: testEmail,
-        subject,
-        content: "Teste de SMTP - FACOM Central",
-        html: content,
-      });
-
-      status = 'success';
-    } catch (err) {
-      errorMessage = err.message;
-      throw err;
-    } finally {
-      try { await client.close(); } catch (_) { /* ignore */ }
-      
-      // Log test result using service role
-      await adminClient.from('smtp_test_logs').insert([{
-        smtp_setting_id: smtpSettings.id,
-        test_email: testEmail,
-        status,
-        message: errorMessage || "Sucesso",
-        tested_by: user.id
-      }]);
-    }
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
