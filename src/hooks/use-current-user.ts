@@ -80,7 +80,17 @@ export function useCurrentUser() {
     let mounted = true;
 
     const initializeUser = async (userId: string, metadata?: any) => {
-      const { profile, role } = await fetchUserData(userId, metadata);
+      const { profile, role, error } = await fetchUserData(userId, metadata);
+      if (error) {
+        await supabase.auth.signOut();
+        toast.error(error);
+        if (mounted) {
+          setUser(null);
+          setRole(null);
+          setLoading(false);
+        }
+        return;
+      }
       if (mounted) {
         setUser(profile);
         setRole(role);
