@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -223,12 +223,12 @@ function DashboardComponent() {
         </div>
         <div className="flex items-center gap-4">
           <HelpTooltip elementKey="monitor-btn">
-            <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate({ to: "/tickets" as any })}>
+            <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate("/chamados")}>
               Meus Atendimentos
             </Button>
           </HelpTooltip>
           <HelpTooltip elementKey="new-ticket-btn">
-            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate({ to: "/tickets/new" as any })}>
+            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate("/chamados/new")}>
               <Plus className="mr-2 h-5 w-5" /> NOVO CHAMADO
             </Button>
           </HelpTooltip>
@@ -249,7 +249,7 @@ function DashboardComponent() {
             whileHover={{ scale: 1.05, rotateY: 10 }}
             whileTap={{ scale: 0.95 }}
             className="cursor-pointer"
-            onClick={() => navigate({ to: s.path as any })}
+            onClick={() => navigate(s.path.replace("/tickets", "/chamados"))}
           >
             <Card className="glass-card border-none shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_50px_rgba(232,93,58,0.2)] transition-all duration-500 relative overflow-hidden group">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -275,7 +275,7 @@ function DashboardComponent() {
         >
           <Card 
             className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)] transition-all duration-500"
-            onClick={() => navigate({ to: "/tickets" as any })}
+            onClick={() => navigate("/chamados")}
           >
             <CardHeader className="flex flex-row items-center justify-between relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 animate-pulse" />
@@ -324,7 +324,7 @@ function DashboardComponent() {
         >
           <Card 
             className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(232,93,58,0.15)] transition-all duration-500"
-            onClick={() => navigate({ to: "/tickets" as any })}
+            onClick={() => navigate("/chamados")}
           >
             <CardHeader>
               <CardTitle className="text-lg font-bold flex items-center gap-2">
@@ -373,7 +373,7 @@ function DashboardComponent() {
         >
           <Card 
             className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] cursor-pointer hover:shadow-[0_30px_60px_rgba(16,185,129,0.15)] transition-all duration-500"
-            onClick={() => navigate({ to: "/admin/evaluations" as any })}
+            onClick={() => navigate("/admin/evaluations")}
           >
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -416,7 +416,7 @@ function DashboardComponent() {
                 </CardTitle>
                 <CardDescription>Seus chamados mais recentes.</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" className="rounded-xl font-bold hover:bg-primary/10" onClick={() => navigate({ to: "/tickets" as any })}>
+              <Button variant="ghost" size="sm" className="rounded-xl font-bold hover:bg-primary/10" onClick={() => navigate("/chamados")}>
                 VER TODOS
               </Button>
             </div>
@@ -428,7 +428,7 @@ function DashboardComponent() {
                   <div 
                     key={ticket.id} 
                     className="flex items-center justify-between p-4 rounded-2xl bg-background/40 border border-border/10 hover:border-primary/20 hover:bg-primary/5 transition-all cursor-pointer group"
-                    onClick={() => navigate({ to: `/tickets/${ticket.id}` as any })}
+                    onClick={() => navigate(`/chamados/${ticket.id}`)}
                   >
                     <div className="flex items-center gap-4">
                       <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold">
