@@ -24,10 +24,32 @@ function EmailSettingsPage() {
     user: "",
     password: "",
     encryption: "tls",
-    sender_email: ""
+    sender_email: "",
+    is_active: true
   });
   const [testEmail, setTestEmail] = useState("");
   const [isTesting, setIsTesting] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+      
+      setIsAdmin(profile?.role === "admin" || profile?.role === "administrador");
+    };
+
+    checkAdmin();
+  }, []);
 
   const { data: settings, isLoading: isLoadingSettings } = useQuery({
     queryKey: ["email_notifications_settings"],
@@ -50,6 +72,7 @@ function EmailSettingsPage() {
       const { data, error } = await supabase
         .from("smtp_settings")
         .select("*")
+        .eq("is_active", true)
         .maybeSingle();
       if (error) throw error;
       if (data) {
@@ -58,8 +81,9 @@ function EmailSettingsPage() {
           port: data.port,
           user: data.user,
           password: data.password,
-          encryption: data.encryption,
-          sender_email: data.sender_email
+          encryption: data.encryption || "tls",
+          sender_email: data.sender_email || "",
+          is_active: data.is_active
         });
       }
       return data;
@@ -68,6 +92,7 @@ function EmailSettingsPage() {
 
   const updateSettingMutation = useMutation({
     mutationFn: async ({ id, is_enabled }: { id: string; is_enabled: boolean }) => {
+      if (!isAdmin) throw new Error("Você não possui permissão para alterar configurações de e-mail.");
       const { error } = await supabase
         .from("email_notifications_settings")
         .update({ is_enabled })
@@ -78,10 +103,15 @@ function EmailSettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["email_notifications_settings"] });
       toast.success("Configuração atualizada");
     },
+    onError: (error: any) => {
+      toast.error(error.message);
+    }
   });
 
   const saveSmtpMutation = useMutation({
     mutationFn: async () => {
+      if (!isAdmin) throw new Error("Você não possui permissão para alterar configurações de e-mail.");
+      
       if (smtpData) {
         const { error } = await supabase
           .from("smtp_settings")
@@ -99,17 +129,32 @@ function EmailSettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["smtp_settings"] });
       toast.success("Configurações SMTP salvas com sucesso!");
     },
-    onError: (error) => {
-      toast.error("Erro ao salvar SMTP: " + error.message);
+    onError: (error: any) => {
+      if (error.message.includes("violates row-level security policy")) {
+        toast.error("Seu usuário não tem permissão para salvar configurações SMTP. Verifique se está logado como administrador.");
+      } else {
+        toast.error("Erro ao salvar SMTP: " + error.message);
+      }
     }
   });
 
   const handleTestEmail = async () => {
+    if (!isAdmin) {
+      toast.error("Você não possui permissão para testar configurações de e-mail.");
+      return;
+    }
+    if (!smtpData) {
+      toast.error("Salve as configurações antes de testar o envio.");
+      return;
+    }
     if (!testEmail) {
       toast.error("Informe um e-mail para o teste");
       return;
     }
     setIsTesting(true);
+    let status = 'failure';
+    let message = '';
+    
     try {
       const { data, error } = await supabase.functions.invoke("send-ticket-email", {
         body: { 
@@ -119,20 +164,35 @@ function EmailSettingsPage() {
           useSmtp: true 
         }
       });
+      
       if (error) throw error;
+      
       if (data.success) {
-        toast.success("E-mail de teste enviado com sucesso!");
+        status = 'success';
+        toast.success("E-mail de teste enviado com sucesso.");
       } else {
-        throw new Error(data.error || "Erro desconhecido");
+        message = data.error || "Erro desconhecido";
+        throw new Error(message);
       }
     } catch (error: any) {
-      toast.error("Falha no teste: " + error.message);
+      message = error.message;
+      toast.error("Não foi possível enviar o e-mail. Confira host, porta, criptografia, usuário e senha.");
     } finally {
+      // Log the test result
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from('smtp_test_logs').insert([{
+        smtp_setting_id: smtpData?.id,
+        test_email: testEmail,
+        status,
+        message,
+        tested_by: user?.id
+      }]);
+      
       setIsTesting(false);
     }
   };
 
-  if (isLoadingSettings || isLoadingSmtp) return <div className="p-8">Carregando configurações...</div>;
+  if (isLoadingSettings || isLoadingSmtp || isAdmin === null) return <div className="p-8">Carregando configurações...</div>;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-6">
@@ -216,9 +276,19 @@ function EmailSettingsPage() {
                 />
               </div>
             </div>
-            <Button className="w-full h-12 font-bold" onClick={() => saveSmtpMutation.mutate()}>
+            <Button 
+              className="w-full h-12 font-bold" 
+              onClick={() => saveSmtpMutation.mutate()}
+              disabled={!isAdmin || saveSmtpMutation.isPending}
+            >
+              {saveSmtpMutation.isPending ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : null}
               Salvar Configurações SMTP
             </Button>
+            {!isAdmin && (
+              <p className="text-xs text-destructive text-center mt-2">
+                Você não possui permissão para alterar configurações de e-mail.
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -239,7 +309,11 @@ function EmailSettingsPage() {
                   placeholder="Email de teste" 
                   onChange={e => setTestEmail(e.target.value)}
                 />
-                <Button variant="outline" onClick={handleTestEmail} disabled={isTesting}>
+                <Button 
+                  variant="outline" 
+                  onClick={handleTestEmail} 
+                  disabled={isTesting || !isAdmin}
+                >
                   {isTesting ? <Loader2 className="animate-spin h-4 w-4" /> : "Testar"}
                 </Button>
               </div>
@@ -264,6 +338,7 @@ function EmailSettingsPage() {
                     </div>
                     <Switch 
                       checked={s.is_enabled} 
+                      disabled={!isAdmin}
                       onCheckedChange={(val) => updateSettingMutation.mutate({ id: s.id, is_enabled: val })} 
                     />
                   </div>
