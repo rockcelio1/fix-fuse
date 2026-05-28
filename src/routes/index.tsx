@@ -122,7 +122,8 @@ function DashboardComponent() {
             averageRating: Number(avgRating.toFixed(1))
           });
           setAllTickets(tickets);
-          setRecentTickets(tickets.slice(0, 5));
+          // Filtramos a timeline para exibir apenas os chamados do próprio usuário
+          setRecentTickets(tickets.filter(t => t.user_id === user.id).slice(0, 5));
           setEvaluations(evals);
         }
       } catch (err) {
