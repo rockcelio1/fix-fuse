@@ -330,3 +330,68 @@
 .animate-star-flash {
   animation: star-flash 1s ease-in-out infinite;
 }
+
+@keyframes sweep-flash {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+.animate-sweep-flash {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-sweep-flash::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.4),
+    transparent
+  );
+  animation: sweep-flash 2s infinite;
+}
+
+@keyframes rotating-border-thick {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.thick-rotating-border {
+  position: relative;
+  padding: 4px;
+  background: transparent;
+  border-radius: calc(var(--radius) + 4px);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.thick-rotating-border::before {
+  content: "";
+  position: absolute;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(
+    from 0deg,
+    var(--facom-orange),
+    var(--facom-yellow),
+    var(--facom-blue),
+    var(--facom-orange)
+  );
+  animation: rotating-border-thick 3s linear infinite;
+  z-index: 0;
+}
+
+.thick-rotating-border > * {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}

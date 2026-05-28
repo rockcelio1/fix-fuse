@@ -502,20 +502,24 @@ export default function NewTicketPage() {
               <Bot className="h-16 w-16 text-primary animate-bounce" />
             </div>
             <div className="text-center space-y-4 max-w-lg">
-              <h2 className="text-2xl font-black uppercase tracking-tight">Deseja falar com o Assistente Virtual?</h2>
-              <p className="text-muted-foreground font-medium">
+              <h2 className="text-2xl font-black uppercase tracking-tight animate-flash-text animate-sweep-flash py-2 px-4 rounded-lg">
+                <span className="text-4xl">DESEJA</span> FALAR COM O ASSISTENTE VIRTUAL?
+              </h2>
+              <p className="text-muted-foreground font-medium italic">
                 Nosso assistente pode resolver seu problema instantaneamente ou ajudar a detalhar melhor seu chamado.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md">
-              <Button 
-                variant="default" 
-                size="lg" 
-                className="flex-1 h-14 font-bold uppercase tracking-widest"
-                onClick={() => setShowAIPrompt(false)}
-              >
-                Sim, conversar agora
-              </Button>
+            <div className="flex flex-col sm:flex-row gap-8 w-full max-w-md items-center">
+              <div className="thick-rotating-border flex-1 w-full">
+                <Button 
+                  variant="default" 
+                  size="lg" 
+                  className="w-full h-14 font-black uppercase tracking-widest animate-sweep-flash bg-primary hover:bg-primary/90 shadow-[0_0_20px_rgba(233,117,36,0.5)]"
+                  onClick={() => setShowAIPrompt(false)}
+                >
+                  <span className="text-2xl mr-1">SIM,</span> CONVERSAR COM A IA
+                </Button>
+              </div>
               <Button 
                 variant="outline" 
                 size="lg" 
