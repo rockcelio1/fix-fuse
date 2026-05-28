@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { emailService } from "@/utils/emailService";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -172,13 +173,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     onSuccess: () => {
       // Enviar e-mail de atualização
       if (ticket) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "update",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Atualização de Chamado: ${ticket.ticket_number}`,
+          message: `Uma nova interação foi adicionada ao seu chamado ${ticket.ticket_number}.`,
+          type: "update"
         }).then();
       }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
@@ -219,13 +218,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       
       // Enviar e-mail de atualização
       if (ticket) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "update",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Chamado em Atendimento: ${ticket.ticket_number}`,
+          message: `O chamado ${ticket.ticket_number} começou a ser atendido.`,
+          type: "update"
         }).then();
       }
 
@@ -287,16 +284,12 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         }).then();
 
         // Enviar e-mail via Edge Function
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "resolved",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
-        }).then(({ error }) => {
-          if (error) console.error("Erro ao enviar e-mail:", error);
-        });
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Chamado Resolvido: ${ticket.ticket_number}`,
+          message: `O seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
+          type: "resolved"
+        }).then();
         
         // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
         // O Edge Function atual envia subject diferente dependendo do type.
@@ -332,13 +325,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       
       // Enviar e-mail de atualização
       if (ticket) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "update",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Chamado Reaberto: ${ticket.ticket_number}`,
+          message: `O chamado ${ticket.ticket_number} foi reaberto.`,
+          type: "update"
         }).then();
       }
 

@@ -329,7 +329,6 @@ export type Database = {
           is_enabled: boolean
           sender_email: string | null
           updated_at: string
-          use_smtp: boolean | null
         }
         Insert: {
           created_at?: string
@@ -339,7 +338,6 @@ export type Database = {
           is_enabled?: boolean
           sender_email?: string | null
           updated_at?: string
-          use_smtp?: boolean | null
         }
         Update: {
           created_at?: string
@@ -349,7 +347,6 @@ export type Database = {
           is_enabled?: boolean
           sender_email?: string | null
           updated_at?: string
-          use_smtp?: boolean | null
         }
         Relationships: []
       }
@@ -393,6 +390,7 @@ export type Database = {
           email_to: string
           error_message: string | null
           id: string
+          provider: string
           sent_by: string | null
           status: string
           subject: string
@@ -403,6 +401,7 @@ export type Database = {
           email_to: string
           error_message?: string | null
           id?: string
+          provider?: string
           sent_by?: string | null
           status: string
           subject: string
@@ -413,6 +412,7 @@ export type Database = {
           email_to?: string
           error_message?: string | null
           id?: string
+          provider?: string
           sent_by?: string | null
           status?: string
           subject?: string
@@ -1159,83 +1159,6 @@ export type Database = {
             columns: ["department_id"]
             isOneToOne: false
             referencedRelation: "departments"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      smtp_settings: {
-        Row: {
-          created_at: string
-          encryption: string
-          host: string
-          id: string
-          is_active: boolean
-          password: string
-          port: number
-          sender_email: string
-          updated_at: string
-          user: string
-        }
-        Insert: {
-          created_at?: string
-          encryption?: string
-          host: string
-          id?: string
-          is_active?: boolean
-          password: string
-          port?: number
-          sender_email: string
-          updated_at?: string
-          user: string
-        }
-        Update: {
-          created_at?: string
-          encryption?: string
-          host?: string
-          id?: string
-          is_active?: boolean
-          password?: string
-          port?: number
-          sender_email?: string
-          updated_at?: string
-          user?: string
-        }
-        Relationships: []
-      }
-      smtp_test_logs: {
-        Row: {
-          created_at: string
-          id: string
-          message: string | null
-          smtp_setting_id: string | null
-          status: string
-          test_email: string
-          tested_by: string | null
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          message?: string | null
-          smtp_setting_id?: string | null
-          status: string
-          test_email: string
-          tested_by?: string | null
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          message?: string | null
-          smtp_setting_id?: string | null
-          status?: string
-          test_email?: string
-          tested_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "smtp_test_logs_smtp_setting_id_fkey"
-            columns: ["smtp_setting_id"]
-            isOneToOne: false
-            referencedRelation: "smtp_settings"
             referencedColumns: ["id"]
           },
         ]

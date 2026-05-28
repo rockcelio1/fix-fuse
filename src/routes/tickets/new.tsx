@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { emailService } from "@/utils/emailService";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -314,13 +315,11 @@ export default function NewTicketPage() {
         : user?.email;
 
       if (recipientEmail && data) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: data.id,
-            type: "new",
-            recipientEmail: recipientEmail,
-            ticketNumber: data.ticket_number
-          }
+        emailService.sendEmail({
+          to: recipientEmail,
+          subject: `Chamado Aberto: ${data.ticket_number}`,
+          message: `Olá, seu chamado ${data.ticket_number} foi aberto com sucesso.`,
+          type: "new"
         }).then();
       }
       

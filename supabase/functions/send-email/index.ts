@@ -15,20 +15,7 @@ serve(async (req) => {
   }
 
   try {
-    console.log("send-email: Chamada recebida");
-    console.log("Método:", req.method);
-
-    // Initial check for required env vars to provide fast failure feedback
-    const requiredVars = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM_EMAIL"];
-    for (const v of requiredVars) {
-      if (!Deno.env.get(v)) {
-        console.error(`Erro: Variável ${v} não configurada.`);
-        return new Response(
-          JSON.stringify({ success: false, error: `${v} não configurado` }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
-        );
-      }
-    }
+    console.log("send-email: Chamada recebida (via Lovable Emails)");
 
     const { to, type, subject: customSubject, message: customMessage } = await req.json();
 
@@ -39,14 +26,7 @@ serve(async (req) => {
       );
     }
 
-    console.log("Destinatário recebido:", to);
-    console.log("Tipo de e-mail:", type);
-    console.log("SMTP_HOST configurado:", Deno.env.get("SMTP_HOST"));
-    console.log("SMTP_PORT configurado:", Deno.env.get("SMTP_PORT"));
-    console.log("SMTP_USER configurado:", Deno.env.get("SMTP_USER"));
-    console.log("SMTP_PASS configurado:", Deno.env.get("SMTP_PASS") ? "SIM (valor oculto)" : "NÃO");
-
-    // Initialize Supabase client to log the operation
+    // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, supabaseKey);
@@ -57,10 +37,10 @@ serve(async (req) => {
 
     if (type === 'test') {
       subject = "Teste de envio - FACOM Service Desk";
-      content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações de SMTP estão corretas.";
+      content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
     }
 
-    // Use the shared helper to send the email
+    // Use the shared helper to queue the email
     const result = await sendEmail({
       to,
       subject,
@@ -69,19 +49,17 @@ serve(async (req) => {
       supabaseClient: supabase
     });
 
-    console.log("E-mail enviado com sucesso para:", to);
-
     return new Response(
-      JSON.stringify({ success: true, message: "E-mail enviado com sucesso." }),
+      JSON.stringify({ success: true, message: "E-mail enfileirado com sucesso pelo Lovable Emails." }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
 
   } catch (error: any) {
-    console.error("Erro real do envio:", error.message);
+    console.error("Erro no processamento:", error.message);
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message || "Erro desconhecido ao enviar e-mail" 
+        error: error.message || "Erro desconhecido ao processar e-mail" 
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
