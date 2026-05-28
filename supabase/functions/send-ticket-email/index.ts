@@ -24,13 +24,6 @@ serve(async (req) => {
       throw new Error("E-mail do destinatário não fornecido.");
     }
 
-    // Get SMTP settings
-    const { data: smtpSettings, error: smtpError } = await supabaseClient
-      .from("smtp_settings")
-      .select("*")
-      .eq("is_active", true)
-      .maybeSingle();
-
     // Prepare email content
     let subject = "";
     let content = "";
