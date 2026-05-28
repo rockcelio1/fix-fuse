@@ -104,20 +104,28 @@ serve(async (req) => {
 
     if (smtpSettings) {
       const port = Number(smtpSettings.port) || 587;
-      const useTls = port === 465;
+      const encryption = smtpSettings.encryption?.toLowerCase();
+      
+      // Determine if we should use implicit TLS (SSL) or STARTTLS
+      // SSL (port 465) usually uses implicit TLS.
+      // TLS (port 587) uses STARTTLS.
+      const useImplicitTls = encryption === 'ssl' || port === 465;
+      
+      console.log(`Connecting to ${smtpSettings.host}:${port} with encryption: ${encryption} (Implicit TLS: ${useImplicitTls})`);
+
       const client = new SMTPClient({
         connection: {
           hostname: smtpSettings.host,
           port,
-          tls: useTls,
+          tls: useImplicitTls,
           auth: {
             username: smtpSettings.user,
             password: smtpSettings.password,
           },
         },
         debug: {
-          allowUnsecure: !useTls,
-          noStartTLS: false,
+          allowUnsecure: encryption === 'none' || !useImplicitTls,
+          noStartTLS: encryption === 'none',
         },
         client: {
           warning: "log",
