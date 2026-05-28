@@ -18,14 +18,12 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // Supabase Auth Hook payload
     const payload = await req.json();
     console.log("Auth Hook Payload:", payload);
 
-    const { user, email_data, otp, action_link } = payload;
+    const { user, otp, action_link, event } = payload;
     const recipientEmail = user.email;
 
-    // Get SMTP settings
     const { data: smtpSettings } = await supabaseClient
       .from("smtp_settings")
       .select("*")
@@ -33,16 +31,13 @@ serve(async (req) => {
       .maybeSingle();
 
     if (!smtpSettings) {
-      console.log("No SMTP settings found, skipping custom email.");
       return new Response(JSON.stringify({ error: "SMTP not configured" }), { status: 200 });
     }
 
     let subject = "Notificação do Sistema";
     let htmlContent = "";
-    const appUrl = "https://central.facom.com.br";
 
-    // Determine type of auth email
-    if (payload.event === "RECOVERY") {
+    if (event === "recovery") {
       subject = "Recuperação de Senha - FACOM";
       htmlContent = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 30px; border: 1px solid #e2e8f0; border-radius: 12px;">
@@ -55,7 +50,7 @@ serve(async (req) => {
           <p style="font-size: 12px; color: #64748b;">Se você não solicitou esta alteração, ignore este e-mail.</p>
         </div>
       `;
-    } else if (payload.event === "SIGNUP" || payload.event === "INVITE") {
+    } else if (event === "signup" || event === "invite") {
       subject = "Bem-vindo à Central FACOM";
       htmlContent = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 30px; border: 1px solid #e2e8f0; border-radius: 12px;">
