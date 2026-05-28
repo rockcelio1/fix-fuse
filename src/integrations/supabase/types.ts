@@ -383,42 +383,6 @@ export type Database = {
         }
         Relationships: []
       }
-      email_send_logs: {
-        Row: {
-          context: string | null
-          created_at: string
-          email_to: string
-          error_message: string | null
-          id: string
-          provider: string
-          sent_by: string | null
-          status: string
-          subject: string
-        }
-        Insert: {
-          context?: string | null
-          created_at?: string
-          email_to: string
-          error_message?: string | null
-          id?: string
-          provider?: string
-          sent_by?: string | null
-          status: string
-          subject: string
-        }
-        Update: {
-          context?: string | null
-          created_at?: string
-          email_to?: string
-          error_message?: string | null
-          id?: string
-          provider?: string
-          sent_by?: string | null
-          status?: string
-          subject?: string
-        }
-        Relationships: []
-      }
       email_send_state: {
         Row: {
           auth_email_ttl_minutes: number
@@ -1972,7 +1936,104 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      email_queue: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          email_to: string | null
+          error_message: string | null
+          html_content: string | null
+          id: number | null
+          provider: string | null
+          queue_name: string | null
+          sent_at: string | null
+          status: string | null
+          subject: string | null
+          text_content: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          email_to?: never
+          error_message?: never
+          html_content?: never
+          id?: number | null
+          provider?: never
+          queue_name?: never
+          sent_at?: never
+          status?: never
+          subject?: never
+          text_content?: never
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          email_to?: never
+          error_message?: never
+          html_content?: never
+          id?: number | null
+          provider?: never
+          queue_name?: never
+          sent_at?: never
+          status?: never
+          subject?: never
+          text_content?: never
+        }
+        Relationships: []
+      }
+      email_queue_all: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          email_to: string | null
+          error_message: string | null
+          html_content: string | null
+          id: number | null
+          provider: string | null
+          queue_name: string | null
+          sent_at: string | null
+          status: string | null
+          subject: string | null
+          text_content: string | null
+        }
+        Relationships: []
+      }
+      email_send_logs: {
+        Row: {
+          context: string | null
+          created_at: string | null
+          email_to: string | null
+          error_message: string | null
+          id: string | null
+          provider: string | null
+          sent_by: string | null
+          status: string | null
+          subject: string | null
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string | null
+          email_to?: string | null
+          error_message?: string | null
+          id?: string | null
+          provider?: never
+          sent_by?: never
+          status?: string | null
+          subject?: never
+        }
+        Update: {
+          context?: string | null
+          created_at?: string | null
+          email_to?: string | null
+          error_message?: string | null
+          id?: string | null
+          provider?: never
+          sent_by?: never
+          status?: string | null
+          subject?: never
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
@@ -1984,10 +2045,9 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      enqueue_email: {
-        Args: { payload: Json; queue_name: string }
-        Returns: number
-      }
+      enqueue_email:
+        | { Args: { message: Json; queue_name?: string }; Returns: Json }
+        | { Args: { payload: Json; queue_name: string }; Returns: number }
       export_participants_to_users: {
         Args: { default_password_hash: string }
         Returns: Json
