@@ -340,8 +340,7 @@ function KnowledgeArticlePage() {
                 <div 
                   className="prose prose-slate dark:prose-invert max-w-none 
                     prose-headings:font-bold prose-a:text-primary prose-img:rounded-xl prose-img:shadow-md
-                    prose-table:border prose-th:bg-muted/50 prose-td:border prose-td:p-2
-                    [&_[style]]:[color:inherit] [&_[style]]:[font-family:inherit]"
+                    prose-table:border prose-th:bg-muted/50 prose-td:border prose-td:p-2"
                   dangerouslySetInnerHTML={{ __html: article.content }} 
                 />
               </CardContent>
