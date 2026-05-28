@@ -89,7 +89,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           filter: `id=eq.${ticketId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+          queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
         }
       )
       .on(
@@ -101,7 +101,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           filter: `ticket_id=eq.${ticketId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
+          queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
         }
       )
       .subscribe();
@@ -416,7 +416,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                     ticketId={ticket.id} 
                     onSuccess={() => {
                       setIsEvaluationDialogOpen(false);
-                      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+                      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
                     }} 
                   />
                 </DialogContent>
