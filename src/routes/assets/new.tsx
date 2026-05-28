@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,11 +38,7 @@ const assetSchema = z.object({
   notes: z.string().optional().default(""),
 });
 
-export const Route = createFileRoute("/assets/new")({
-  component: NewAssetPage,
-});
-
-function NewAssetPage() {
+export default function NewAssetPage() {
   const navigate = useNavigate();
 
   const { data: types } = useQuery({
@@ -101,7 +97,7 @@ function NewAssetPage() {
     },
     onSuccess: () => {
       toast.success("Ativo cadastrado com sucesso!");
-      navigate({ to: "/assets" });
+      navigate("/assets");
     },
     onError: (error: any) => {
       toast.error("Erro ao cadastrar ativo: " + error.message);
@@ -115,7 +111,7 @@ function NewAssetPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/assets" })}>
+        <Button variant="ghost" size="icon" onClick={() => navigate("/assets")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-2xl font-bold tracking-tight">Novo Ativo</h1>
@@ -293,7 +289,7 @@ function NewAssetPage() {
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
-                <Button variant="outline" type="button" onClick={() => navigate({ to: "/assets" })}>
+                <Button variant="outline" type="button" onClick={() => navigate("/assets")}>
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={mutation.isPending}>

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -19,17 +19,14 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-export const Route = createFileRoute("/assets/$assetId")({
-  component: AssetDetailPage,
-});
-
-function AssetDetailPage() {
-  const { assetId } = Route.useParams();
+export default function AssetDetailPage() {
+  const { assetId } = useParams();
   const navigate = useNavigate();
 
   const { data: asset, isLoading } = useQuery({
     queryKey: ["asset", assetId],
     queryFn: async () => {
+      if (!assetId) throw new Error("Asset ID is required");
       const { data, error } = await supabase
         .from("assets")
         .select(`
@@ -52,7 +49,7 @@ function AssetDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/assets" })}>
+        <Button variant="ghost" size="icon" onClick={() => navigate("/assets")}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

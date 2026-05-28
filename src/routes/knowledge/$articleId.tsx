@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -50,12 +50,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export const Route = createFileRoute("/knowledge/$articleId")({
-  component: KnowledgeArticlePage,
-});
-
-function KnowledgeArticlePage() {
-  const { articleId } = Route.useParams();
+export default function KnowledgeArticlePage() {
+  const { articleId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { role, user: currentUser } = useCurrentUser();
@@ -71,10 +67,10 @@ function KnowledgeArticlePage() {
   const isAdmin = role === "administrador" || role === "coordenador";
 
   const { data: article, isLoading } = useQuery({
-    queryKey: ["knowledge_article", articleId],
+    queryKey: ["knowledge_article", articleId as string],
     queryFn: async () => {
       // @ts-ignore - Increment view count
-      await supabase.rpc('increment_article_views', { article_id: articleId });
+      await supabase.rpc('increment_article_views', { article_id: articleId as string });
 
       const { data, error } = await supabase
         .from("knowledge_articles")
@@ -83,7 +79,7 @@ function KnowledgeArticlePage() {
           knowledge_categories (*),
           profiles (*)
         `)
-        .eq("id", articleId)
+        .eq("id", articleId as string)
         .single();
 
       if (error) throw error;
@@ -115,6 +111,7 @@ function KnowledgeArticlePage() {
 
   const updateMutation = useMutation({
     mutationFn: async () => {
+      if (!articleId) return;
       const { error } = await supabase
         .from("knowledge_articles")
         .update({
@@ -125,7 +122,7 @@ function KnowledgeArticlePage() {
           status: editStatus,
           is_published: editStatus === 'published'
         })
-        .eq("id", articleId);
+        .eq("id", articleId as string);
 
       if (error) throw error;
     },
@@ -141,24 +138,25 @@ function KnowledgeArticlePage() {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
+      if (!articleId) return;
       const { error } = await supabase
         .from("knowledge_articles")
         .delete()
-        .eq("id", articleId);
+        .eq("id", articleId as string);
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Artigo excluído!");
-      navigate({ to: "/knowledge" });
+      navigate("/knowledge");
     }
   });
 
   const voteMutation = useMutation({
     mutationFn: async (helpful: boolean) => {
-      if (!currentUser) throw new Error("Usuário não autenticado");
+      if (!currentUser || !articleId) throw new Error("Usuário não autenticado");
 
       const { error } = await supabase.from("article_feedback").insert({
-        article_id: articleId,
+        article_id: articleId as string,
         user_id: currentUser.id,
         helpful
       });
@@ -200,7 +198,7 @@ function KnowledgeArticlePage() {
     <div className="max-w-screen-2xl mx-auto space-y-6 pb-20 px-4 md:px-8 lg:px-12">
       {/* Article Navigation & Actions */}
       <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-10 py-4 border-b">
-        <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/knowledge" })} className="hover:bg-primary/10">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/knowledge")} className="hover:bg-primary/10">
           <ArrowLeft className="mr-2 h-4 w-4" /> Voltar para a Base
         </Button>
         <div className="flex gap-2">
@@ -385,7 +383,7 @@ function KnowledgeArticlePage() {
       </article>
 
       {/* Comments Section */}
-      {!isEditing && <CommentSection articleId={articleId} />}
+      {!isEditing && articleId && <CommentSection articleId={articleId} />}
     </div>
   );
 }

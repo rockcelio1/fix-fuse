@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,7 @@ import { Loader2, Eye, EyeOff } from "lucide-react";
 import { formatPhoneInput, unmask } from "@/utils/masks";
 import logoFacom from "@/assets/logo-facom.jpg";
 
-export const Route = createFileRoute("/register")({
-  component: RegisterComponent,
-});
-
-function RegisterComponent() {
+export default function RegisterComponent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -62,10 +58,7 @@ function RegisterComponent() {
       if (error || !data.success) throw new Error(data?.error || "Erro ao criar conta.");
 
       toast.success("Cadastro realizado com sucesso! Enviamos um código para confirmar seu e-mail.");
-      navigate({ 
-        to: "/verify-email", 
-        search: { email } 
-      });
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
       toast.error(error.message || "Erro ao criar conta.");
     } finally {
@@ -168,7 +161,7 @@ function RegisterComponent() {
             </Button>
             <div className="text-sm text-center text-muted-foreground">
               Já tem uma conta?{" "}
-              <Button variant="link" className="p-0 h-auto font-normal" onClick={() => navigate({ to: "/login" })}>
+              <Button variant="link" className="p-0 h-auto font-normal" onClick={() => navigate("/login")}>
                 Entrar
               </Button>
             </div>

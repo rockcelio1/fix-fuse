@@ -1,13 +1,9 @@
 import { useState, useEffect } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Star } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-
-export const Route = createFileRoute("/admin/evaluations")({
-  component: EvaluationsDashboard,
-});
 
 const starLevels = [
   { rating: 1, label: "Péssimo", color: "#ef4444" },
@@ -17,9 +13,10 @@ const starLevels = [
   { rating: 5, label: "Ótimo", color: "#22c55e" },
 ];
 
-function EvaluationsDashboard() {
+export default function EvaluationsDashboard() {
   const [evaluations, setEvaluations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     async function fetchData() {
@@ -51,7 +48,7 @@ function EvaluationsDashboard() {
     ? (evaluations.reduce((acc, curr) => acc + curr.rating, 0) / evaluations.length).toFixed(1)
     : 0;
 
-  if (loading) return <div className="p-8">Carregando avaliações...</div>;
+  if (loading) return <div className="p-8 text-center animate-pulse">Carregando avaliações...</div>;
 
   return (
     <div className="space-y-8 p-6">

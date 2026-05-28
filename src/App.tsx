@@ -19,11 +19,21 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 // Import components
 import LoginComponent from "./routes/login";
+import RegisterComponent from "./routes/register";
+import VerifyEmailComponent from "./routes/verify-email";
 import DashboardComponent from "./routes/dashboard";
 import TicketListPage from "./routes/tickets/index";
 import TicketDetailsPage from "./routes/tickets/$ticketId";
 import NewTicketPage from "./routes/tickets/new";
+import EditTicketPage from "./routes/tickets/edit.$ticketId";
 import SettingsPage from "./routes/settings";
+import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
+import EmailSettingsPage from "./routes/admin.email-settings.tsx";
+import AssetListPage from "./routes/assets/index";
+import NewAssetPage from "./routes/assets/new";
+import AssetDetailPage from "./routes/assets/$assetId";
+import KnowledgeBasePage from "./routes/knowledge/index";
+import KnowledgeArticlePage from "./routes/knowledge/$articleId";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -238,12 +248,22 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
+          <Route path="/verify-email" element={<VerifyEmailComponent />} />
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route path="/dashboard" element={<DashboardComponent />} />
             <Route path="/chamados" element={<TicketListPage />} />
             <Route path="/chamados/new" element={<NewTicketPage />} />
             <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+            <Route path="/chamados/edit/:ticketId" element={<EditTicketPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
+            <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+            <Route path="/assets" element={<AssetListPage />} />
+            <Route path="/assets/new" element={<NewAssetPage />} />
+            <Route path="/assets/:assetId" element={<AssetDetailPage />} />
+            <Route path="/knowledge" element={<KnowledgeBasePage />} />
+            <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
             <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
