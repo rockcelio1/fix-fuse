@@ -2124,6 +2124,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
       user_coordinates_group: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
