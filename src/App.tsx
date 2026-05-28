@@ -29,6 +29,9 @@ import EditTicketPage from "./routes/tickets/edit.$ticketId";
 import SettingsPage from "./routes/settings";
 import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
 import EmailSettingsPage from "./routes/admin.email-settings.tsx";
+import EmailLogsPage from "./routes/admin.email-logs.tsx";
+import ForgotPasswordPage from "./routes/forgot-password.tsx";
+import ResetPasswordPage from "./routes/reset-password.tsx";
 import AssetListPage from "./routes/assets/index";
 import NewAssetPage from "./routes/assets/new";
 import AssetDetailPage from "./routes/assets/$assetId";
@@ -248,7 +251,9 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
-          <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailComponent />} />
           <Route path="/verify-email" element={<VerifyEmailComponent />} />
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route path="/dashboard" element={<DashboardComponent />} />
@@ -259,8 +264,8 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+            <Route path="/admin/email-logs" element={<EmailLogsPage />} />
             <Route path="/assets" element={<AssetListPage />} />
-            <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
             <Route path="/knowledge" element={<KnowledgeBasePage />} />
             <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
