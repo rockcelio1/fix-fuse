@@ -309,7 +309,111 @@ serve(async (req) => {
         summary: { imported, alreadyExists, errors } 
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+    if (action === "forgot-password") {
+      const { data: profile, error: profileError } = await supabaseClient
+        .from("profiles")
+        .select("id, full_name")
+        .ilike("email", email)
+        .maybeSingle();
+
+      if (profileError || !profile) throw new Error("Usuário não encontrado.");
+
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+      const encoder = new TextEncoder();
+      const data = encoder.encode(otp);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+
+      await supabaseClient.from("email_verification_codes").insert({
+        user_id: profile.id,
+        email,
+        code_hash: codeHash,
+        expires_at: expiresAt,
+        context: 'password_recovery'
       });
+
+      const subject = "Recuperação de senha - FACOM Service Desk";
+      const html = `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+          <p>Olá, ${profile.full_name || 'Usuário'}.</p>
+          <p>Recebemos uma solicitação para recuperação de senha.</p>
+          <p>Use o código abaixo para criar uma nova senha:</p>
+          <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
+            ${otp}
+          </div>
+          <p>Este código expira em 15 minutos.</p>
+          <p>Se você não solicitou esta recuperação, ignore esta mensagem.</p>
+          <p style="margin-top: 40px; font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 20px;">
+            FACOM F de Almeida Construcoes LTDA
+          </p>
+        </div>
+      `;
+
+      await supabaseClient.rpc("enqueue_email", {
+        message: {
+          to: email,
+          subject,
+          html,
+          context: "password_recovery"
+        }
+      });
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "reset-password") {
+      const { email, code, newPassword } = body;
+
+      const encoder = new TextEncoder();
+      const data = encoder.encode(code);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+
+      const { data: codeData, error: codeError } = await supabaseClient
+        .from("email_verification_codes")
+        .select("*")
+        .eq("email", email)
+        .eq("code_hash", codeHash)
+        .eq("used", false)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (codeError || !codeData) {
+        throw new Error("Código inválido ou expirado.");
+      }
+
+      // Update auth user password
+      const { error: authError } = await supabaseClient.auth.admin.updateUserById(codeData.user_id, {
+        password: newPassword,
+      });
+
+      if (authError) throw authError;
+
+      await supabaseClient
+        .from("email_verification_codes")
+        .update({ used: true, used_at: new Date().toISOString() })
+        .eq("id", codeData.id);
+
+      await supabaseClient.from("user_audit_logs").insert({
+        user_id: codeData.user_id,
+        action: "password_reset",
+        description: "Senha alterada via código de recuperação.",
+      });
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    throw new Error("Ação inválida.");
     }
 
     throw new Error("Ação inválida.");
