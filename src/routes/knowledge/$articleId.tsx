@@ -111,6 +111,7 @@ export default function KnowledgeArticlePage() {
 
   const updateMutation = useMutation({
     mutationFn: async () => {
+      if (!articleId) return;
       const { error } = await supabase
         .from("knowledge_articles")
         .update({
@@ -137,6 +138,7 @@ export default function KnowledgeArticlePage() {
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
+      if (!articleId) return;
       const { error } = await supabase
         .from("knowledge_articles")
         .delete()
@@ -381,7 +383,7 @@ export default function KnowledgeArticlePage() {
       </article>
 
       {/* Comments Section */}
-      {!isEditing && <CommentSection articleId={articleId} />}
+      {!isEditing && articleId && <CommentSection articleId={articleId} />}
     </div>
   );
 }

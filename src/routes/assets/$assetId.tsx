@@ -26,6 +26,7 @@ export default function AssetDetailPage() {
   const { data: asset, isLoading } = useQuery({
     queryKey: ["asset", assetId],
     queryFn: async () => {
+      if (!assetId) throw new Error("Asset ID is required");
       const { data, error } = await supabase
         .from("assets")
         .select(`
