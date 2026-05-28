@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -45,14 +45,7 @@ import { browserNotifications } from "@/utils/browserNotifications";
 import { RefreshCw, Star } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
 
-export const Route = createFileRoute("/tickets/$ticketId")({
-  validateSearch: (search: Record<string, unknown>) => {
-    return {
-      tab: (search.tab as string) || "comments",
-    };
-  },
-  component: TicketDetailsPage,
-});
+export default function TicketDetailsPage() {
 
 const statusMap: Record<string, { label: string; color: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   novo: { label: "Novo", color: "bg-blue-500", variant: "default" },
@@ -66,9 +59,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   cancelado: { label: "Cancelado", color: "bg-red-500", variant: "destructive" },
 };
 
-function TicketDetailsPage() {
-  const { ticketId } = useParams({ from: "/tickets/$ticketId" });
-  const { tab } = useSearch({ from: "/tickets/$ticketId" });
+  const { ticketId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") || "comments";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
@@ -120,12 +113,7 @@ function TicketDetailsPage() {
 
 
   const setTab = (newTab: string) => {
-    navigate({ 
-      to: "/tickets/$ticketId",
-      params: { ticketId },
-      search: { tab: newTab }, 
-      replace: true 
-    });
+    setSearchParams({ tab: newTab }, { replace: true });
   };
 
   const { data: ticket, isLoading } = useQuery({
@@ -383,7 +371,7 @@ function TicketDetailsPage() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/tickets" })}>
+          <Button variant="ghost" size="icon" onClick={() => navigate("/chamados")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
