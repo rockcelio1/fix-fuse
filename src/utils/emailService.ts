@@ -42,20 +42,25 @@ export const emailService = {
   async logEmail({ to, subject, status, error, context }: {
     to: string;
     subject: string;
-    status: 'sent' | 'error' | 'queued';
+    status: 'sent' | 'error' | 'queued' | 'pending';
     error?: string;
     context?: string;
   }) {
     const { data: { user } } = await supabase.auth.getUser();
     
-    await supabase.from("email_send_logs").insert({
-      email_to: to,
-      subject,
-      status,
+    // Map status to valid database constraints
+    const dbStatus = status === 'error' ? 'failed' : (status === 'queued' ? 'pending' : status);
+
+    await supabase.from("email_send_log").insert({
+      recipient_email: to,
+      template_name: context || subject,
+      status: dbStatus,
       error_message: error,
-      context,
-      sent_by: user?.id,
-      provider: 'lovable_emails'
+      metadata: {
+        subject,
+        sent_by: user?.id,
+        provider: 'lovable_emails'
+      }
     });
   }
 };
