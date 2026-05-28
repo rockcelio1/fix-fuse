@@ -287,6 +287,39 @@ export type Database = {
         }
         Relationships: []
       }
+      auth_logs: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          error_message: string | null
+          id: string
+          metadata: Json | null
+          provider: string
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          provider: string
+          status: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          error_message?: string | null
+          id?: string
+          metadata?: Json | null
+          provider?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       auth_provider_settings: {
         Row: {
           active: boolean

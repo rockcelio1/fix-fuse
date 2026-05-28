@@ -1,6 +1,6 @@
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { Loader2, Eye, EyeOff, Shield } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Loader2, Eye, EyeOff, Shield, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import facomLogo from "@/assets/logo-facom.jpg";
 
@@ -18,24 +19,78 @@ export default function LoginComponent() {
   const [loading, setLoading] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(false);
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+
+  const errorParam = searchParams.get("error");
+
+  useEffect(() => {
+    if (errorParam) {
+      const errorMessages: Record<string, string> = {
+        sso_failed: "Não foi possível concluir o login corporativo.",
+        domain_blocked: "Acesso permitido apenas para contas corporativas @facom.com.br.",
+        user_blocked: "Seu usuário está bloqueado. Entre em contato com o administrador.",
+        no_session: "Sessão não encontrada após o login corporativo.",
+      };
+      
+      const message = errorMessages[errorParam] || "Ocorreu um erro ao tentar realizar o login.";
+      toast.error(message);
+    }
+  }, [errorParam]);
 
   const handleSSOLogin = async () => {
     setSsoLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithSSO({
-        domain: 'facom.com.br',
+      console.log("[sso] Starting SSO login flow for facom.com.br...");
+      
+      // Log attempt
+      await supabase.from("auth_logs").insert({
+        provider: 'sso',
+        status: 'sso_start',
+        metadata: { domain: 'facom.com.br' }
       });
+
+      const { data, error } = await supabase.auth.signInWithSSO({
+        domain: 'facom.com.br',
+        options: {
+          // Point to the callback route we created
+          redirectTo: `${window.location.origin}/#/auth/callback`,
+        }
+      });
+
       if (error) {
         if (error.message.includes("not configured")) {
           throw new Error("Login SSO ainda não está configurado. Use e-mail e senha ou procure o administrador.");
         }
         throw error;
       }
+
+      if (data?.url) {
+        console.log("[sso] Redirecting to SSO provider:", data.url);
+        await supabase.from("auth_logs").insert({
+          provider: 'sso',
+          status: 'sso_redirect',
+          metadata: { url: data.url }
+        });
+        
+        // Use window.location.assign for external redirects to avoid potential internal routing issues
+        window.location.assign(data.url);
+      } else {
+        throw new Error("Não foi possível gerar a URL de redirecionamento SSO.");
+      }
     } catch (error: any) {
-      toast.error(error.message || "Não foi possível autenticar via SSO. Verifique se sua conta corporativa está autorizada.");
+      console.error("[sso] Failed to initiate SSO:", error);
+      
+      await supabase.from("auth_logs").insert({
+        provider: 'sso',
+        status: 'sso_failed_to_start',
+        error_message: error.message
+      });
+
+      toast.error(`Login corporativo temporariamente indisponível. ${error.message}`);
     } finally {
-      setSsoLoading(false);
+      // Don't set loading false immediately if we are redirecting, 
+      // but if an error occurred we should reset it.
     }
   };
 
@@ -136,6 +191,18 @@ export default function LoginComponent() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {errorParam && (
+             <Alert variant="destructive" className="mb-4">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Erro de Autenticação</AlertTitle>
+                <AlertDescription>
+                   {errorParam === 'domain_blocked' 
+                     ? "Acesso permitido apenas para contas @facom.com.br." 
+                     : "Não foi possível realizar o login corporativo. Tente e-mail e senha."}
+                </AlertDescription>
+             </Alert>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
@@ -201,11 +268,16 @@ export default function LoginComponent() {
               disabled={loading || ssoLoading}
             >
               {ssoLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Redirecionando...
+                </>
               ) : (
-                <Shield className="mr-2 h-5 w-5 text-primary group-hover:scale-110 transition-transform" />
+                <>
+                  <Shield className="mr-2 h-5 w-5 text-primary group-hover:scale-110 transition-transform" />
+                  Entrar com conta FACOM
+                </>
               )}
-              Entrar com conta FACOM
             </Button>
             <p className="text-[10px] text-center text-muted-foreground">
               Use sua conta corporativa @facom.com.br para acessar via login único.
