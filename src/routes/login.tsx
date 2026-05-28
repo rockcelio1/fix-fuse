@@ -184,10 +184,38 @@ export default function LoginComponent() {
             </Button>
           </form>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="relative py-4">
+            <div className="absolute inset-0 flex items-center">
+              <Separator className="w-full" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">ou</span>
+            </div>
+          </div>
+
+          <div className="space-y-3">
             <Button 
               variant="outline" 
-              className="text-xs" 
+              className="w-full h-12 border-primary/20 hover:bg-primary/5 hover:border-primary/40 transition-all font-bold group" 
+              onClick={handleSSOLogin}
+              disabled={loading || ssoLoading}
+            >
+              {ssoLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Shield className="mr-2 h-5 w-5 text-primary group-hover:scale-110 transition-transform" />
+              )}
+              Entrar com conta FACOM
+            </Button>
+            <p className="text-[10px] text-center text-muted-foreground">
+              Use sua conta corporativa @facom.com.br para acessar via login único.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            <Button 
+              variant="ghost" 
+              className="text-xs hover:bg-primary/5" 
               onClick={handleResendCode}
               disabled={resendingCode}
             >
@@ -195,8 +223,8 @@ export default function LoginComponent() {
               Reenviar Código
             </Button>
             <Button 
-              variant="outline" 
-              className="text-xs" 
+              variant="ghost" 
+              className="text-xs hover:bg-primary/5" 
               onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
             >
               Informar Código
