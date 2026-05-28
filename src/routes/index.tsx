@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
-import facomLogo from "@/assets/facom-logo.png";
+import facomLogo from "@/assets/logo-facom.jpg";
 
 export const Route = createFileRoute("/")({
   component: DashboardComponent,
