@@ -1931,6 +1931,7 @@ export type Database = {
       is_admin:
         | { Args: never; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+      is_admin_user: { Args: never; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       user_coordinates_group: {
         Args: { _group_id: string; _user_id: string }
