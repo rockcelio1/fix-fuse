@@ -80,7 +80,7 @@ function LoginComponent() {
       }
 
       toast.success("Bem-vindo ao CHAMADOS FACOM!");
-      navigate({ to: "/" });
+      navigate({ to: "/dashboard" });
     } catch (error: any) {
       toast.error(error.message || "Verifique suas credenciais.");
     } finally {

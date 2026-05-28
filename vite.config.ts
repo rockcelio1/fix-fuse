@@ -16,6 +16,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   base: "/",
+  appType: 'spa',
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

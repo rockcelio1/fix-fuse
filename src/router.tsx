@@ -3,6 +3,7 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 
 
@@ -20,19 +21,20 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    trailingSlash: 'never',
     defaultPreloadStaleTime: 0,
-    // Garante que o roteamento seja resiliente a barras finais e casos sensitivos
     caseSensitive: false,
     defaultNotFoundComponent: () => {
-      // Automatic recovery: if route not found, redirect to home after 1.5 seconds
       useEffect(() => {
-        const timer = setTimeout(() => {
-          if (window.location.pathname !== '/') {
-            window.location.href = '/';
+        // Automatic recovery for system stability
+        const checkAuth = async () => {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session && window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          } else if (session && window.location.pathname === '/') {
+            window.location.href = '/dashboard';
           }
-        }, 1500);
-        return () => clearTimeout(timer);
+        };
+        checkAuth();
       }, []);
 
       return (
@@ -44,24 +46,31 @@ export const getRouter = () => {
             </div>
           </div>
           <div className="space-y-4 max-w-md">
-            <h2 className="text-4xl font-black uppercase tracking-tighter facom-text-shimmer">Validando Acesso</h2>
+            <h2 className="text-4xl font-black uppercase tracking-tighter facom-text-shimmer">Página Não Encontrada</h2>
             <p className="text-muted-foreground font-semibold text-lg">
-              Estamos preparando seu painel de chamados.
+              A rota que você tentou acessar não existe ou foi movida.
             </p>
             <div className="pt-4 flex flex-col gap-2">
-              <p className="text-xs opacity-50 font-bold uppercase tracking-widest">Sincronizando com a rede FACOM</p>
-              <div className="w-full bg-primary/10 h-1.5 rounded-full overflow-hidden">
-                <div className="bg-primary h-full animate-pulse" style={{ width: '100%' }}></div>
-              </div>
+              <p className="text-xs opacity-50 font-bold uppercase tracking-widest">Sistema de Chamados FACOM</p>
             </div>
           </div>
-          <Button 
-            size="lg" 
-            className="mt-8 font-black px-10 rounded-2xl btn-3d-ai" 
-            onClick={() => window.location.href = '/'}
-          >
-            VOLTAR AO INÍCIO AGORA
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 mt-8">
+            <Button 
+              size="lg" 
+              className="font-black px-10 rounded-2xl btn-3d-ai" 
+              onClick={() => window.location.href = '/dashboard'}
+            >
+              IR PARA DASHBOARD
+            </Button>
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="font-black px-10 rounded-2xl border-2" 
+              onClick={() => window.location.href = '/login'}
+            >
+              IR PARA LOGIN
+            </Button>
+          </div>
         </div>
       );
     },
