@@ -17,7 +17,27 @@ export default function LoginComponent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
+  const [ssoLoading, setSsoLoading] = useState(false);
   const navigate = useNavigate();
+
+  const handleSSOLogin = async () => {
+    setSsoLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithSSO({
+        domain: 'facom.com.br',
+      });
+      if (error) {
+        if (error.message.includes("not configured")) {
+          throw new Error("Login SSO ainda não está configurado. Use e-mail e senha ou procure o administrador.");
+        }
+        throw error;
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível autenticar via SSO. Verifique se sua conta corporativa está autorizada.");
+    } finally {
+      setSsoLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
