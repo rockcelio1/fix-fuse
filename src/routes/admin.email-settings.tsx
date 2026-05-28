@@ -150,43 +150,27 @@ function EmailSettingsPage() {
       return;
     }
     setIsTesting(true);
-    let status = 'failure';
-    let message = '';
     
     try {
-      const { data, error } = await supabase.functions.invoke("send-ticket-email", {
+      const { data, error } = await supabase.functions.invoke("test-smtp-settings", {
         body: { 
-          recipientEmail: testEmail, 
-          type: "test", 
-          ticketNumber: "TEST-001",
-          useSmtp: true 
+          testEmail
         }
       });
       
       if (error) throw error;
       
       if (data.success) {
-        status = 'success';
         toast.success("E-mail de teste enviado com sucesso.");
       } else {
-        message = data.error || "Erro desconhecido";
-        throw new Error(message);
+        throw new Error(data.error || "Erro desconhecido");
       }
     } catch (error: any) {
-      message = error.message;
+      console.error("Erro no teste de SMTP:", error);
       toast.error("Não foi possível enviar o e-mail. Confira host, porta, criptografia, usuário e senha.");
     } finally {
-      // Log the test result
-      const { data: { user } } = await supabase.auth.getUser();
-      await supabase.from('smtp_test_logs').insert([{
-        smtp_setting_id: smtpData?.id,
-        test_email: testEmail,
-        status,
-        message,
-        tested_by: user?.id
-      }]);
-      
       setIsTesting(false);
+      // O log agora é feito dentro da função test-smtp-settings via service role
     }
   };
 
