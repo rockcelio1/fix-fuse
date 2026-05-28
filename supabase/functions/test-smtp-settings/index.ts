@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SmtpClient } from "https://deno.land/x/smtp@v0.7.0/mod.ts";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -72,30 +72,26 @@ serve(async (req) => {
       throw new Error("Configurações SMTP não encontradas ou inativas.");
     }
 
-    const client = new SmtpClient();
+    const port = Number(smtpSettings.port) || 587;
+    const encryption = smtpSettings.encryption?.toLowerCase();
+    const useImplicitTls = encryption === 'ssl' || port === 465;
+
+    const client = new SMTPClient({
+      connection: {
+        hostname: smtpSettings.host,
+        port: port,
+        tls: useImplicitTls,
+        auth: {
+          username: smtpSettings.user,
+          password: smtpSettings.password,
+        },
+      },
+    });
+
     let status = 'failure';
     let errorMessage = '';
 
     try {
-      const port = Number(smtpSettings.port) || 587;
-      const encryption = smtpSettings.encryption?.toLowerCase();
-
-      if (encryption === 'ssl' || port === 465) {
-        await client.connectTLS({
-          hostname: smtpSettings.host,
-          port: port,
-          username: smtpSettings.user,
-          password: smtpSettings.password,
-        });
-      } else {
-        await client.connect({
-          hostname: smtpSettings.host,
-          port: port,
-          username: smtpSettings.user,
-          password: smtpSettings.password,
-        });
-      }
-
       const subject = "Teste de Configuração de E-mail - FACOM";
       const content = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
@@ -111,7 +107,7 @@ serve(async (req) => {
         from: smtpSettings.sender_email || smtpSettings.user,
         to: testEmail,
         subject,
-        content: content,
+        content: "Teste de SMTP - FACOM Central",
         html: content,
       });
 

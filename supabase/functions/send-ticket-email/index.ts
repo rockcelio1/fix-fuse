@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SmtpClient } from "https://deno.land/x/smtp@v0.7.0/mod.ts";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -131,30 +131,24 @@ serve(async (req) => {
       
       console.log(`Connecting to ${smtpSettings.host}:${port} with encryption: ${encryption} (Implicit TLS: ${useImplicitTls})`);
 
-      const client = new SmtpClient();
+      const client = new SMTPClient({
+        connection: {
+          hostname: smtpSettings.host,
+          port: port,
+          tls: useImplicitTls,
+          auth: {
+            username: smtpSettings.user,
+            password: smtpSettings.password,
+          },
+        },
+      });
 
       try {
-        if (encryption === 'ssl' || port === 465) {
-          await client.connectTLS({
-            hostname: smtpSettings.host,
-            port: port,
-            username: smtpSettings.user,
-            password: smtpSettings.password,
-          });
-        } else {
-          await client.connect({
-            hostname: smtpSettings.host,
-            port: port,
-            username: smtpSettings.user,
-            password: smtpSettings.password,
-          });
-        }
-
         await client.send({
           from: smtpSettings.sender_email || smtpSettings.user,
           to: recipientEmail,
           subject,
-          content: content,
+          content: "Notificação FACOM Central",
           html: content,
         });
       } finally {
