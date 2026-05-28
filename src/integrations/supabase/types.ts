@@ -329,7 +329,6 @@ export type Database = {
           is_enabled: boolean
           sender_email: string | null
           updated_at: string
-          use_smtp: boolean | null
         }
         Insert: {
           created_at?: string
@@ -339,7 +338,6 @@ export type Database = {
           is_enabled?: boolean
           sender_email?: string | null
           updated_at?: string
-          use_smtp?: boolean | null
         }
         Update: {
           created_at?: string
@@ -349,7 +347,6 @@ export type Database = {
           is_enabled?: boolean
           sender_email?: string | null
           updated_at?: string
-          use_smtp?: boolean | null
         }
         Relationships: []
       }
