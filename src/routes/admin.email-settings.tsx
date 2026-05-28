@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { emailService } from "@/utils/emailService";
-import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, History } from "lucide-react";
+import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, History, Activity, AlertTriangle, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
   const [isTesting, setIsTesting] = useState(false);
   const [isCheckingDns, setIsCheckingDns] = useState(false);
+  const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [dnsStatus, setDnsStatus] = useState({
     txt_verification: false,
@@ -21,6 +23,7 @@ export default function EmailSettingsPage() {
     verified: false,
     loading: true
   });
+  const [diagnostics, setDiagnostics] = useState<any>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -70,20 +73,74 @@ export default function EmailSettingsPage() {
       toast.error("Informe um e-mail para o teste");
       return;
     }
+    
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(testEmail)) {
+      toast.error("Formato de e-mail inválido");
+      return;
+    }
+
     setIsTesting(true);
     
     try {
       const result = await emailService.sendTestEmail(testEmail);
       
       if (result.success) {
-        toast.success("E-mail de teste enviado com sucesso pelo Lovable Emails.");
+        if (result.status === 'queued') {
+          toast.success("E-mail colocado na fila de envio. Aguarde alguns minutos.", {
+            action: {
+              label: "Ver logs",
+              onClick: () => navigate("/admin/email-logs")
+            }
+          });
+        } else {
+          toast.success("E-mail enviado com sucesso.");
+        }
       } else {
-        toast.error(`Não foi possível enviar o e-mail pelo Lovable Emails. ${result.error || ""}`);
+        toast.error(`Falha no envio: ${result.error || "Erro desconhecido"}`);
       }
     } catch (error: any) {
       toast.error(`Erro ao enviar pelo Lovable Emails: ${error.message}`);
     } finally {
       setIsTesting(false);
+    }
+  };
+
+  const handleDiagnose = async () => {
+    setIsDiagnosing(true);
+    setDiagnostics(null);
+    try {
+      // 1. Check DNS again
+      const { data: dnsData } = await supabase.functions.invoke("check-dns");
+      
+      // 2. Check if function exists
+      const { data: funcCheck } = await supabase.rpc('enqueue_email', { 
+        message: { to: 'check@test.com', subject: 'Ping', context: 'ping' } 
+      });
+
+      // 3. Get last error from logs
+      const { data: lastError } = await supabase
+        .from('email_send_log')
+        .select('*')
+        .eq('status', 'failed')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      setDiagnostics({
+        dns: dnsData,
+        functionActive: !!funcCheck,
+        lastError: lastError,
+        timestamp: new Date().toISOString()
+      });
+      
+      toast.info("Diagnóstico concluído.");
+    } catch (error: any) {
+      console.error("Erro no diagnóstico:", error);
+      toast.error("Erro ao realizar diagnóstico.");
+    } finally {
+      setIsDiagnosing(false);
     }
   };
 
