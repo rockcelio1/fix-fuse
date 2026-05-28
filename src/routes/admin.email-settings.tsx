@@ -51,8 +51,9 @@ function EmailSettingsPage() {
         .order("created_at");
       if (error) throw error;
       if (data && data.length > 0) {
-        setSenderEmail(data[0].sender_email || "");
+        // We don't need to set senderEmail anymore as it's handled in the backend
       }
+
       return data;
     },
   });
