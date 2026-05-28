@@ -215,7 +215,7 @@ export default function EmailSettingsPage() {
                 />
               </div>
 
-              <div className="pt-4">
+              <div className="pt-4 flex flex-wrap gap-3">
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -226,8 +226,47 @@ export default function EmailSettingsPage() {
                   <RefreshCw className={`w-4 h-4 mr-2 ${isCheckingDns ? "animate-spin" : ""}`} />
                   Verificar DNS novamente
                 </Button>
+
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  onClick={handleDiagnose} 
+                  disabled={isDiagnosing}
+                  className="font-bold"
+                >
+                  <Activity className={`w-4 h-4 mr-2 ${isDiagnosing ? "animate-spin" : ""}`} />
+                  Diagnosticar envio
+                </Button>
               </div>
             </div>
+
+            {diagnostics && (
+              <div className="mt-6 p-4 rounded-xl border bg-muted/30 space-y-3 animate-in fade-in slide-in-from-top-2">
+                <h4 className="text-sm font-bold uppercase tracking-wider">Resultado do Diagnóstico</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground font-medium">Domínio Ativo:</p>
+                    <p className={diagnostics.dns?.verified ? "text-green-600" : "text-destructive"}>
+                      {diagnostics.dns?.verified ? "Sim" : "Não (Verifique o checklist DNS)"}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground font-medium">Função de Envio:</p>
+                    <p className={diagnostics.functionActive ? "text-green-600" : "text-destructive"}>
+                      {diagnostics.functionActive ? "Operacional" : "Inativa ou com erro"}
+                    </p>
+                  </div>
+                  {diagnostics.lastError && (
+                    <div className="space-y-1 md:col-span-2">
+                      <p className="text-muted-foreground font-medium">Último Erro Registrado:</p>
+                      <p className="text-destructive font-mono bg-destructive/5 p-2 rounded border border-destructive/10">
+                        [{diagnostics.lastError.created_at}] {diagnostics.lastError.error_message}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -259,11 +298,29 @@ export default function EmailSettingsPage() {
               </Button>
             </div>
             
+            <Alert variant="default" className="bg-primary/5 border-primary/10">
+              <AlertTriangle className="h-4 w-4 text-primary" />
+              <AlertTitle className="text-[10px] font-bold uppercase">Aviso importante</AlertTitle>
+              <AlertDescription className="text-[10px]">
+                Se o e-mail não aparecer em alguns minutos, verifique também Spam, Lixo eletrônico, Quarentena ou regras de bloqueio do Microsoft 365.
+              </AlertDescription>
+            </Alert>
+            
             {!isAdmin && (
               <p className="text-[10px] text-destructive text-center font-medium">
                 Apenas administradores podem realizar testes.
               </p>
             )}
+
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => navigate("/admin/email-logs")}
+              className="w-full text-[10px] h-auto py-1"
+            >
+              <ExternalLink className="w-3 h-3 mr-1" />
+              Ver logs detalhados do sistema
+            </Button>
           </CardContent>
         </Card>
       </div>
