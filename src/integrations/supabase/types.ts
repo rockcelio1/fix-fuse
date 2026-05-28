@@ -1941,10 +1941,13 @@ export type Database = {
           attempts: number | null
           created_at: string | null
           email_to: string | null
+          error_message: string | null
           html_content: string | null
           id: number | null
-          next_retry_at: string | null
+          provider: string | null
           queue_name: string | null
+          sent_at: string | null
+          status: string | null
           subject: string | null
           text_content: string | null
         }
@@ -1952,10 +1955,13 @@ export type Database = {
           attempts?: number | null
           created_at?: string | null
           email_to?: never
+          error_message?: never
           html_content?: never
           id?: number | null
-          next_retry_at?: string | null
+          provider?: never
           queue_name?: never
+          sent_at?: never
+          status?: never
           subject?: never
           text_content?: never
         }
@@ -1963,12 +1969,32 @@ export type Database = {
           attempts?: number | null
           created_at?: string | null
           email_to?: never
+          error_message?: never
           html_content?: never
           id?: number | null
-          next_retry_at?: string | null
+          provider?: never
           queue_name?: never
+          sent_at?: never
+          status?: never
           subject?: never
           text_content?: never
+        }
+        Relationships: []
+      }
+      email_queue_all: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          email_to: string | null
+          error_message: string | null
+          html_content: string | null
+          id: number | null
+          provider: string | null
+          queue_name: string | null
+          sent_at: string | null
+          status: string | null
+          subject: string | null
+          text_content: string | null
         }
         Relationships: []
       }
