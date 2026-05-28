@@ -1082,6 +1082,44 @@ export type Database = {
         }
         Relationships: []
       }
+      smtp_test_logs: {
+        Row: {
+          created_at: string
+          id: string
+          message: string | null
+          smtp_setting_id: string | null
+          status: string
+          test_email: string
+          tested_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          smtp_setting_id?: string | null
+          status: string
+          test_email: string
+          tested_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          smtp_setting_id?: string | null
+          status?: string
+          test_email?: string
+          tested_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "smtp_test_logs_smtp_setting_id_fkey"
+            columns: ["smtp_setting_id"]
+            isOneToOne: false
+            referencedRelation: "smtp_settings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sso_settings: {
         Row: {
           acs_url: string
