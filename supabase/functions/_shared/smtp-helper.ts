@@ -1,4 +1,4 @@
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { SmtpClient } from "https://deno.land/x/smtp@v0.7.0/mod.ts";
 
 export async function sendEmail({ to, subject, content, html, context, sentBy, supabaseClient }: {
   to: string;
@@ -24,50 +24,52 @@ export async function sendEmail({ to, subject, content, html, context, sentBy, s
   if (!fromEmail) throw new Error("SMTP_FROM_EMAIL não configurado.");
 
   const port = Number(portStr);
-
-  const client = new SMTPClient({
-    connection: {
-      hostname: host,
-      port: port,
-      tls: secure,
-      auth: {
-        username: user,
-        password: pass,
-      },
-    },
-  });
+  const client = new SmtpClient();
 
   try {
+    await client.connect({
+      hostname: host,
+      port: port,
+      username: user,
+      password: pass,
+      tls: secure,
+    });
+
     await client.send({
-      from: `"${fromName}" <${fromEmail}>`,
-      to,
-      subject,
-      content,
+      from: fromEmail,
+      fromName: fromName,
+      to: to,
+      subject: subject,
+      content: content,
       html: html || content,
     });
 
     // Log success
-    await supabaseClient.from("email_send_logs").insert({
-      email_to: to,
-      subject,
-      status: "success",
-      sent_by: sentBy,
-      context,
-    });
+    if (supabaseClient) {
+      await supabaseClient.from("email_send_logs").insert({
+        email_to: to,
+        subject,
+        status: "success",
+        sent_by: sentBy,
+        context,
+      });
+    }
 
     return { success: true };
   } catch (error: any) {
     console.error("Error sending email:", error);
     
     // Log error
-    await supabaseClient.from("email_send_logs").insert({
-      email_to: to,
-      subject,
-      status: "error",
-      error_message: error.message,
-      sent_by: sentBy,
-      context,
-    });
+    if (supabaseClient) {
+      await supabaseClient.from("email_send_logs").insert({
+        email_to: to,
+        subject,
+        status: "error",
+        error_message: error.message,
+        sent_by: sentBy,
+        context,
+      });
+    }
 
     throw error;
   } finally {

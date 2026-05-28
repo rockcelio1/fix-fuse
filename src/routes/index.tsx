@@ -77,7 +77,7 @@ function DashboardComponent() {
       
       try {
         setLoading(true);
-        const isRequester = role === 'solicitante';
+        const isRequester = role === 'solicitante' || role === 'requester';
         
         let ticketsQuery = supabase
           .from("tickets")
@@ -87,10 +87,10 @@ function DashboardComponent() {
           .from("ticket_evaluations")
           .select("rating, user_id");
 
-        if (isRequester) {
-          ticketsQuery = ticketsQuery.eq("user_id", user.id);
-          evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
-        }
+        // Independentemente do cargo, no painel inicial mostramos apenas o que pertence ao usuário
+        // conforme determinação do usuário para manter o foco total do solicitante
+        ticketsQuery = ticketsQuery.eq("user_id", user.id);
+        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
 
         const [ticketsRes, evalsRes] = await Promise.all([
           ticketsQuery,
