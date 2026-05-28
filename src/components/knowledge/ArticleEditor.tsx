@@ -272,6 +272,12 @@ export function ArticleEditor({ content, onChange, placeholder }: ArticleEditorP
     },
   });
 
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
+
   async function uploadImage(file: File) {
     const fileExt = file.name.split('.').pop() || 'png';
     const fileName = `${Math.random()}.${fileExt}`;
