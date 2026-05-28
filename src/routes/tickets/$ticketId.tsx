@@ -173,13 +173,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     onSuccess: () => {
       // Enviar e-mail de atualização
       if (ticket) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "update",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Atualização de Chamado: ${ticket.ticket_number}`,
+          message: `Uma nova interação foi adicionada ao seu chamado ${ticket.ticket_number}.`,
+          type: "update"
         }).then();
       }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
