@@ -16,7 +16,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as EmailRouteImport } from './routes/email'
-import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TicketsIndexRouteImport } from './routes/tickets/index'
@@ -72,11 +71,6 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const EmailRoute = EmailRouteImport.update({
   id: '/email',
   path: '/email',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
@@ -188,7 +182,6 @@ const TicketsEditTicketIdRoute = TicketsEditTicketIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
-  '/dashboard': typeof DashboardRoute
   '/email': typeof EmailRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/register': typeof RegisterRoute
@@ -219,7 +212,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
-  '/dashboard': typeof DashboardRoute
   '/email': typeof EmailRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/register': typeof RegisterRoute
@@ -251,7 +243,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
-  '/dashboard': typeof DashboardRoute
   '/email': typeof EmailRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/register': typeof RegisterRoute
@@ -284,7 +275,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/configuracoes'
-    | '/dashboard'
     | '/email'
     | '/forgot-password'
     | '/register'
@@ -315,7 +305,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/configuracoes'
-    | '/dashboard'
     | '/email'
     | '/forgot-password'
     | '/register'
@@ -346,7 +335,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/configuracoes'
-    | '/dashboard'
     | '/email'
     | '/forgot-password'
     | '/register'
@@ -378,7 +366,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
-  DashboardRoute: typeof DashboardRoute
   EmailRoute: typeof EmailRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   RegisterRoute: typeof RegisterRoute
@@ -456,13 +443,6 @@ declare module '@tanstack/react-router' {
       path: '/email'
       fullPath: '/email'
       preLoaderRoute: typeof EmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes': {
@@ -618,7 +598,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
-  DashboardRoute: DashboardRoute,
   EmailRoute: EmailRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   RegisterRoute: RegisterRoute,
