@@ -53,10 +53,10 @@ async function fetchUserData(userId: string, metadata?: any) {
           profile = newProfile as Profile;
           
           // Sync with user_roles table for consistency with existing system
-          await supabase.from("user_roles").insert({
+          await supabase.from("user_roles").upsert({
             user_id: userId,
             role: 'solicitante'
-          }).onConflict(['user_id', 'role']).ignore();
+          }, { onConflict: 'user_id,role' });
         }
       } else {
         const { data: updatedProfile } = await supabase.from("profiles").update(updates).eq("id", userId).select().single();
