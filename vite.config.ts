@@ -16,6 +16,7 @@ export default defineConfig({
     tailwindcss(),
   ],
   base: "/",
+  appType: 'spa',
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -24,5 +25,6 @@ export default defineConfig({
   server: {
     host: "::",
     port: 8080,
+    historyApiFallback: true,
   },
 });
