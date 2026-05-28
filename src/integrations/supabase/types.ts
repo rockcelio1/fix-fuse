@@ -353,6 +353,39 @@ export type Database = {
         }
         Relationships: []
       }
+      email_send_logs: {
+        Row: {
+          context: string | null
+          created_at: string
+          email_to: string
+          error_message: string | null
+          id: string
+          sent_by: string | null
+          status: string
+          subject: string
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          email_to: string
+          error_message?: string | null
+          id?: string
+          sent_by?: string | null
+          status: string
+          subject: string
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          email_to?: string
+          error_message?: string | null
+          id?: string
+          sent_by?: string | null
+          status?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       email_verification_codes: {
         Row: {
           attempts: number | null
