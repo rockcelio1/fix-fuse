@@ -17,12 +17,12 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Confirm your email',
-  invite: "You've been invited",
-  magiclink: 'Your login link',
-  recovery: 'Reset your password',
-  email_change: 'Confirm your new email',
-  reauthentication: 'Your verification code',
+  signup: 'Confirme seu cadastro - FACOM Service Desk',
+  invite: 'Você foi convidado - FACOM Service Desk',
+  magiclink: 'Seu link de acesso - FACOM Service Desk',
+  recovery: 'Recuperação de senha - FACOM Service Desk',
+  email_change: 'Confirme seu novo e-mail - FACOM Service Desk',
+  reauthentication: 'Seu código de verificação - FACOM Service Desk',
 }
 
 // Template mapping
@@ -36,7 +36,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "fix-fuse"
+const SITE_NAME = "FACOM Service Desk"
 const SENDER_DOMAIN = "notify.chamado.facom.com.br"
 const ROOT_DOMAIN = "chamado.facom.com.br"
 const FROM_DOMAIN = "chamado.facom.com.br" // Domain shown in From address (may be root or sender subdomain)
@@ -249,9 +249,7 @@ async function handleWebhook(req: Request): Promise<Response> {
     message_id: messageId,
     template_name: emailType,
     recipient_email: payload.data.email,
-    status: 'queued',
-    subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-    context: 'auth'
+    status: 'pending',
   })
 
   const { error: enqueueError } = await supabase.rpc('enqueue_email', {
