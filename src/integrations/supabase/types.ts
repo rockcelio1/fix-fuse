@@ -254,6 +254,39 @@ export type Database = {
           },
         ]
       }
+      auth_confirmation_codes: {
+        Row: {
+          action_type: string
+          attempts: number | null
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          action_type: string
+          attempts?: number | null
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          attempts?: number | null
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       auth_provider_settings: {
         Row: {
           active: boolean
@@ -380,6 +413,48 @@ export type Database = {
           recipient_email?: string
           status?: string
           template_name?: string
+        }
+        Relationships: []
+      }
+      email_send_logs: {
+        Row: {
+          context: string | null
+          created_at: string
+          email_to: string
+          error_message: string | null
+          id: string
+          provider: string
+          related_ticket_id: string | null
+          related_user_id: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          email_to: string
+          error_message?: string | null
+          id?: string
+          provider?: string
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          email_to?: string
+          error_message?: string | null
+          id?: string
+          provider?: string
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
         }
         Relationships: []
       }
@@ -1995,42 +2070,6 @@ export type Database = {
           status: string | null
           subject: string | null
           text_content: string | null
-        }
-        Relationships: []
-      }
-      email_send_logs: {
-        Row: {
-          context: string | null
-          created_at: string | null
-          email_to: string | null
-          error_message: string | null
-          id: string | null
-          provider: string | null
-          sent_by: string | null
-          status: string | null
-          subject: string | null
-        }
-        Insert: {
-          context?: string | null
-          created_at?: string | null
-          email_to?: string | null
-          error_message?: string | null
-          id?: string | null
-          provider?: never
-          sent_by?: never
-          status?: string | null
-          subject?: never
-        }
-        Update: {
-          context?: string | null
-          created_at?: string | null
-          email_to?: string | null
-          error_message?: string | null
-          id?: string | null
-          provider?: never
-          sent_by?: never
-          status?: string | null
-          subject?: never
         }
         Relationships: []
       }
