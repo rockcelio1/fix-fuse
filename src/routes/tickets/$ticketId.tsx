@@ -284,16 +284,12 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         }).then();
 
         // Enviar e-mail via Edge Function
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "resolved",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
-        }).then(({ error }) => {
-          if (error) console.error("Erro ao enviar e-mail:", error);
-        });
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Chamado Resolvido: ${ticket.ticket_number}`,
+          message: `O seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
+          type: "resolved"
+        }).then();
         
         // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
         // O Edge Function atual envia subject diferente dependendo do type.
