@@ -22,7 +22,6 @@ import { Route as ConhecimentoIndexRouteImport } from './routes/conhecimento.ind
 import { Route as ChamadosIndexRouteImport } from './routes/chamados.index'
 import { Route as AssetsIndexRouteImport } from './routes/assets/index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as TicketsNewRouteImport } from './routes/tickets/new'
 import { Route as KnowledgeArticleIdRouteImport } from './routes/knowledge/$articleId'
 import { Route as ChamadosNewRouteImport } from './routes/chamados.new'
 import { Route as ChamadosTicketIdRouteImport } from './routes/chamados.$ticketId'
@@ -100,11 +99,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TicketsNewRoute = TicketsNewRouteImport.update({
-  id: '/tickets/new',
-  path: '/tickets/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const KnowledgeArticleIdRoute = KnowledgeArticleIdRouteImport.update({
   id: '/knowledge/$articleId',
   path: '/knowledge/$articleId',
@@ -180,7 +174,6 @@ export interface FileRoutesByFullPath {
   '/chamados/$ticketId': typeof ChamadosTicketIdRoute
   '/chamados/new': typeof ChamadosNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
-  '/tickets/new': typeof TicketsNewRoute
   '/admin/': typeof AdminIndexRoute
   '/assets/': typeof AssetsIndexRoute
   '/chamados/': typeof ChamadosIndexRoute
@@ -207,7 +200,6 @@ export interface FileRoutesByTo {
   '/chamados/$ticketId': typeof ChamadosTicketIdRoute
   '/chamados/new': typeof ChamadosNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
-  '/tickets/new': typeof TicketsNewRoute
   '/admin': typeof AdminIndexRoute
   '/assets': typeof AssetsIndexRoute
   '/chamados': typeof ChamadosIndexRoute
@@ -235,7 +227,6 @@ export interface FileRoutesById {
   '/chamados/$ticketId': typeof ChamadosTicketIdRoute
   '/chamados/new': typeof ChamadosNewRoute
   '/knowledge/$articleId': typeof KnowledgeArticleIdRoute
-  '/tickets/new': typeof TicketsNewRoute
   '/admin/': typeof AdminIndexRoute
   '/assets/': typeof AssetsIndexRoute
   '/chamados/': typeof ChamadosIndexRoute
@@ -264,7 +255,6 @@ export interface FileRouteTypes {
     | '/chamados/$ticketId'
     | '/chamados/new'
     | '/knowledge/$articleId'
-    | '/tickets/new'
     | '/admin/'
     | '/assets/'
     | '/chamados/'
@@ -291,7 +281,6 @@ export interface FileRouteTypes {
     | '/chamados/$ticketId'
     | '/chamados/new'
     | '/knowledge/$articleId'
-    | '/tickets/new'
     | '/admin'
     | '/assets'
     | '/chamados'
@@ -318,7 +307,6 @@ export interface FileRouteTypes {
     | '/chamados/$ticketId'
     | '/chamados/new'
     | '/knowledge/$articleId'
-    | '/tickets/new'
     | '/admin/'
     | '/assets/'
     | '/chamados/'
@@ -346,7 +334,6 @@ export interface RootRouteChildren {
   ChamadosTicketIdRoute: typeof ChamadosTicketIdRoute
   ChamadosNewRoute: typeof ChamadosNewRoute
   KnowledgeArticleIdRoute: typeof KnowledgeArticleIdRoute
-  TicketsNewRoute: typeof TicketsNewRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AssetsIndexRoute: typeof AssetsIndexRoute
   ChamadosIndexRoute: typeof ChamadosIndexRoute
@@ -448,13 +435,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tickets/new': {
-      id: '/tickets/new'
-      path: '/tickets/new'
-      fullPath: '/tickets/new'
-      preLoaderRoute: typeof TicketsNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/knowledge/$articleId': {
       id: '/knowledge/$articleId'
       path: '/knowledge/$articleId'
@@ -554,7 +534,6 @@ const rootRouteChildren: RootRouteChildren = {
   ChamadosTicketIdRoute: ChamadosTicketIdRoute,
   ChamadosNewRoute: ChamadosNewRoute,
   KnowledgeArticleIdRoute: KnowledgeArticleIdRoute,
-  TicketsNewRoute: TicketsNewRoute,
   AdminIndexRoute: AdminIndexRoute,
   AssetsIndexRoute: AssetsIndexRoute,
   ChamadosIndexRoute: ChamadosIndexRoute,
