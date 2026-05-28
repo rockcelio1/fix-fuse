@@ -46,7 +46,7 @@ export function CreateArticleDialog({ categories, article, mode = 'create' }: Cr
         title,
         category_id: categoryId,
         content,
-        tags: tags.split(",").map(t => t.trim()).filter(Boolean),
+        tags: tags.split(",").map((t: string) => t.trim()).filter(Boolean),
         is_published: true,
         status: 'published'
       };
