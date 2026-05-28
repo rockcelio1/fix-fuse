@@ -1972,7 +1972,42 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      email_queue: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          email_to: string | null
+          html_content: string | null
+          id: number | null
+          next_retry_at: string | null
+          queue_name: string | null
+          subject: string | null
+          text_content: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          email_to?: never
+          html_content?: never
+          id?: number | null
+          next_retry_at?: string | null
+          queue_name?: never
+          subject?: never
+          text_content?: never
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          email_to?: never
+          html_content?: never
+          id?: number | null
+          next_retry_at?: string | null
+          queue_name?: never
+          subject?: never
+          text_content?: never
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
