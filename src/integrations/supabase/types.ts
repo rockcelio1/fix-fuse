@@ -329,6 +329,7 @@ export type Database = {
           is_enabled: boolean
           sender_email: string | null
           updated_at: string
+          use_smtp: boolean | null
         }
         Insert: {
           created_at?: string
@@ -338,6 +339,7 @@ export type Database = {
           is_enabled?: boolean
           sender_email?: string | null
           updated_at?: string
+          use_smtp?: boolean | null
         }
         Update: {
           created_at?: string
@@ -347,6 +349,7 @@ export type Database = {
           is_enabled?: boolean
           sender_email?: string | null
           updated_at?: string
+          use_smtp?: boolean | null
         }
         Relationships: []
       }
@@ -1039,6 +1042,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      smtp_settings: {
+        Row: {
+          created_at: string
+          encryption: string
+          host: string
+          id: string
+          is_active: boolean
+          password: string
+          port: number
+          sender_email: string
+          updated_at: string
+          user: string
+        }
+        Insert: {
+          created_at?: string
+          encryption?: string
+          host: string
+          id?: string
+          is_active?: boolean
+          password: string
+          port?: number
+          sender_email: string
+          updated_at?: string
+          user: string
+        }
+        Update: {
+          created_at?: string
+          encryption?: string
+          host?: string
+          id?: string
+          is_active?: boolean
+          password?: string
+          port?: number
+          sender_email?: string
+          updated_at?: string
+          user?: string
+        }
+        Relationships: []
       }
       sso_settings: {
         Row: {
