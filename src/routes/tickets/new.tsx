@@ -315,13 +315,11 @@ export default function NewTicketPage() {
         : user?.email;
 
       if (recipientEmail && data) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: data.id,
-            type: "new",
-            recipientEmail: recipientEmail,
-            ticketNumber: data.ticket_number
-          }
+        emailService.sendEmail({
+          to: recipientEmail,
+          subject: `Chamado Aberto: ${data.ticket_number}`,
+          message: `Olá, seu chamado ${data.ticket_number} foi aberto com sucesso.`,
+          type: "new"
         }).then();
       }
       
