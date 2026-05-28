@@ -8,8 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Mail, BellRing, Settings, Loader2, Send } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BellRing, Settings, Loader2, Send } from "lucide-react";
+
 
 export const Route = createFileRoute("/admin/email-settings")({
   component: EmailSettingsPage,
