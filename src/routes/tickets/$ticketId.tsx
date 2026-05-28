@@ -117,7 +117,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   };
 
   const { data: ticket, isLoading } = useQuery({
-    queryKey: ["ticket", ticketId],
+    queryKey: ["ticket", ticketId!],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tickets")
@@ -139,7 +139,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
   const { data: comments } = useQuery({
-    queryKey: ["ticket-comments", ticketId],
+    queryKey: ["ticket-comments", ticketId!],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("ticket_comments")
@@ -181,7 +181,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           }
         }).then();
       }
-      queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       setComment("");
       toast.success("Comentário adicionado");
       
@@ -211,7 +211,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Atendimento iniciado!");
       
       // Notificar navegador
@@ -253,7 +253,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Procedimentos atualizados!");
     },
   });
@@ -271,7 +271,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Chamado fechado com sucesso!");
       
       // Notificar navegador
