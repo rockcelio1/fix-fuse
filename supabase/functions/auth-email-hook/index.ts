@@ -249,7 +249,9 @@ async function handleWebhook(req: Request): Promise<Response> {
     message_id: messageId,
     template_name: emailType,
     recipient_email: payload.data.email,
-    status: 'pending',
+    status: 'queued',
+    subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+    context: 'auth'
   })
 
   const { error: enqueueError } = await supabase.rpc('enqueue_email', {

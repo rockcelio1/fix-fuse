@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { emailService } from "@/utils/emailService";
-import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, History } from "lucide-react";
+import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, History, Activity, AlertTriangle, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
   const [isTesting, setIsTesting] = useState(false);
   const [isCheckingDns, setIsCheckingDns] = useState(false);
+  const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [dnsStatus, setDnsStatus] = useState({
     txt_verification: false,
@@ -21,6 +23,7 @@ export default function EmailSettingsPage() {
     verified: false,
     loading: true
   });
+  const [diagnostics, setDiagnostics] = useState<any>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -70,20 +73,74 @@ export default function EmailSettingsPage() {
       toast.error("Informe um e-mail para o teste");
       return;
     }
+    
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(testEmail)) {
+      toast.error("Formato de e-mail inválido");
+      return;
+    }
+
     setIsTesting(true);
     
     try {
       const result = await emailService.sendTestEmail(testEmail);
       
       if (result.success) {
-        toast.success("E-mail de teste enviado com sucesso pelo Lovable Emails.");
+        if (result.status === 'queued') {
+          toast.success("E-mail colocado na fila de envio. Aguarde alguns minutos.", {
+            action: {
+              label: "Ver logs",
+              onClick: () => navigate("/admin/email-logs")
+            }
+          });
+        } else {
+          toast.success("E-mail enviado com sucesso.");
+        }
       } else {
-        toast.error(`Não foi possível enviar o e-mail pelo Lovable Emails. ${result.error || ""}`);
+        toast.error(`Falha no envio: ${result.error || "Erro desconhecido"}`);
       }
     } catch (error: any) {
       toast.error(`Erro ao enviar pelo Lovable Emails: ${error.message}`);
     } finally {
       setIsTesting(false);
+    }
+  };
+
+  const handleDiagnose = async () => {
+    setIsDiagnosing(true);
+    setDiagnostics(null);
+    try {
+      // 1. Check DNS again
+      const { data: dnsData } = await supabase.functions.invoke("check-dns");
+      
+      // 2. Check if function exists
+      const { data: funcCheck } = await supabase.rpc('enqueue_email', { 
+        message: { to: 'check@test.com', subject: 'Ping', context: 'ping' } 
+      });
+
+      // 3. Get last error from logs
+      const { data: lastError } = await supabase
+        .from('email_send_log')
+        .select('*')
+        .eq('status', 'failed')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      setDiagnostics({
+        dns: dnsData,
+        functionActive: !!funcCheck,
+        lastError: lastError,
+        timestamp: new Date().toISOString()
+      });
+      
+      toast.info("Diagnóstico concluído.");
+    } catch (error: any) {
+      console.error("Erro no diagnóstico:", error);
+      toast.error("Erro ao realizar diagnóstico.");
+    } finally {
+      setIsDiagnosing(false);
     }
   };
 
@@ -158,7 +215,7 @@ export default function EmailSettingsPage() {
                 />
               </div>
 
-              <div className="pt-4">
+              <div className="pt-4 flex flex-wrap gap-3">
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -169,8 +226,47 @@ export default function EmailSettingsPage() {
                   <RefreshCw className={`w-4 h-4 mr-2 ${isCheckingDns ? "animate-spin" : ""}`} />
                   Verificar DNS novamente
                 </Button>
+
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  onClick={handleDiagnose} 
+                  disabled={isDiagnosing}
+                  className="font-bold"
+                >
+                  <Activity className={`w-4 h-4 mr-2 ${isDiagnosing ? "animate-spin" : ""}`} />
+                  Diagnosticar envio
+                </Button>
               </div>
             </div>
+
+            {diagnostics && (
+              <div className="mt-6 p-4 rounded-xl border bg-muted/30 space-y-3 animate-in fade-in slide-in-from-top-2">
+                <h4 className="text-sm font-bold uppercase tracking-wider">Resultado do Diagnóstico</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground font-medium">Domínio Ativo:</p>
+                    <p className={diagnostics.dns?.verified ? "text-green-600" : "text-destructive"}>
+                      {diagnostics.dns?.verified ? "Sim" : "Não (Verifique o checklist DNS)"}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground font-medium">Função de Envio:</p>
+                    <p className={diagnostics.functionActive ? "text-green-600" : "text-destructive"}>
+                      {diagnostics.functionActive ? "Operacional" : "Inativa ou com erro"}
+                    </p>
+                  </div>
+                  {diagnostics.lastError && (
+                    <div className="space-y-1 md:col-span-2">
+                      <p className="text-muted-foreground font-medium">Último Erro Registrado:</p>
+                      <p className="text-destructive font-mono bg-destructive/5 p-2 rounded border border-destructive/10">
+                        [{diagnostics.lastError.created_at}] {diagnostics.lastError.error_message}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -202,11 +298,29 @@ export default function EmailSettingsPage() {
               </Button>
             </div>
             
+            <Alert variant="default" className="bg-primary/5 border-primary/10">
+              <AlertTriangle className="h-4 w-4 text-primary" />
+              <AlertTitle className="text-[10px] font-bold uppercase">Aviso importante</AlertTitle>
+              <AlertDescription className="text-[10px]">
+                Se o e-mail não aparecer em alguns minutos, verifique também Spam, Lixo eletrônico, Quarentena ou regras de bloqueio do Microsoft 365.
+              </AlertDescription>
+            </Alert>
+            
             {!isAdmin && (
               <p className="text-[10px] text-destructive text-center font-medium">
                 Apenas administradores podem realizar testes.
               </p>
             )}
+
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => navigate("/admin/email-logs")}
+              className="w-full text-[10px] h-auto py-1"
+            >
+              <ExternalLink className="w-3 h-3 mr-1" />
+              Ver logs detalhados do sistema
+            </Button>
           </CardContent>
         </Card>
       </div>
