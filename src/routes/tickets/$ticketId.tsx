@@ -130,7 +130,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           subcategory:ticket_subcategories (name),
           department:departments (name)
         `)
-        .eq("id", ticketId)
+        .eq("id", ticketId!)
         .single();
 
       if (error) throw error;
@@ -147,7 +147,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           *,
           author:profiles (*)
         `)
-        .eq("ticket_id", ticketId)
+        .eq("ticket_id", ticketId!)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
@@ -162,7 +162,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       const { error } = await supabase
         .from("ticket_comments")
         .insert({
-          ticket_id: ticketId,
+          ticket_id: ticketId!,
           author_id: user.id,
           body,
         });
@@ -324,7 +324,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       toast.success("Chamado reaberto com sucesso!");
       
       // Notificar navegador
