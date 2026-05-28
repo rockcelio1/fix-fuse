@@ -63,12 +63,12 @@ export default function EditTicketPage() {
   });
 
   const { data: ticket, isLoading: isLoadingTicket } = useQuery({
-    queryKey: ["ticket", ticketId],
+    queryKey: ["ticket", ticketId as string],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tickets")
         .select("*")
-        .eq("id", ticketId)
+        .eq("id", ticketId as string)
         .single();
       if (error) throw error;
       return data;

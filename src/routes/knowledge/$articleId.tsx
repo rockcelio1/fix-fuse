@@ -67,7 +67,7 @@ export default function KnowledgeArticlePage() {
   const isAdmin = role === "administrador" || role === "coordenador";
 
   const { data: article, isLoading } = useQuery({
-    queryKey: ["knowledge_article", articleId],
+    queryKey: ["knowledge_article", articleId as string],
     queryFn: async () => {
       // @ts-ignore - Increment view count
       await supabase.rpc('increment_article_views', { article_id: articleId as string });
@@ -79,7 +79,7 @@ export default function KnowledgeArticlePage() {
           knowledge_categories (*),
           profiles (*)
         `)
-        .eq("id", articleId)
+        .eq("id", articleId as string)
         .single();
 
       if (error) throw error;
