@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { sendEmail as smtpSendEmail } from "../_shared/smtp-helper.ts";
+// Removed smtp-helper import
 
 
 const corsHeaders = {
@@ -134,6 +134,9 @@ serve(async (req) => {
           email_confirmed_at: new Date().toISOString() 
         })
         .eq("id", codeData.user_id);
+
+      // Send Welcome Email
+      await supabaseClient.rpc("send_welcome_email", { p_user_id: codeData.user_id });
 
       await supabaseClient.from("user_audit_logs").insert({
         user_id: codeData.user_id,
@@ -323,7 +326,6 @@ serve(async (req) => {
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
   try {
     const subject = "Código de confirmação - FACOM Service Desk";
-    const body = `Olá, ${fullName}.\n\nSeu código de confirmação é: ${otp}\n\nEste código expira em 15 minutos.`;
     const html = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
         <p>Olá, ${fullName}.</p>
@@ -339,18 +341,18 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
       </div>
     `;
 
-    await smtpSendEmail({
-      to: recipientEmail,
-      subject,
-      content: body,
-      html,
-      context: "verification",
-      supabaseClient,
+    const { data, error } = await supabaseClient.rpc("enqueue_email", {
+      message: {
+        to: recipientEmail,
+        subject,
+        html,
+        context: "verification"
+      }
     });
+
+    if (error) throw error;
   } catch (err) {
     console.error("Error in sendEmail:", err);
-    // Even if email fails, we don't want to break the whole flow if the code was saved, 
-    // but the user expects the email.
     throw new Error("Erro ao enviar e-mail de confirmação.");
   }
 }
