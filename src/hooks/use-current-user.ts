@@ -14,21 +14,47 @@ async function fetchUserData(userId: string, metadata?: any) {
 
     let profile = profileRes.data as Profile;
 
-    // Sync profile with metadata if needed (especially for Microsoft login)
-    if (metadata && (!profile || !profile.full_name || !profile.job_title)) {
-      const updates = {
+    // Sync profile with metadata if needed
+    if (metadata && (!profile || !profile.full_name || !profile.provider)) {
+      const email = metadata.email || profile?.email || "";
+      
+      // Additional security: Ensure SSO users are from the correct domain if the trigger didn't catch it
+      const isSSO = metadata.provider === 'sso' || metadata.iss?.includes('sso');
+      if (isSSO && !email.toLowerCase().endsWith('@facom.com.br')) {
+        console.error("Access denied: SSO domain mismatch", email);
+        return { profile: null, role: null, error: "Acesso permitido apenas para contas corporativas FACOM." };
+      }
+
+      const updates: any = {
         full_name: profile?.full_name || metadata.full_name || metadata.name || "",
-        email: profile?.email || metadata.email || "",
-        job_title: profile?.job_title || metadata.job_title || "",
-        updated_at: new Date().toISOString()
+        email: email,
+        updated_at: new Date().toISOString(),
+        email_confirmed: true,
+        status: 'active',
+        is_active: true,
       };
 
+      if (isSSO) {
+        updates.provider = 'sso_saml';
+      }
+
       if (!profile) {
-        const { data: newProfile } = await supabase.from("profiles").insert({
+        const { data: newProfile, error: insertError } = await supabase.from("profiles").insert({
           id: userId,
           ...updates
         }).select().single();
-        profile = newProfile as Profile;
+        
+        if (insertError) {
+           console.error("Error creating profile", insertError);
+        } else {
+          profile = newProfile as Profile;
+          
+          // Ensure role is set
+          await supabase.from("user_roles").insert({
+            user_id: userId,
+            role: 'solicitante'
+          });
+        }
       } else {
         const { data: updatedProfile } = await supabase.from("profiles").update(updates).eq("id", userId).select().single();
         profile = updatedProfile as Profile;
@@ -37,7 +63,7 @@ async function fetchUserData(userId: string, metadata?: any) {
 
     return {
       profile: profile || null,
-      role: (rolesRes.data?.role as AppRole) || null,
+      role: (rolesRes.data?.role as AppRole) || (profile?.role as AppRole) || null,
     };
   } catch (e) {
     console.error("fetchUserData error", e);
