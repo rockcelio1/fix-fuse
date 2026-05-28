@@ -363,6 +363,7 @@ export function ArticleEditor({ content, onChange, placeholder }: ArticleEditorP
         const items = event.clipboardData?.items;
         if (!items) return false;
 
+        let handled = false;
         for (const item of items) {
           if (item.type.indexOf('image') === 0) {
             const file = item.getAsFile();
@@ -375,11 +376,11 @@ export function ArticleEditor({ content, onChange, placeholder }: ArticleEditorP
                   view.dispatch(transaction);
                 }
               });
-              return true;
+              handled = true;
             }
           }
         }
-        return false;
+        return handled;
       },
     },
     onUpdate: ({ editor }) => {
