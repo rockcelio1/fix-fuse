@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendEmail as smtpSendEmail } from "../_shared/smtp-helper.ts";
+
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -320,32 +322,9 @@ serve(async (req) => {
 
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
   try {
-    const { data: settings } = await supabaseClient
-      .from("microsoft_365_settings")
-      .select("*")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (!settings) throw new Error("Configurações de e-mail não encontradas.");
-
-    const { tenant_id, client_id, client_secret } = settings;
-    const tokenResponse = await fetch(`https://login.microsoftonline.com/${tenant_id}/oauth2/v2.0/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id,
-        client_secret,
-        scope: "https://graph.microsoft.com/.default",
-        grant_type: "client_credentials",
-      }),
-    });
-    const tokenData = await tokenResponse.json();
-    const accessToken = tokenData.access_token;
-
-    const senderEmail = "processos@facom.com.br";
     const subject = "Código de confirmação - FACOM Service Desk";
-    const content = `
+    const body = `Olá, ${fullName}.\n\nSeu código de confirmação é: ${otp}\n\nEste código expira em 15 minutos.`;
+    const html = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
         <p>Olá, ${fullName}.</p>
         <p>Seu código de confirmação é:</p>
@@ -360,23 +339,19 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
       </div>
     `;
 
-    await fetch(`https://graph.microsoft.com/v1.0/users/${senderEmail}/sendMail`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message: {
-          subject,
-          body: { contentType: "HTML", content },
-          toRecipients: [{ emailAddress: { address: recipientEmail } }],
-        },
-        saveToSentItems: "false",
-      }),
+    await smtpSendEmail({
+      to: recipientEmail,
+      subject,
+      content: body,
+      html,
+      context: "verification",
+      supabaseClient,
     });
   } catch (err) {
     console.error("Error in sendEmail:", err);
+    // Even if email fails, we don't want to break the whole flow if the code was saved, 
+    // but the user expects the email.
     throw new Error("Erro ao enviar e-mail de confirmação.");
   }
 }
+
