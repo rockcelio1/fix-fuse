@@ -45,7 +45,7 @@ function EmailSettingsPage() {
         .eq("id", user.id)
         .single();
       
-      setIsAdmin(profile?.role === "admin" || profile?.role === "administrador");
+      setIsAdmin(profile?.role === "admin" || profile?.role === "administrador" || profile?.role === "administrator");
     };
 
     checkAdmin();
