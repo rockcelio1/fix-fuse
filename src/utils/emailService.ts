@@ -43,7 +43,6 @@ export const emailService = {
       console.error(`[emailService] Failed to send email:`, error);
       return { success: false, error: error.message };
     }
-    }
   },
 
   /**
