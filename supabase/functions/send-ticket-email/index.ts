@@ -104,30 +104,37 @@ serve(async (req) => {
 
     if (smtpSettings) {
       const port = Number(smtpSettings.port) || 587;
-      // 465 = TLS implícito; 587/25 = STARTTLS
+      const useTls = port === 465;
       const client = new SMTPClient({
         connection: {
           hostname: smtpSettings.host,
           port,
-          tls: {
-            enabled: port === 465,
-          },
+          tls: useTls,
           auth: {
             username: smtpSettings.user,
             password: smtpSettings.password,
           },
         },
+        debug: {
+          allowUnsecure: !useTls,
+          noStartTLS: false,
+        },
+        client: {
+          warning: "log",
+        },
       });
 
-      await client.send({
-        from: smtpSettings.sender_email || smtpSettings.user,
-        to: recipientEmail,
-        subject,
-        content: "Versão em texto do e-mail.",
-        html: content,
-      });
-
-      await client.close();
+      try {
+        await client.send({
+          from: smtpSettings.sender_email || smtpSettings.user,
+          to: recipientEmail,
+          subject,
+          content: "Versão em texto do e-mail.",
+          html: content,
+        });
+      } finally {
+        try { await client.close(); } catch (_) { /* ignore */ }
+      }
 
       return new Response(JSON.stringify({ success: true, method: "smtp" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
