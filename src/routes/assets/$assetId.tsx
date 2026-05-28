@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -19,12 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-export const Route = createFileRoute("/assets/$assetId")({
-  component: AssetDetailPage,
-});
-
-function AssetDetailPage() {
-  const { assetId } = Route.useParams();
+export default function AssetDetailPage() {
+  const { assetId } = useParams();
   const navigate = useNavigate();
 
   const { data: asset, isLoading } = useQuery({

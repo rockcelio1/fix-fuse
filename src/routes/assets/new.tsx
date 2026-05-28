@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,11 +38,7 @@ const assetSchema = z.object({
   notes: z.string().optional().default(""),
 });
 
-export const Route = createFileRoute("/assets/new")({
-  component: NewAssetPage,
-});
-
-function NewAssetPage() {
+export default function NewAssetPage() {
   const navigate = useNavigate();
 
   const { data: types } = useQuery({

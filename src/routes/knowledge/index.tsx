@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -24,11 +24,7 @@ import { CategoryManager } from "@/components/knowledge/CategoryManager";
 import { CreateArticleDialog } from "@/components/knowledge/CreateArticleDialog";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
-export const Route = createFileRoute("/knowledge/")({
-  component: KnowledgeBasePage,
-});
-
-function KnowledgeBasePage() {
+export default function KnowledgeBasePage() {
   const navigate = useNavigate();
   const { role } = useCurrentUser();
   const [searchTerm, setSearchTerm] = useState("");

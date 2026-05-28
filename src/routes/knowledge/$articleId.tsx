@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -50,12 +50,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export const Route = createFileRoute("/knowledge/$articleId")({
-  component: KnowledgeArticlePage,
-});
-
-function KnowledgeArticlePage() {
-  const { articleId } = Route.useParams();
+export default function KnowledgeArticlePage() {
+  const { articleId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { role, user: currentUser } = useCurrentUser();
