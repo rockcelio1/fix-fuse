@@ -112,29 +112,27 @@ function EmailSettingsPage() {
     mutationFn: async () => {
       if (!isAdmin) throw new Error("Você não possui permissão para alterar configurações de e-mail.");
       
-      if (smtpData) {
-        const { error } = await supabase
-          .from("smtp_settings")
-          .update(smtpConfig)
-          .eq("id", smtpData.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("smtp_settings")
-          .insert([smtpConfig]);
-        if (error) throw error;
-      }
+      const { data, error } = await supabase.functions.invoke("save-smtp-settings", {
+        body: { 
+          ...smtpConfig,
+          id: smtpData?.id 
+        }
+      });
+      
+      if (error) throw error;
+      if (!data.success) throw new Error(data.error || "Erro ao salvar SMTP");
+      
+      return data.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["smtp_settings"] });
       toast.success("Configurações SMTP salvas com sucesso!");
+      // Limpa a senha do estado local após salvar por segurança
+      setSmtpConfig(prev => ({ ...prev, password: "" }));
     },
     onError: (error: any) => {
-      if (error.message.includes("violates row-level security policy")) {
-        toast.error("Seu usuário não tem permissão para salvar configurações SMTP. Verifique se está logado como administrador.");
-      } else {
-        toast.error("Erro ao salvar SMTP: " + error.message);
-      }
+      toast.error("Não foi possível salvar as configurações SMTP. Verifique as permissões administrativas.");
+      console.error("Erro ao salvar SMTP:", error);
     }
   });
 
