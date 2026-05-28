@@ -71,7 +71,7 @@ function EmailSettingsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("smtp_settings")
-        .select("*")
+        .select("id, host, port, user, encryption, sender_email, is_active")
         .eq("is_active", true)
         .maybeSingle();
       if (error) throw error;
