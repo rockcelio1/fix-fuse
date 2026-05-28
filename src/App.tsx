@@ -25,6 +25,7 @@ import DashboardComponent from "./routes/dashboard";
 import TicketListPage from "./routes/tickets/index";
 import TicketDetailsPage from "./routes/tickets/$ticketId";
 import NewTicketPage from "./routes/tickets/new";
+import EditTicketPage from "./routes/tickets/edit.$ticketId";
 import SettingsPage from "./routes/settings";
 import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
 import EmailSettingsPage from "./routes/admin.email-settings.tsx";
@@ -254,6 +255,7 @@ export default function App() {
             <Route path="/chamados" element={<TicketListPage />} />
             <Route path="/chamados/new" element={<NewTicketPage />} />
             <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+            <Route path="/chamados/edit/:ticketId" element={<EditTicketPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/admin/email-settings" element={<EmailSettingsPage />} />

@@ -70,7 +70,7 @@ export default function KnowledgeArticlePage() {
     queryKey: ["knowledge_article", articleId],
     queryFn: async () => {
       // @ts-ignore - Increment view count
-      await supabase.rpc('increment_article_views', { article_id: articleId });
+      await supabase.rpc('increment_article_views', { article_id: articleId as string });
 
       const { data, error } = await supabase
         .from("knowledge_articles")
@@ -122,7 +122,7 @@ export default function KnowledgeArticlePage() {
           status: editStatus,
           is_published: editStatus === 'published'
         })
-        .eq("id", articleId);
+        .eq("id", articleId as string);
 
       if (error) throw error;
     },
@@ -142,7 +142,7 @@ export default function KnowledgeArticlePage() {
       const { error } = await supabase
         .from("knowledge_articles")
         .delete()
-        .eq("id", articleId);
+        .eq("id", articleId as string);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -153,10 +153,10 @@ export default function KnowledgeArticlePage() {
 
   const voteMutation = useMutation({
     mutationFn: async (helpful: boolean) => {
-      if (!currentUser) throw new Error("Usuário não autenticado");
+      if (!currentUser || !articleId) throw new Error("Usuário não autenticado");
 
       const { error } = await supabase.from("article_feedback").insert({
-        article_id: articleId,
+        article_id: articleId as string,
         user_id: currentUser.id,
         helpful
       });

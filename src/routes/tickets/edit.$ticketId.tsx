@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,12 +44,8 @@ const ticketSchema = z.object({
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
 
-export const Route = createFileRoute("/tickets/edit/$ticketId")({
-  component: EditTicketPage,
-});
-
-function EditTicketPage() {
-  const { ticketId } = useParams({ from: "/tickets/edit/$ticketId" });
+export default function EditTicketPage() {
+  const { ticketId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useCurrentUser();
@@ -148,7 +144,7 @@ function EditTicketPage() {
           location: values.location,
           tried_solutions: values.tried_solutions,
         })
-        .eq("id", ticketId);
+        .eq("id", ticketId as string);
 
       if (error) throw error;
     },
@@ -156,7 +152,7 @@ function EditTicketPage() {
       toast.success("Chamado atualizado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
-      navigate({ to: "/tickets" });
+      navigate("/tickets");
     },
     onError: (error: any) => {
       toast.error("Erro ao atualizar chamado: " + error.message);
@@ -168,7 +164,7 @@ function EditTicketPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate({ to: "/tickets" })}>
+        <Button variant="ghost" size="icon" onClick={() => navigate("/tickets")}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
@@ -324,7 +320,7 @@ function EditTicketPage() {
                   type="button" 
                   variant="outline" 
                   className="flex-1"
-                  onClick={() => navigate({ to: "/tickets" })}
+                  onClick={() => navigate("/tickets")}
                 >
                   Cancelar
                 </Button>
