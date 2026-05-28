@@ -31,13 +31,16 @@ export const emailService = {
           related_ticket_id: relatedTicketId
         }
       });
-
+ 
       if (error) throw error;
+      
+      const rpcData = data as any;
+      
       return { 
-        success: data?.success || false, 
-        data, 
-        status: data?.status || 'unknown',
-        message: data?.message || (data?.success ? 'E-mail enviado com sucesso.' : 'Falha no envio.')
+        success: rpcData?.success || false, 
+        data: rpcData, 
+        status: rpcData?.status || 'unknown',
+        message: rpcData?.message || (rpcData?.success ? 'E-mail enviado com sucesso.' : 'Falha no envio.')
       };
     } catch (error: any) {
       console.error(`[emailService] Failed to send email:`, error);
