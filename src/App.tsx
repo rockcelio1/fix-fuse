@@ -19,6 +19,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 // Import components
 import LoginComponent from "./routes/login";
+import RegisterComponent from "./routes/register";
+import VerifyEmailComponent from "./routes/verify-email";
 import DashboardComponent from "./routes/dashboard";
 import TicketListPage from "./routes/tickets/index";
 import TicketDetailsPage from "./routes/tickets/$ticketId";
@@ -245,6 +247,8 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
+          <Route path="/verify-email" element={<VerifyEmailComponent />} />
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route path="/dashboard" element={<DashboardComponent />} />
             <Route path="/chamados" element={<TicketListPage />} />

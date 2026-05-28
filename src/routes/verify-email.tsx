@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -7,19 +7,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, ArrowLeft } from "lucide-react";
-import { z } from "zod";
 
-const verifyEmailSearchSchema = z.object({
-  email: z.string().optional(),
-});
-
-export const Route = createFileRoute("/verify-email")({
-  validateSearch: (search) => verifyEmailSearchSchema.parse(search),
-  component: VerifyEmailComponent,
-});
-
-function VerifyEmailComponent() {
-  const { email: emailParam } = Route.useSearch();
+export default function VerifyEmailComponent() {
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+  const emailParam = queryParams.get("email");
+  
   const [email, setEmail] = useState(emailParam || "");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,7 +56,7 @@ function VerifyEmailComponent() {
       if (error || !data.success) throw new Error(data?.error || "Código inválido.");
 
       toast.success("E-mail confirmado com sucesso! Você já pode acessar o sistema.");
-      navigate({ to: "/dashboard" });
+      navigate("/dashboard");
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -141,7 +134,7 @@ function VerifyEmailComponent() {
                 variant="ghost" 
                 size="sm" 
                 type="button" 
-                onClick={() => navigate({ to: "/login" })}
+                onClick={() => navigate("/login")}
                 className="text-muted-foreground"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" /> Voltar ao Login
