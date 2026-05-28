@@ -276,9 +276,19 @@ function EmailSettingsPage() {
                 />
               </div>
             </div>
-            <Button className="w-full h-12 font-bold" onClick={() => saveSmtpMutation.mutate()}>
+            <Button 
+              className="w-full h-12 font-bold" 
+              onClick={() => saveSmtpMutation.mutate()}
+              disabled={!isAdmin || saveSmtpMutation.isPending}
+            >
+              {saveSmtpMutation.isPending ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : null}
               Salvar Configurações SMTP
             </Button>
+            {!isAdmin && (
+              <p className="text-xs text-destructive text-center mt-2">
+                Você não possui permissão para alterar configurações de e-mail.
+              </p>
+            )}
           </CardContent>
         </Card>
 
