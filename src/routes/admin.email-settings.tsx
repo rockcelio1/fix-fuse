@@ -32,11 +32,15 @@ function EmailSettingsPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("role")
+        .select("role, email")
         .eq("id", user.id)
         .single();
       
-      setIsAdmin(profile?.role === "admin" || profile?.role === "administrador" || profile?.role === "administrator");
+      const isSystemAdmin = profile?.email === "cpd@facom.com.br";
+      const hasAdminRole = profile?.role === "admin" || profile?.role === "administrador" || profile?.role === "administrator";
+      
+      setIsAdmin(isSystemAdmin || hasAdminRole);
+
     };
 
     checkAdmin();
