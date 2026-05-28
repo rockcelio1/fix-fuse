@@ -325,13 +325,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       
       // Enviar e-mail de atualização
       if (ticket) {
-        supabase.functions.invoke("send-ticket-email", {
-          body: {
-            ticketId: ticket.id,
-            type: "update",
-            recipientEmail: ticket.requester?.email,
-            ticketNumber: ticket.ticket_number
-          }
+        emailService.sendEmail({
+          to: ticket.requester?.email,
+          subject: `Chamado Reaberto: ${ticket.ticket_number}`,
+          message: `O chamado ${ticket.ticket_number} foi reaberto.`,
+          type: "update"
         }).then();
       }
 
