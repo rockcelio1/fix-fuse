@@ -80,7 +80,7 @@ function EmailSettingsPage() {
           host: data.host,
           port: data.port,
           user: data.user,
-          password: data.password,
+          password: "", // Não carregar a senha no frontend por segurança
           encryption: data.encryption || "tls",
           sender_email: data.sender_email || "",
           is_active: data.is_active
