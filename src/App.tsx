@@ -29,7 +29,8 @@ import EditTicketPage from "./routes/tickets/edit.$ticketId";
 import SettingsPage from "./routes/settings";
 import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
 import EmailSettingsPage from "./routes/admin.email-settings.tsx";
-import AssetListPage from "./routes/assets/index";
+import EmailSettingsPage from "./routes/admin.email-settings.tsx";
+import EmailLogsPage from "./routes/admin.email-logs.tsx";
 import NewAssetPage from "./routes/assets/new";
 import AssetDetailPage from "./routes/assets/$assetId";
 import KnowledgeBasePage from "./routes/knowledge/index";
@@ -259,7 +260,8 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
-            <Route path="/assets" element={<AssetListPage />} />
+            <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+            <Route path="/admin/email-logs" element={<EmailLogsPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
             <Route path="/knowledge" element={<KnowledgeBasePage />} />
