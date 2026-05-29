@@ -18,7 +18,7 @@ serve(async (req) => {
   }
 
   try {
-    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name } = await req.json();
+    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name, category, requester_name, last_message, solution } = await req.json();
 
     if (!to) {
       return new Response(
@@ -34,19 +34,31 @@ serve(async (req) => {
     let subject = customSubject || "Notificação - FACOM Service Desk";
     let content = customMessage || "Mensagem do sistema.";
 
-    if (type === 'test') {
+    if (type === 'teste_envio' || type === 'test') {
       subject = "Teste de envio - FACOM Service Desk";
       content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
+    } else if (type === 'novo_chamado_aberto') {
+      subject = `Novo chamado aberto - ${ticket_number}`;
+    } else if (type === 'chamado_atribuido') {
+      subject = `Chamado atribuído - ${ticket_number}`;
+    } else if (type === 'nova_resposta_chamado') {
+      subject = `Nova resposta no chamado - ${ticket_number}`;
+    } else if (type === 'chamado_resolvido') {
+      subject = `Chamado resolvido - ${ticket_number}`;
     }
 
     const templateProps = {
       siteName: "FACOM Service Desk",
-      name: to.split('@')[0], // Default if not provided
+      name: to.split('@')[0],
       ticket_number,
       ticket_title,
+      category,
       priority,
       technician_name: tech_name,
-      type: type || 'test'
+      requester_name,
+      last_message,
+      solution,
+      type: type === 'test' ? 'teste_envio' : type
     };
 
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
