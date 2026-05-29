@@ -13,7 +13,8 @@ interface Props {
   requester_name?: string;
   last_message?: string;
   solution?: string;
-  type?: 'teste_envio' | 'novo_chamado_aberto' | 'chamado_atribuido' | 'nova_resposta_chamado' | 'chamado_resolvido';
+  type?: 'teste_envio' | 'novo_chamado_aberto' | 'chamado_atribuido' | 'nova_resposta_chamado' | 'chamado_resolvido' | 'confirmacao_cadastro' | 'boas_vindas' | 'recuperacao_senha';
+  code?: string;
 }
 
 export const TransactionalEmail = ({ 
