@@ -27,7 +27,8 @@ export const TransactionalEmail = ({
   requester_name,
   last_message,
   solution,
-  type = 'teste_envio'
+  type = 'teste_envio',
+  code
 }: Props) => {
   let previewText = "Notificação - FACOM Service Desk";
   let content = null;
