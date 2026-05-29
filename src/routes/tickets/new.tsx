@@ -310,7 +310,7 @@ ${values.desired_solution}
           <motion.div key="ai-prompt" className="flex flex-col items-center justify-center space-y-8 py-12">
             <div className="bg-primary/10 p-6 rounded-full"><Bot className="h-16 w-16 text-primary animate-bounce" /></div>
             <div className="text-center space-y-4 max-w-lg">
-              <h2 className="text-2xl font-black uppercase tracking-tight">DESEJA FALAR COM O ASSISTENTE VIRTUAL?</h2>
+              <h2 className="text-2xl font-black uppercase tracking-tight">Converse com a IA antes de abrir o chamado</h2>
               <p className="text-muted-foreground font-medium italic">Nosso assistente pode resolver seu problema instantaneamente.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center">
