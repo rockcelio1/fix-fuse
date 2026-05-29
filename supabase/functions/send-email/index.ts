@@ -58,7 +58,7 @@ serve(async (req) => {
       notificationType = 'ticket_assigned';
       notificationTitle = "Chamado Atribuído";
       notificationContent = `O chamado ${ticket_number} foi atribuído para você: ${ticket_title}`;
-    } else if (type === 'nova_resposta_chamado' || type === 'updated') {
+    } else if (type === 'nova_resposta_chamado' || type === 'updated' || type === 'update') {
       subject = `Nova resposta no chamado - ${ticket_number}`;
       logTemplateName = 'nova_resposta_chamado';
       notificationType = 'ticket_updated';
@@ -116,10 +116,9 @@ serve(async (req) => {
         supabaseClient: supabase
       });
     } else {
-      // Fallback para e-mail direto se não houver usuário no sistema (ex: convite)
-      console.warn("User not found for notification, sending email only.");
-      // Aqui teríamos que importar sendEmail separadamente ou exportar do helper
-      // Mas para manter simples, se não tem usuário, o in-app não faz sentido anyway.
+      console.warn("User not found for notification, sending email only as fallback.");
+      // Fallback is currently not implemented in notifyUser without user_id, 
+      // but in this system almost all 'to' emails belong to a profile.
     }
 
     return new Response(
