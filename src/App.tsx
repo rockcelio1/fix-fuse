@@ -138,8 +138,9 @@ function Layout() {
           <Sidebar collapsible="icon" className="border-r border-primary/5 glass-card">
             <SidebarHeader className="p-6 flex flex-row items-center gap-3">
               <motion.img 
-                whileHover={{ rotate: 360, scale: 1.1 }}
-                transition={{ duration: 0.8, type: "spring" }}
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: duration * 2, ease: "linear" }}
+                whileHover={{ scale: 1.1 }}
                 src={facomLogo} 
                 alt="FACOM" 
                 className="h-10 w-10 shrink-0 drop-shadow-lg" 
