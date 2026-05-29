@@ -2543,7 +2543,22 @@ export type Database = {
         Args: { default_password_hash: string }
         Returns: Json
       }
+      get_public_tables: {
+        Args: never
+        Returns: {
+          tablename: string
+        }[]
+      }
       get_system_health_stats: { Args: never; Returns: Json }
+      get_table_columns: {
+        Args: { p_table_name: string }
+        Returns: {
+          column_default: string
+          column_name: string
+          data_type: string
+          is_nullable: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
