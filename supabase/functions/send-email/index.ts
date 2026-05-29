@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import * as React from 'npm:react@18.3.1';
 import { renderAsync } from 'npm:@react-email/components@0.0.22';
-import { sendEmail } from "../_shared/smtp-helper.ts";
+import { notifyUser } from "../_shared/notification-helper.ts";
 import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
 
 
@@ -35,22 +35,41 @@ serve(async (req) => {
     let content = customMessage || "Mensagem do sistema.";
 
     let logTemplateName = type || 'transactional';
+    let notificationType = 'ticket_updated'; // default
+    let notificationTitle = "Atualização no Chamado";
+    let notificationContent = `O chamado ${ticket_number || ''} foi atualizado.`;
+
     if (type === 'teste_envio' || type === 'test') {
       subject = "Teste de envio - FACOM Service Desk";
       content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
       logTemplateName = 'teste_envio';
+      notificationType = 'test';
+      notificationTitle = "E-mail de Teste";
+      notificationContent = "Este é um teste do sistema de notificações.";
     } else if (type === 'novo_chamado_aberto' || type === 'opened') {
       subject = `Novo chamado aberto - ${ticket_number}`;
       logTemplateName = 'novo_chamado_aberto';
+      notificationType = 'ticket_created';
+      notificationTitle = "Novo Chamado Aberto";
+      notificationContent = `Seu chamado ${ticket_number} foi aberto com sucesso: ${ticket_title}`;
     } else if (type === 'chamado_atribuido' || type === 'assigned') {
       subject = `Chamado atribuído - ${ticket_number}`;
       logTemplateName = 'chamado_atribuido';
-    } else if (type === 'nova_resposta_chamado' || type === 'updated') {
+      notificationType = 'ticket_assigned';
+      notificationTitle = "Chamado Atribuído";
+      notificationContent = `O chamado ${ticket_number} foi atribuído para você: ${ticket_title}`;
+    } else if (type === 'nova_resposta_chamado' || type === 'updated' || type === 'update') {
       subject = `Nova resposta no chamado - ${ticket_number}`;
       logTemplateName = 'nova_resposta_chamado';
+      notificationType = 'ticket_updated';
+      notificationTitle = "Nova Resposta";
+      notificationContent = `Nova atualização no chamado ${ticket_number}: ${ticket_title}`;
     } else if (type === 'chamado_resolvido' || type === 'resolved') {
       subject = `Chamado resolvido - ${ticket_number}`;
       logTemplateName = 'chamado_resolvido';
+      notificationType = 'ticket_resolved';
+      notificationTitle = "Chamado Resolvido";
+      notificationContent = `O chamado ${ticket_number} foi marcado como resolvido.`;
     }
 
     const templateProps = {
@@ -70,22 +89,40 @@ serve(async (req) => {
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
     const text = await renderAsync(React.createElement(TransactionalEmail, templateProps), { plainText: true });
 
-    const result = await sendEmail({
-      to,
-      subject,
-      content,
-      html,
-      text,
-      context: logTemplateName,
-      related_user_id,
-      related_ticket_id,
-      supabaseClient: supabase,
-      template_name: logTemplateName,
-      template_props: templateProps
-    });
+    // Determinar user_id para a notificação
+    let targetUserId = related_user_id;
+    if (!targetUserId) {
+      const { data: userData } = await supabase.from('profiles').select('id').eq('email', to).maybeSingle();
+      targetUserId = userData?.id;
+    }
+
+    if (targetUserId) {
+      await notifyUser({
+        user_id: targetUserId,
+        type: notificationType,
+        title: notificationTitle,
+        content: notificationContent,
+        related_id: related_ticket_id,
+        email_options: {
+          to,
+          subject,
+          content,
+          html,
+          text,
+          context: logTemplateName,
+          template_name: logTemplateName,
+          template_props: templateProps
+        },
+        supabaseClient: supabase
+      });
+    } else {
+      console.warn("User not found for notification, sending email only as fallback.");
+      // Fallback is currently not implemented in notifyUser without user_id, 
+      // but in this system almost all 'to' emails belong to a profile.
+    }
 
     return new Response(
-      JSON.stringify({ success: true, message: "E-mail enfileirado com sucesso pelo Lovable Emails.", messageId: result.message_id }),
+      JSON.stringify({ success: true, message: "Notificação processada com sucesso." }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
 

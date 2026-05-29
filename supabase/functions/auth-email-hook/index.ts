@@ -3,6 +3,7 @@ import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { parseEmailWebhookPayload } from 'npm:@lovable.dev/email-js'
 import { WebhookError, verifyWebhookRequest } from 'npm:@lovable.dev/webhooks-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { notifyUser } from '../_shared/notification-helper.ts'
 import { SignupEmail } from '../_shared/email-templates/signup.tsx'
 import { InviteEmail } from '../_shared/email-templates/invite.tsx'
 import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
@@ -218,6 +219,25 @@ async function handleWebhook(req: Request): Promise<Response> {
     recovery: 'recuperacao_senha'
   }[emailType] || emailType;
 
+  const notificationTypeMap: Record<string, string> = {
+    welcome: 'welcome',
+    recovery: 'password_reset',
+    signup: 'welcome' // consider signup part of welcome/registration
+  };
+  const notificationType = notificationTypeMap[emailType] || null;
+
+  const notificationTitles: Record<string, string> = {
+    welcome: 'Bem-vindo!',
+    recovery: 'Recuperação de Senha',
+    signup: 'Confirmação de Cadastro'
+  };
+
+  const notificationContents: Record<string, string> = {
+    welcome: 'Seu cadastro foi confirmado com sucesso.',
+    recovery: 'Recebemos uma solicitação de recuperação de senha.',
+    signup: 'Seu código de confirmação foi enviado.'
+  };
+
   console.log('Received auth event', { emailType, logTemplateName, email: payload.data.email, run_id })
 
   const EmailTemplate = EMAIL_TEMPLATES[emailType]
@@ -258,49 +278,64 @@ async function handleWebhook(req: Request): Promise<Response> {
 
   const messageId = crypto.randomUUID()
 
-  // Log pending BEFORE enqueue so we have a record even if enqueue crashes
-  await supabase.from('email_send_logs').insert({
-    template_name: logTemplateName,
-    email_to: payload.data.email,
-    status: 'pending',
-    subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-    provider: 'lovable_emails'
-  })
+  // Determinar user_id para a notificação
+  const { data: userData } = await supabase.from('profiles').select('id').eq('email', payload.data.email).maybeSingle();
+  const targetUserId = userData?.id;
 
-  const { error: enqueueError } = await supabase.rpc('enqueue_email', {
-    queue_name: 'auth_emails',
-    payload: {
-      run_id,
-      message_id: messageId,
-      to: payload.data.email,
-      from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
-      sender_domain: SENDER_DOMAIN,
-      subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-      html,
-      text,
-      purpose: 'transactional',
-      label: logTemplateName,
-      queued_at: new Date().toISOString(),
-    },
-  })
+  if (targetUserId && notificationType) {
+    await notifyUser({
+      user_id: targetUserId,
+      type: notificationType,
+      title: notificationTitles[emailType] || 'Notificação de Autenticação',
+      content: notificationContents[emailType] || 'Há uma nova atualização na sua conta.',
+      email_options: {
+        to: payload.data.email,
+        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+        html,
+        text,
+        context: logTemplateName,
+        template_name: logTemplateName,
+        template_props: templateProps
+      },
+      supabaseClient: supabase
+    });
+  } else {
+    // Fallback para e-mail direto (signup inicial, invite, etc)
+    const { error: enqueueError } = await supabase.rpc('enqueue_email', {
+      queue_name: 'auth_emails',
+      payload: {
+        run_id,
+        message_id: messageId,
+        to: payload.data.email,
+        from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
+        sender_domain: SENDER_DOMAIN,
+        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+        html,
+        text,
+        purpose: 'transactional',
+        label: logTemplateName,
+        queued_at: new Date().toISOString(),
+      },
+    });
 
-  if (enqueueError) {
-    console.error('Failed to enqueue auth email', { error: enqueueError, run_id, emailType })
-    await supabase.from('email_send_logs').insert({
-      template_name: logTemplateName,
-      email_to: payload.data.email,
-      status: 'failed',
-      error_message: 'Failed to enqueue email',
-      subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-      provider: 'lovable_emails'
-    })
-    return new Response(JSON.stringify({ error: 'Failed to enqueue email' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    if (enqueueError) {
+      console.error('Failed to enqueue auth email', { error: enqueueError, run_id, emailType })
+      await supabase.from('email_send_logs').insert({
+        template_name: logTemplateName,
+        email_to: payload.data.email,
+        status: 'failed',
+        error_message: 'Failed to enqueue email',
+        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+        provider: 'lovable_emails'
+      })
+      return new Response(JSON.stringify({ error: 'Failed to enqueue email' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
   }
 
-  console.log('Auth email enqueued', { emailType, email: payload.data.email, run_id })
+  console.log('Auth event processed', { emailType, email: payload.data.email, run_id })
 
   return new Response(
     JSON.stringify({ success: true, queued: true }),

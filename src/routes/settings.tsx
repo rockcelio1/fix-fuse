@@ -1,7 +1,8 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key } from "lucide-react";
+import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor, Loader2 } from "lucide-react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -17,6 +18,51 @@ export default function SettingsPage() {
   const { user, role } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
   const navigate = useNavigate();
+  const [preferences, setPreferences] = useState<any[]>([]);
+  const [loadingPrefs, setLoadingPrefs] = useState(true);
+
+  useEffect(() => {
+    if (user?.id) {
+      fetchPreferences();
+    }
+  }, [user?.id]);
+
+  const fetchPreferences = async () => {
+    if (!user?.id) return;
+    setLoadingPrefs(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_notification_preferences')
+        .select('*, notification_types(name, description)')
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+      setPreferences(data || []);
+    } catch (error: any) {
+      console.error("Erro ao carregar preferências:", error);
+    } finally {
+      setLoadingPrefs(false);
+    }
+  };
+
+  const togglePreference = async (prefId: string, field: 'email_enabled' | 'in_app_enabled', value: boolean) => {
+    try {
+      const updateData: any = {};
+      updateData[field] = value;
+      
+      const { error } = await supabase
+        .from('user_notification_preferences')
+        .update(updateData)
+        .eq('id', prefId);
+
+      if (error) throw error;
+      
+      setPreferences(prev => prev.map(p => p.id === prefId ? { ...p, [field]: value } : p));
+      toast.success("Preferência atualizada!");
+    } catch (error: any) {
+      toast.error("Erro ao atualizar preferência.");
+    }
+  };
   
   if (!settings) return null;
 
@@ -122,6 +168,55 @@ export default function SettingsPage() {
             >
               <Play className="mr-2 h-4 w-4" /> Testar Som Selecionado
             </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-primary" />
+              <CardTitle>Preferências de Notificação</CardTitle>
+            </div>
+            <CardDescription>
+              Escolha quais eventos você deseja receber via e-mail ou diretamente no sistema.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {loadingPrefs ? (
+              <div className="py-10 text-center">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-50" />
+                <p className="text-xs text-muted-foreground mt-2 uppercase font-black">Carregando preferências...</p>
+              </div>
+            ) : preferences.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic">Nenhuma preferência configurada.</p>
+            ) : (
+              preferences.map((pref) => (
+                <div key={pref.id} className="flex flex-col md:flex-row md:items-center justify-between py-4 border-b last:border-0 gap-4">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm font-bold">{pref.notification_types?.name || pref.notification_type_id}</Label>
+                    <p className="text-xs text-muted-foreground">{pref.notification_types?.description}</p>
+                  </div>
+                  <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-3 w-3 text-muted-foreground" />
+                      <Label className="text-[10px] uppercase font-black opacity-60">E-mail</Label>
+                      <Switch 
+                        checked={pref.email_enabled} 
+                        onCheckedChange={(val) => togglePreference(pref.id, 'email_enabled', val)} 
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Monitor className="h-3 w-3 text-muted-foreground" />
+                      <Label className="text-[10px] uppercase font-black opacity-60">In-app</Label>
+                      <Switch 
+                        checked={pref.in_app_enabled} 
+                        onCheckedChange={(val) => togglePreference(pref.id, 'in_app_enabled', val)} 
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
 

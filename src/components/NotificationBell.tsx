@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { browserNotifications } from "@/utils/browserNotifications";
 import { 
@@ -17,44 +19,154 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select";
-import { Bell, Volume2, VolumeX, Settings, Siren } from "lucide-react";
+import { Bell, Volume2, VolumeX, Settings, Siren, Trash2, Check, Clock, Mail, Monitor, Loader2, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert } from "@/components/ui/alert";
 
 export function NotificationBell() {
+  const navigate = useNavigate();
   const { settings, updateSettings, playNotificationSound, stopAllSounds } = useNotificationSystem();
+  const { user } = useCurrentUser();
   const [hasNew, setHasNew] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const fetchNotifications = async () => {
+    if (!user?.id) return;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('in_app_notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+      setNotifications(data || []);
+      setUnreadCount(data?.filter(n => !n.read_at).length || 0);
+    } catch (error) {
+      console.error("Erro ao buscar notificações:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    // Configurar o canal do Realtime para notificações
+    if (!user?.id) return;
+
+    fetchNotifications();
+
+    // Configurar o canal do Realtime para notificações in-app
     const channel = supabase
-      .channel('public:tickets')
+      .channel(`in_app_notifications:${user.id}`)
+      .on(
+        'postgres_changes',
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'in_app_notifications', 
+          filter: `user_id=eq.${user.id}` 
+        },
+        (payload) => {
+          console.log('Nova notificação in-app:', payload);
+          setNotifications(prev => [payload.new, ...prev]);
+          setUnreadCount(c => c + 1);
+          setHasNew(true);
+          
+          // Tocar som de notificação
+          playNotificationSound();
+          
+          // Notificar navegador
+          browserNotifications.notify(payload.new.title, payload.new.content);
+          
+          toast.info(payload.new.title, {
+            description: payload.new.content,
+            duration: 5000,
+          });
+        }
+      )
+      .subscribe();
+
+    // Manter o listener de tickets críticos para admins/técnicos
+    const ticketChannel = supabase
+      .channel('public:tickets_critical')
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'tickets' },
         (payload) => {
-          console.log('Novo chamado detectado via Realtime:', payload);
+          // Só alerta se for técnico ou admin (opcional, mas mantendo a lógica anterior)
+          console.log('Novo chamado crítico detectado:', payload);
           setHasNew(true);
-          // Tocar som contínuo para novos chamados
           playNotificationSound(undefined, true);
-          
-          // Notificar navegador
-          browserNotifications.notify("🚨 NOVO CHAMADO", `O chamado ${payload.new.ticket_number} foi aberto.`);
-          
-          toast.error("ALERTA: Novo chamado aberto no sistema!", {
-            duration: 10000,
-            position: "top-center",
-            style: { backgroundColor: "#ef4444", color: "white", fontWeight: "bold" }
-          });
         }
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
+      supabase.removeChannel(ticketChannel);
     };
-  }, [playNotificationSound]);
+  }, [user?.id, playNotificationSound]);
+
+  const markAsRead = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('in_app_notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read_at: new Date().toISOString() } : n));
+      setUnreadCount(c => Math.max(0, c - 1));
+    } catch (error) {
+      console.error("Erro ao marcar como lida:", error);
+    }
+  };
+
+  const markAllAsRead = async () => {
+    if (!user?.id) return;
+    try {
+      const { error } = await supabase
+        .from('in_app_notifications')
+        .update({ read_at: new Date().toISOString() })
+        .eq('user_id', user.id)
+        .is('read_at', null);
+
+      if (error) throw error;
+      
+      setNotifications(prev => prev.map(n => ({ ...n, read_at: new Date().toISOString() })));
+      setUnreadCount(0);
+      setHasNew(false);
+      stopAllSounds();
+    } catch (error) {
+      console.error("Erro ao marcar todas como lidas:", error);
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from('in_app_notifications')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      setNotifications(prev => prev.filter(n => n.id !== id));
+      fetchNotifications();
+    } catch (error) {
+      console.error("Erro ao deletar notificação:", error);
+    }
+  };
 
   const handleClear = () => {
     setHasNew(false);
@@ -85,19 +197,21 @@ export function NotificationBell() {
               <Button 
                 variant="ghost" 
                 size="icon" 
-                className={`relative h-11 w-11 rounded-xl transition-all ${hasNew ? 'bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,1)] border-2 border-white' : 'bg-primary/5 hover:bg-primary/10'}`}
-                onClick={handleClear}
+                className={`relative h-11 w-11 rounded-xl transition-all ${hasNew || unreadCount > 0 ? 'bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,1)] border-2 border-white' : 'bg-primary/5 hover:bg-primary/10'}`}
+                onClick={() => {
+                  if (hasNew) handleClear();
+                }}
               >
                 <Bell className={`h-6 w-6 ${hasNew ? 'animate-pulse' : ''}`} />
                 <AnimatePresence>
-                  {hasNew && (
+                  {(hasNew || unreadCount > 0) && (
                     <motion.span 
                       initial={{ scale: 0 }}
                       animate={{ scale: 1.5 }}
                       exit={{ scale: 0 }}
                       className="absolute -top-1 -right-1 h-5 w-5 bg-white text-red-600 text-[10px] font-black flex items-center justify-center rounded-full border-2 border-red-600 shadow-lg" 
                     >
-                      !
+                      {unreadCount > 0 ? unreadCount : '!'}
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -132,67 +246,173 @@ export function NotificationBell() {
             </AnimatePresence>
           </div>
         </PopoverTrigger>
-        <PopoverContent className="w-80 glass-card border-none shadow-2xl p-6" align="end">
-          <div className="space-y-6">
-            <div className="flex items-center justify-between border-b pb-4">
-              <h3 className="font-black text-sm uppercase tracking-widest flex items-center gap-2">
-                <Settings className="h-4 w-4" /> Alertas Sonoros
-              </h3>
-              <Switch 
-                checked={settings.enabled} 
-                onCheckedChange={(checked) => updateSettings({ enabled: checked })} 
-              />
+        <PopoverContent className="w-[380px] glass-card border-none shadow-2xl p-0 overflow-hidden" align="end">
+          <Tabs defaultValue="notifications" className="w-full">
+            <div className="flex items-center justify-between px-6 pt-6 pb-2">
+              <h3 className="font-black text-sm uppercase tracking-widest">Central de Alertas</h3>
+              <TabsList className="bg-primary/5 p-1 rounded-xl h-9">
+                <TabsTrigger value="notifications" className="text-[10px] font-bold h-7 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  Mensagens
+                </TabsTrigger>
+                <TabsTrigger value="settings" className="text-[10px] font-bold h-7 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                  Configurações
+                </TabsTrigger>
+              </TabsList>
             </div>
 
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Tipo de Sirene</Label>
-                <Select 
-                  value={settings.soundType} 
-                  onValueChange={(val: any) => {
-                    updateSettings({ soundType: val });
-                    // Toca um preview usando o som selecionado
-                    setTimeout(() => playNotificationSound(val), 100);
-                  }}
-                >
-                  <SelectTrigger className="bg-primary/5 border-transparent h-11 rounded-xl">
-                    <SelectValue placeholder="Escolha o som" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="police" className="font-bold">🚨 Polícia (Alta Prioridade)</SelectItem>
-                    <SelectItem value="ambulance" className="font-bold">🚑 Ambulância (Urgente)</SelectItem>
-                    <SelectItem value="notification" className="font-bold">🔔 Beep (Sino Padrão)</SelectItem>
-                    <SelectItem value="none" className="font-bold">🔇 Silencioso</SelectItem>
-                  </SelectContent>
-                </Select>
+            <TabsContent value="notifications" className="m-0 focus-visible:outline-none">
+              <div className="flex items-center justify-between px-6 pb-4 border-b border-primary/5">
+                <span className="text-[10px] font-black opacity-50 uppercase tracking-widest">
+                  {unreadCount} novas notificações
+                </span>
+                {unreadCount > 0 && (
+                  <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-6 text-[10px] font-bold uppercase hover:bg-primary/5">
+                    Marcar tudo como lido
+                  </Button>
+                )}
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Volume do Alerta</Label>
-                  <span className="text-[10px] font-black">{Math.round(settings.volume * 100)}%</span>
-                </div>
-                <div className="flex items-center gap-4">
-                  {settings.volume === 0 ? <VolumeX className="h-4 w-4 opacity-40" /> : <Volume2 className="h-4 w-4 opacity-40" />}
-                  <Slider 
-                    value={[settings.volume * 100]} 
-                    max={100} 
-                    step={1} 
-                    onValueChange={(vals) => updateSettings({ volume: vals[0] / 100 })}
-                    className="flex-1"
+              <ScrollArea className="h-[400px]">
+                {loading ? (
+                  <div className="flex items-center justify-center h-40">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary opacity-20" />
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-60 opacity-20 p-10 text-center">
+                    <Bell className="h-12 w-12 mb-4" />
+                    <p className="text-xs font-black uppercase tracking-widest">Nenhuma mensagem</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-primary/5">
+                    {notifications.map((notification) => (
+                      <div 
+                        key={notification.id} 
+                        className={`p-6 transition-colors group relative ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'}`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!notification.read_at ? 'bg-red-600 animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.5)]' : 'bg-primary/20'}`} />
+                          <div className="flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className={`text-xs font-black uppercase tracking-tight leading-none ${!notification.read_at ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                {notification.title}
+                              </h4>
+                              <span className="text-[9px] font-bold text-muted-foreground opacity-50 whitespace-nowrap">
+                                {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                              {notification.content}
+                            </p>
+                            <div className="pt-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {!notification.read_at && (
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  onClick={() => markAsRead(notification.id)}
+                                  className="h-7 px-3 text-[9px] font-black uppercase tracking-widest hover:bg-primary/10"
+                                >
+                                  <Check className="h-3 w-3 mr-1" /> Lido
+                                </Button>
+                              )}
+                              <Button 
+                                size="sm" 
+                                variant="ghost" 
+                                onClick={() => deleteNotification(notification.id)}
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+              
+              <div className="p-4 bg-primary/5 border-t border-primary/5">
+                <Button 
+                  variant="ghost" 
+                  className="w-full h-10 rounded-xl text-[10px] font-black uppercase tracking-widest opacity-50 hover:opacity-100"
+                  onClick={() => navigate("/dashboard")}
+                >
+                  Ver todas as atividades
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="settings" className="m-0 focus-visible:outline-none p-6 space-y-6">
+              <div className="space-y-6">
+                <div className="flex items-center justify-between border-b border-primary/5 pb-4">
+                  <h3 className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2">
+                    <Siren className="h-4 w-4" /> Alertas Críticos
+                  </h3>
+                  <Switch 
+                    checked={settings.enabled} 
+                    onCheckedChange={(checked) => updateSettings({ enabled: checked })} 
                   />
                 </div>
-              </div>
-            </div>
 
-            <Button 
-              variant="outline" 
-              className="w-full h-11 rounded-xl font-bold uppercase tracking-widest text-[10px] border-primary/20 hover:bg-primary/5"
-              onClick={triggerTest}
-            >
-              Testar Alerta Crítico
-            </Button>
-          </div>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Tipo de Sirene</Label>
+                    <Select 
+                      value={settings.soundType} 
+                      onValueChange={(val: any) => {
+                        updateSettings({ soundType: val });
+                        setTimeout(() => playNotificationSound(val), 100);
+                      }}
+                    >
+                      <SelectTrigger className="bg-primary/5 border-transparent h-11 rounded-xl">
+                        <SelectValue placeholder="Escolha o som" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="police" className="font-bold text-xs uppercase">🚨 Sirene Policial</SelectItem>
+                        <SelectItem value="ambulance" className="font-bold text-xs uppercase">🚑 Emergência</SelectItem>
+                        <SelectItem value="notification" className="font-bold text-xs uppercase">🔔 Sino Suave</SelectItem>
+                        <SelectItem value="none" className="font-bold text-xs uppercase">🔇 Mudo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Intensidade do Alerta</Label>
+                      <span className="text-[10px] font-black">{Math.round(settings.volume * 100)}%</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      {settings.volume === 0 ? <VolumeX className="h-4 w-4 opacity-40" /> : <Volume2 className="h-4 w-4 opacity-40" />}
+                      <Slider 
+                        value={[settings.volume * 100]} 
+                        max={100} 
+                        step={1} 
+                        onValueChange={(vals) => updateSettings({ volume: vals[0] / 100 })}
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 space-y-3">
+                  <Button 
+                    variant="outline" 
+                    className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px] border-primary/20 hover:bg-primary/5"
+                    onClick={triggerTest}
+                  >
+                    Simular Alerta de Novo Chamado
+                  </Button>
+                  
+                  <Alert className="bg-primary/5 border-none p-4 rounded-2xl">
+                    <Info className="h-4 w-4 text-primary" />
+                    <p className="text-[9px] font-bold text-muted-foreground leading-relaxed">
+                      As preferências de e-mail e notificações in-app podem ser alteradas na tela de <span className="text-primary cursor-pointer hover:underline" onClick={() => navigate("/settings")}>Configurações</span>.
+                    </p>
+                  </Alert>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
         </PopoverContent>
       </Popover>
     </div>

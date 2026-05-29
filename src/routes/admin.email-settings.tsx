@@ -87,16 +87,12 @@ export default function EmailSettingsPage() {
       const result = await emailService.sendTestEmail(testEmail);
       
       if (result.success) {
-        if (result.status === 'queued') {
-          toast.success("E-mail colocado na fila de envio. Aguarde alguns minutos.", {
-            action: {
-              label: "Ver logs",
-              onClick: () => navigate("/admin/email-logs")
-            }
-          });
-        } else {
-          toast.success("E-mail enviado com sucesso.");
-        }
+        toast.success("Notificação processada com sucesso!", {
+          action: {
+            label: "Ver logs",
+            onClick: () => navigate("/admin/email-logs")
+          }
+        });
       } else {
         toast.error(`Falha no envio: ${result.error || "Erro desconhecido"}`);
       }
