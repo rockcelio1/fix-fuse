@@ -21,7 +21,7 @@ interface TicketAIConsultantProps {
 }
 
 export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const getTimeGreeting = () => {
     const hour = new Date().getHours();
     if (hour >= 5 && hour < 12) return "Bom dia";
