@@ -365,106 +365,151 @@ export default function EmailLogsPage() {
           </div>
         </CardContent>
       </Card>
+    </TabsContent>
 
-      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Mail className="w-5 h-5 text-primary" />
-              Detalhes do Log de E-mail
-            </DialogTitle>
-            <DialogDescription>
-              Informações detalhadas sobre o envio da mensagem
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedLog && (
-            <ScrollArea className="flex-1 pr-4">
-              <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">ID do Log</p>
-                    <p className="text-xs font-mono bg-muted p-1 rounded select-all">{selectedLog.id}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Status</p>
-                    <div>{getStatusBadge(selectedLog.status)}</div>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Data/Hora</p>
-                    <p className="text-xs">{format(new Date(selectedLog.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Destinatário</p>
-                    <p className="text-xs font-medium">{selectedLog.recipient_email || selectedLog.email_to || "N/A"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Remetente (FROM)</p>
-                    <p className="text-xs font-medium">{selectedLog.from_email || "noreply@notify.chamado.facom.com.br"}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Assunto</p>
-                  <p className="text-sm font-medium border-b pb-2">{selectedLog.subject || "(Sem assunto)"}</p>
-                </div>
-
-                {selectedLog.error_message && (
-                  <div className="space-y-1 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
-                    <p className="text-[10px] font-bold uppercase text-destructive flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" /> Motivo da Falha
-                    </p>
-                    <p className="text-sm text-destructive font-medium">{selectedLog.error_message}</p>
-                  </div>
+    <TabsContent value="queue" className="mt-6">
+      <Card className="glass-card border-primary/10">
+        <CardHeader>
+          <CardTitle className="text-sm font-bold uppercase">Fila de Reenvio Automático</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Criado em</TableHead>
+                  <TableHead>Destinatário</TableHead>
+                  <TableHead>Assunto</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Tentativas</TableHead>
+                  <TableHead>Próximo Reenvio</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {queue.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-10">
+                      <Clock className="h-10 w-10 mx-auto text-muted-foreground opacity-20" />
+                      <p className="mt-2 text-muted-foreground">Fila vazia no momento.</p>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  queue.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="text-[10px]">
+                        {format(new Date(item.created_at), "dd/MM HH:mm", { locale: ptBR })}
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">{item.recipient_email}</TableCell>
+                      <TableCell className="text-xs max-w-[150px] truncate">{item.subject}</TableCell>
+                      <TableCell>{getStatusBadge(item.status)}</TableCell>
+                      <TableCell className="text-center">{item.attempts} / {item.max_attempts}</TableCell>
+                      <TableCell className="text-[10px]">
+                        {item.next_retry_at ? format(new Date(item.next_retry_at), "dd/MM HH:mm", { locale: ptBR }) : '-'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={item.last_error}>
+                          <AlertCircle className="h-3 w-3" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
                 )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </TabsContent>
+  </Tabs>
 
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
-                    <FileJson className="w-3 h-3" /> Metadados / Contexto
-                  </p>
-                  <pre className="text-[10px] bg-muted p-3 rounded-md overflow-x-auto max-h-40">
-                    {JSON.stringify({
-                      context: selectedLog.context,
-                      template: selectedLog.template_name,
-                      provider: selectedLog.provider,
-                      message_id: selectedLog.message_id,
-                      related_ticket_id: selectedLog.related_ticket_id,
-                      related_user_id: selectedLog.related_user_id
-                    }, null, 2)}
-                  </pre>
-                </div>
+  <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+    <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Mail className="w-5 h-5 text-primary" />
+          Detalhes do Log de E-mail
+        </DialogTitle>
+        <DialogDescription>
+          Informações detalhadas sobre o envio da mensagem
+        </DialogDescription>
+      </DialogHeader>
 
-                {selectedLog.status === 'failed' && (
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-md">
-                    <p className="text-xs font-bold text-amber-800 mb-1 uppercase">Diagnóstico do Teste:</p>
-                    <p className="text-[11px] text-amber-700">
-                      O sistema tentou enviar via <strong>Lovable Emails</strong>. 
-                      A falha geralmente ocorre se o destinatário for inválido ou se houver problemas de rede com o serviço de e-mail.
-                      Certifique-se de que o campo <code>recipient_email</code> não está nulo.
-                    </p>
-                  </div>
-                )}
+      {selectedLog && (
+        <ScrollArea className="flex-1 pr-4">
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">ID do Log</p>
+                <p className="text-xs font-mono bg-muted p-1 rounded select-all">{selectedLog.id}</p>
               </div>
-            </ScrollArea>
-          )}
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Status</p>
+                <div>{getStatusBadge(selectedLog.status)}</div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Data/Hora</p>
+                <p className="text-xs">{format(new Date(selectedLog.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Destinatário</p>
+                <p className="text-xs font-medium">{selectedLog.recipient_email || selectedLog.email_to || "N/A"}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Remetente (FROM)</p>
+                <p className="text-xs font-medium">{selectedLog.from_email || "noreply@notify.chamado.facom.com.br"}</p>
+              </div>
+            </div>
 
-          <DialogFooter className="flex-row justify-between sm:justify-between items-center border-t pt-4">
-            <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
-              Fechar
-            </Button>
-            {selectedLog && (selectedLog.recipient_email || selectedLog.email_to) && (
-              <Button size="sm" onClick={() => {
-                handleResend(selectedLog);
-                setIsDetailsOpen(false);
-              }}>
-                <Send className="w-4 h-4 mr-2" />
-                Reenviar Agora
-              </Button>
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground">Assunto</p>
+              <p className="text-sm font-medium border-b pb-2">{selectedLog.subject || "(Sem assunto)"}</p>
+            </div>
+
+            {selectedLog.error_message && (
+              <div className="space-y-1 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
+                <p className="text-[10px] font-bold uppercase text-destructive flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" /> Motivo da Falha
+                </p>
+                <p className="text-sm text-destructive font-medium">{selectedLog.error_message}</p>
+              </div>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-    </div>
-  );
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                <FileJson className="w-3 h-3" /> Metadados / Contexto
+              </p>
+              <pre className="text-[10px] bg-muted p-3 rounded-md overflow-x-auto max-h-40">
+                {JSON.stringify({
+                  context: selectedLog.context,
+                  template: selectedLog.template_name,
+                  provider: selectedLog.provider,
+                  message_id: selectedLog.message_id,
+                  related_ticket_id: selectedLog.related_ticket_id,
+                  related_user_id: selectedLog.related_user_id
+                }, null, 2)}
+              </pre>
+            </div>
+          </div>
+        </ScrollArea>
+      )}
+
+      <DialogFooter className="flex-row justify-between sm:justify-between items-center border-t pt-4">
+        <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
+          Fechar
+        </Button>
+        {selectedLog && (selectedLog.recipient_email || selectedLog.email_to) && (
+          <Button size="sm" onClick={() => {
+            handleResend(selectedLog);
+            setIsDetailsOpen(false);
+          }}>
+            <Send className="w-4 h-4 mr-2" />
+            Reenviar Agora
+          </Button>
+        )}
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</div>
+);
 }
