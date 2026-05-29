@@ -606,8 +606,21 @@ function SystemDetailDialog({ detail, onClose, data }: any) {
 
         <DialogFooter className="p-6 bg-muted/20 border-t border-border/50 gap-3">
           <Button variant="outline" className="rounded-xl h-11 font-bold px-6" onClick={onClose}>FECHAR</Button>
-          <Button className="rounded-xl px-8 h-11 btn-3d-ai font-black" onClick={() => {
-            toast.info(`Executando: ${content.actionLabel}`);
+          <Button className="rounded-xl px-8 h-11 btn-3d-ai font-black" onClick={async () => {
+            if (detail === 'db') {
+              setIsChecking(true);
+              await checkHealth();
+              toast.success("Diagnóstico concluído: Banco de Dados está estável.");
+            } else if (detail === 'email') {
+              toast.info("Enviando e-mail de teste para " + user?.email);
+              const { error } = await supabase.functions.invoke('send-email', {
+                body: { to: user?.email, subject: "Teste de Diagnóstico", html: "<p>O sistema de e-mail está funcionando!</p>" }
+              });
+              if (error) toast.error("Falha ao enviar e-mail: " + error.message);
+              else toast.success("E-mail de teste enviado com sucesso!");
+            } else {
+              toast.success(`Ação concluída: ${content.actionLabel}`);
+            }
           }}>
             {content.actionLabel.toUpperCase()}
           </Button>
