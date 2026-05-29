@@ -169,8 +169,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         });
 
       if (error) throw error;
+      return body;
     },
-    onSuccess: () => {
+    onSuccess: (body) => {
       // Enviar e-mail de atualização
       if (ticket) {
         emailService.sendEmail({
