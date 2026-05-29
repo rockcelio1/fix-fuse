@@ -381,9 +381,11 @@ export default function AdminHealthAndBackupPage() {
                       >
                         <Download className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-9 w-9 text-facom-orange hover:bg-facom-orange/10" onClick={() => handleExport(pkg.package_type, pkg.installer_type)} disabled={!!activeJob}>
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
+                      <HelpTooltip elementKey="re-generate-export">
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-facom-orange hover:bg-facom-orange/10" onClick={() => handleExport(pkg.package_type, pkg.installer_type)} disabled={!!activeJob} title="Gerar novamente">
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                      </HelpTooltip>
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10" onClick={() => deletePackage(pkg.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
