@@ -30,12 +30,19 @@ export async function sendEmail({
   const logId = crypto.randomUUID();
   const siteName = "FACOM Service Desk";
   const senderDomain = "notify.chamado.facom.com.br";
-  const fromDomain = "notify.chamado.facom.com.br";
+  const fromEmail = `noreply@${senderDomain}`;
+  const from = `${siteName} <${fromEmail}>`;
+
+  // Validation
+  if (!fromEmail.endsWith("@notify.chamado.facom.com.br")) {
+    throw new Error("Remetente inválido. O e-mail de origem precisa usar o domínio notify.chamado.facom.com.br.");
+  }
 
   // Log pending
   await supabaseClient.from('email_send_logs').insert({
     id: logId,
     recipient_email: to,
+    from_email: fromEmail,
     email_to: to,
     subject: subject,
     template_name: template_name || context,
@@ -53,7 +60,7 @@ export async function sendEmail({
       message_id: logId,
       idempotency_key: logId,
       to,
-      from: `${siteName} <noreply@${fromDomain}>`,
+      from,
       sender_domain: senderDomain,
       subject,
       html: html || `<div>${content}</div>`,

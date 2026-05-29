@@ -202,7 +202,7 @@ serve(async (req) => {
       const subject = "Recuperação de senha - FACOM Service Desk";
       const html = `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-          <p>Olá, ${profile.full_name || 'Usuário'}.</p>
+          <p>Olá, ${profile.full_name || 'usuário'}.</p>
           <p>Recebemos uma solicitação para recuperação de senha.</p>
           <p>Use o código abaixo para criar uma nova senha:</p>
           <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
@@ -210,8 +210,13 @@ serve(async (req) => {
           </div>
           <p>Este código expira em 15 minutos.</p>
           <p>Se você não solicitou esta recuperação, ignore esta mensagem.</p>
-          <p style="margin-top: 40px; font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 20px;">
-            FACOM F de Almeida Construcoes LTDA
+          <p style="margin-top: 40px; font-size: 14px; color: #111827; border-top: 1px solid #eee; padding-top: 20px;">
+            Atenciosamente,<br><br>
+            <strong>FACOM F de Almeida Construções LTDA</strong><br>
+            Service Desk / Tecnologia da Informação<br><br>
+            E-mail para contato: cpd@facom.com.br<br>
+            WhatsApp: (27) 99922-0732<br><br>
+            Este é um e-mail automático. Não responda diretamente esta mensagem.
           </p>
         </div>
       `;
@@ -295,8 +300,13 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
       </div>
       <p>Este código expira em 15 minutos.</p>
       <p>Se você não solicitou este cadastro, ignore esta mensagem.</p>
-      <p style="margin-top: 40px; font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 20px;">
-        FACOM F de Almeida Construcoes LTDA
+      <p style="margin-top: 40px; font-size: 14px; color: #111827; border-top: 1px solid #eee; padding-top: 20px;">
+        Atenciosamente,<br><br>
+        <strong>FACOM F de Almeida Construções LTDA</strong><br>
+        Service Desk / Tecnologia da Informação<br><br>
+        E-mail para contato: cpd@facom.com.br<br>
+        WhatsApp: (27) 99922-0732<br><br>
+        Este é um e-mail automático. Não responda diretamente esta mensagem.
       </p>
     </div>
   `;

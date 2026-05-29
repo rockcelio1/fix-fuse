@@ -63,6 +63,7 @@ async function moveToDlq(
   await supabase.from('email_send_logs').insert({
     template_name: (payload.label || queue) as string,
     recipient_email: payload.to,
+    from_email: payload.from,
     email_to: payload.to,
     status: 'failed',
     error_message: reason,
@@ -276,6 +277,7 @@ Deno.serve(async (req) => {
         await supabase.from('email_send_logs').insert({
           template_name: payload.label || queue,
           recipient_email: payload.to,
+          from_email: payload.from,
           email_to: payload.to,
           status: 'sent',
           subject: payload.subject,
@@ -306,6 +308,7 @@ Deno.serve(async (req) => {
           await supabase.from('email_send_logs').insert({
             template_name: payload.label || queue,
             recipient_email: payload.to,
+            from_email: payload.from,
             email_to: payload.to,
             status: 'rate_limited',
             error_message: errorMsg.slice(0, 1000),
@@ -345,6 +348,7 @@ Deno.serve(async (req) => {
         await supabase.from('email_send_logs').insert({
           template_name: payload.label || queue,
           recipient_email: payload.to,
+          from_email: payload.from,
           email_to: payload.to,
           status: 'failed',
           error_message: errorMsg.slice(0, 1000),
