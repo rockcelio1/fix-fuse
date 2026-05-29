@@ -90,7 +90,8 @@ export async function sendEmail({
       to, fromEmail, subject, template_name: finalTemplateName, 
       status: 'rate_limited', 
       error: 'Limite de envio atingido. O e-mail foi colocado na fila e será enviado automaticamente.',
-      related_user_id, related_ticket_id 
+      related_user_id, related_ticket_id,
+      manual_trigger, button_confirmed
     });
 
     return { success: true, queued: true, message: "Limite de envio atingido. O e-mail será enviado automaticamente assim que possível." };
