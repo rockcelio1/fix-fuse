@@ -195,9 +195,11 @@ export default function EmailLogsPage() {
                     <TableRow key={log.id}>
                       <TableCell className="text-[10px] whitespace-nowrap">
                         {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                      <TableCell className="font-medium text-xs">{log.recipient_email || log.email_to || <span className="text-muted-foreground italic">Destinatário não identificado</span>}</TableCell>
+                      </TableCell>
+                      <TableCell className="font-medium text-xs">
+                        {log.recipient_email || log.email_to || <span className="text-muted-foreground italic">Destinatário não identificado</span>}
+                      </TableCell>
 
-                      <TableCell className="font-medium text-xs">{log.email_to}</TableCell>
                       <TableCell className="max-w-[150px] truncate text-xs" title={log.subject}>{log.subject || '(Sem assunto)'}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className="capitalize text-[10px]">{log.context || log.template_name || "geral"}</Badge>
