@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, RefreshCw, AlertCircle } from "lucide-react";
+import { Loader2, RefreshCw, AlertCircle, Home, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -19,22 +19,42 @@ export default function AuthCallback() {
         console.log("[auth-callback] URL detected:", window.location.href);
         setLoadingStep("Processando retorno do servidor...");
         
-        // Safety timeout - if it takes more than 15 seconds, something is wrong
-        timeoutId = window.setTimeout(() => {
+        await supabase.from("auth_logs").insert({
+          provider: 'sso',
+          status: 'sso_callback_received',
+          event: 'callback_init',
+          metadata: { url: window.location.href }
+        });
+
+        // Safety timeout - if it takes more than 20 seconds, something is wrong
+        timeoutId = window.setTimeout(async () => {
           if (mounted) {
             console.error("[auth-callback] Timeout reached");
-            setError("O processo de autenticação demorou demais. Por favor, tente novamente.");
+            const timeoutMsg = "O processo de autenticação demorou demais. Por favor, tente novamente.";
+            setError(timeoutMsg);
+            await supabase.from("auth_logs").insert({
+              provider: 'sso',
+              status: 'sso_callback_failed',
+              event: 'timeout',
+              error_message: timeoutMsg
+            });
           }
-        }, 15000);
+        }, 20000);
 
         // Wait for Supabase to process the hash/code in the URL
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await new Promise(resolve => setTimeout(resolve, 2000));
 
         setLoadingStep("Verificando sessão...");
         let { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
           console.error("[auth-callback] Session error:", sessionError);
+          await supabase.from("auth_logs").insert({
+            provider: 'sso',
+            status: 'sso_callback_failed',
+            event: 'session_error',
+            error_message: sessionError.message
+          });
           throw sessionError;
         }
         
@@ -44,8 +64,8 @@ export default function AuthCallback() {
           
           if (window.location.href.includes('code=') || window.location.href.includes('access_token=')) {
             let attempts = 0;
-            while (attempts < 10) {
-              await new Promise(resolve => setTimeout(resolve, 800));
+            while (attempts < 15) {
+              await new Promise(resolve => setTimeout(resolve, 1000));
               const { data: retryData } = await supabase.auth.getSession();
               if (retryData.session) {
                 session = retryData.session;
@@ -59,13 +79,14 @@ export default function AuthCallback() {
 
         if (!session) {
           console.error("[auth-callback] Final check: Still no session");
+          const noSessionMsg = 'Sessão não encontrada após callback. Pode ter ocorrido um erro no provedor de identidade ou no redirecionamento.';
           await supabase.from("auth_logs").insert({
             provider: 'sso',
             status: 'sso_callback_failed',
             event: 'no_session_found',
-            error_message: 'Sessão não encontrada após callback'
+            error_message: noSessionMsg
           });
-          navigate("/login?error=no_session");
+          setError(noSessionMsg);
           return;
         }
 
@@ -74,9 +95,26 @@ export default function AuthCallback() {
         console.log("[auth-callback] User detected:", email);
         setLoadingStep(`Validando conta: ${email}`);
 
+        await supabase.from("auth_logs").insert({
+          user_id: user.id,
+          provider: 'sso',
+          email: email,
+          status: 'sso_callback_session_valid',
+          event: 'user_authenticated',
+          metadata: { user_id: user.id }
+        });
+
         // Domain validation
         if (!email.toLowerCase().endsWith("@facom.com.br")) {
           console.error("[auth-callback] Unauthorized domain:", email);
+          await supabase.from("auth_logs").insert({
+            user_id: user.id,
+            provider: 'sso',
+            email: email,
+            status: 'sso_callback_failed',
+            event: 'unauthorized_domain',
+            error_message: `Domínio não permitido: ${email}`
+          });
           await supabase.auth.signOut();
           navigate("/login?error=domain_not_allowed");
           return;
@@ -92,6 +130,14 @@ export default function AuthCallback() {
           .maybeSingle();
 
         if (profile?.status === "blocked") {
+          await supabase.from("auth_logs").insert({
+            user_id: user.id,
+            provider: 'sso',
+            email: email,
+            status: 'sso_callback_failed',
+            event: 'user_blocked',
+            error_message: 'Usuário bloqueado no sistema'
+          });
           await supabase.auth.signOut();
           navigate("/login?error=user_blocked");
           return;
@@ -113,15 +159,30 @@ export default function AuthCallback() {
           const { error: insertError } = await supabase
             .from("profiles")
             .insert({ id: user.id, ...profileData });
-          if (insertError) throw insertError;
+          if (insertError) {
+             console.error("[auth-callback] Profile creation error:", insertError);
+             throw insertError;
+          }
         } else {
           console.log("[auth-callback] Updating profile...");
           const { error: updateError } = await supabase
             .from("profiles")
             .update(profileData)
             .eq("id", user.id);
-          if (updateError) throw updateError;
+          if (updateError) {
+             console.error("[auth-callback] Profile update error:", updateError);
+             throw updateError;
+          }
         }
+
+        await supabase.from("auth_logs").insert({
+          user_id: user.id,
+          provider: 'sso',
+          email: email,
+          status: 'sso_success',
+          event: 'login_complete',
+          metadata: { profile_synced: true }
+        });
 
         if (mounted) {
           window.clearTimeout(timeoutId);
@@ -133,6 +194,13 @@ export default function AuthCallback() {
         if (mounted) {
           window.clearTimeout(timeoutId);
           setError(err.message || "Erro inesperado ao processar login.");
+          
+          await supabase.from("auth_logs").insert({
+            provider: 'sso',
+            status: 'sso_callback_failed',
+            event: 'fatal_error',
+            error_message: err.message || 'Erro inesperado'
+          });
         }
       }
     };
@@ -155,11 +223,16 @@ export default function AuthCallback() {
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
           <div className="flex flex-col gap-3">
-            <Button onClick={() => navigate("/login")} className="w-full h-12 font-bold">
+            <Button onClick={() => navigate("/login")} className="w-full h-12 font-bold flex items-center justify-center gap-2">
+              <LogIn className="w-4 h-4" />
               Voltar para o Login
             </Button>
-            <Button onClick={() => window.location.reload()} variant="outline" className="w-full h-12">
-              <RefreshCw className="h-4 w-4 mr-2" />
+            <Button onClick={() => navigate("/dashboard")} variant="secondary" className="w-full h-12 font-bold flex items-center justify-center gap-2">
+              <Home className="w-4 h-4" />
+              Ir para o Dashboard
+            </Button>
+            <Button onClick={() => window.location.reload()} variant="outline" className="w-full h-12 flex items-center justify-center gap-2">
+              <RefreshCw className="h-4 w-4" />
               Tentar Novamente
             </Button>
           </div>
