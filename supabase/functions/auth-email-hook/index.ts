@@ -9,6 +9,7 @@ import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
 import { RecoveryEmail } from '../_shared/email-templates/recovery.tsx'
 import { EmailChangeEmail } from '../_shared/email-templates/email-change.tsx'
 import { ReauthenticationEmail } from '../_shared/email-templates/reauthentication.tsx'
+import { WelcomeEmail } from '../_shared/email-templates/welcome.tsx'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,12 +18,13 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Confirm your email',
-  invite: "You've been invited",
-  magiclink: 'Your login link',
-  recovery: 'Reset your password',
-  email_change: 'Confirm your new email',
-  reauthentication: 'Your verification code',
+  signup: 'Código de confirmação - FACOM Service Desk',
+  invite: "Você foi convidado - FACOM Service Desk",
+  magiclink: 'Seu link de acesso - FACOM Service Desk',
+  recovery: 'Recuperação de senha - FACOM Service Desk',
+  email_change: 'Confirme seu novo e-mail - FACOM Service Desk',
+  reauthentication: 'Seu código de verificação - FACOM Service Desk',
+  welcome: 'Bem-vindo ao FACOM Service Desk',
 }
 
 // Template mapping
@@ -33,13 +35,14 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
   recovery: RecoveryEmail,
   email_change: EmailChangeEmail,
   reauthentication: ReauthenticationEmail,
+  welcome: WelcomeEmail,
 }
 
 // Configuration
-const SITE_NAME = "fix-fuse"
+const SITE_NAME = "FACOM Service Desk"
 const SENDER_DOMAIN = "notify.facom.com.br"
 const ROOT_DOMAIN = "facom.com.br"
-const FROM_DOMAIN = "facom.com.br" // Domain shown in From address (may be root or sender subdomain)
+const FROM_DOMAIN = "facom.com.br" // Domain shown in From address
 
 // Sample data for preview mode ONLY (not used in actual email sending).
 // URLs are baked in at scaffold time from the project's real data.
@@ -54,6 +57,8 @@ const SAMPLE_DATA: Record<string, object> = {
     siteUrl: SAMPLE_PROJECT_URL,
     recipient: SAMPLE_EMAIL,
     confirmationUrl: SAMPLE_PROJECT_URL,
+    code: '123456',
+    name: 'Usuário de Teste'
   },
   magiclink: {
     siteName: SITE_NAME,
@@ -62,6 +67,8 @@ const SAMPLE_DATA: Record<string, object> = {
   recovery: {
     siteName: SITE_NAME,
     confirmationUrl: SAMPLE_PROJECT_URL,
+    code: '654321',
+    name: 'Usuário de Teste'
   },
   invite: {
     siteName: SITE_NAME,
@@ -77,7 +84,11 @@ const SAMPLE_DATA: Record<string, object> = {
   },
   reauthentication: {
     token: '123456',
+    code: '123456'
   },
+  welcome: {
+    name: 'Usuário de Teste'
+  }
 }
 
 // Preview endpoint handler - returns rendered HTML without sending email
@@ -225,6 +236,8 @@ async function handleWebhook(req: Request): Promise<Response> {
     recipient: payload.data.email,
     confirmationUrl: payload.data.url,
     token: payload.data.token,
+    code: payload.data.token, // Map token to code for user's templates
+    name: payload.data.user?.user_metadata?.full_name || payload.data.user?.user_metadata?.name || 'Usuário',
     email: payload.data.email,
     oldEmail: payload.data.old_email,
     newEmail: payload.data.new_email,

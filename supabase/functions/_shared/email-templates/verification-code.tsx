@@ -1,89 +1,35 @@
 /// <reference types="npm:@types/react@18.3.1" />
-
 import * as React from 'npm:react@18.3.1'
+import { Body, Container, Head, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Text,
-  Section,
-} from 'npm:@react-email/components@0.0.22'
+interface Props { siteName?: string; userName?: string; code?: string; type?: 'signup' | 'recovery' }
 
-interface VerificationCodeEmailProps {
-  siteName: string
-  userName: string
-  code: string
-  type: 'signup' | 'recovery'
-}
-
-export const VerificationCodeEmail = ({
-  siteName,
-  userName,
-  code,
-  type,
-}: VerificationCodeEmailProps) => {
-  const isSignup = type === 'signup';
-  const title = isSignup ? 'Confirmação de cadastro' : 'Recuperação de senha';
-  const previewText = isSignup 
-    ? `Código de confirmação - ${siteName}` 
-    : `Recuperação de senha - ${siteName}`;
-
-  return (
-    <Html lang="pt-BR" dir="ltr">
-      <Head />
-      <Preview>{previewText}</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={h1}>{title}</Heading>
-          <Text style={text}>
-            Olá, <strong>{userName}</strong>.
-          </Text>
-          <Text style={text}>
-            {isSignup 
-              ? 'Seu código de confirmação é:' 
-              : 'Recebemos uma solicitação para recuperação de senha. Use o código abaixo para criar uma nova senha:'}
-          </Text>
-          <Section style={codeContainer}>
-            <Text style={codeText}>{code}</Text>
-          </Section>
-          <Text style={text}>
-            Este código expira em 15 minutos.
-          </Text>
-          <Text style={footer}>
-            {isSignup 
-              ? 'Se você não solicitou este cadastro, ignore esta mensagem.' 
-              : 'Se você não solicitou esta recuperação, ignore esta mensagem.'}
-          </Text>
-          <Text style={signature}>FACOM F de Almeida Construções LTDA</Text>
-        </Container>
-      </Body>
-    </Html>
-  );
-}
+export const VerificationCodeEmail = ({ siteName = 'FACOM Service Desk', userName = 'Usuário', code, type = 'signup' }: Props) => (
+  <Html lang="pt-BR">
+    <Head />
+    <Preview>{type === 'signup' ? 'Confirmação de cadastro' : 'Recuperação de senha'}</Preview>
+    <Body style={main}>
+      <Container style={container}>
+        <Text style={text}>Olá, {userName}.</Text>
+        <Text style={text}>
+          {type === 'signup' 
+            ? 'Seu código de confirmação é:' 
+            : 'Recebemos uma solicitação para recuperação de senha. Use o código abaixo para criar uma nova senha:'}
+        </Text>
+        <Text style={codeContainer}>
+          <strong>{code}</strong>
+        </Text>
+        <Text style={text}>Este código expira em 15 minutos.</Text>
+        <Text style={footer}>FACOM F de Almeida Construções LTDA</Text>
+      </Container>
+    </Body>
+  </Html>
+)
 
 export default VerificationCodeEmail
 
-const main = { backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }
-const container = { padding: '24px 28px', maxWidth: '560px' }
-const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#0f172a', margin: '0 0 20px' }
-const text = { fontSize: '14px', color: '#475569', lineHeight: '1.6', margin: '0 0 18px' }
-const codeContainer = { 
-  background: '#f1f5f9', 
-  borderRadius: '8px', 
-  padding: '24px', 
-  textAlign: 'center' as const,
-  margin: '20px 0'
-}
-const codeText = { 
-  fontSize: '32px', 
-  fontWeight: 'bold' as const, 
-  letterSpacing: '8px', 
-  color: '#0f172a',
-  margin: '0'
-}
-const footer = { fontSize: '12px', color: '#94a3b8', margin: '30px 0 0', lineHeight: '1.5' }
-const signature = { fontSize: '12px', color: '#94a3b8', margin: '20px 0 0', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }
+const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif' }
+const container = { padding: '20px', maxWidth: '600px' }
+const text = { fontSize: '16px', color: '#333', lineHeight: '1.5' }
+const codeContainer = { fontSize: '24px', margin: '20px 0', padding: '10px', backgroundColor: '#f4f4f4', textAlign: 'center' as const }
+const footer = { fontSize: '14px', color: '#666', marginTop: '40px', borderTop: '1px solid #eee', paddingTop: '20px' }
