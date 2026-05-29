@@ -7,13 +7,17 @@ export interface SendEmailOptions {
   html?: string;
   text?: string;
   context?: string;
+  template_name?: string;
+  template_props?: Record<string, any>;
   related_user_id?: string;
   related_ticket_id?: string;
-  template_props?: Record<string, any>;
-  template_name?: string;
+  recipient_name?: string;
   supabaseClient: ReturnType<typeof createClient>;
 }
 
+/**
+ * Service to handle email sending with rate limit control and queueing.
+ */
 export async function sendEmail({
   to,
   subject,
@@ -21,40 +25,79 @@ export async function sendEmail({
   html,
   text,
   context = "general",
+  template_name,
+  template_props,
   related_user_id,
   related_ticket_id,
-  template_props,
-  template_name,
+  recipient_name,
   supabaseClient
 }: SendEmailOptions) {
-  const logId = crypto.randomUUID();
-  const siteName = "FACOM Service Desk";
   const senderDomain = "notify.chamado.facom.com.br";
   const fromEmail = `noreply@${senderDomain}`;
+  const siteName = "FACOM Service Desk";
   const from = `${siteName} <${fromEmail}>`;
+  const finalTemplateName = template_name || context;
 
-  // Validation
-  if (!fromEmail.endsWith("@notify.chamado.facom.com.br")) {
-    throw new Error("Remetente inválido. O e-mail de origem precisa usar o domínio notify.chamado.facom.com.br.");
+  console.log(`[smtp-helper] Processing email for ${to}, subject: ${subject}`);
+
+  // 1. Basic Validations
+  if (!to || !to.includes('@')) {
+    const error = "Destinatário inválido ou não informado.";
+    await logEmail(supabaseClient, { to, fromEmail, subject, template_name: finalTemplateName, status: 'failed', error, related_user_id, related_ticket_id });
+    return { success: false, error };
   }
 
-  // Log pending
-  await supabaseClient.from('email_send_logs').insert({
-    id: logId,
-    recipient_email: to,
-    from_email: fromEmail,
-    email_to: to,
-    subject: subject,
-    template_name: template_name || context,
-    context: context,
-    status: 'pending',
-    related_user_id,
-    related_ticket_id,
-    provider: 'lovable_emails'
-  });
+  // 2. Anti-spam / Duplicate prevention (60 seconds)
+  if (['verification', 'confirmacao_cadastro', 'recuperacao_senha', 'password_recovery'].includes(finalTemplateName)) {
+    const { data: recent } = await supabaseClient
+      .from('email_send_logs')
+      .select('created_at')
+      .eq('recipient_email', to)
+      .eq('template_name', finalTemplateName)
+      .gt('created_at', new Date(Date.now() - 60000).toISOString())
+      .limit(1)
+      .maybeSingle();
 
-  // Enqueue
-  const { error: enqueueError } = await supabaseClient.rpc('enqueue_email', {
+    if (recent) {
+      const error = "Muitas solicitações em curto espaço de tempo. Aguarde 60 segundos.";
+      return { success: false, error };
+    }
+  }
+
+  // 3. Check Internal Rate Limit
+  const { data: state } = await supabaseClient
+    .from('email_send_state')
+    .select('retry_after_until')
+    .single();
+
+  const isCurrentlyRateLimited = state?.retry_after_until && new Date(state.retry_after_until) > new Date();
+
+  // 4. Decision: Send immediately or Queue
+  if (isCurrentlyRateLimited) {
+    console.log(`[smtp-helper] System is rate limited. Enqueueing email for ${to}`);
+    await enqueueEmail(supabaseClient, {
+      to, recipient_name, from_email: fromEmail, subject, template_name: finalTemplateName,
+      payload: { html, text, content, template_props },
+      status: 'rate_limited',
+      related_user_id, related_ticket_id
+    });
+    
+    await logEmail(supabaseClient, { 
+      to, fromEmail, subject, template_name: finalTemplateName, 
+      status: 'rate_limited', 
+      error: 'Limite de envio atingido. O e-mail foi colocado na fila e será enviado automaticamente.',
+      related_user_id, related_ticket_id 
+    });
+
+    return { success: true, queued: true, message: "Limite de envio atingido. O e-mail será enviado automaticamente assim que possível." };
+  }
+
+  // 5. Attempt Real-time Enqueue (PGMQ handles the actual sending via process-email-queue)
+  // We use the existing PGMQ infrastructure as the primary delivery mechanism,
+  // but we add our own management table (email_queue) for visibility and fallback.
+  
+  const logId = crypto.randomUUID();
+  const { error: pgmqError } = await supabaseClient.rpc('enqueue_email', {
     queue_name: 'transactional_emails',
     payload: {
       message_id: logId,
@@ -66,21 +109,66 @@ export async function sendEmail({
       html: html || `<div>${content}</div>`,
       text: text || content,
       purpose: 'transactional',
-      label: template_name || context,
+      label: finalTemplateName,
       queued_at: new Date().toISOString(),
       template_props
     },
   });
 
-  if (enqueueError) {
-    console.error('Failed to enqueue email', { error: enqueueError, to, context });
-    await supabaseClient.from('email_send_logs').update({
-      status: 'failed',
-      error_message: 'Failed to enqueue email'
-    }).eq('id', logId);
+  if (pgmqError) {
+    console.error('[smtp-helper] PGMQ Enqueue Error:', pgmqError);
+    // Fallback to our internal queue
+    await enqueueEmail(supabaseClient, {
+      to, recipient_name, from_email: fromEmail, subject, template_name: finalTemplateName,
+      payload: { html, text, content, template_props },
+      status: 'queued',
+      related_user_id, related_ticket_id
+    });
     
-    return { success: false, error: enqueueError };
+    await logEmail(supabaseClient, { to, fromEmail, subject, template_name: finalTemplateName, status: 'queued', related_user_id, related_ticket_id });
+    return { success: true, queued: true, message: "E-mail colocado na fila de envio." };
   }
 
-  return { success: true, message_id: logId };
+  // Log as pending (will be updated to 'sent' by the worker)
+  await logEmail(supabaseClient, { 
+    id: logId, to, fromEmail, subject, template_name: finalTemplateName, 
+    status: 'pending', related_user_id, related_ticket_id 
+  });
+
+  return { success: true, message: "E-mail enviado com sucesso." };
+}
+
+async function logEmail(supabase: any, data: any) {
+  const { error } = await supabase.from('email_send_logs').insert({
+    id: data.id || crypto.randomUUID(),
+    recipient_email: data.to,
+    email_to: data.to,
+    from_email: data.fromEmail,
+    subject: data.subject,
+    template_name: data.template_name,
+    status: data.status,
+    error_message: data.error,
+    related_user_id: data.related_user_id,
+    related_ticket_id: data.related_ticket_id,
+    provider: 'lovable_emails'
+  });
+  if (error) console.error('[smtp-helper] Error logging email:', error);
+}
+
+async function enqueueEmail(supabase: any, data: any) {
+  const { error } = await supabase.from('email_queue').insert({
+    recipient_email: data.to,
+    recipient_name: data.recipient_name,
+    from_email: data.from_email,
+    subject: data.subject,
+    template_name: data.template_name,
+    payload: data.payload,
+    status: data.status,
+    related_user_id: data.related_user_id,
+    related_ticket_id: data.related_ticket_id,
+    next_retry_at: data.status === 'rate_limited' 
+      ? new Date(Date.now() + 15 * 60 * 1000).toISOString() 
+      : new Date().toISOString()
+  });
+  if (error) console.error('[smtp-helper] Error enqueuing email:', error);
 }
