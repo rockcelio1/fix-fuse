@@ -250,7 +250,12 @@ export default function NewTicketPage() {
       }
 
       if (values.title) {
-        await supabase.from("ticket_subjects").upsert({ subject: values.title }, { onConflict: 'subject' });
+        // Use try-catch for upserting subjects to prevent failure for non-admin users
+        try {
+          await supabase.from("ticket_subjects").upsert({ subject: values.title }, { onConflict: 'subject' });
+        } catch (e) {
+          console.warn("Could not upsert subject, continuing...", e);
+        }
       }
 
       // Se estiver abrindo para si mesmo, pode atualizar o perfil
