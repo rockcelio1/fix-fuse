@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2 } from "lucide-react";
+import { lazy, Suspense } from "react";
+
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -335,35 +337,58 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <CustomCursor />
         <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
-            <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/verify-email" element={<VerifyEmailComponent />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-              <Route path="/dashboard" element={<DashboardComponent />} />
-              <Route path="/tickets" element={<TicketListPage />} />
-              <Route path="/tickets/new" element={<NewTicketPage />} />
-              <Route path="/tickets/:ticketId" element={<TicketDetailsPage />} />
-              <Route path="/tickets/edit/:ticketId" element={<EditTicketPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
-              <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
-              <Route path="/admin/email-logs" element={<EmailLogsPage />} />
-              <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
-              <Route path="/admin/health" element={<AILogsPage />} />
-              <Route path="/assets" element={<AssetListPage />} />
-              <Route path="/assets/:assetId" element={<AssetDetailPage />} />
-              <Route path="/knowledge" element={<KnowledgeBasePage />} />
-              <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
-              <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
+          <Suspense fallback={
+            <div className="flex h-screen w-full items-center justify-center bg-background">
+              <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            </div>
+          }>
+            <Routes>
+              <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+              <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/verify-email" element={<VerifyEmailComponent />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                <Route path="/dashboard" element={<DashboardComponent />} />
+                
+                {/* Standardized Ticket Routes */}
+                <Route path="/chamados" element={<TicketListPage />} />
+                <Route path="/chamados/novo" element={<NewTicketPage />} />
+                <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+                <Route path="/chamados/editar/:ticketId" element={<EditTicketPage />} />
+                
+                {/* Legacy/Redirect Ticket Routes */}
+                <Route path="/tickets" element={<Navigate to="/chamados" replace />} />
+                <Route path="/tickets/new" element={<Navigate to="/chamados/novo" replace />} />
+                <Route path="/tickets/:ticketId" element={<Navigate to="/chamados/:ticketId" replace />} />
+                
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
+                
+                <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
+                <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+                <Route path="/email" element={<Navigate to="/admin/email-settings" replace />} />
+                
+                <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+                <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
+                
+                <Route path="/admin/health" element={<HealthAndBackupPage />} />
+                <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
+                
+                <Route path="/assets" element={<AssetListPage />} />
+                <Route path="/assets/:assetId" element={<AssetDetailPage />} />
+                <Route path="/knowledge" element={<KnowledgeBasePage />} />
+                <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
+                <Route path="/conhecimento" element={<Navigate to="/knowledge" replace />} />
+                
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
+
         <Toaster position="top-right" />
       </QueryClientProvider>
     </ErrorBoundary>
