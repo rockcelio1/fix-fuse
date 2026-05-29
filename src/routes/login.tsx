@@ -311,7 +311,7 @@ export default function LoginComponent() {
                   setGoogleLoading(false);
                 }
               }}
-              disabled={loading || ssoLoading || appleLoading || googleLoading}
+              disabled={loading || ssoLoading || googleLoading}
             >
               {googleLoading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
