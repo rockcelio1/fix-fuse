@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2 } from "lucide-react";
 import { lazy, Suspense } from "react";
+import { safeLazy } from "./lib/safe-lazy";
+
 
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
@@ -20,29 +22,29 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
-// Lazy load components for better performance
-const LoginComponent = lazy(() => import("./routes/login"));
-const RegisterComponent = lazy(() => import("./routes/register"));
-const VerifyEmailComponent = lazy(() => import("./routes/verify-email"));
-const DashboardComponent = lazy(() => import("./routes/dashboard"));
-const TicketListPage = lazy(() => import("./routes/tickets/index"));
-const TicketDetailsPage = lazy(() => import("./routes/tickets/$ticketId"));
-const NewTicketPage = lazy(() => import("./routes/tickets/new"));
-const EditTicketPage = lazy(() => import("./routes/tickets/edit.$ticketId"));
-const SettingsPage = lazy(() => import("./routes/settings"));
-const EvaluationsDashboard = lazy(() => import("./routes/admin.evaluations.tsx"));
-const EmailSettingsPage = lazy(() => import("./routes/admin.email-settings.tsx"));
-const EmailLogsPage = lazy(() => import("./routes/admin.email-logs.tsx"));
-const AuthLogsPage = lazy(() => import("./routes/admin.auth-logs.tsx"));
-const HealthAndBackupPage = lazy(() => import("./routes/admin.ai-logs.tsx")); 
-const ForgotPasswordPage = lazy(() => import("./routes/forgot-password.tsx"));
-const ResetPasswordPage = lazy(() => import("./routes/reset-password.tsx"));
-const AuthCallback = lazy(() => import("./routes/auth.callback"));
-const AssetListPage = lazy(() => import("./routes/assets/index"));
-const NewAssetPage = lazy(() => import("./routes/assets/new"));
-const AssetDetailPage = lazy(() => import("./routes/assets/$assetId"));
-const KnowledgeBasePage = lazy(() => import("./routes/knowledge/index"));
-const KnowledgeArticlePage = lazy(() => import("./routes/knowledge/$articleId"));
+// Lazy load components with error handling for chunk load failures
+const LoginComponent = safeLazy(() => import("./routes/login"));
+const RegisterComponent = safeLazy(() => import("./routes/register"));
+const VerifyEmailComponent = safeLazy(() => import("./routes/verify-email"));
+const DashboardComponent = safeLazy(() => import("./routes/dashboard"));
+const TicketListPage = safeLazy(() => import("./routes/tickets/index"));
+const TicketDetailsPage = safeLazy(() => import("./routes/tickets/$ticketId"));
+const NewTicketPage = safeLazy(() => import("./routes/tickets/new"));
+const EditTicketPage = safeLazy(() => import("./routes/tickets/edit.$ticketId"));
+const SettingsPage = safeLazy(() => import("./routes/settings"));
+const EvaluationsDashboard = safeLazy(() => import("./routes/admin.evaluations.tsx"));
+const EmailSettingsPage = safeLazy(() => import("./routes/admin.email-settings.tsx"));
+const EmailLogsPage = safeLazy(() => import("./routes/admin.email-logs.tsx"));
+const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
+const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
+const ForgotPasswordPage = safeLazy(() => import("./routes/forgot-password.tsx"));
+const ResetPasswordPage = safeLazy(() => import("./routes/reset-password.tsx"));
+const AuthCallback = safeLazy(() => import("./routes/auth.callback"));
+const AssetListPage = safeLazy(() => import("./routes/assets/index"));
+const NewAssetPage = safeLazy(() => import("./routes/assets/new"));
+const AssetDetailPage = safeLazy(() => import("./routes/assets/$assetId"));
+const KnowledgeBasePage = safeLazy(() => import("./routes/knowledge/index"));
+const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleId"));
 
 
 const queryClient = new QueryClient({

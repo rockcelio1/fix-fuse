@@ -293,13 +293,14 @@ ${values.desired_solution}
           {showForm && (
             <Button 
               variant="outline" 
-              className="rounded-xl border-primary/20 bg-primary/5 hover:bg-primary/10 font-bold w-auto"
+              className="rounded-xl border-primary/20 bg-primary/5 hover:bg-primary/10 font-bold w-fit px-4 whitespace-nowrap"
               onClick={() => {
                 setShowForm(false);
                 setShowAIPrompt(false);
               }}
             >
-              <Bot className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Assistente Virtual</span>
+              <Bot className="w-4 h-4 mr-2 shrink-0" /> 
+              <span>Assistente Virtual</span>
             </Button>
           )}
         </div>
@@ -426,14 +427,58 @@ ${values.desired_solution}
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-xs font-bold uppercase text-primary">Relate o problema ou sugestão</FormLabel>
+                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
+                            Mínimo de 3 palavras para um relato detalhado.
+                          </FormDescription>
                           <FormControl>
                             <Textarea 
                               {...field} 
-                              className="min-h-[100px]" 
-                              placeholder="Descreva o que está acontecendo... (mínimo 3 palavras)" 
+                              placeholder="Descreva aqui o que está acontecendo..."
+                              className="min-h-[100px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none"
                             />
                           </FormControl>
-                          <FormDescription className="text-[10px] font-bold">Obrigatório informar pelo menos 3 palavras.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="problem_cause"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">O que causa o problema?</FormLabel>
+                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
+                            Mínimo de 3 palavras explicando a causa.
+                          </FormDescription>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="Explique o que você acha que está causando isso..."
+                              className="min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="desired_solution"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">Como gostaria que fosse?</FormLabel>
+                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
+                            Mínimo de 3 palavras sobre a solução desejada.
+                          </FormDescription>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="Descreva a solução ou o comportamento esperado..."
+                              className="min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none"
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
