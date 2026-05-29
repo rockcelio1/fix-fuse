@@ -422,6 +422,42 @@ export type Database = {
         }
         Relationships: []
       }
+      dns_check_logs: {
+        Row: {
+          checked_at: string | null
+          checked_by: string | null
+          domain_checked: string
+          error_message: string | null
+          expected_value: string | null
+          found_values: string[] | null
+          id: string
+          record_type: string
+          status: string
+        }
+        Insert: {
+          checked_at?: string | null
+          checked_by?: string | null
+          domain_checked: string
+          error_message?: string | null
+          expected_value?: string | null
+          found_values?: string[] | null
+          id?: string
+          record_type: string
+          status: string
+        }
+        Update: {
+          checked_at?: string | null
+          checked_by?: string | null
+          domain_checked?: string
+          error_message?: string | null
+          expected_value?: string | null
+          found_values?: string[] | null
+          id?: string
+          record_type?: string
+          status?: string
+        }
+        Relationships: []
+      }
       email_notifications_settings: {
         Row: {
           created_at: string
