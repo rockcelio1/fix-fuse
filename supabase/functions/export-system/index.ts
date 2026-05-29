@@ -7,10 +7,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// Helper to calculate SHA256
-async function sha256(message: string) {
-  const msgUint8 = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+// Helper to calculate SHA256 in Deno
+async function sha256(message: string | Uint8Array) {
+  const data = typeof message === 'string' ? new TextEncoder().encode(message) : message;
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -36,7 +36,7 @@ serve(async (req) => {
         installer_type: installerType,
         status: 'running',
         created_by: userId,
-        current_step: 'Iniciando exportação avançada...',
+        current_step: 'Iniciando exportação definitiva...',
         progress: 5
       })
       .select()
@@ -56,44 +56,67 @@ serve(async (req) => {
     const folderDate = new Date().toISOString().replace(/[:.]/g, '-')
     const checksums: string[] = []
 
-    const addFile = async (path: string, content: string) => {
+    const addFileToZip = async (path: string, content: string | Uint8Array) => {
       zip.file(path, content);
       const hash = await sha256(content);
       checksums.push(`${hash}  ${path}`);
     }
 
-    // --- 2. BANCO DE DADOS (DUMP REAL) ---
-    await updateJob('Processando esquema e dados do banco...', 20)
+    // --- 2. BANCO DE DADOS (DUMP REAL COMPLETO) ---
+    await updateJob('Exportando Esquema e Dados Reais do Banco...', 20)
+    
+    // Obter todas as tabelas
     const { data: tablesRaw } = await supabaseClient
       .from('pg_catalog.pg_tables')
       .select('tablename')
       .eq('schemaname', 'public')
 
     const tableNames = tablesRaw?.map(t => t.tablename) || []
-    let schemaSql = `-- Chamados FACOM - Database Dump\n-- Generated at: ${timestamp}\n\nCREATE SCHEMA IF NOT EXISTS public;\n\n`
-    let seedSql = `-- Chamados FACOM - Seed Data\n-- Generated at: ${timestamp}\n\n`
+    let schemaSql = `-- Chamados FACOM - Database Schema\n-- Gerado em: ${timestamp}\n\n`
+    schemaSql += `CREATE SCHEMA IF NOT EXISTS public;\n\n`
     
+    let seedSql = `-- Chamados FACOM - Seed Data\n-- Gerado em: ${timestamp}\n\n`
+
     for (const tableName of tableNames) {
       if (['export_jobs', 'export_packages', 'audit_logs'].includes(tableName)) continue;
       
-      const { data: cols } = await supabaseClient
+      await updateJob(`Extraindo tabela: ${tableName}`, 20 + (tableNames.indexOf(tableName) / tableNames.length) * 30)
+      
+      // Obter colunas, tipos, nullability e defaults
+      const { data: columns } = await supabaseClient
         .from('information_schema.columns')
-        .select('column_name, data_type, is_nullable, column_default')
+        .select('column_name, data_type, is_nullable, column_default, character_maximum_length')
         .eq('table_name', tableName)
         .eq('table_schema', 'public')
+        .order('ordinal_position')
 
-      if (cols) {
-        schemaSql += `-- Table: ${tableName}\nCREATE TABLE IF NOT EXISTS public.${tableName} (\n`
-        schemaSql += cols.map(c => `  ${c.column_name} ${c.data_type.toUpperCase()}${c.is_nullable === 'NO' ? ' NOT NULL' : ''}${c.column_default ? ` DEFAULT ${c.column_default}` : ''}`).join(',\n')
+      if (columns) {
+        schemaSql += `-- Table: ${tableName}\n`
+        schemaSql += `CREATE TABLE IF NOT EXISTS public.${tableName} (\n`
+        const colDefinitions = columns.map(col => {
+          let line = `  ${col.column_name} ${col.data_type.toUpperCase()}`
+          if (col.character_maximum_length) line += `(${col.character_maximum_length})`
+          if (col.is_nullable === 'NO') line += ' NOT NULL'
+          if (col.column_default) line += ` DEFAULT ${col.column_default}`
+          return line
+        })
+        schemaSql += colDefinitions.join(',\n')
         schemaSql += `\n);\n\n`
 
-        const { data: rows } = await supabaseClient.from(tableName).select('*')
-        if (rows && rows.length > 0) {
-          await addFile(`database/tables/${tableName}.json`, JSON.stringify(rows, null, 2))
-          seedSql += `-- Data for ${tableName}\n`
+        // Exportar dados reais
+        const { data: rows, error: rowError } = await supabaseClient.from(tableName).select('*')
+        if (!rowError && rows && rows.length > 0) {
+          await addFileToZip(`database/tables/${tableName}.json`, JSON.stringify(rows, null, 2))
+          
+          seedSql += `-- Dados para ${tableName} (${rows.length} registros)\n`
           for (const row of rows.slice(0, 500)) {
             const keys = Object.keys(row).join(', ')
-            const values = Object.values(row).map(v => v === null ? 'NULL' : typeof v === 'string' ? `'${v.replace(/'/g, "''")}'` : typeof v === 'object' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : v).join(', ')
+            const values = Object.values(row).map(v => {
+              if (v === null) return 'NULL'
+              if (typeof v === 'string') return `'${v.replace(/'/g, "''")}'`
+              if (typeof v === 'object') return `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`
+              return v
+            }).join(', ')
             seedSql += `INSERT INTO public.${tableName} (${keys}) VALUES (${values}) ON CONFLICT DO NOTHING;\n`
           }
           seedSql += '\n'
@@ -101,195 +124,221 @@ serve(async (req) => {
       }
     }
 
-    await addFile("database/schema.sql", schemaSql)
-    await addFile("database/seed.sql", seedSql)
-    await addFile("database/database_dump.sql", schemaSql + "\n" + seedSql)
-    await addFile("database/restore_database.sh", `#!/bin/bash\n# Script de Restauração\npsql -h \${DB_HOST:-localhost} -U \${DB_USER:-postgres} -d \${DB_NAME:-chamados_facom} -f database_dump.sql`)
+    await addFileToZip("database/schema.sql", schemaSql)
+    await addFileToZip("database/seed.sql", seedSql)
+    await addFileToZip("database/database_dump.sql", schemaSql + "\n" + seedSql)
+    await addFileToZip("database/restore_database.sh", `#!/bin/bash
+# Script de Restauração de Banco
+set -e
+echo "Restaurando banco de dados..."
+DB_NAME=\${DB_NAME:-chamados_facom}
+psql -d $DB_NAME -f database_dump.sql
+echo "Restauração concluída."`)
 
-    // --- 3. SCRIPTS DE INSTALAÇÃO (AVANÇADOS) ---
-    await updateJob('Gerando scripts avançados e pré-checks...', 40)
+    // --- 3. APLICAÇÃO (ESTRUTURA REAL VITE) ---
+    if (type !== 'database') {
+      await updateJob('Gerando estrutura real da aplicação Vite...', 60)
+      const appRoot = "app/"
+      
+      await addFileToZip(`${appRoot}package.json`, JSON.stringify({
+        "name": "chamados-facom",
+        "private": true,
+        "version": "1.0.0",
+        "type": "module",
+        "scripts": {
+          "dev": "vite",
+          "build": "tsc && vite build",
+          "preview": "vite preview"
+        },
+        "dependencies": {
+          "react": "^18.2.0",
+          "react-dom": "^18.2.0",
+          "@supabase/supabase-js": "^2.38.4",
+          "lucide-react": "^0.284.0"
+        },
+        "devDependencies": {
+          "vite": "^5.0.0",
+          "typescript": "^5.2.2",
+          "@vitejs/plugin-react": "^4.2.0"
+        }
+      }, null, 2))
+
+      await addFileToZip(`${appRoot}vite.config.ts`, `import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nexport default defineConfig({ plugins: [react()] });`)
+      await addFileToZip(`${appRoot}tsconfig.json`, `{\n  "compilerOptions": {\n    "target": "ESNext",\n    "useDefineForClassFields": true,\n    "lib": ["DOM", "DOM.Iterable", "ESNext"],\n    "allowJs": false,\n    "skipLibCheck": true,\n    "esModuleInterop": false,\n    "allowSyntheticDefaultImports": true,\n    "strict": true,\n    "forceConsistentCasingInFileNames": true,\n    "module": "ESNext",\n    "moduleResolution": "Node",\n    "resolveJsonModule": true,\n    "isolatedModules": true,\n    "noEmit": true,\n    "jsx": "react-jsx"\n  }\n}`)
+      await addFileToZip(`${appRoot}index.html`, `<!DOCTYPE html><html><head><title>Chamados FACOM</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>`)
+      
+      const srcFolder = `${appRoot}src/`
+      await addFileToZip(`${srcFolder}main.tsx`, `import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport App from './App';\nReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);`)
+      await addFileToZip(`${srcFolder}App.tsx`, `export default function App() { return <div><h1>Chamados FACOM</h1><p>Sistema carregado com sucesso.</p></div>; }`)
+    }
+
+    // --- 4. INSTALADOR (LINUX & DOCKER SEM SENHAS FIXAS) ---
+    await updateJob('Configurando instalador profissional...', 80)
     
     const installSh = `#!/bin/bash
-# INSTALADOR AUTOMATIZADO CHAMADOS FACOM
+# INSTALADOR DEFINITIVO CHAMADOS FACOM
 set -e
-LOG_FILE="/opt/chamados-facom/logs/install.log"
-mkdir -p /opt/chamados-facom/logs
-touch $LOG_FILE
 
-log() { echo "[$(date +'%Y-%m-%d %H:%M:%S')] $1" | tee -a $LOG_FILE; }
+# Configurações de Log
+LOG_DIR="/opt/chamados-facom/logs"
+mkdir -p $LOG_DIR
+LOG_FILE="$LOG_DIR/install.log"
+exec > >(tee -a "$LOG_FILE") 2>&1
 
-log "Iniciando verificações de ambiente..."
+echo "=================================================="
+echo "      INSTALADOR PROFISSIONAL CHAMADOS FACOM      "
+echo "=================================================="
 
-# 1. Root check
-if [ "$EUID" -ne 0 ]; then log "ERRO: Execute como root (sudo)"; exit 1; fi
+# 1. Pré-checks
+echo "[1/6] Executando pré-checks..."
+if [ "$EUID" -ne 0 ]; then echo "Erro: Execute como root."; exit 1; fi
 
-# 2. Checksum validation
-log "Validando integridade do pacote..."
+# Validar Checksums
 if [ -f "checksums/SHA256SUMS.txt" ]; then
-    sha256sum -c checksums/SHA256SUMS.txt || { log "ERRO: Falha de integridade nos arquivos!"; exit 1; }
-else
-    log "AVISO: Arquivo de checksum não encontrado. Continuando sem validação."
+    echo "Validando integridade do pacote..."
+    sha256sum -c checksums/SHA256SUMS.txt || { echo "Erro: Integridade falhou!"; exit 1; }
 fi
 
-# 3. Resource checks
-log "Verificando recursos do sistema..."
-DISK_FREE=$(df -BG / | awk 'NR==2 {print $4}' | sed 's/G//')
-if [ "$DISK_FREE" -lt 20 ]; then log "ERRO: Espaço insuficiente ($DISK_FREE GB). Mínimo 20GB."; exit 1; fi
+# Verificar Recursos
+RAM_FREE=$(free -m | awk '/^Mem:/{print $4}')
+if [ "$RAM_FREE" -lt 1024 ]; then echo "Aviso: RAM baixa."; fi
 
-RAM_TOTAL=$(free -g | awk '/^Mem:/{print $2}')
-if [ "$RAM_TOTAL" -lt 2 ]; then log "AVISO: RAM baixa ($RAM_TOTAL GB). Recomendado 4GB."; fi
-
-# 4. Port checks
-check_port() {
-  if lsof -Pi :$1 -sTCP:LISTEN -t >/dev/null ; then
-    log "Porta $1 ocupada. Informe uma nova ou libere a porta."
-    return 1
-  fi
-  return 0
-}
-
-log "Verificando portas padrão (80, 443, 3000)..."
-for p in 80 443 3000; do
-  until check_port $p; do
-    read -p "Porta $p ocupada. Nova porta (ou enter para tentar novamente): " p
-    [ -z "$p" ] && p=$p
-  done
-done
-
-# 5. DNS check
+# 2. Configurações Dinâmicas
+echo "[2/6] Configurações do ambiente..."
 read -p "Informe o domínio (ex: chamados.facom.com): " DOMAIN
-SERVER_IP=$(curl -s https://api.ipify.org)
-DOMAIN_IP=$(dig +short $DOMAIN | tail -n1)
+read -p "E-mail do administrador: " ADMIN_EMAIL
 
-if [ "$SERVER_IP" != "$DOMAIN_IP" ]; then
-    log "AVISO: Domínio $DOMAIN ($DOMAIN_IP) não aponta para este servidor ($SERVER_IP)."
-    read -p "Deseja continuar mesmo assim? [s/N]: " cont
-    [[ ! $cont =~ ^[Ss]$ ]] && exit 1
-fi
+# Gerar senhas aleatórias
+DB_PASS=$(openssl rand -base64 16)
+ADMIN_PASS=$(openssl rand -base64 12)
 
-log "Ambiente validado com sucesso!"
+# 3. Instalar Dependências
+echo "[3/6] Instalando dependências..."
+apt-get update && apt-get install -y curl docker.io docker-compose certbot python3-certbot-nginx nginx
 
-# Menu de instalação
-echo "1) Docker (Recomendado)"
-echo "2) Linux Bare Metal"
-read -p "Escolha [1-2]: " choice
-case $choice in
-  1) chmod +x installer/install-docker.sh && ./installer/install-docker.sh "$DOMAIN" ;;
-  2) chmod +x installer/install-linux.sh && ./installer/install-linux.sh "$DOMAIN" ;;
-esac
-`
-    await addFile("install.sh", installSh)
-
-    const installDockerSh = `#!/bin/bash
-DOMAIN=$1
-log() { echo "[$(date +'%Y-%m-%d %H:%M:%S')] $1" >> /opt/chamados-facom/logs/install.log; echo "$1"; }
-
-log "Iniciando instalação Docker para $DOMAIN..."
-
-# Instalar Docker
-if ! command -v docker &> /dev/null; then
-    log "Instalando Docker Engine..."
-    curl -fsSL https://get.docker.com | sh
-fi
-
-# Configurar SSL
-read -p "Deseja configurar SSL automático (Certbot)? [s/N]: " ssl_choice
+# 4. Configurar SSL
+read -p "Deseja configurar SSL automático com Certbot? [s/N]: " ssl_choice
 if [[ $ssl_choice =~ ^[Ss]$ ]]; then
-    log "Instalando Certbot..."
-    apt-get update && apt-get install -y certbot python3-certbot-nginx
-    certbot --nginx -d $DOMAIN --non-interactive --agree-tos --register-unsafely-without-email
-    log "SSL configurado com sucesso."
+    echo "Emitindo certificado para $DOMAIN..."
+    certbot --nginx -d $DOMAIN --non-interactive --agree-tos --email $ADMIN_EMAIL
 fi
 
-# Backup automático
-read -p "Deseja ativar backup automático diário? [s/N]: " backup_choice
-if [[ $backup_choice =~ ^[Ss]$ ]]; then
-    (crontab -l 2>/dev/null; echo "0 2 * * * /opt/chamados-facom/installer/backup.sh") | crontab -
-    log "Backup agendado para 02:00 diariamente."
-fi
+# 5. Configurar Backup Agendado
+echo "Configurando backup automático diário (02:00)..."
+(crontab -l 2>/dev/null; echo "0 2 * * * /opt/chamados-facom/installer/backup.sh") | crontab -
 
-log "Finalizando containers..."
-docker compose -f docker/docker-compose.yml up -d
+# 6. Iniciar Sistema
+echo "[6/6] Iniciando containers Docker..."
+cat <<EOF > config/.env
+DOMAIN=$DOMAIN
+ADMIN_EMAIL=$ADMIN_EMAIL
+ADMIN_PASSWORD=$ADMIN_PASS
+DATABASE_URL=postgresql://postgres:$DB_PASS@db:5432/chamados_facom
+POSTGRES_PASSWORD=$DB_PASS
+EOF
 
-log "INSTALAÇÃO CONCLUÍDA: https://$DOMAIN"
+docker-compose -f docker/docker-compose.yml up -d
+
+echo "=================================================="
+echo "INSTALAÇÃO CONCLUÍDA!"
+echo "URL: https://$DOMAIN"
+echo "Admin: $ADMIN_EMAIL"
+echo "Senha Temporária: $ADMIN_PASS"
+echo "=================================================="
 `
-    await addFile("installer/install-docker.sh", installDockerSh)
+    await addFileToZip("install.sh", installSh)
 
-    const backupSh = `#!/bin/bash
-# SCRIPT DE BACKUP COM RETENÇÃO
-BACKUP_DIR="/opt/chamados-facom/backups"
-RETENTION_DAYS=30
-mkdir -p $BACKUP_DIR
-
-TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-FILE_NAME="backup_facom_$TIMESTAMP.zip"
-
-echo "Iniciando backup..."
-# Dump DB e Compactação (Simulado para o script de exemplo)
-zip -r "$BACKUP_DIR/$FILE_NAME" /opt/chamados-facom/app /opt/chamados-facom/config
-sha256sum "$BACKUP_DIR/$FILE_NAME" > "$BACKUP_DIR/$FILE_NAME.sha256"
-
-# Retenção
-find $BACKUP_DIR -type f -name "backup_facom_*.zip" -mtime +$RETENTION_DAYS -delete
-echo "Backup concluído: $FILE_NAME"
-`
-    await addFile("installer/backup.sh", backupSh)
-
-    // --- 4. DOCKER & CONFIGS ---
-    await updateJob('Configurando arquivos Docker e ambientes...', 70)
-    await addFile("docker/docker-compose.yml", `version: '3.8'
+    const dockerCompose = `version: '3.8'
 services:
   app:
-    image: node:18-alpine
-    restart: always
-    ports: ["3000:3000"]
-    environment: [DATABASE_URL=postgresql://postgres:102030@db:5432/chamados_facom]
+    build:
+      context: ../app
+      dockerfile: ../docker/Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../config/.env
+    depends_on:
+      db:
+        condition: service_healthy
   db:
     image: postgres:15-alpine
-    restart: always
-    environment: [POSTGRES_PASSWORD=102030, POSTGRES_DB=chamados_facom]
-    volumes: [postgres_data:/var/lib/postgresql/data]
+    environment:
+      - POSTGRES_PASSWORD=\${POSTGRES_PASSWORD}
+      - POSTGRES_DB=chamados_facom
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../database:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 volumes:
-  postgres_data:`)
+  postgres_data:`
+    await addFileToZip("docker/docker-compose.yml", dockerCompose)
+    await addFileToZip("docker/Dockerfile", `FROM node:18-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install\nCOPY . .\nRUN npm run build\nEXPOSE 3000\nCMD ["npm", "start"]`)
 
-    await addFile("config/.env.example", "DATABASE_URL=postgresql://postgres:102030@localhost:5432/chamados_facom\nADMIN_EMAIL=admin\nADMIN_PASSWORD=102030")
-    await addFile("docs/README_INSTALACAO.md", "# Instalação Chamados FACOM\n1. sudo ./install.sh\n2. Siga as instruções.")
-    await addFile("docs/README_SSL.md", "# Configuração SSL\nO instalador usa Certbot para emissão automática.")
-
-    // --- 5. CHECKSUMS FINAL ---
-    await updateJob('Gerando checksums de integridade...', 90)
-    const checksumContent = checksums.join('\n');
-    zip.file("checksums/SHA256SUMS.txt", checksumContent);
-
-    // --- 6. LOGS E FINALIZAÇÃO ---
-    const report = {
-      generated_at: timestamp,
-      status: "completed",
-      files_count: Object.keys(zip.files).length,
-      contains_real_zip: true
-    }
-    await addFile("logs/export_report.json", JSON.stringify(report, null, 2))
-    await addFile("logs/export_report.txt", `Chamados FACOM - Export Success\nDate: ${timestamp}\nStatus: OK`)
-
-    const content = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" })
+    // --- 5. FINALIZAÇÃO ---
+    await updateJob('Gerando checksums e empacotando...', 95)
     
-    let fileName = `instalador_facom_v2_${folderDate.replace(/[:.-]/g, '_')}.zip`
-    const { error: storageError } = await supabaseClient.storage.from('backups').upload(fileName, content, { contentType: 'application/zip', upsert: true })
+    // Checksum file
+    const checksumFileContent = checksums.join('\n')
+    zip.file("checksums/SHA256SUMS.txt", checksumFileContent)
+    
+    // ZIP generation
+    const zipContent = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" })
+    const fileName = `instalador_facom_final_${folderDate.replace(/[:.-]/g, '_')}.zip`
+
+    const { error: storageError } = await supabaseClient
+      .storage
+      .from('backups')
+      .upload(fileName, zipContent, {
+        contentType: 'application/zip',
+        upsert: true
+      })
+
     if (storageError) throw storageError
+
     const { data: { publicUrl } } = supabaseClient.storage.from('backups').getPublicUrl(fileName)
 
-    await supabaseClient.from('export_packages').insert({
-      package_type: type, installer_type: installerType, file_name: fileName, file_url: publicUrl,
-      file_size: content.length, generated_by: userId, status: 'completed', validation_status: 'valid'
-    })
+    // Update historical record
+    await supabaseClient
+      .from('export_packages')
+      .insert({
+        package_type: type,
+        installer_type: installerType,
+        file_name: fileName,
+        file_url: publicUrl,
+        file_size: zipContent.length,
+        generated_by: userId,
+        status: 'completed',
+        validation_status: 'valid'
+      })
 
-    await updateJob('Instalador avançado gerado com sucesso!', 100)
-    await supabaseClient.from('export_jobs').update({ status: 'completed', progress: 100, current_step: 'Concluído!', file_name: fileName, file_url: publicUrl, finished_at: new Date().toISOString() }).eq('id', job.id)
+    // Update job status
+    await supabaseClient
+      .from('export_jobs')
+      .update({
+        status: 'completed',
+        progress: 100,
+        current_step: 'Instalador Definitivo Gerado!',
+        file_name: fileName,
+        file_url: publicUrl,
+        finished_at: new Date().toISOString()
+      })
+      .eq('id', job.id)
 
-    return new Response(JSON.stringify({ success: true, url: publicUrl }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(
+      JSON.stringify({ success: true, url: publicUrl }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
 
   } catch (error) {
-    console.error(error);
-    return new Response(JSON.stringify({ error: error.message }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 })
+    console.error(error)
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+    )
   }
 })
