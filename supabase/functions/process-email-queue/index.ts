@@ -60,20 +60,13 @@ async function moveToDlq(
   reason: string
 ): Promise<void> {
   const payload = msg.message
-  if (payload.message_id && payload.message_id.length === 36) {
-    await supabase.from('email_send_log').update({
-      status: 'dlq',
-      error_message: reason,
-    }).eq('id', payload.message_id)
-  } else {
-    await supabase.from('email_send_log').insert({
-      message_id: payload.message_id,
-      template_name: (payload.label || queue) as string,
-      recipient_email: payload.to,
-      status: 'dlq',
-      error_message: reason,
-    })
-  }
+  await supabase.from('email_send_log').insert({
+    message_id: payload.message_id,
+    template_name: (payload.label || queue) as string,
+    recipient_email: payload.to,
+    status: 'dlq',
+    error_message: reason,
+  })
   const { error } = await supabase.rpc('move_to_dlq', {
     source_queue: queue,
     dlq_name: `${queue}_dlq`,
@@ -277,21 +270,13 @@ Deno.serve(async (req) => {
           { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
         )
 
-        // Log success - Update existing log entry if message_id is a UUID
-        if (payload.message_id && payload.message_id.length === 36) {
-          await supabase.from('email_send_log').update({
-            status: 'sent',
-            sent_at: new Date().toISOString(),
-          }).eq('id', payload.message_id)
-        } else {
-          await supabase.from('email_send_log').insert({
-            message_id: payload.message_id,
-            template_name: payload.label || queue,
-            recipient_email: payload.to,
-            status: 'sent',
-            sent_at: new Date().toISOString(),
-          })
-        }
+        // Log success
+        await supabase.from('email_send_log').insert({
+          message_id: payload.message_id,
+          template_name: payload.label || queue,
+          recipient_email: payload.to,
+          status: 'sent',
+        })
 
         // Delete from queue
         const { error: delError } = await supabase.rpc('delete_email', {
@@ -313,20 +298,13 @@ Deno.serve(async (req) => {
         })
 
         if (isRateLimited(error)) {
-          if (payload.message_id && payload.message_id.length === 36) {
-            await supabase.from('email_send_log').update({
-              status: 'rate_limited',
-              error_message: errorMsg.slice(0, 1000),
-            }).eq('id', payload.message_id)
-          } else {
-            await supabase.from('email_send_log').insert({
-              message_id: payload.message_id,
-              template_name: payload.label || queue,
-              recipient_email: payload.to,
-              status: 'rate_limited',
-              error_message: errorMsg.slice(0, 1000),
-            })
-          }
+          await supabase.from('email_send_log').insert({
+            message_id: payload.message_id,
+            template_name: payload.label || queue,
+            recipient_email: payload.to,
+            status: 'rate_limited',
+            error_message: errorMsg.slice(0, 1000),
+          })
 
           const retryAfterSecs = getRetryAfterSeconds(error)
           await supabase
@@ -357,20 +335,13 @@ Deno.serve(async (req) => {
         }
 
         // Log non-429 failures to track real retry attempts.
-        if (payload.message_id && payload.message_id.length === 36) {
-          await supabase.from('email_send_log').update({
-            status: 'failed',
-            error_message: errorMsg.slice(0, 1000),
-          }).eq('id', payload.message_id)
-        } else {
-          await supabase.from('email_send_log').insert({
-            message_id: payload.message_id,
-            template_name: payload.label || queue,
-            recipient_email: payload.to,
-            status: 'failed',
-            error_message: errorMsg.slice(0, 1000),
-          })
-        }
+        await supabase.from('email_send_log').insert({
+          message_id: payload.message_id,
+          template_name: payload.label || queue,
+          recipient_email: payload.to,
+          status: 'failed',
+          error_message: errorMsg.slice(0, 1000),
+        })
         if (payload?.message_id && typeof payload.message_id === 'string') {
           failedAttemptsByMessageId.set(payload.message_id, failedAttempts + 1)
         }
