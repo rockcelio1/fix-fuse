@@ -33,6 +33,51 @@ export default function EmailLogsPage() {
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+  const fetchQueue = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("email_queue")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setQueue(data || []);
+    } catch (error) {
+      console.error("Erro ao buscar fila:", error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      const lastHour = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+
+      const [
+        { count: sentToday },
+        { count: sentLastHour },
+        { count: pending },
+        { count: failed },
+        { count: rateLimited }
+      ] = await Promise.all([
+        supabase.from("email_send_logs").select("*", { count: 'exact', head: true }).eq("status", "sent").gte("created_at", today),
+        supabase.from("email_send_logs").select("*", { count: 'exact', head: true }).eq("status", "sent").gte("created_at", lastHour),
+        supabase.from("email_queue").select("*", { count: 'exact', head: true }).in("status", ["pending", "queued"]),
+        supabase.from("email_queue").select("*", { count: 'exact', head: true }).eq("status", "failed"),
+        supabase.from("email_queue").select("*", { count: 'exact', head: true }).eq("status", "rate_limited")
+      ]);
+
+      setStats({
+        sentToday: sentToday || 0,
+        sentLastHour: sentLastHour || 0,
+        pending: pending || 0,
+        failed: failed || 0,
+        rateLimited: rateLimited || 0
+      });
+    } catch (error) {
+      console.error("Erro ao buscar estatísticas:", error);
+    }
+  };
+
   const fetchLogs = async () => {
     setLoading(true);
     try {
