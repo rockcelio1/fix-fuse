@@ -225,9 +225,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (ticket) {
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Chamado em Atendimento: ${ticket.ticket_number}`,
-          message: `O chamado ${ticket.ticket_number} começou a ser atendido.`,
-          type: "update"
+          type: "nova_resposta_chamado",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          last_message: "O chamado começou a ser atendido.",
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
       }
 
