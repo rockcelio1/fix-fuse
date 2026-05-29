@@ -333,6 +333,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
+        <CustomCursor />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
