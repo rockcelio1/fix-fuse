@@ -86,8 +86,7 @@ export default function EmailSettingsPage() {
     try {
       const result = await emailService.sendTestEmail(testEmail);
       
-      if (result.success) {
-        if (result.status === 'queued') {
+        if (result.success) {
           toast.success("E-mail colocado na fila de envio. Aguarde alguns minutos.", {
             action: {
               label: "Ver logs",
