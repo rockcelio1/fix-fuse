@@ -57,6 +57,8 @@ const SAMPLE_DATA: Record<string, object> = {
     siteUrl: SAMPLE_PROJECT_URL,
     recipient: SAMPLE_EMAIL,
     confirmationUrl: SAMPLE_PROJECT_URL,
+    code: '123456',
+    name: 'Usuário de Teste'
   },
   magiclink: {
     siteName: SITE_NAME,
@@ -65,6 +67,8 @@ const SAMPLE_DATA: Record<string, object> = {
   recovery: {
     siteName: SITE_NAME,
     confirmationUrl: SAMPLE_PROJECT_URL,
+    code: '654321',
+    name: 'Usuário de Teste'
   },
   invite: {
     siteName: SITE_NAME,
@@ -80,7 +84,11 @@ const SAMPLE_DATA: Record<string, object> = {
   },
   reauthentication: {
     token: '123456',
+    code: '123456'
   },
+  welcome: {
+    name: 'Usuário de Teste'
+  }
 }
 
 // Preview endpoint handler - returns rendered HTML without sending email
