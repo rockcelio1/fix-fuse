@@ -70,7 +70,7 @@ export async function sendEmail({
     await supabaseClient.from('email_send_logs').update({
       status: 'failed',
       error_message: 'Failed to enqueue email'
-    }).eq('message_id', messageId);
+    }).eq('id', messageId); // if messageId was the log ID
     
     return { success: false, error: enqueueError };
   }
