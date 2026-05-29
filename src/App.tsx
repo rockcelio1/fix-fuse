@@ -116,6 +116,7 @@ function Layout() {
   const { user, role } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
+  const duration = useProcessingDuration();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
