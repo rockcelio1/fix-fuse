@@ -34,6 +34,45 @@ export const TransactionalEmail = ({
   let content = null;
 
   switch (type) {
+    case 'confirmacao_cadastro':
+      previewText = "Código de confirmação - FACOM Service Desk";
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Seu código de confirmação é:</Text>
+          <div style={{ textAlign: 'center', margin: '30px 0', fontSize: '32px', fontWeight: 'bold', letterSpacing: '5px', color: '#2563eb' }}>
+            {code}
+          </div>
+          <Text style={text}>Este código expira em 15 minutos.</Text>
+          <Text style={text}>Se você não solicitou este cadastro, ignore esta mensagem.</Text>
+        </>
+      );
+      break;
+    case 'boas_vindas':
+      previewText = "Bem-vindo ao FACOM Service Desk";
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Seu cadastro foi confirmado com sucesso.</Text>
+          <Text style={text}>Agora você já pode acessar o FACOM Service Desk para abrir chamados, acompanhar atendimentos e consultar a base de conhecimento.</Text>
+        </>
+      );
+      break;
+    case 'recuperacao_senha':
+      previewText = "Recuperação de senha - FACOM Service Desk";
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Recebemos uma solicitação para recuperação de senha.</Text>
+          <Text style={text}>Use o código abaixo para criar uma nova senha:</Text>
+          <div style={{ textAlign: 'center', margin: '30px 0', fontSize: '32px', fontWeight: 'bold', letterSpacing: '5px', color: '#2563eb' }}>
+            {code}
+          </div>
+          <Text style={text}>Este código expira em 15 minutos.</Text>
+          <Text style={text}>Se você não solicitou esta recuperação, ignore esta mensagem.</Text>
+        </>
+      );
+      break;
     case 'teste_envio':
       previewText = "Teste de envio - FACOM Service Desk";
       content = (
