@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Loader2, Eye, EyeOff, Shield, AlertTriangle, Apple } from "lucide-react";
+import { Loader2, Eye, EyeOff, Shield, AlertTriangle } from "lucide-react";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export default function LoginComponent() {
   const [loading, setLoading] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(false);
-  const [appleLoading, setAppleLoading] = useState(false);
+  
   const [googleLoading, setGoogleLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -289,36 +289,6 @@ export default function LoginComponent() {
               Use sua conta corporativa @facom.com.br para acessar via login único.
             </p>
 
-            <Button
-              variant="outline"
-              className="w-full h-12 bg-black text-white hover:bg-black/90 hover:text-white border-black font-bold"
-              onClick={async () => {
-                setAppleLoading(true);
-                try {
-                  const result = await lovable.auth.signInWithOAuth("apple", {
-                    redirect_uri: window.location.origin,
-                  });
-                  if (result.error) {
-                    toast.error("Não foi possível entrar com Apple. Tente novamente.");
-                    setAppleLoading(false);
-                    return;
-                  }
-                  if (result.redirected) return;
-                  navigate("/dashboard");
-                } catch (err: any) {
-                  toast.error(err?.message || "Erro ao entrar com Apple.");
-                  setAppleLoading(false);
-                }
-              }}
-              disabled={loading || ssoLoading || appleLoading}
-            >
-              {appleLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Apple className="mr-2 h-5 w-5" />
-              )}
-              Entrar com Apple
-            </Button>
 
             <Button
               variant="outline"
@@ -341,7 +311,7 @@ export default function LoginComponent() {
                   setGoogleLoading(false);
                 }
               }}
-              disabled={loading || ssoLoading || appleLoading || googleLoading}
+              disabled={loading || ssoLoading || googleLoading}
             >
               {googleLoading ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
