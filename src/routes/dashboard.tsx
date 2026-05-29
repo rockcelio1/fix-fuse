@@ -231,10 +231,11 @@ const item = {
             </Button>
           </HelpTooltip>
           <HelpTooltip elementKey="new-ticket-btn">
-            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate("/chamados/new")}>
+            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate("/chamados/novo")}>
               <Plus className="mr-2 h-5 w-5" /> NOVO CHAMADO
             </Button>
           </HelpTooltip>
+
         </div>
       </div>
 
