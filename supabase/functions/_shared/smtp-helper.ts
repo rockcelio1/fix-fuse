@@ -157,7 +157,12 @@ async function logEmail(supabase: any, data: any) {
     error_message: data.error,
     related_user_id: data.related_user_id,
     related_ticket_id: data.related_ticket_id,
-    provider: 'lovable_emails'
+    provider: 'lovable_emails',
+    context: data.manual_trigger ? 'manual_admin_test' : data.template_name,
+    metadata: {
+      manual_trigger: data.manual_trigger || false,
+      button_confirmed: data.button_confirmed || false
+    }
   });
   if (error) console.error('[smtp-helper] Error logging email:', error);
 }
