@@ -83,13 +83,18 @@ export default function EmailSettingsPage() {
       return;
     }
 
+    setShowConfirmDialog(true);
+  };
+
+  const confirmAndSendTestEmail = async () => {
+    setShowConfirmDialog(false);
     setIsTesting(true);
     
     try {
-      const result = await emailService.sendTestEmail(testEmail);
+      const result = await emailService.sendTestEmail(testEmail, true, true);
       
       if (result.success) {
-        toast.success("Notificação processada com sucesso!", {
+        toast.success("E-mail de teste enviado com sucesso!", {
           action: {
             label: "Ver logs",
             onClick: () => navigate("/admin/email-logs")
