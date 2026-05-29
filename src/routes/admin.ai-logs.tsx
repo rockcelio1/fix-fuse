@@ -110,6 +110,7 @@ export default function AdminHealthAndBackupPage() {
             }
             // Re-ativar botões imediatamente ao concluir ou falhar
             setActiveJob(null);
+            fetchPackages(); // Garantir atualização imediata do histórico
           }
         }
       })
