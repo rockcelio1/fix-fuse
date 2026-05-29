@@ -32,6 +32,8 @@ export async function sendEmail({
   related_user_id,
   related_ticket_id,
   recipient_name,
+  manual_trigger,
+  button_confirmed,
   supabaseClient
 }: SendEmailOptions) {
   const senderDomain = "notify.chamado.facom.com.br";
