@@ -196,21 +196,9 @@ const item = {
   const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
   const evaluationData = getEvaluationData();
 
-  if (loading) return (
-    <div className="flex h-[60vh] w-full items-center justify-center">
-       <div className="flex flex-col items-center gap-4">
-          <motion.img 
-            src={facomLogo} 
-            alt="FACOM" 
-            initial={{ rotate: 0 }}
-            animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration, ease: "linear" }}
-            className="h-32 w-32 drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" 
-          />
-          <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Seus Dados...</p>
-       </div>
-    </div>
-  );
+  // Removed blocking loading state to allow layout/menu to show first
+  // We'll use local loading states for data-heavy components
+
 
   return (
     <motion.div 
@@ -264,7 +252,13 @@ const item = {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-black drop-shadow-sm">{s.val}</div>
+                <div className="text-3xl font-black drop-shadow-sm">
+                  {loading ? (
+                    <div className="h-9 w-12 bg-primary/10 animate-pulse rounded-lg" />
+                  ) : (
+                    s.val
+                  )}
+                </div>
                 <p className="text-[10px] font-bold mt-1 uppercase tracking-tighter opacity-50">{s.desc}</p>
               </CardContent>
             </Card>
@@ -292,8 +286,15 @@ const item = {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="h-[300px] flex items-center justify-center">
+                {loading ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <RefreshCw className="h-8 w-8 animate-spin text-primary/30" />
+                    <p className="text-[10px] font-bold uppercase tracking-widest opacity-30">Processando métricas...</p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+
                   <AreaChart data={data}>
                     <defs>
                       <linearGradient id="colorChamados" x1="0" y1="0" x2="0" y2="1">
@@ -317,6 +318,7 @@ const item = {
                     />
                   </AreaChart>
                 </ResponsiveContainer>
+                )}
               </div>
             </CardContent>
           </Card>

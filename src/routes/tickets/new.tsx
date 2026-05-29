@@ -293,13 +293,14 @@ ${values.desired_solution}
           {showForm && (
             <Button 
               variant="outline" 
-              className="rounded-xl border-primary/20 bg-primary/5 hover:bg-primary/10 font-bold w-auto"
+              className="rounded-xl border-primary/20 bg-primary/5 hover:bg-primary/10 font-bold w-fit px-4 whitespace-nowrap"
               onClick={() => {
                 setShowForm(false);
                 setShowAIPrompt(false);
               }}
             >
-              <Bot className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Assistente Virtual</span>
+              <Bot className="w-4 h-4 mr-2 shrink-0" /> 
+              <span>Assistente Virtual</span>
             </Button>
           )}
         </div>
