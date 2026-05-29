@@ -139,7 +139,7 @@ fi
 echo ""
 echo "Escolha o método de instalação:"
 echo "1) Docker (Recomendado - Isolado e Rápido)"
-echo "2) Linux Direto (Node.js + PostgreSQL local)"
+echo "2) Linux Direto (Node.js + PM2 + PostgreSQL local)"
 echo "3) Sair"
 read -p "Opção [1-3]: " choice
 
@@ -236,15 +236,40 @@ echo "Sistema instalado no PM2. Configure o NGINX usando /docker/nginx.conf."
     installerFolder?.file("restore.sh", `#!/bin/bash\n# Script de restauração\necho "Restaurando..."`)
     installerFolder?.file("update.sh", `#!/bin/bash\n# Script de atualização\ngit pull && npm install && npm run build && pm2 restart chamados-facom`)
     installerFolder?.file("healthcheck.sh", `#!/bin/bash\ncurl -f http://localhost:3000/health || exit 1`)
-    installerFolder?.file("create-admin.sh", `#!/bin/bash\n# Script para criar admin inicial\necho "Criando admin..."`)
+    installerFolder?.file("create-admin.sh", `#!/bin/bash\n# Script para criar admin inicial\necho "Criando admin..."\nEMAIL=\${1:-admin@facom.com}\nPASS=\${2:-102030}\npsql -h $DB_HOST -U $DB_USER -d $DB_NAME -c "INSERT INTO users (email, password, role) VALUES ('$EMAIL', '$PASS', 'administrador') ON CONFLICT DO NOTHING;"`)
+    installerFolder?.file("configure-email.sh", `#!/bin/bash\n# Configurar E-mail\necho "Configurando provedor de e-mail..."`)
+    installerFolder?.file("configure-database.sh", `#!/bin/bash\n# Configurar Banco\necho "Testando conexão com o banco..."\npg_isready -h $DB_HOST -p $DB_PORT`)
     installerFolder?.file("uninstall.sh", `#!/bin/bash\n# Remover sistema\nrm -rf /opt/chamados-facom`)
 
     // --- 4. DOCKER FILES ---
     await updateJob('Configurando arquivos Docker...', 60)
     const dockerFolder = zip.folder("docker")
     dockerFolder?.file("Dockerfile", `FROM node:18-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install\nCOPY . .\nRUN npm run build\nEXPOSE 3000\nCMD ["npm", "start"]`)
-    dockerFolder?.file("docker-compose.yml", `version: '3.8'\nservices:\n  app:\n    build: .\n    ports:\n      - "3000:3000"\n    environment:\n      - DATABASE_URL=postgresql://user:pass@db:5432/db\n  db:\n    image: postgres:15-alpine\n    volumes:\n      - postgres_data:/var/lib/postgresql/data\nvolumes:\n  postgres_data:`)
+    dockerFolder?.file("docker-compose.yml", `version: '3.8'
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "\${APP_PORT:-3000}:3000"
+    environment:
+      - DATABASE_URL=postgresql://\${DATABASE_USER:-chamados_user}:\${DATABASE_PASSWORD}@db:5432/\${DATABASE_NAME:-chamados_facom}
+    depends_on:
+      - db
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: \${DATABASE_NAME:-chamados_facom}
+      POSTGRES_USER: \${DATABASE_USER:-chamados_user}
+      POSTGRES_PASSWORD: \${DATABASE_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../database:/docker-entrypoint-initdb.d
+volumes:
+  postgres_data:`)
     dockerFolder?.file("nginx.conf", `server {\n  listen 80;\n  server_name localhost;\n  location / {\n    proxy_pass http://app:3000;\n  }\n}`)
+    dockerFolder?.file("entrypoint.sh", `#!/bin/sh\nnpm run migrate\nnpm start`)
 
     // --- 5. CONFIGS & DOCS ---
     await updateJob('Finalizando documentação...', 80)
@@ -253,6 +278,11 @@ echo "Sistema instalado no PM2. Configure o NGINX usando /docker/nginx.conf."
     
     const docsFolder = zip.folder("docs")
     docsFolder?.file("README_INSTALACAO.md", `# Instalação Chamados FACOM\n\n1. Copie o pacote para o servidor.\n2. Execute: sudo ./install.sh\n3. Siga o assistente.\n\nAdmin padrão: admin@facom.com\nSenha: 102030`)
+    docsFolder?.file("README_DOCKER.md", "# Docker Setup\nUse docker-compose up -d")
+    docsFolder?.file("README_LINUX.md", "# Linux Setup\nUse install-linux.sh")
+    docsFolder?.file("README_BACKUP.md", "# Backup Setup\nUse backup.sh")
+    docsFolder?.file("README_RESTORE.md", "# Restore Setup\nUse restore.sh")
+    docsFolder?.file("CHECKLIST_POS_INSTALACAO.md", "# Checklist\n1. Check SSL\n2. Check Email\n3. Check Firewall")
 
     // --- 6. LOGS E FINALIZAÇÃO ---
     await updateJob('Gerando relatório final...', 90)
