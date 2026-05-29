@@ -31,6 +31,7 @@ import SettingsPage from "./routes/settings";
 import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
 import EmailSettingsPage from "./routes/admin.email-settings.tsx";
 import EmailLogsPage from "./routes/admin.email-logs.tsx";
+import AuthLogsPage from "./routes/admin.auth-logs.tsx";
 import ForgotPasswordPage from "./routes/forgot-password.tsx";
 import ResetPasswordPage from "./routes/reset-password.tsx";
 import AuthCallback from "./routes/auth.callback";
@@ -269,6 +270,7 @@ export default function App() {
               <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
               <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
               <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+              <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
               <Route path="/assets" element={<AssetListPage />} />
               <Route path="/assets/:assetId" element={<AssetDetailPage />} />
               <Route path="/knowledge" element={<KnowledgeBasePage />} />
