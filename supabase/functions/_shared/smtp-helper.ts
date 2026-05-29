@@ -139,7 +139,7 @@ export async function sendEmail({
   // Log as pending (will be updated to 'sent' by the worker)
   await logEmail(supabaseClient, { 
     id: logId, to, fromEmail, subject, template_name: finalTemplateName, 
-    status: 'pending', related_user_id, related_ticket_id 
+    status: 'pending', related_user_id, related_ticket_id, manual_trigger, button_confirmed 
   });
 
   return { success: true, message: "E-mail enviado com sucesso." };
