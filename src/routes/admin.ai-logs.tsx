@@ -364,7 +364,10 @@ export default function AdminHealthAndBackupPage() {
                     </TableCell>
                     <TableCell className="text-right pr-6 space-x-2">
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-primary hover:bg-primary/10" onClick={() => window.open(pkg.file_url, '_blank')}>
-                        <ExternalLink className="h-4 w-4" />
+                        <Download className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-9 w-9 text-facom-orange hover:bg-facom-orange/10" onClick={() => handleExport(pkg.package_type)} disabled={!!activeJob}>
+                        <RefreshCw className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10" onClick={() => deletePackage(pkg.id)}>
                         <Trash2 className="h-4 w-4" />
