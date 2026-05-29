@@ -40,7 +40,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 
 // Configuration
 const SITE_NAME = "FACOM Service Desk"
-const SENDER_DOMAIN = "notify.facom.com.br"
+const SENDER_DOMAIN = "notify.chamado.facom.com.br"
 const ROOT_DOMAIN = "facom.com.br"
 const FROM_DOMAIN = "facom.com.br" // Domain shown in From address
 

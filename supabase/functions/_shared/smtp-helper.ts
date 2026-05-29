@@ -29,7 +29,7 @@ export async function sendEmail({
 }: SendEmailOptions) {
   const messageId = crypto.randomUUID();
   const siteName = "FACOM Service Desk";
-  const senderDomain = "notify.facom.com.br";
+  const senderDomain = "notify.chamado.facom.com.br";
   const fromDomain = "facom.com.br";
 
   // Log pending
