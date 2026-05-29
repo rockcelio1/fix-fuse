@@ -253,11 +253,12 @@ async function handleWebhook(req: Request): Promise<Response> {
   const messageId = crypto.randomUUID()
 
   // Log pending BEFORE enqueue so we have a record even if enqueue crashes
-  await supabase.from('email_send_log').insert({
-    message_id: messageId,
+  await supabase.from('email_send_logs').insert({
     template_name: emailType,
-    recipient_email: payload.data.email,
+    email_to: payload.data.email,
     status: 'pending',
+    subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+    provider: 'lovable_emails'
   })
 
   const { error: enqueueError } = await supabase.rpc('enqueue_email', {
@@ -279,12 +280,13 @@ async function handleWebhook(req: Request): Promise<Response> {
 
   if (enqueueError) {
     console.error('Failed to enqueue auth email', { error: enqueueError, run_id, emailType })
-    await supabase.from('email_send_log').insert({
-      message_id: messageId,
+    await supabase.from('email_send_logs').insert({
       template_name: emailType,
-      recipient_email: payload.data.email,
+      email_to: payload.data.email,
       status: 'failed',
       error_message: 'Failed to enqueue email',
+      subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+      provider: 'lovable_emails'
     })
     return new Response(JSON.stringify({ error: 'Failed to enqueue email' }), {
       status: 500,
