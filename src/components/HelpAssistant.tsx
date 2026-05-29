@@ -127,11 +127,11 @@ export function HelpAssistant() {
             <Button 
               className="h-24 w-24 rounded-full shadow-2xl btn-3d bg-primary hover:bg-primary/90 p-0 flex flex-col items-center justify-center gap-1 border-none"
               onClick={() => setIsOpen(true)}
+              title="Falar com Assistente Virtual"
             >
               <Bot className="h-10 w-10 animate-float" />
               <div className="flex flex-col items-center leading-tight">
-                <span className="text-[11px] font-black uppercase tracking-tighter">Assistente</span>
-                <span className="text-[11px] font-black uppercase tracking-tighter text-facom-yellow">Virtual</span>
+                <span className="text-xl font-black uppercase tracking-tighter">IA</span>
               </div>
             </Button>
           </div>

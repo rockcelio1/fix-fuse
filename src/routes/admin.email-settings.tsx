@@ -4,6 +4,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -158,7 +165,7 @@ export default function EmailSettingsPage() {
   if (isAdmin === null) return <div className="p-8">Carregando configurações...</div>;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto p-6">
+    <div className="space-y-6 max-w-6xl mx-auto p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configuração de e-mail</h1>
         <Button 
@@ -358,6 +365,83 @@ export default function EmailSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="glass-card border-primary/10">
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <Settings className="w-6 h-6 text-primary" />
+            <CardTitle>Provedor de Envio (Híbrido)</CardTitle>
+          </div>
+          <CardDescription>
+            Escolha como o sistema deve enviar e-mails. Útil para instalações fora do Lovable.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Provedor Ativo</Label>
+                <Select defaultValue="lovable">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o provedor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="lovable">Lovable Emails (Padrão)</SelectItem>
+                    <SelectItem value="smtp">SMTP Próprio</SelectItem>
+                    <SelectItem value="brevo">Brevo API</SelectItem>
+                    <SelectItem value="resend">Resend API</SelectItem>
+                    <SelectItem value="sendgrid">SendGrid API</SelectItem>
+                    <SelectItem value="disabled">Desativado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="p-4 bg-muted/20 rounded-xl border border-dashed border-primary/20">
+                <p className="text-xs font-bold text-muted-foreground uppercase mb-2">Campos para SMTP / API</p>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-[10px]">SMTP Host</Label>
+                      <Input placeholder="smtp.exemplo.com" className="h-8 text-xs" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[10px]">SMTP Port</Label>
+                      <Input placeholder="587" className="h-8 text-xs" />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[10px]">API Key / Token</Label>
+                    <Input type="password" placeholder="••••••••••••" className="h-8 text-xs" />
+                  </div>
+                  <Button size="sm" className="w-full h-8 text-[10px] font-bold">Salvar Configurações Externas</Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
+                <h4 className="text-xs font-black uppercase mb-2 flex items-center gap-2">
+                  <Activity className="h-3 w-3" /> Status do emailService
+                </h4>
+                <div className="space-y-2 text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Camada Única:</span>
+                    <span className="text-green-600 font-bold">Ativa</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Provedor Atual:</span>
+                    <span className="font-bold">Lovable</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Ambiente:</span>
+                    <span className="font-bold">Lovable Cloud</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent className="glass-card">

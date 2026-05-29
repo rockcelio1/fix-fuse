@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -208,7 +208,7 @@ function Layout() {
                   { label: "Chamados", icon: Ticket, to: "/chamados" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { label: "E-mail", icon: Mail, to: "/admin/email-settings", adminOnly: true },
-                  { label: "Conversas IA", icon: Bot, to: "/admin/ai-logs", adminOnly: true },
+                  { label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
                   { label: "Conhecimento", icon: FileText, to: "/knowledge" },
                 ].map((item) => {
@@ -344,16 +344,16 @@ export default function App() {
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route path="/dashboard" element={<DashboardComponent />} />
-              <Route path="/chamados" element={<TicketListPage />} />
-              <Route path="/chamados/new" element={<NewTicketPage />} />
-              <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
-              <Route path="/chamados/edit/:ticketId" element={<EditTicketPage />} />
+              <Route path="/tickets" element={<TicketListPage />} />
+              <Route path="/tickets/new" element={<NewTicketPage />} />
+              <Route path="/tickets/:ticketId" element={<TicketDetailsPage />} />
+              <Route path="/tickets/edit/:ticketId" element={<EditTicketPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
               <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
               <Route path="/admin/email-logs" element={<EmailLogsPage />} />
               <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
-              <Route path="/admin/ai-logs" element={<AILogsPage />} />
+              <Route path="/admin/health" element={<AILogsPage />} />
               <Route path="/assets" element={<AssetListPage />} />
               <Route path="/assets/:assetId" element={<AssetDetailPage />} />
               <Route path="/knowledge" element={<KnowledgeBasePage />} />
