@@ -1,24 +1,44 @@
 /// <reference types="npm:@types/react@18.3.1" />
+
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-interface Props { name?: string; code?: string }
+import {
+  Body,
+  Button,
+  Container,
+  Head,
+  Heading,
+  Html,
+  Preview,
+  Text,
+} from 'npm:@react-email/components@0.0.22'
 
-export const RecoveryEmail = ({ name = 'Usuário', code }: Props) => (
-  <Html lang="pt-BR">
+interface RecoveryEmailProps {
+  siteName: string
+  confirmationUrl: string
+}
+
+export const RecoveryEmail = ({
+  siteName,
+  confirmationUrl,
+}: RecoveryEmailProps) => (
+  <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Recuperação de senha - FACOM Service Desk</Preview>
+    <Preview>Reset your password for {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Text style={text}>Olá, {name}.</Text>
-        <Text style={text}>Recebemos uma solicitação para recuperação de senha.</Text>
-        <Text style={text}>Use o código abaixo para criar uma nova senha:</Text>
-        <Text style={codeContainer}>
-          <strong>{code}</strong>
+        <Heading style={h1}>Reset your password</Heading>
+        <Text style={text}>
+          We received a request to reset your password for {siteName}. Click
+          the button below to choose a new password.
         </Text>
-        <Text style={text}>Este código expira em 15 minutos.</Text>
-        <Text style={text}>Se você não solicitou esta recuperação, ignore esta mensagem.</Text>
-        <Text style={footer}>FACOM F de Almeida Construções LTDA</Text>
+        <Button style={button} href={confirmationUrl}>
+          Reset Password
+        </Button>
+        <Text style={footer}>
+          If you didn't request a password reset, you can safely ignore this
+          email. Your password will not be changed.
+        </Text>
       </Container>
     </Body>
   </Html>
@@ -26,8 +46,26 @@ export const RecoveryEmail = ({ name = 'Usuário', code }: Props) => (
 
 export default RecoveryEmail
 
-const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif' }
-const container = { padding: '20px', maxWidth: '600px' }
-const text = { fontSize: '16px', color: '#333', lineHeight: '1.5' }
-const codeContainer = { fontSize: '24px', margin: '20px 0', padding: '10px', backgroundColor: '#f4f4f4', textAlign: 'center' as const }
-const footer = { fontSize: '14px', color: '#666', marginTop: '40px', borderTop: '1px solid #eee', paddingTop: '20px' }
+const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, sans-serif' }
+const container = { padding: '20px 25px' }
+const h1 = {
+  fontSize: '22px',
+  fontWeight: 'bold' as const,
+  color: '#000000',
+  margin: '0 0 20px',
+}
+const text = {
+  fontSize: '14px',
+  color: '#55575d',
+  lineHeight: '1.5',
+  margin: '0 0 25px',
+}
+const button = {
+  backgroundColor: '#000000',
+  color: '#ffffff',
+  fontSize: '14px',
+  borderRadius: '8px',
+  padding: '12px 20px',
+  textDecoration: 'none',
+}
+const footer = { fontSize: '12px', color: '#999999', margin: '30px 0 0' }
