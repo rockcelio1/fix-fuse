@@ -9,30 +9,25 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders, status: 200 });
   }
 
   try {
-    console.log("send-email: Chamada recebida (via Lovable Emails)");
-
-    const { to, type, subject: customSubject, message: customMessage } = await req.json();
+    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name } = await req.json();
 
     if (!to) {
       return new Response(
         JSON.stringify({ success: false, error: "Destinatário (to) não informado" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
       );
     }
 
-    // Initialize Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Determine subject and content based on type
-    let subject = customSubject || "Notificação do Sistema - FACOM Service Desk";
+    let subject = customSubject || "Notificação - FACOM Service Desk";
     let content = customMessage || "Mensagem do sistema.";
 
     if (type === 'test') {
@@ -40,28 +35,37 @@ serve(async (req) => {
       content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
     }
 
-    // Use the shared helper to queue the email
     const result = await sendEmail({
       to,
       subject,
       content,
       context: type || "general",
-      supabaseClient: supabase
+      related_user_id,
+      related_ticket_id,
+      supabaseClient: supabase,
+      template_name: type || "transactional",
+      template_props: {
+        siteName: "FACOM Service Desk",
+        userName: to.split('@')[0],
+        title: subject,
+        content: content,
+        ticketNumber: ticket_number,
+        ticketTitle: ticket_title,
+        priority: priority,
+        techName: tech_name
+      }
     });
 
     return new Response(
-      JSON.stringify({ success: true, message: "E-mail enfileirado com sucesso pelo Lovable Emails." }),
+      JSON.stringify({ success: true, message: "E-mail enfileirado com sucesso pelo Lovable Emails.", messageId: result.message_id }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
 
   } catch (error: any) {
     console.error("Erro no processamento:", error.message);
     return new Response(
-      JSON.stringify({ 
-        success: false, 
-        error: error.message || "Erro desconhecido ao processar e-mail" 
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
+      JSON.stringify({ success: false, error: error.message }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
     );
   }
 });

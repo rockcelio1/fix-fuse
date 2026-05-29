@@ -193,6 +193,7 @@ export default function EmailLogsPage() {
                       <TableCell className="max-w-[150px] truncate text-xs" title={log.subject}>{log.subject || '(Sem assunto)'}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className="capitalize text-[10px]">{log.context || log.template_name || "geral"}</Badge>
+                        {log.provider === 'lovable_emails' && <Badge variant="secondary" className="text-[8px] ml-1">Lovable</Badge>}
                       </TableCell>
                       <TableCell>{getStatusBadge(log.status)}</TableCell>
                       <TableCell className="text-[10px] font-mono text-muted-foreground">
