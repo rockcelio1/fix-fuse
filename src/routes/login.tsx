@@ -19,7 +19,7 @@ export default function LoginComponent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [ssoLoading, setSsoLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
