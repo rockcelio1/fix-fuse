@@ -399,6 +399,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ../app:/app
+      - /app/node_modules
 
   db:
     image: postgres:15-alpine
@@ -416,10 +419,18 @@ services:
       timeout: 5s
       retries: 5
 
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
 volumes:
   postgres_data:
 `
     await addFile("docker/docker-compose.yml", dockerCompose)
+
 
     const nginxConf = `server {
     listen 80;
