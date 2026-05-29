@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,7 +96,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     return () => clearInterval(timer);
   }, [lastInteraction, isOpen, isApproved, isWarningSent]);
 
-  useEffect(() => {
+  const scrollToBottom = useCallback(() => {
     if (scrollRef.current) {
       const scrollElement = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
       if (scrollElement) {
@@ -106,7 +106,19 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         });
       }
     }
-  }, [messages, isLoading]);
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isLoading, scrollToBottom]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => {
+        scrollToBottom();
+      }, 100);
+    }
+  }, [isOpen, scrollToBottom]);
 
   const handleImageUpload = async (file: File) => {
     if (!file) return;
@@ -283,7 +295,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
 
 
   return (
-    <Card className="glass-card border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
+    <Card className="glass-card border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300 flex flex-col h-[80vh] md:h-[600px] max-h-[90vh]">
       <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
         <DialogContent className="max-w-lg border-none glass-card shadow-2xl">
           <DialogHeader>
@@ -346,8 +358,8 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="p-0">
-        <ScrollArea className="h-[400px] p-6" ref={scrollRef}>
+      <CardContent className="p-0 flex-1 flex flex-col overflow-hidden">
+        <ScrollArea className="flex-1 p-6" ref={scrollRef}>
           <div className="space-y-6">
             <AnimatePresence>
               {messages.map((m, i) => (
