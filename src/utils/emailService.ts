@@ -22,6 +22,8 @@ export const emailService = {
     requester_name?: string;
     last_message?: string;
     solution?: string;
+    manual_trigger?: boolean;
+    button_confirmed?: boolean;
   }) {
     console.log(`[emailService] Triggering ${options.type || 'general'} notification to ${options.to}...`);
     
