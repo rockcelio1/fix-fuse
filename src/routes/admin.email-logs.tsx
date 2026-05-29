@@ -70,7 +70,10 @@ export default function EmailLogsPage() {
     };
 
     checkAdmin();
+  }, [filterStatus]);
+
   const handleResend = async (log: any) => {
+
     const recipient = log.recipient_email || log.email_to;
     if (!recipient) {
       toast.error("Não foi possível reenviar o e-mail porque o destinatário não foi encontrado.");
