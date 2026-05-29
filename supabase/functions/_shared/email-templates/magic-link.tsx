@@ -4,6 +4,7 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Button, Container, Head, Heading, Html, Preview, Text,
 } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface MagicLinkEmailProps {
   siteName: string
@@ -19,10 +20,7 @@ export const MagicLinkEmail = ({ siteName, confirmationUrl }: MagicLinkEmailProp
         <Heading style={h1}>Acesse sua conta</Heading>
         <Text style={text}>Clique no botão abaixo para entrar no <strong>{siteName}</strong>. Este link é válido por tempo limitado.</Text>
         <Button style={button} href={confirmationUrl}>Entrar agora</Button>
-        <Text style={footer}>
-          Se você não solicitou este acesso, ignore este e-mail.
-          <br />FACOM F de Almeida Construções LTDA
-        </Text>
+        <Signature />
       </Container>
     </Body>
   </Html>

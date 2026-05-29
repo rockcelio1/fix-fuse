@@ -4,6 +4,7 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Button, Container, Head, Heading, Html, Preview, Text,
 } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface EmailChangeEmailProps {
   siteName: string
@@ -30,10 +31,7 @@ export const EmailChangeEmail = ({ siteName, oldEmail, newEmail, email, confirma
         {!oldEmail && email && <Text style={text}>Novo e-mail: <strong>{email}</strong></Text>}
         <Text style={text}>Clique no botão abaixo para confirmar esta alteração:</Text>
         <Button style={button} href={confirmationUrl}>Confirmar novo e-mail</Button>
-        <Text style={footer}>
-          Se você não solicitou esta alteração, ignore este e-mail.
-          <br />FACOM F de Almeida Construções LTDA
-        </Text>
+        <Signature />
       </Container>
     </Body>
   </Html>
