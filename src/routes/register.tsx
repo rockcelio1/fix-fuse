@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { formatPhoneInput, unmask } from "@/utils/masks";
-import logoFacom from "@/assets/logo-facom.jpg";
+import logoFacom from "@/assets/logo-facom-transparent.png";
 
 export default function RegisterComponent() {
   const [email, setEmail] = useState("");

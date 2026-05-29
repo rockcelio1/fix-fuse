@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import facomLogo from "@/assets/logo-facom.jpg";
+import facomLogo from "@/assets/logo-facom-transparent.png";
 import { motion, AnimatePresence } from "framer-motion";
 import { NotificationBell } from "@/components/NotificationBell";
 import { HelpAssistant } from "@/components/HelpAssistant";
