@@ -491,15 +491,35 @@ Consulte \`docs/TROUBLESHOOTING.md\` para problemas comuns.
 
     // --- 7. REPORT & VALIDATION ---
     await updateJob('Validando integridade do pacote gerado...', 85)
+    
+    // Verificações Críticas
+    const appZipFiles = zip.folder("app")?.files || {};
+    const hasPackageJson = !!Object.keys(appZipFiles).find(k => k.endsWith("package.json"));
+    const hasIndexHtml = !!Object.keys(appZipFiles).find(k => k.endsWith("index.html"));
+    const hasViteConfig = !!Object.keys(appZipFiles).find(k => k.includes("vite.config"));
+    const hasSchemaSql = !!zip.file("database/schema.sql");
+    const hasDockerCompose = !!zip.file("docker/docker-compose.yml");
+
+    if (!hasPackageJson) validationErrors.push("Arquivo crítico ausente: /app/package.json");
+    if (!hasIndexHtml) validationErrors.push("Arquivo crítico ausente: /app/index.html");
+    if (!hasViteConfig) validationErrors.push("Arquivo crítico ausente: /app/vite.config");
+    if (!hasSchemaSql) validationErrors.push("Arquivo crítico ausente: /database/schema.sql");
+    if (tablesCount < 5) validationErrors.push(`Banco de Dados incompleto: Apenas ${tablesCount} tabelas encontradas.`);
+    if (!hasDockerCompose) validationErrors.push("Arquivo crítico ausente: /docker/docker-compose.yml");
+
     const report = {
       timestamp,
       status: validationErrors.length === 0 ? "valid" : "invalid",
       app_included: appIncluded,
-      tables_count: tablesCount,
+      package_json_found: hasPackageJson,
+      index_html_found: hasIndexHtml,
+      vite_config_found: hasViteConfig,
+      schema_tables_count: tablesCount,
+      docker_included: hasDockerCompose,
       scripts_included: true,
-      docker_included: true,
       errors: validationErrors
     }
+
     await addFile("logs/export_report.json", JSON.stringify(report, null, 2))
     await addFile("logs/export_report.txt", `Relatório de Exportação\nStatus: ${report.status}\nData: ${timestamp}\nErros: ${validationErrors.join(', ')}`)
 
