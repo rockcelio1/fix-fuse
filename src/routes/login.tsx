@@ -276,7 +276,7 @@ export default function LoginComponent() {
               {ssoLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Redirecionando...
+                  Redirecionando para login corporativo...
                 </>
               ) : (
                 <>
