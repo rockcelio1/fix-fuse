@@ -260,8 +260,6 @@ function Layout() {
     </ErrorBoundary>
   );
 }
-  );
-}
 
 export default function App() {
   return (
