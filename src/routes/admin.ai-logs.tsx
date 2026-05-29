@@ -366,7 +366,18 @@ export default function AdminHealthAndBackupPage() {
                       {format(new Date(pkg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
                     </TableCell>
                     <TableCell className="text-right pr-6 space-x-2">
-                      <Button variant="ghost" size="icon" className="h-9 w-9 text-primary hover:bg-primary/10" onClick={() => window.open(pkg.file_url, '_blank')}>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-9 w-9 text-primary hover:bg-primary/10" 
+                        onClick={() => {
+                          if (pkg.validation_status !== 'valid' && pkg.status === 'completed') {
+                            toast.error("Pacote de instalação incompleto. Corrija os itens pendentes.");
+                            return;
+                          }
+                          window.open(pkg.file_url, '_blank')
+                        }}
+                      >
                         <Download className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-facom-orange hover:bg-facom-orange/10" onClick={() => handleExport(pkg.package_type, pkg.installer_type)} disabled={!!activeJob}>
