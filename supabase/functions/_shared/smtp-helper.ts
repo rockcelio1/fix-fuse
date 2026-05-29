@@ -51,6 +51,7 @@ export async function sendEmail({
     queue_name: 'transactional_emails',
     payload: {
       message_id: messageId,
+      idempotency_key: messageId,
       to,
       from: `${siteName} <noreply@${fromDomain}>`,
       sender_domain: senderDomain,
