@@ -518,29 +518,31 @@ export default function NewTicketPage() {
                 Nosso assistente pode resolver seu problema instantaneamente ou ajudar a detalhar melhor seu chamado.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-8 w-full max-w-md items-center">
-              <div className="thick-rotating-border flex-1 w-full">
+            <div className="flex flex-col sm:flex-row gap-8 w-full max-w-lg items-center">
+              <div className="assistant-rotating-border flex-1 w-full !rounded-2xl after:!rounded-2xl">
                 <Button 
                   variant="default" 
                   size="lg" 
-                  className="w-full h-14 font-black uppercase tracking-widest animate-sweep-flash bg-primary hover:bg-primary/90 shadow-[0_0_20px_rgba(233,117,36,0.5)]"
+                  className="w-full h-20 font-black uppercase tracking-widest animate-sweep-flash bg-primary hover:bg-primary/90 shadow-[0_0_30px_rgba(233,117,36,0.6)] text-xl border-none"
                   onClick={() => setShowAIPrompt(false)}
                 >
-                  <span className="text-2xl mr-1">SIM,</span> CONVERSAR COM A IA
+                  <Bot className="mr-3 h-8 w-8" />
+                  <span>ASSISTENTE VIRTUAL</span>
                 </Button>
               </div>
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="flex-1 h-14 font-bold uppercase tracking-widest border-primary/20"
+                className="flex-1 h-20 font-bold uppercase tracking-widest border-primary/20 hover:bg-primary/5"
                 onClick={() => {
                   setShowAIPrompt(false);
                   setShowForm(true);
                 }}
               >
-                Não, abrir chamado direto
+                Abrir chamado direto
               </Button>
             </div>
+
           </motion.div>
         ) : !showForm ? (
           <motion.div 
