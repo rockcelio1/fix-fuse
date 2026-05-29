@@ -185,7 +185,6 @@ function Layout() {
       </div>
 
       <SidebarProvider>
-        <CustomCursor />
         <div className="flex min-h-screen w-full relative z-10">
           <Sidebar collapsible="icon" className="border-r border-primary/5 glass-card">
             <SidebarHeader className="p-6 flex flex-row items-center gap-3">
