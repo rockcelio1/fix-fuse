@@ -494,6 +494,69 @@ export type Database = {
         }
         Relationships: []
       }
+      email_queue: {
+        Row: {
+          attempts: number | null
+          created_at: string
+          from_email: string
+          id: string
+          last_error: string | null
+          max_attempts: number | null
+          next_retry_at: string | null
+          payload: Json | null
+          provider: string
+          recipient_email: string
+          recipient_name: string | null
+          related_ticket_id: string | null
+          related_user_id: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          template_name: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string
+          from_email?: string
+          id?: string
+          last_error?: string | null
+          max_attempts?: number | null
+          next_retry_at?: string | null
+          payload?: Json | null
+          provider?: string
+          recipient_email: string
+          recipient_name?: string | null
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+          template_name: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string
+          from_email?: string
+          id?: string
+          last_error?: string | null
+          max_attempts?: number | null
+          next_retry_at?: string | null
+          payload?: Json | null
+          provider?: string
+          recipient_email?: string
+          recipient_name?: string | null
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          template_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       email_send_logs: {
         Row: {
           context: string | null
@@ -2234,65 +2297,66 @@ export type Database = {
       }
     }
     Views: {
-      email_queue: {
-        Row: {
-          attempts: number | null
-          created_at: string | null
-          email_to: string | null
-          error_message: string | null
-          html_content: string | null
-          id: number | null
-          provider: string | null
-          queue_name: string | null
-          sent_at: string | null
-          status: string | null
-          subject: string | null
-          text_content: string | null
-        }
-        Insert: {
-          attempts?: number | null
-          created_at?: string | null
-          email_to?: never
-          error_message?: never
-          html_content?: never
-          id?: number | null
-          provider?: never
-          queue_name?: never
-          sent_at?: never
-          status?: never
-          subject?: never
-          text_content?: never
-        }
-        Update: {
-          attempts?: number | null
-          created_at?: string | null
-          email_to?: never
-          error_message?: never
-          html_content?: never
-          id?: number | null
-          provider?: never
-          queue_name?: never
-          sent_at?: never
-          status?: never
-          subject?: never
-          text_content?: never
-        }
-        Relationships: []
-      }
       email_queue_all: {
         Row: {
           attempts: number | null
           created_at: string | null
-          email_to: string | null
-          error_message: string | null
-          html_content: string | null
-          id: number | null
+          from_email: string | null
+          id: string | null
+          last_error: string | null
+          max_attempts: number | null
+          next_retry_at: string | null
+          payload: Json | null
           provider: string | null
-          queue_name: string | null
+          recipient_email: string | null
+          recipient_name: string | null
+          related_ticket_id: string | null
+          related_user_id: string | null
           sent_at: string | null
           status: string | null
           subject: string | null
-          text_content: string | null
+          template_name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          from_email?: string | null
+          id?: string | null
+          last_error?: string | null
+          max_attempts?: number | null
+          next_retry_at?: string | null
+          payload?: Json | null
+          provider?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
+          status?: string | null
+          subject?: string | null
+          template_name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          from_email?: string | null
+          id?: string | null
+          last_error?: string | null
+          max_attempts?: number | null
+          next_retry_at?: string | null
+          payload?: Json | null
+          provider?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          sent_at?: string | null
+          status?: string | null
+          subject?: string | null
+          template_name?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
