@@ -315,10 +315,11 @@ export default function AdminHealthAndBackupPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent border-primary/5">
-                <TableHead className="w-[300px] uppercase font-black text-[10px] tracking-widest pl-6">Arquivo</TableHead>
+                <TableHead className="w-[250px] uppercase font-black text-[10px] tracking-widest pl-6">Arquivo</TableHead>
                 <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Tipo</TableHead>
-                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Data</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Status</TableHead>
                 <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Tamanho</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Data</TableHead>
                 <TableHead className="uppercase font-black text-[10px] tracking-widest text-right pr-6">Ações</TableHead>
               </TableRow>
             </TableHeader>
