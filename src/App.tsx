@@ -110,7 +110,8 @@ function Layout() {
   const isAdmin = role === 'administrador';
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground relative overflow-hidden">
+    <ErrorBoundary>
+      <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground relative overflow-hidden">
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-facom-orange/5 rounded-full blur-[120px]" />
@@ -255,7 +256,7 @@ function Layout() {
         </div>
         <Toaster closeButton position="top-right" expand={false} richColors />
       </SidebarProvider>
-    </div>
+    </ErrorBoundary>
   );
 }
 
