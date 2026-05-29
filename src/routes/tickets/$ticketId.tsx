@@ -175,9 +175,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (ticket) {
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Atualização de Chamado: ${ticket.ticket_number}`,
-          message: `Uma nova interação foi adicionada ao seu chamado ${ticket.ticket_number}.`,
-          type: "update"
+          type: "nova_resposta_chamado",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          last_message: body,
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
       }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
