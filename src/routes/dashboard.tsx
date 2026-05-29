@@ -15,7 +15,8 @@ import {
   ArrowRight, 
   Sparkles, 
   Zap, 
-  Star
+  Star,
+  RefreshCw
 } from "lucide-react";
 import { 
   BarChart, 
