@@ -220,8 +220,6 @@ export default function EmailLogsPage() {
                           >
                             <Send className="h-3 w-3" />
                           </Button>
-
-                          </Button>
                           {log.error_message && (
                             <Button
                               variant="ghost"
