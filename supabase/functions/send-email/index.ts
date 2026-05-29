@@ -39,25 +39,31 @@ serve(async (req) => {
       content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
     }
 
+    const templateProps = {
+      siteName: "FACOM Service Desk",
+      name: to.split('@')[0], // Default if not provided
+      ticket_number,
+      ticket_title,
+      priority,
+      technician_name: tech_name,
+      type: type || 'test'
+    };
+
+    const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
+    const text = await renderAsync(React.createElement(TransactionalEmail, templateProps), { plainText: true });
+
     const result = await sendEmail({
       to,
       subject,
       content,
+      html,
+      text,
       context: type || "general",
       related_user_id,
       related_ticket_id,
       supabaseClient: supabase,
       template_name: type || "transactional",
-      template_props: {
-        siteName: "FACOM Service Desk",
-        userName: to.split('@')[0],
-        title: subject,
-        content: content,
-        ticketNumber: ticket_number,
-        ticketTitle: ticket_title,
-        priority: priority,
-        techName: tech_name
-      }
+      template_props: templateProps
     });
 
     return new Response(
