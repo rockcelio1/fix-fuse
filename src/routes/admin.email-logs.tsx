@@ -183,18 +183,79 @@ export default function EmailLogsPage() {
     <div className="space-y-6 max-w-6xl mx-auto p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Logs de E-mail</h1>
-          <p className="text-muted-foreground text-sm">Histórico de mensagens enviadas pelo sistema</p>
+          <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Administração de E-mails</h1>
+          <p className="text-muted-foreground text-sm">Fila de envio, logs e rate limit do Lovable Emails</p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={fetchLogs} disabled={loading} variant="outline" size="sm">
+          <Button onClick={() => { fetchLogs(); fetchQueue(); fetchStats(); }} disabled={loading} variant="outline" size="sm">
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-            Atualizar
+            Atualizar Tudo
           </Button>
         </div>
       </div>
 
-      <Card className="glass-card border-primary/10">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Enviados Hoje</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-primary">{stats.sentToday}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Última Hora</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-blue-500">{stats.sentLastHour} / 100</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Pendentes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-yellow-500">{stats.pending}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Bloqueados Limite</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-orange-500">{stats.rateLimited}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Falhas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-destructive">{stats.failed}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {stats.rateLimited > 0 && (
+        <Alert variant="destructive" className="bg-orange-500/10 border-orange-500/20 text-orange-600">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="font-bold">Limite de envio atingido!</AlertTitle>
+          <AlertDescription>
+            {stats.rateLimited} e-mails estão aguardando na fila devido ao limite do Lovable Emails. Eles serão reenviados automaticamente.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full max-w-[400px] grid-cols-2 bg-muted/50">
+          <TabsTrigger value="logs" className="font-bold">Logs de Envio</TabsTrigger>
+          <TabsTrigger value="queue" className="font-bold">Fila de Reenvio</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="logs" className="mt-6">
+          <Card className="glass-card border-primary/10">
+
         <CardHeader>
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
