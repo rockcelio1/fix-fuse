@@ -18,7 +18,7 @@ serve(async (req) => {
   }
 
   try {
-    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name, category, requester_name, last_message, solution } = await req.json();
+    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name, category, requester_name, last_message, solution, manual_trigger, button_confirmed } = await req.json();
 
     if (!to) {
       return new Response(
@@ -30,6 +30,32 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // 1. Block automatic test emails
+    if ((type === 'teste_envio' || type === 'test') && (!manual_trigger || !button_confirmed)) {
+      console.warn(`[send-email] Automatic test email blocked for ${to}.`);
+      
+      const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+      const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+      const supabase = createClient(supabaseUrl, supabaseKey);
+
+      await supabase.from('email_send_logs').insert({
+        recipient_email: to,
+        email_to: to,
+        subject: customSubject || "Teste de envio - Bloqueado",
+        template_name: 'teste_envio',
+        status: 'blocked',
+        context: 'blocked_automatic_test_email',
+        provider: 'lovable_emails',
+        error_message: "Envio automático de e-mail de teste bloqueado. O envio só é permitido por ação manual do administrador.",
+        related_user_id
+      });
+
+      return new Response(
+        JSON.stringify({ success: false, error: "Envio de e-mail de teste bloqueado. Use o botão Enviar e-mail de teste." }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403 }
+      );
+    }
 
     let subject = customSubject || "Notificação - FACOM Service Desk";
     let content = customMessage || "Mensagem do sistema.";
@@ -102,7 +128,9 @@ serve(async (req) => {
       last_message,
       solution,
       type: logTemplateName,
-      code: customMessage // Usado para códigos OTP passados via message
+      code: customMessage,
+      manual_trigger,
+      button_confirmed
     };
 
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
@@ -128,9 +156,11 @@ serve(async (req) => {
           content,
           html,
           text,
-          context: logTemplateName,
+          context: manual_trigger ? 'manual_admin_test' : logTemplateName,
           template_name: logTemplateName,
-          template_props: templateProps
+          template_props: templateProps,
+          manual_trigger,
+          button_confirmed
         },
         supabaseClient: supabase
       });
@@ -144,9 +174,11 @@ serve(async (req) => {
         content,
         html,
         text,
-        context: logTemplateName,
+        context: manual_trigger ? 'manual_admin_test' : logTemplateName,
         template_name: logTemplateName,
         template_props: templateProps,
+        manual_trigger,
+        button_confirmed,
         supabaseClient: supabase
       });
       

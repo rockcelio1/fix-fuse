@@ -12,6 +12,8 @@ export interface SendEmailOptions {
   related_user_id?: string;
   related_ticket_id?: string;
   recipient_name?: string;
+  manual_trigger?: boolean;
+  button_confirmed?: boolean;
   supabaseClient: ReturnType<typeof createClient>;
 }
 
@@ -30,6 +32,8 @@ export async function sendEmail({
   related_user_id,
   related_ticket_id,
   recipient_name,
+  manual_trigger,
+  button_confirmed,
   supabaseClient
 }: SendEmailOptions) {
   const senderDomain = "notify.chamado.facom.com.br";
@@ -86,7 +90,8 @@ export async function sendEmail({
       to, fromEmail, subject, template_name: finalTemplateName, 
       status: 'rate_limited', 
       error: 'Limite de envio atingido. O e-mail foi colocado na fila e será enviado automaticamente.',
-      related_user_id, related_ticket_id 
+      related_user_id, related_ticket_id,
+      manual_trigger, button_confirmed
     });
 
     return { success: true, queued: true, message: "Limite de envio atingido. O e-mail será enviado automaticamente assim que possível." };
@@ -111,7 +116,9 @@ export async function sendEmail({
       purpose: 'transactional',
       label: finalTemplateName,
       queued_at: new Date().toISOString(),
-      template_props
+      template_props,
+      manual_trigger,
+      button_confirmed
     },
   });
 
@@ -125,14 +132,14 @@ export async function sendEmail({
       related_user_id, related_ticket_id
     });
     
-    await logEmail(supabaseClient, { to, fromEmail, subject, template_name: finalTemplateName, status: 'queued', related_user_id, related_ticket_id });
+    await logEmail(supabaseClient, { to, fromEmail, subject, template_name: finalTemplateName, status: 'queued', related_user_id, related_ticket_id, manual_trigger, button_confirmed });
     return { success: true, queued: true, message: "E-mail colocado na fila de envio." };
   }
 
   // Log as pending (will be updated to 'sent' by the worker)
   await logEmail(supabaseClient, { 
     id: logId, to, fromEmail, subject, template_name: finalTemplateName, 
-    status: 'pending', related_user_id, related_ticket_id 
+    status: 'pending', related_user_id, related_ticket_id, manual_trigger, button_confirmed 
   });
 
   return { success: true, message: "E-mail enviado com sucesso." };
@@ -150,7 +157,12 @@ async function logEmail(supabase: any, data: any) {
     error_message: data.error,
     related_user_id: data.related_user_id,
     related_ticket_id: data.related_ticket_id,
-    provider: 'lovable_emails'
+    provider: 'lovable_emails',
+    context: data.manual_trigger ? 'manual_admin_test' : data.template_name,
+    metadata: {
+      manual_trigger: data.manual_trigger || false,
+      button_confirmed: data.button_confirmed || false
+    }
   });
   if (error) console.error('[smtp-helper] Error logging email:', error);
 }

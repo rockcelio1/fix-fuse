@@ -1,0 +1,2 @@
+ALTER TABLE public.email_send_logs ADD COLUMN IF NOT EXISTS metadata JSONB DEFAULT '{}'::jsonb;
+COMMENT ON COLUMN public.email_send_logs.metadata IS 'Metadados adicionais do envio, como manual_trigger e button_confirmed.';

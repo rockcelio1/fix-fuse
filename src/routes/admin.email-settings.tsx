@@ -2,6 +2,17 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +25,7 @@ import { format } from "date-fns";
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
   const [isTesting, setIsTesting] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isCheckingDns, setIsCheckingDns] = useState(false);
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -82,13 +94,18 @@ export default function EmailSettingsPage() {
       return;
     }
 
+    setShowConfirmDialog(true);
+  };
+
+  const confirmAndSendTestEmail = async () => {
+    setShowConfirmDialog(false);
     setIsTesting(true);
     
     try {
-      const result = await emailService.sendTestEmail(testEmail);
+      const result = await emailService.sendTestEmail(testEmail, true, true);
       
       if (result.success) {
-        toast.success("Notificação processada com sucesso!", {
+        toast.success("E-mail de teste enviado com sucesso!", {
           action: {
             label: "Ver logs",
             onClick: () => navigate("/admin/email-logs")
@@ -157,13 +174,24 @@ export default function EmailSettingsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="glass-card border-primary/10 md:col-span-2">
           <CardHeader>
-            <div className="flex items-center gap-3">
-              <Settings className="w-6 h-6 text-primary" />
-              <CardTitle>Status do Domínio</CardTitle>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Settings className="w-6 h-6 text-primary" />
+                <CardTitle>Status do Domínio</CardTitle>
+              </div>
+              <Badge variant="outline" className="bg-blue-500/5 text-blue-600 border-blue-200">
+                Ação Manual Requerida para Testes
+              </Badge>
             </div>
-            <CardDescription>
-              Domínio de envio: <strong>notify.chamado.facom.com.br</strong><br />
-              Remetente padrão: <strong>FACOM Service Desk &lt;noreply@notify.chamado.facom.com.br&gt;</strong>
+            <CardDescription className="space-y-2">
+              <p>Domínio de envio: <strong>notify.chamado.facom.com.br</strong></p>
+              <p>Remetente padrão: <strong>FACOM Service Desk &lt;noreply@notify.chamado.facom.com.br&gt;</strong></p>
+              <Alert className="bg-amber-50 border-amber-200 mt-2 py-2">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <AlertDescription className="text-[11px] text-amber-700 font-medium">
+                  O sistema não envia e-mails de teste automaticamente. O envio ocorre somente quando um administrador clicar em Enviar e-mail de teste.
+                </AlertDescription>
+              </Alert>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -330,6 +358,23 @@ export default function EmailSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent className="glass-card">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-black uppercase tracking-tight">Confirmar Envio de Teste</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm">
+              Deseja realmente enviar um e-mail de teste para <strong className="text-primary">{testEmail}</strong>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="font-bold">Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmAndSendTestEmail} className="font-bold bg-primary hover:bg-primary/90">
+              Confirmar envio
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
