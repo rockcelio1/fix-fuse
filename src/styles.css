@@ -444,3 +444,47 @@
   z-index: 2;
 }
 
+/* Versão retangular para botões de tela */
+.assistant-rotating-border-rect {
+  position: relative;
+  padding: 6px;
+  background: transparent;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 40px rgba(233, 117, 36, 0.4);
+}
+
+.assistant-rotating-border-rect::before {
+  content: "";
+  position: absolute;
+  width: 250%;
+  height: 250%;
+  background: conic-gradient(
+    from 0deg,
+    var(--facom-orange) 0deg,
+    var(--facom-yellow) 90deg,
+    var(--facom-blue) 180deg,
+    var(--facom-orange) 360deg
+  );
+  animation: rotating-border-classic 5s linear infinite;
+  z-index: 0;
+}
+
+.assistant-rotating-border-rect::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--primary);
+  border-radius: 1rem;
+  z-index: 1;
+}
+
+.assistant-rotating-border-rect > * {
+  position: relative;
+  z-index: 2;
+}
+
+
