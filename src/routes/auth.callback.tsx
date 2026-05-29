@@ -24,34 +24,33 @@ export default function AuthCallback() {
         
         if (sessionError) throw sessionError;
         
-        if (!data.session) {
+        let session = data.session;
+        
+        if (!session) {
           console.warn("[auth-callback] No session found, checking if we have tokens in URL...");
           
-          // Fallback check: if there is no session but we have a code or hash, 
-          // wait a bit more as the client might be processing it
           if (window.location.href.includes('code=') || window.location.href.includes('access_token=')) {
             console.log("[auth-callback] Tokens detected, waiting for session...");
-            // Polling for session for up to 5 seconds
             let attempts = 0;
             while (attempts < 10) {
               await new Promise(resolve => setTimeout(resolve, 500));
               const { data: retryData } = await supabase.auth.getSession();
               if (retryData.session) {
-                data.session = retryData.session;
+                session = retryData.session;
                 break;
               }
               attempts++;
             }
           }
           
-          if (!data.session) {
+          if (!session) {
             console.error("[auth-callback] Final check: No session found");
             navigate("/login?error=no_session");
             return;
           }
         }
 
-        const user = data.session.user;
+        const user = session.user;
         const email = user.email || "";
 
         console.log(`[auth-callback] Authenticated as: ${email}`);
