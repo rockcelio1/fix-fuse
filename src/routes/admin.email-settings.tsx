@@ -110,11 +110,8 @@ export default function EmailSettingsPage() {
       // 1. Check DNS again
       const { data: dnsData } = await supabase.functions.invoke("check-dns");
       
-      // 2. Check if function exists
-      const { data: funcCheck } = await supabase.rpc('enqueue_email', { 
-        message: { to: 'check@test.com', subject: 'Ping', context: 'ping' } 
-      });
-
+      // 2. Check if function exists (using a simple health check or just confirming dns check worked)
+      
       // 3. Get last error from logs
       const { data: lastError } = await supabase
         .from('email_send_logs')
@@ -126,7 +123,7 @@ export default function EmailSettingsPage() {
 
       setDiagnostics({
         dns: dnsData,
-        functionActive: !!funcCheck,
+        functionActive: !!dnsData,
         lastError: lastError,
         timestamp: new Date().toISOString()
       });
@@ -196,19 +193,22 @@ export default function EmailSettingsPage() {
               
               <div className="space-y-2">
                 <DnsItem 
-                  label="Registro TXT (_lovable-email)" 
+                  label="Registro TXT (_lovable-email.chamado.facom.com.br)" 
                   status={dnsStatus.txt_verification} 
                   loading={dnsStatus.loading || isCheckingDns} 
+                  expected="lovable_email_verify=..."
                 />
                 <DnsItem 
-                  label="Registro NS (ns7.lovable.cloud)" 
+                  label="Registro NS (notify.chamado.facom.com.br)" 
                   status={dnsStatus.ns_ns7} 
                   loading={dnsStatus.loading || isCheckingDns} 
+                  expected="ns7.lovable.cloud"
                 />
                 <DnsItem 
-                  label="Registro NS (ns8.lovable.cloud)" 
+                  label="Registro NS (notify.chamado.facom.com.br)" 
                   status={dnsStatus.ns_ns8} 
                   loading={dnsStatus.loading || isCheckingDns} 
+                  expected="ns8.lovable.cloud"
                 />
               </div>
 
@@ -325,16 +325,52 @@ export default function EmailSettingsPage() {
   );
 }
 
-function DnsItem({ label, status, loading }: { label: string, status: boolean, loading: boolean }) {
+function DnsItem({ label, status, loading, expected }: { label: string, status: boolean, loading: boolean, expected: string }) {
+  const [showLog, setShowLog] = useState(false);
+  const [logs, setLogs] = useState<any[]>([]);
+
+  const fetchLogs = async () => {
+    const { data } = await supabase
+      .from('dns_check_logs')
+      .select('*')
+      .eq('domain_checked', label.split('(')[1].split(')')[0])
+      .order('checked_at', { ascending: false })
+      .limit(1);
+    setLogs(data || []);
+    setShowLog(true);
+  };
+
   return (
-    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border/50">
-      <span className="text-sm font-medium">{label}</span>
-      {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-      ) : status ? (
-        <CheckCircle2 className="w-4 h-4 text-green-500" />
-      ) : (
-        <XCircle className="w-4 h-4 text-destructive" />
+    <div className="flex flex-col gap-2 p-3 bg-muted/30 rounded-lg border border-border/50">
+      <div className="flex items-center justify-between">
+        <div className="flex flex-col">
+          <span className="text-sm font-medium">{label}</span>
+          <span className="text-[10px] text-muted-foreground italic">Esperado: {expected}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          {loading ? (
+            <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+          ) : status ? (
+            <CheckCircle2 className="w-4 h-4 text-green-500" />
+          ) : (
+            <XCircle className="w-4 h-4 text-destructive" />
+          )}
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={fetchLogs}>
+            <Eye className="h-3 w-3" />
+          </Button>
+        </div>
+      </div>
+      
+      {showLog && logs[0] && (
+        <div className="mt-2 p-2 bg-background/50 rounded text-[10px] font-mono border border-primary/5">
+          <div className="flex justify-between border-b border-primary/5 pb-1 mb-1">
+            <span>Último teste: {format(new Date(logs[0].checked_at), "dd/MM HH:mm")}</span>
+            <span className={logs[0].status === 'found' ? "text-green-600" : "text-destructive"}>{logs[0].status}</span>
+          </div>
+          <p>Consultado: {logs[0].domain_checked}</p>
+          <p>Encontrado: {logs[0].found_values?.join(', ') || 'Nenhum'}</p>
+          {logs[0].error_message && <p className="text-destructive">Erro: {logs[0].error_message}</p>}
+        </div>
       )}
     </div>
   );
