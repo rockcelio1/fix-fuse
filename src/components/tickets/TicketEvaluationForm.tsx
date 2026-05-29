@@ -53,13 +53,13 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
       const classification = classifications[rating - 1]?.value || "bom";
 
-      const { error } = await supabase.from("ticket_evaluations").insert({
+      const { error } = await supabase.from("ticket_evaluations").upsert({
         ticket_id: ticketId,
         user_id: user.id,
         rating,
         classification,
         feedback_text: feedback
-      });
+      }, { onConflict: 'ticket_id' });
 
       if (error) throw error;
       
