@@ -44,7 +44,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const threeWordsValidator = (val: string) => {
@@ -82,6 +81,25 @@ export default function NewTicketPage() {
   const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>("new_ticket", {});
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [viewTicketId, setViewTicketId] = useState<string | null>(null);
+
+  const form = useForm<TicketFormValues>({
+    resolver: zodResolver(ticketSchema),
+    defaultValues: {
+      title: "",
+      problem_description: "",
+      problem_cause: "",
+      desired_solution: "",
+      urgency: "media",
+      impact: "medio",
+      location: "",
+      tried_solutions: "",
+      requester_type: "self",
+      full_name: "",
+      job_title: "",
+      phone: "",
+      requester_email: "",
+    },
+  });
 
   const { data: viewTicketData } = useQuery({
     queryKey: ["ticket_preview", viewTicketId],
@@ -139,6 +157,12 @@ export default function NewTicketPage() {
   };
 
   useEffect(() => {
+    if (draft && Object.keys(draft).length > 0 && !showForm) {
+      setShowDraftDialog(true);
+    }
+  }, []);
+
+  useEffect(() => {
     const subscription = form.watch((value) => saveDraft(value as Partial<TicketFormValues>));
     return () => subscription.unsubscribe();
   }, [form.watch, saveDraft]);
@@ -154,23 +178,32 @@ export default function NewTicketPage() {
     }
   }, [user, form, draft]);
 
-  const form = useForm<TicketFormValues>({
-    resolver: zodResolver(ticketSchema),
-    defaultValues: {
-      title: "",
-      problem_description: "",
-      problem_cause: "",
-      desired_solution: "",
-      urgency: "media",
-      impact: "medio",
-      location: "",
-      tried_solutions: "",
-      requester_type: "self",
-      full_name: "",
-      job_title: "",
-      phone: "",
-      requester_email: "",
+  const { data: categories } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ticket_categories")
+        .select("*")
+        .order("name");
+      if (error) throw error;
+      return data;
     },
+  });
+
+  const selectedCategory = form.watch("category_id");
+  const { data: subcategories } = useQuery({
+    queryKey: ["subcategories", selectedCategory],
+    queryFn: async () => {
+      if (!selectedCategory) return [];
+      const { data, error } = await supabase
+        .from("ticket_subcategories")
+        .select("*")
+        .eq("category_id", selectedCategory)
+        .order("name");
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedCategory,
   });
 
   const createTicketMutation = useMutation({
@@ -178,9 +211,14 @@ export default function NewTicketPage() {
       if (!user) throw new Error("Usuário não autenticado");
 
       const fullDescription = `
-PROBLEMA/SUGESTÃO: ${values.problem_description}
-CAUSA: ${values.problem_cause}
-COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
+RELATO DO PROBLEMA:
+${values.problem_description}
+
+CAUSA:
+${values.problem_cause}
+
+DESEJO:
+${values.desired_solution}
 `;
 
       const { data, error } = await supabase
@@ -192,6 +230,8 @@ COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
           subcategory_id: values.subcategory_id,
           urgency: values.urgency,
           impact: values.impact,
+          location: values.location,
+          tried_solutions: values.tried_solutions,
           user_id: user.id,
           opened_by_id: user.id,
           status: "novo",
@@ -214,12 +254,27 @@ COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
 
   const handleAIApproval = (data: { title: string; description: string }) => {
     form.setValue("title", data.title);
+    // When coming from AI, we'll put the description in the first field and let user split it
+    form.setValue("problem_description", data.description);
     setShowForm(true);
-    toast.info("Formulário liberado. Por favor, detalhe o seu problema nos campos abaixo.");
+    toast.info("Formulário liberado. Por favor, preencha os detalhes.");
   };
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
+      <Dialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Encontramos um rascunho</DialogTitle>
+            <DialogDescription>Deseja continuar de onde parou?</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex gap-2">
+            <Button variant="outline" onClick={() => { discardDraft(); setShowDraftDialog(false); }}>Descartar</Button>
+            <Button onClick={handleRestoreDraft}>Continuar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -253,11 +308,10 @@ COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
       <AnimatePresence mode="wait">
         {showAIPrompt ? (
           <motion.div key="ai-prompt" className="flex flex-col items-center justify-center space-y-8 py-12">
-            <div className="bg-primary/10 p-6 rounded-full">
-              <Bot className="h-16 w-16 text-primary animate-bounce" />
-            </div>
+            <div className="bg-primary/10 p-6 rounded-full"><Bot className="h-16 w-16 text-primary animate-bounce" /></div>
             <div className="text-center space-y-4 max-w-lg">
               <h2 className="text-2xl font-black uppercase tracking-tight">DESEJA FALAR COM O ASSISTENTE VIRTUAL?</h2>
+              <p className="text-muted-foreground font-medium italic">Nosso assistente pode resolver seu problema instantaneamente.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center">
               <Button 
@@ -281,22 +335,105 @@ COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
           </motion.div>
         ) : !showForm ? (
           <motion.div key="ai-step" className="space-y-6">
+             <Alert className="bg-primary/5 border-primary/20 glass-card">
+              <Sparkles className="h-5 w-5 text-primary" />
+              <AlertTitle className="text-primary font-bold">Fluxo Inteligente de Atendimento</AlertTitle>
+              <AlertDescription className="text-sm font-medium opacity-80">
+                Para garantir a melhor solução, converse primeiro com nosso Assistente Técnico.
+              </AlertDescription>
+            </Alert>
             <TicketAIConsultant onApproval={handleAIApproval} />
           </motion.div>
         ) : (
           <motion.div key="form-step">
             <Form {...form}>
               <form onSubmit={form.handleSubmit((v) => createTicketMutation.mutate(v))} className="space-y-8">
-                <Card className="glass-card p-6">
-                  <div className="space-y-6">
+                <Card className="glass-card overflow-hidden border-none shadow-xl">
+                  <div className="h-2 bg-gradient-to-r from-facom-orange via-facom-yellow to-facom-blue" />
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-3 text-xl font-bold"><Users className="h-6 w-6 text-primary" /> Solicitante</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <FormField control={form.control} name="full_name" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">Nome Completo</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="job_title" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">Cargo</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="phone" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">Telefone</FormLabel>
+                          <FormControl><Input {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="glass-card border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3"><AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField control={form.control} name="title" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-bold uppercase opacity-70">Título / Assunto</FormLabel>
+                        <FormControl><Input {...field} placeholder="Ex: Sem acesso ao sistema" /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                       <FormField control={form.control} name="category_id" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">Categoria</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                              {categories?.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="subcategory_id" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">Subcategoria</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!selectedCategory}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                              {subcategories?.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+
                     <FormField
                       control={form.control}
                       name="problem_description"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Relate o problema ou sugestão</FormLabel>
-                          <FormControl><Textarea {...field} placeholder="Pelo menos 3 palavras..." /></FormControl>
-                          <FormDescription className="text-xs font-bold text-primary">Campo obrigatório (mínimo 3 palavras)</FormDescription>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">Relate o problema ou sugestão</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              className="min-h-[100px]" 
+                              placeholder="Descreva o que está acontecendo... (mínimo 3 palavras)" 
+                            />
+                          </FormControl>
+                          <FormDescription className="text-[10px] font-bold">Obrigatório informar pelo menos 3 palavras.</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -306,9 +443,15 @@ COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
                       name="problem_cause"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>O que causa o problema</FormLabel>
-                          <FormControl><Textarea {...field} placeholder="Pelo menos 3 palavras..." /></FormControl>
-                          <FormDescription className="text-xs font-bold text-primary">Campo obrigatório (mínimo 3 palavras)</FormDescription>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">O que causa o problema</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              className="min-h-[100px]" 
+                              placeholder="O que você acha que desencadeia isso? (mínimo 3 palavras)" 
+                            />
+                          </FormControl>
+                          <FormDescription className="text-[10px] font-bold">Obrigatório informar pelo menos 3 palavras.</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -318,16 +461,56 @@ COMO GOSTARIA QUE FOSSE: ${values.desired_solution}
                       name="desired_solution"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Como gostaria que fosse</FormLabel>
-                          <FormControl><Textarea {...field} placeholder="Pelo menos 3 palavras..." /></FormControl>
-                          <FormDescription className="text-xs font-bold text-primary">Campo obrigatório (mínimo 3 palavras)</FormDescription>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">Como gostaria que fosse</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              className="min-h-[100px]" 
+                              placeholder="Qual o resultado esperado? (mínimo 3 palavras)" 
+                            />
+                          </FormControl>
+                          <FormDescription className="text-[10px] font-bold">Obrigatório informar pelo menos 3 palavras.</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  </div>
+                  </CardContent>
                 </Card>
-                <Button type="submit" className="w-full btn-3d-ai font-black h-14">ENVIAR CHAMADO</Button>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                   <Card className="glass-card p-6">
+                    <FormField control={form.control} name="urgency" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-bold uppercase opacity-70">Urgência</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>
+                            <SelectItem value="baixa">Baixa</SelectItem>
+                            <SelectItem value="media">Média</SelectItem>
+                            <SelectItem value="alta">Alta</SelectItem>
+                            <SelectItem value="critica">Crítica</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )} />
+                  </Card>
+                  <Card className="glass-card p-6">
+                     <FormField control={form.control} name="location" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-bold uppercase opacity-70">Localização</FormLabel>
+                        <FormControl><Input {...field} placeholder="Ex: Sala 101" /></FormControl>
+                      </FormItem>
+                    )} />
+                  </Card>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  disabled={createTicketMutation.isPending}
+                  className="w-full h-16 btn-3d-ai text-xl font-black"
+                >
+                  {createTicketMutation.isPending ? <RefreshCw className="animate-spin" /> : "ENVIAR CHAMADO"}
+                </Button>
               </form>
             </Form>
           </motion.div>
