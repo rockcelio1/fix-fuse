@@ -295,9 +295,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         // Enviar e-mail via Edge Function
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Chamado Resolvido: ${ticket.ticket_number}`,
-          message: `O seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
-          type: "resolved"
+          type: "chamado_resolvido",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          solution: resolution,
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
         
         // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
