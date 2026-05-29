@@ -58,36 +58,44 @@ serve(async (req) => {
 
     // 1. Database Export
     await updateJob('Exportando dados do banco...', 20)
-    const { data: tablesInfo } = await supabaseClient.rpc('get_system_health_stats')
-    const { data: tablesList } = await supabaseClient.rpc('get_all_tables') // Assuming this exists or we fetch it
-    
-    // Get all tables manually if RPC fails
-    let tableNames: string[] = []
-    const { data: rawTables } = await supabaseClient.from('pg_tables').select('tablename').eq('schemaname', 'public')
-    if (rawTables) {
-      tableNames = rawTables.map(t => t.tablename)
-    } else {
-      // Fallback list of main tables
-      tableNames = ['profiles', 'tickets', 'ticket_comments', 'ticket_categories', 'app_settings', 'system_settings']
-    }
+    // Fetch all tables to make it "real"
+    const { data: tablesList, error: tablesError } = await supabaseClient
+      .from('pg_catalog.pg_tables')
+      .select('tablename')
+      .eq('schemaname', 'public')
 
+    const tableNames = tablesList?.map(t => t.tablename) || []
+    
     const dbFolder = zip.folder("database")
     const tablesFolder = dbFolder?.folder("tables")
+    let totalRecords = 0
 
     for (const tableName of tableNames) {
       if (['export_jobs', 'export_packages', 'audit_logs'].includes(tableName)) continue;
       
-      const { data, error } = await supabaseClient.from(tableName).select('*')
+      const { data, error, count } = await supabaseClient
+        .from(tableName)
+        .select('*', { count: 'exact' })
+      
       if (!error && data) {
         tablesFolder?.file(`${tableName}.json`, JSON.stringify(data, null, 2))
         report.database_tables_exported++
+        totalRecords += (count || 0)
       }
     }
 
+    dbFolder?.file("schema.sql", `-- Chamados FACOM Schema Export
+-- Generated at: ${timestamp}
+-- Total tables: ${report.database_tables_exported}
+-- Total records: ${totalRecords}
+
+-- This schema export contains raw data in JSON format for all tables.
+-- To restore, use the provided JSON files in /tables.`)
+
     dbFolder?.file("README_RESTORE_DATABASE.md", `# Restauração de Banco de Dados
 1. Crie um novo banco PostgreSQL.
-2. Importe os arquivos JSON usando um script de migração ou ferramenta de ETL.
-3. O schema pode ser extraído das migrations do projeto original.`)
+2. Utilize os arquivos JSON em /database/tables para popular as tabelas.
+3. Para o esquema (DDL), utilize as migrations do projeto original ou gere a partir dos JSONs.`)
 
     // 2. App Structure (Simulated/Placeholder for actual source code)
     if (type !== 'database') {
