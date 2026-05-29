@@ -171,7 +171,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           user_id: ticket.user_id,
           title: "Chamado Resolvido",
           body: `Seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
-          link: `/tickets/${ticket.id}`
+          link: `/chamados/${ticket.id}`
+
         });
       }
     },
@@ -208,7 +209,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           user_id: ticket.assigned_to,
           title: "Chamado Reaberto",
           body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
-          link: `/tickets/${ticket.id}`
+          link: `/chamados/${ticket.id}`
         });
       }
     },
