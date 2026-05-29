@@ -281,6 +281,10 @@ export default function EmailLogsPage() {
                     <p className="text-[10px] font-bold uppercase text-muted-foreground">Destinatário</p>
                     <p className="text-xs font-medium">{selectedLog.recipient_email || selectedLog.email_to || "N/A"}</p>
                   </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Remetente (FROM)</p>
+                    <p className="text-xs font-medium">{selectedLog.from_email || "noreply@notify.chamado.facom.com.br"}</p>
+                  </div>
                 </div>
 
                 <div className="space-y-1">
