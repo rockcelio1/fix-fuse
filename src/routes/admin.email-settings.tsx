@@ -168,7 +168,8 @@ export default function EmailSettingsPage() {
               <CardTitle>Status do Domínio</CardTitle>
             </div>
             <CardDescription>
-              Domínio de envio: <strong>chamado.facom.com.br</strong>
+              Domínio de envio: <strong>chamado.facom.com.br</strong><br />
+              Remetente padrão: <strong>FACOM Service Desk &lt;noreply@chamado.facom.com.br&gt;</strong>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
