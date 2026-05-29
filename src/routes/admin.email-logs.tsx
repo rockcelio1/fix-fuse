@@ -97,10 +97,6 @@ export default function EmailLogsPage() {
     }
   };
 
-      toast.error(`Erro ao reenviar: ${error.message}`, { id: "resend-email" });
-    }
-  };
-
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "sent":
