@@ -119,15 +119,20 @@ export default function AdminHealthAndBackupPage() {
   const handleExport = async (type: string) => {
     if (!user) return;
     
-    toast.info(`Iniciando exportação (${type})...`);
+    const typeLabel = type.includes('database') ? 'Banco de Dados' : 'Sistema';
+    toast.info(`Iniciando exportação (${typeLabel})...`);
+    
     try {
       const { data, error } = await supabase.functions.invoke('export-system', {
-        body: { type, userId: user.id }
+        body: { 
+          type: type.includes('database') ? 'database' : 'full', 
+          userId: user.id,
+          installerType: type.includes('installer_') ? type.split('_')[1] : installerType
+        }
       });
 
       if (error) throw error;
       
-      // Look for the most recent job for this user
       const { data: job } = await supabase
         .from("export_jobs")
         .select("*")
