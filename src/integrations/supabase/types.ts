@@ -420,10 +420,12 @@ export type Database = {
         Row: {
           context: string | null
           created_at: string
+          email_to: string | null
           error_message: string | null
           id: string
           message_id: string | null
           metadata: Json | null
+          provider: string | null
           recipient_email: string
           related_ticket_id: string | null
           related_user_id: string | null
@@ -435,10 +437,12 @@ export type Database = {
         Insert: {
           context?: string | null
           created_at?: string
+          email_to?: string | null
           error_message?: string | null
           id?: string
           message_id?: string | null
           metadata?: Json | null
+          provider?: string | null
           recipient_email: string
           related_ticket_id?: string | null
           related_user_id?: string | null
@@ -450,10 +454,12 @@ export type Database = {
         Update: {
           context?: string | null
           created_at?: string
+          email_to?: string | null
           error_message?: string | null
           id?: string
           message_id?: string | null
           metadata?: Json | null
+          provider?: string | null
           recipient_email?: string
           related_ticket_id?: string | null
           related_user_id?: string | null
@@ -2012,6 +2018,39 @@ export type Database = {
           tutorial_key?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      verification_codes: {
+        Row: {
+          code_hash: string
+          created_at: string | null
+          email: string
+          expires_at: string
+          id: string
+          last_sent_at: string | null
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string | null
+          email: string
+          expires_at: string
+          id?: string
+          last_sent_at?: string | null
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          last_sent_at?: string | null
+          type?: string
+          user_id?: string | null
         }
         Relationships: []
       }
