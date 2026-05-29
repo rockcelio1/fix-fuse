@@ -1,46 +1,26 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { Body, Button, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Text,
-} from 'npm:@react-email/components@0.0.22'
+interface Props { siteName: string; confirmationUrl: string }
 
-interface RecoveryEmailProps {
-  siteName: string
-  confirmationUrl: string
-}
-
-export const RecoveryEmail = ({ siteName, confirmationUrl }: RecoveryEmailProps) => (
+export const RecoveryEmail = ({ siteName, confirmationUrl }: Props) => (
   <Html lang="pt-BR" dir="ltr">
     <Head />
     <Preview>Recuperação de senha - {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Recuperar senha</Heading>
-        <Text style={text}>
-          Recebemos uma solicitação de redefinição de senha para sua conta no <strong>{siteName}</strong>.
-        </Text>
+        <Text style={text}>Recebemos uma solicitação de redefinição de senha para sua conta no <strong>{siteName}</strong>.</Text>
         <Text style={text}>Clique no botão abaixo para cadastrar uma nova senha:</Text>
-        <Button style={button} href={confirmationUrl}>
-          Redefinir senha
-        </Button>
-        <Text style={footer}>
-          Se você não solicitou esta alteração, ignore este e-mail. Sua senha atual permanecerá ativa.
-        </Text>
+        <Button style={button} href={confirmationUrl}>Redefinir senha</Button>
+        <Text style={footer}>Se você não solicitou esta alteração, ignore este e-mail. Sua senha atual permanecerá ativa.</Text>
         <Text style={signature}>FACOM F de Almeida Construções LTDA</Text>
       </Container>
     </Body>
   </Html>
 )
-
 export default RecoveryEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }

@@ -1,45 +1,25 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { Body, Button, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Text,
-} from 'npm:@react-email/components@0.0.22'
+interface Props { siteName: string; confirmationUrl: string }
 
-interface MagicLinkEmailProps {
-  siteName: string
-  confirmationUrl: string
-}
-
-export const MagicLinkEmail = ({ siteName, confirmationUrl }: MagicLinkEmailProps) => (
+export const MagicLinkEmail = ({ siteName, confirmationUrl }: Props) => (
   <Html lang="pt-BR" dir="ltr">
     <Head />
-    <Preview>Seu link de acesso ao {siteName}</Preview>
+    <Preview>Seu link de acesso - {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Link de acesso</Heading>
-        <Text style={text}>
-          Clique no botão abaixo para acessar o <strong>{siteName}</strong>. Este link expira em breve.
-        </Text>
-        <Button style={button} href={confirmationUrl}>
-          Acessar sistema
-        </Button>
-        <Text style={footer}>
-          Se você não solicitou este link, pode ignorar esta mensagem com segurança.
-        </Text>
+        <Heading style={h1}>Acesse sua conta</Heading>
+        <Text style={text}>Clique no botão abaixo para entrar no <strong>{siteName}</strong>. Este link expira em alguns minutos.</Text>
+        <Button style={button} href={confirmationUrl}>Entrar agora</Button>
+        <Text style={footer}>Se você não solicitou este link, pode ignorar esta mensagem.</Text>
         <Text style={signature}>FACOM F de Almeida Construções LTDA</Text>
       </Container>
     </Body>
   </Html>
 )
-
 export default MagicLinkEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }

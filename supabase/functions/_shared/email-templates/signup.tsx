@@ -1,55 +1,26 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { Body, Button, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Text,
-} from 'npm:@react-email/components@0.0.22'
+interface Props { siteName: string; siteUrl: string; recipient: string; confirmationUrl: string }
 
-interface SignupEmailProps {
-  siteName: string
-  siteUrl: string
-  recipient: string
-  confirmationUrl: string
-}
-
-export const SignupEmail = ({
-  siteName,
-  recipient,
-  confirmationUrl,
-}: SignupEmailProps) => (
+export const SignupEmail = ({ siteName, recipient, confirmationUrl }: Props) => (
   <Html lang="pt-BR" dir="ltr">
     <Head />
     <Preview>Confirme seu cadastro no {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Confirme seu cadastro</Heading>
-        <Text style={text}>
-          Olá! Recebemos sua solicitação de cadastro no <strong>{siteName}</strong>.
-        </Text>
-        <Text style={text}>
-          Para ativar sua conta vinculada ao e-mail <strong>{recipient}</strong>,
-          clique no botão abaixo:
-        </Text>
-        <Button style={button} href={confirmationUrl}>
-          Confirmar e-mail
-        </Button>
-        <Text style={footer}>
-          Se você não solicitou este cadastro, pode ignorar esta mensagem com segurança.
-        </Text>
+        <Text style={text}>Olá! Recebemos sua solicitação de cadastro no <strong>{siteName}</strong>.</Text>
+        <Text style={text}>Para ativar sua conta vinculada ao e-mail <strong>{recipient}</strong>, clique no botão abaixo:</Text>
+        <Button style={button} href={confirmationUrl}>Confirmar e-mail</Button>
+        <Text style={footer}>Se você não solicitou este cadastro, ignore esta mensagem.</Text>
         <Text style={signature}>FACOM F de Almeida Construções LTDA</Text>
       </Container>
     </Body>
   </Html>
 )
-
 export default SignupEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }

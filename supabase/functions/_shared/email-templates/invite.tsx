@@ -1,47 +1,25 @@
 /// <reference types="npm:@types/react@18.3.1" />
 
 import * as React from 'npm:react@18.3.1'
+import { Body, Button, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Text,
-} from 'npm:@react-email/components@0.0.22'
+interface Props { siteName: string; siteUrl: string; confirmationUrl: string }
 
-interface InviteEmailProps {
-  siteName: string
-  siteUrl: string
-  confirmationUrl: string
-}
-
-export const InviteEmail = ({ siteName, confirmationUrl }: InviteEmailProps) => (
+export const InviteEmail = ({ siteName, confirmationUrl }: Props) => (
   <Html lang="pt-BR" dir="ltr">
     <Head />
     <Preview>Você foi convidado para o {siteName}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Você foi convidado</Heading>
-        <Text style={text}>
-          Você recebeu um convite para acessar o <strong>{siteName}</strong>.
-          Clique no botão abaixo para aceitar o convite e criar sua conta.
-        </Text>
-        <Button style={button} href={confirmationUrl}>
-          Aceitar convite
-        </Button>
-        <Text style={footer}>
-          Se você não esperava este convite, pode ignorar esta mensagem com segurança.
-        </Text>
+        <Text style={text}>Você recebeu um convite para acessar o <strong>{siteName}</strong>. Clique abaixo para criar sua conta.</Text>
+        <Button style={button} href={confirmationUrl}>Aceitar convite</Button>
+        <Text style={footer}>Se você não esperava este convite, pode ignorar esta mensagem.</Text>
         <Text style={signature}>FACOM F de Almeida Construções LTDA</Text>
       </Container>
     </Body>
   </Html>
 )
-
 export default InviteEmail
 
 const main = { backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }
