@@ -494,6 +494,7 @@ export type Database = {
           created_at: string
           email_to: string | null
           error_message: string | null
+          from_email: string | null
           id: string
           message_id: string | null
           metadata: Json | null
@@ -511,6 +512,7 @@ export type Database = {
           created_at?: string
           email_to?: string | null
           error_message?: string | null
+          from_email?: string | null
           id?: string
           message_id?: string | null
           metadata?: Json | null
@@ -528,6 +530,7 @@ export type Database = {
           created_at?: string
           email_to?: string | null
           error_message?: string | null
+          from_email?: string | null
           id?: string
           message_id?: string | null
           metadata?: Json | null

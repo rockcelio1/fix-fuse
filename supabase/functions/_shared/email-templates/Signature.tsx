@@ -12,9 +12,7 @@ export const Signature = () => (
 
     <Text style={info}>
       <strong>FACOM F de Almeida Construções LTDA</strong><br />
-      Service Desk / Tecnologia da Informação<br />
-      E-mail: <Link href="mailto:cpd@facom.com.br" style={link}>cpd@facom.com.br</Link><br />
-      Telefone: (27) 3145-3386
+      Service Desk / Tecnologia da Informação
     </Text>
 
     <Img 
@@ -26,8 +24,8 @@ export const Signature = () => (
 
     <Section style={linksSection}>
       <Text style={linkText}>
-        E-mail: <Link href="mailto:cpd@facom.com.br" style={link}>cpd@facom.com.br</Link> | 
-        WhatsApp: <Link href="https://wa.me/5527999220732" style={link}>Chamar no WhatsApp</Link>
+        E-mail para contato: <Link href="mailto:cpd@facom.com.br" style={link}>cpd@facom.com.br</Link><br />
+        WhatsApp: (27) 99922-0732
       </Text>
     </Section>
 

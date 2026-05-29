@@ -162,8 +162,8 @@ export default function EmailSettingsPage() {
               <CardTitle>Status do Domínio</CardTitle>
             </div>
             <CardDescription>
-              Domínio de envio: <strong>chamado.facom.com.br</strong><br />
-              Remetente padrão: <strong>FACOM Service Desk &lt;noreply@chamado.facom.com.br&gt;</strong>
+              Domínio de envio: <strong>notify.chamado.facom.com.br</strong><br />
+              Remetente padrão: <strong>FACOM Service Desk &lt;noreply@notify.chamado.facom.com.br&gt;</strong>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -257,9 +257,17 @@ export default function EmailSettingsPage() {
                   {diagnostics.lastError && (
                     <div className="space-y-1 md:col-span-2">
                       <p className="text-muted-foreground font-medium">Último Erro Registrado:</p>
-                      <p className="text-destructive font-mono bg-destructive/5 p-2 rounded border border-destructive/10">
-                        [{diagnostics.lastError.created_at}] {diagnostics.lastError.error_message}
-                      </p>
+                      <div className="bg-destructive/5 p-2 rounded border border-destructive/10">
+                        <p className="text-destructive font-mono">
+                          [{diagnostics.lastError.created_at}] {diagnostics.lastError.error_message}
+                        </p>
+                        {diagnostics.lastError.error_message?.includes('sender_domain_mismatch') && (
+                          <div className="mt-2 p-2 bg-amber-500/10 border border-amber-500/20 rounded text-amber-600 font-bold">
+                            ALERTA: O domínio do remetente não corresponde ao domínio configurado no Lovable Emails. 
+                            Use noreply@notify.chamado.facom.com.br.
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
