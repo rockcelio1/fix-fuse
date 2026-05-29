@@ -34,17 +34,23 @@ serve(async (req) => {
     let subject = customSubject || "Notificação - FACOM Service Desk";
     let content = customMessage || "Mensagem do sistema.";
 
+    let logTemplateName = type || 'transactional';
     if (type === 'teste_envio' || type === 'test') {
       subject = "Teste de envio - FACOM Service Desk";
       content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
-    } else if (type === 'novo_chamado_aberto') {
+      logTemplateName = 'teste_envio';
+    } else if (type === 'novo_chamado_aberto' || type === 'opened') {
       subject = `Novo chamado aberto - ${ticket_number}`;
-    } else if (type === 'chamado_atribuido') {
+      logTemplateName = 'novo_chamado_aberto';
+    } else if (type === 'chamado_atribuido' || type === 'assigned') {
       subject = `Chamado atribuído - ${ticket_number}`;
-    } else if (type === 'nova_resposta_chamado') {
+      logTemplateName = 'chamado_atribuido';
+    } else if (type === 'nova_resposta_chamado' || type === 'updated') {
       subject = `Nova resposta no chamado - ${ticket_number}`;
-    } else if (type === 'chamado_resolvido') {
+      logTemplateName = 'nova_resposta_chamado';
+    } else if (type === 'chamado_resolvido' || type === 'resolved') {
       subject = `Chamado resolvido - ${ticket_number}`;
+      logTemplateName = 'chamado_resolvido';
     }
 
     const templateProps = {
@@ -58,7 +64,7 @@ serve(async (req) => {
       requester_name,
       last_message,
       solution,
-      type: type === 'test' ? 'teste_envio' : type
+      type: logTemplateName
     };
 
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
@@ -70,11 +76,11 @@ serve(async (req) => {
       content,
       html,
       text,
-      context: type || "general",
+      context: logTemplateName,
       related_user_id,
       related_ticket_id,
       supabaseClient: supabase,
-      template_name: type || "transactional",
+      template_name: logTemplateName,
       template_props: templateProps
     });
 
