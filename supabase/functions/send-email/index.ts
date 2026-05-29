@@ -156,9 +156,11 @@ serve(async (req) => {
           content,
           html,
           text,
-          context: logTemplateName,
+          context: manual_trigger ? 'manual_admin_test' : logTemplateName,
           template_name: logTemplateName,
-          template_props: templateProps
+          template_props: templateProps,
+          manual_trigger,
+          button_confirmed
         },
         supabaseClient: supabase
       });
