@@ -112,6 +112,57 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function CustomCursor() {
+  const isFetching = useIsFetching();
+  const isMutating = useIsMutating();
+  const count = isFetching + isMutating;
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setPosition({ x: e.clientX, y: e.clientY });
+    };
+    
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
+  useEffect(() => {
+    if (count > 0) {
+      setIsVisible(true);
+      // Ocultar o cursor padrão quando estiver processando
+      document.body.style.cursor = 'none';
+    } else {
+      setIsVisible(false);
+      document.body.style.cursor = 'auto';
+    }
+    return () => { document.body.style.cursor = 'auto'; };
+  }, [count]);
+
+  if (!isVisible) return null;
+
+  const duration = Math.max(0.3, 1.5 / (1 + count));
+
+  return (
+    <motion.div
+      style={{
+        position: 'fixed',
+        left: position.x,
+        top: position.y,
+        pointerEvents: 'none',
+        zIndex: 9999,
+        marginLeft: -15,
+        marginTop: -15,
+      }}
+      animate={{ rotate: 360 }}
+      transition={{ repeat: Infinity, duration, ease: "linear" }}
+    >
+      <img src={facomLogo} className="w-8 h-8 drop-shadow-lg" alt="" />
+    </motion.div>
+  );
+}
+
 function Layout() {
   const { user, role } = useCurrentUser();
   const location = useLocation();
