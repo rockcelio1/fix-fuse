@@ -116,18 +116,21 @@ export default function AdminHealthAndBackupPage() {
     return () => { supabase.removeChannel(channel); };
   }, [activeJob]);
 
-  const handleExport = async (type: string) => {
+  const handleExport = async (type: string, manualInstallerType?: string) => {
     if (!user) return;
     
     const typeLabel = type.includes('database') ? 'Banco de Dados' : 'Sistema';
     toast.info(`Iniciando exportação (${typeLabel})...`);
     
+    const resolvedInstallerType = manualInstallerType || (type.includes('installer_') ? type.split('_')[1] : installerType);
+    const resolvedType = type.includes('database') ? 'database' : 'full';
+
     try {
       const { data, error } = await supabase.functions.invoke('export-system', {
         body: { 
-          type: type.includes('database') ? 'database' : 'full', 
+          type: resolvedType, 
           userId: user.id,
-          installerType: type.includes('installer_') ? type.split('_')[1] : installerType
+          installerType: resolvedInstallerType
         }
       });
 
