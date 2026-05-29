@@ -221,8 +221,13 @@ serve(async (req) => {
         </div>
       `;
 
-      await supabaseClient.rpc("enqueue_email", {
-        message: { to: email, subject, html, context: "password_recovery" }
+      const { error } = await supabaseClient.functions.invoke("send-email", {
+        body: { 
+          to: email, 
+          type: "recuperacao_senha", 
+          message: otp,
+          requester_name: profile.full_name
+        }
       });
 
       return new Response(JSON.stringify({ success: true }), {
@@ -311,8 +316,13 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
     </div>
   `;
 
-  const { error } = await supabaseClient.rpc("enqueue_email", {
-    message: { to: recipientEmail, subject, html, context: "verification" }
+  const { error } = await supabaseClient.functions.invoke("send-email", {
+    body: { 
+      to: recipientEmail, 
+      type: "confirmacao_cadastro", 
+      message: otp,
+      requester_name: fullName
+    }
   });
 
   if (error) {

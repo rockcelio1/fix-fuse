@@ -35,7 +35,7 @@ serve(async (req) => {
     let content = customMessage || "Mensagem do sistema.";
 
     let logTemplateName = type || 'transactional';
-    let notificationType = 'ticket_updated'; // default
+    let notificationType = 'ticket_updated'; 
     let notificationTitle = "Atualização no Chamado";
     let notificationContent = `O chamado ${ticket_number || ''} foi atualizado.`;
 
@@ -46,6 +46,24 @@ serve(async (req) => {
       notificationType = 'test';
       notificationTitle = "E-mail de Teste";
       notificationContent = "Este é um teste do sistema de notificações.";
+    } else if (type === 'confirmacao_cadastro' || type === 'verification') {
+      subject = "Código de confirmação - FACOM Service Desk";
+      logTemplateName = 'confirmacao_cadastro';
+      notificationType = 'verification';
+      notificationTitle = "Confirmação de E-mail";
+      notificationContent = "Um código de confirmação foi enviado para o seu e-mail.";
+    } else if (type === 'boas_vindas') {
+      subject = "Bem-vindo ao FACOM Service Desk";
+      logTemplateName = 'boas_vindas';
+      notificationType = 'welcome';
+      notificationTitle = "Bem-vindo";
+      notificationContent = "Sua conta foi ativada com sucesso!";
+    } else if (type === 'recuperacao_senha' || type === 'password_recovery') {
+      subject = "Recuperação de senha - FACOM Service Desk";
+      logTemplateName = 'recuperacao_senha';
+      notificationType = 'password_recovery';
+      notificationTitle = "Recuperação de Senha";
+      notificationContent = "Um código de recuperação de senha foi solicitado.";
     } else if (type === 'novo_chamado_aberto' || type === 'opened') {
       subject = `Novo chamado aberto - ${ticket_number}`;
       logTemplateName = 'novo_chamado_aberto';
@@ -74,7 +92,7 @@ serve(async (req) => {
 
     const templateProps = {
       siteName: "FACOM Service Desk",
-      name: to.split('@')[0],
+      name: requester_name || to.split('@')[0],
       ticket_number,
       ticket_title,
       category,
@@ -83,7 +101,8 @@ serve(async (req) => {
       requester_name,
       last_message,
       solution,
-      type: logTemplateName
+      type: logTemplateName,
+      code: customMessage // Usado para códigos OTP passados via message
     };
 
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
@@ -116,15 +135,32 @@ serve(async (req) => {
         supabaseClient: supabase
       });
     } else {
-      console.warn("User not found for notification, sending email only as fallback.");
-      // Fallback is currently not implemented in notifyUser without user_id, 
-      // but in this system almost all 'to' emails belong to a profile.
+      // Fallback para envio direto se não houver usuário (ex: convite)
+      console.warn("User not found for notification, sending email directly.");
+      const { sendEmail: directSend } = await import("../_shared/smtp-helper.ts");
+      const result = await directSend({
+        to,
+        subject,
+        content,
+        html,
+        text,
+        context: logTemplateName,
+        template_name: logTemplateName,
+        template_props: templateProps,
+        supabaseClient: supabase
+      });
+      
+      return new Response(
+        JSON.stringify(result),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: result.success ? 200 : 500 }
+      );
     }
 
     return new Response(
       JSON.stringify({ success: true, message: "Notificação processada com sucesso." }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
+
 
   } catch (error: any) {
     console.error("Erro no processamento:", error.message);

@@ -322,9 +322,14 @@ export default function NewTicketPage() {
       if (recipientEmail && data) {
         emailService.sendEmail({
           to: recipientEmail,
-          subject: `Chamado Aberto: ${data.ticket_number}`,
-          message: `Olá, seu chamado ${data.ticket_number} foi aberto com sucesso.`,
-          type: "new"
+          type: "novo_chamado_aberto",
+          ticket_number: data.ticket_number,
+          ticket_title: data.title,
+          category: categories?.find(c => c.id === variables.category_id)?.name,
+          priority: data.priority,
+          related_ticket_id: data.id,
+          related_user_id: data.user_id,
+          requester_name: variables.full_name
         }).then();
       }
       

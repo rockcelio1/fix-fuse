@@ -12,8 +12,20 @@ import { Loader2, Search, RefreshCw, Mail, AlertCircle, CheckCircle2, Clock, Sen
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
 
 export default function EmailLogsPage() {
+  const [activeTab, setActiveTab] = useState("logs");
+  const [queue, setQueue] = useState<any[]>([]);
+  const [stats, setStats] = useState({
+    sentToday: 0,
+    sentLastHour: 0,
+    pending: 0,
+    failed: 0,
+    rateLimited: 0
+  });
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
@@ -21,6 +33,51 @@ export default function EmailLogsPage() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+  const fetchQueue = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("email_queue")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setQueue(data || []);
+    } catch (error) {
+      console.error("Erro ao buscar fila:", error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      const lastHour = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+
+      const [
+        { count: sentToday },
+        { count: sentLastHour },
+        { count: pending },
+        { count: failed },
+        { count: rateLimited }
+      ] = await Promise.all([
+        supabase.from("email_send_logs").select("*", { count: 'exact', head: true }).eq("status", "sent").gte("created_at", today),
+        supabase.from("email_send_logs").select("*", { count: 'exact', head: true }).eq("status", "sent").gte("created_at", lastHour),
+        supabase.from("email_queue").select("*", { count: 'exact', head: true }).in("status", ["pending", "queued"]),
+        supabase.from("email_queue").select("*", { count: 'exact', head: true }).eq("status", "failed"),
+        supabase.from("email_queue").select("*", { count: 'exact', head: true }).eq("status", "rate_limited")
+      ]);
+
+      setStats({
+        sentToday: sentToday || 0,
+        sentLastHour: sentLastHour || 0,
+        pending: pending || 0,
+        failed: failed || 0,
+        rateLimited: rateLimited || 0
+      });
+    } catch (error) {
+      console.error("Erro ao buscar estatísticas:", error);
+    }
+  };
 
   const fetchLogs = async () => {
     setLoading(true);
@@ -52,6 +109,8 @@ export default function EmailLogsPage() {
 
   useEffect(() => {
     const checkAdmin = async () => {
+      fetchStats();
+      fetchQueue();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         setIsAdmin(false);
@@ -127,18 +186,79 @@ export default function EmailLogsPage() {
     <div className="space-y-6 max-w-6xl mx-auto p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Logs de E-mail</h1>
-          <p className="text-muted-foreground text-sm">Histórico de mensagens enviadas pelo sistema</p>
+          <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Administração de E-mails</h1>
+          <p className="text-muted-foreground text-sm">Fila de envio, logs e rate limit do Lovable Emails</p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={fetchLogs} disabled={loading} variant="outline" size="sm">
+          <Button onClick={() => { fetchLogs(); fetchQueue(); fetchStats(); }} disabled={loading} variant="outline" size="sm">
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-            Atualizar
+            Atualizar Tudo
           </Button>
         </div>
       </div>
 
-      <Card className="glass-card border-primary/10">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Enviados Hoje</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-primary">{stats.sentToday}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Última Hora</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-blue-500">{stats.sentLastHour} / 100</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Pendentes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-yellow-500">{stats.pending}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Bloqueados Limite</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-orange-500">{stats.rateLimited}</p>
+          </CardContent>
+        </Card>
+        <Card className="glass-card border-primary/5">
+          <CardHeader className="py-4">
+            <CardTitle className="text-xs font-bold uppercase text-muted-foreground">Falhas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-black text-destructive">{stats.failed}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {stats.rateLimited > 0 && (
+        <Alert variant="destructive" className="bg-orange-500/10 border-orange-500/20 text-orange-600">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="font-bold">Limite de envio atingido!</AlertTitle>
+          <AlertDescription>
+            {stats.rateLimited} e-mails estão aguardando na fila devido ao limite do Lovable Emails. Eles serão reenviados automaticamente.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full max-w-[400px] grid-cols-2 bg-muted/50">
+          <TabsTrigger value="logs" className="font-bold">Logs de Envio</TabsTrigger>
+          <TabsTrigger value="queue" className="font-bold">Fila de Reenvio</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="logs" className="mt-6">
+          <Card className="glass-card border-primary/10">
+
         <CardHeader>
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
@@ -248,106 +368,151 @@ export default function EmailLogsPage() {
           </div>
         </CardContent>
       </Card>
+    </TabsContent>
 
-      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Mail className="w-5 h-5 text-primary" />
-              Detalhes do Log de E-mail
-            </DialogTitle>
-            <DialogDescription>
-              Informações detalhadas sobre o envio da mensagem
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedLog && (
-            <ScrollArea className="flex-1 pr-4">
-              <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">ID do Log</p>
-                    <p className="text-xs font-mono bg-muted p-1 rounded select-all">{selectedLog.id}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Status</p>
-                    <div>{getStatusBadge(selectedLog.status)}</div>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Data/Hora</p>
-                    <p className="text-xs">{format(new Date(selectedLog.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Destinatário</p>
-                    <p className="text-xs font-medium">{selectedLog.recipient_email || selectedLog.email_to || "N/A"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Remetente (FROM)</p>
-                    <p className="text-xs font-medium">{selectedLog.from_email || "noreply@notify.chamado.facom.com.br"}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Assunto</p>
-                  <p className="text-sm font-medium border-b pb-2">{selectedLog.subject || "(Sem assunto)"}</p>
-                </div>
-
-                {selectedLog.error_message && (
-                  <div className="space-y-1 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
-                    <p className="text-[10px] font-bold uppercase text-destructive flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" /> Motivo da Falha
-                    </p>
-                    <p className="text-sm text-destructive font-medium">{selectedLog.error_message}</p>
-                  </div>
+    <TabsContent value="queue" className="mt-6">
+      <Card className="glass-card border-primary/10">
+        <CardHeader>
+          <CardTitle className="text-sm font-bold uppercase">Fila de Reenvio Automático</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Criado em</TableHead>
+                  <TableHead>Destinatário</TableHead>
+                  <TableHead>Assunto</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Tentativas</TableHead>
+                  <TableHead>Próximo Reenvio</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {queue.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-10">
+                      <Clock className="h-10 w-10 mx-auto text-muted-foreground opacity-20" />
+                      <p className="mt-2 text-muted-foreground">Fila vazia no momento.</p>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  queue.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="text-[10px]">
+                        {format(new Date(item.created_at), "dd/MM HH:mm", { locale: ptBR })}
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">{item.recipient_email}</TableCell>
+                      <TableCell className="text-xs max-w-[150px] truncate">{item.subject}</TableCell>
+                      <TableCell>{getStatusBadge(item.status)}</TableCell>
+                      <TableCell className="text-center">{item.attempts} / {item.max_attempts}</TableCell>
+                      <TableCell className="text-[10px]">
+                        {item.next_retry_at ? format(new Date(item.next_retry_at), "dd/MM HH:mm", { locale: ptBR }) : '-'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={item.last_error}>
+                          <AlertCircle className="h-3 w-3" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
                 )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </TabsContent>
+  </Tabs>
 
-                <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
-                    <FileJson className="w-3 h-3" /> Metadados / Contexto
-                  </p>
-                  <pre className="text-[10px] bg-muted p-3 rounded-md overflow-x-auto max-h-40">
-                    {JSON.stringify({
-                      context: selectedLog.context,
-                      template: selectedLog.template_name,
-                      provider: selectedLog.provider,
-                      message_id: selectedLog.message_id,
-                      related_ticket_id: selectedLog.related_ticket_id,
-                      related_user_id: selectedLog.related_user_id
-                    }, null, 2)}
-                  </pre>
-                </div>
+  <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+    <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Mail className="w-5 h-5 text-primary" />
+          Detalhes do Log de E-mail
+        </DialogTitle>
+        <DialogDescription>
+          Informações detalhadas sobre o envio da mensagem
+        </DialogDescription>
+      </DialogHeader>
 
-                {selectedLog.status === 'failed' && (
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-md">
-                    <p className="text-xs font-bold text-amber-800 mb-1 uppercase">Diagnóstico do Teste:</p>
-                    <p className="text-[11px] text-amber-700">
-                      O sistema tentou enviar via <strong>Lovable Emails</strong>. 
-                      A falha geralmente ocorre se o destinatário for inválido ou se houver problemas de rede com o serviço de e-mail.
-                      Certifique-se de que o campo <code>recipient_email</code> não está nulo.
-                    </p>
-                  </div>
-                )}
+      {selectedLog && (
+        <ScrollArea className="flex-1 pr-4">
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">ID do Log</p>
+                <p className="text-xs font-mono bg-muted p-1 rounded select-all">{selectedLog.id}</p>
               </div>
-            </ScrollArea>
-          )}
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Status</p>
+                <div>{getStatusBadge(selectedLog.status)}</div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Data/Hora</p>
+                <p className="text-xs">{format(new Date(selectedLog.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Destinatário</p>
+                <p className="text-xs font-medium">{selectedLog.recipient_email || selectedLog.email_to || "N/A"}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold uppercase text-muted-foreground">Remetente (FROM)</p>
+                <p className="text-xs font-medium">{selectedLog.from_email || "noreply@notify.chamado.facom.com.br"}</p>
+              </div>
+            </div>
 
-          <DialogFooter className="flex-row justify-between sm:justify-between items-center border-t pt-4">
-            <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
-              Fechar
-            </Button>
-            {selectedLog && (selectedLog.recipient_email || selectedLog.email_to) && (
-              <Button size="sm" onClick={() => {
-                handleResend(selectedLog);
-                setIsDetailsOpen(false);
-              }}>
-                <Send className="w-4 h-4 mr-2" />
-                Reenviar Agora
-              </Button>
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground">Assunto</p>
+              <p className="text-sm font-medium border-b pb-2">{selectedLog.subject || "(Sem assunto)"}</p>
+            </div>
+
+            {selectedLog.error_message && (
+              <div className="space-y-1 p-3 bg-destructive/10 border border-destructive/20 rounded-md">
+                <p className="text-[10px] font-bold uppercase text-destructive flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" /> Motivo da Falha
+                </p>
+                <p className="text-sm text-destructive font-medium">{selectedLog.error_message}</p>
+              </div>
             )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-    </div>
-  );
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                <FileJson className="w-3 h-3" /> Metadados / Contexto
+              </p>
+              <pre className="text-[10px] bg-muted p-3 rounded-md overflow-x-auto max-h-40">
+                {JSON.stringify({
+                  context: selectedLog.context,
+                  template: selectedLog.template_name,
+                  provider: selectedLog.provider,
+                  message_id: selectedLog.message_id,
+                  related_ticket_id: selectedLog.related_ticket_id,
+                  related_user_id: selectedLog.related_user_id
+                }, null, 2)}
+              </pre>
+            </div>
+          </div>
+        </ScrollArea>
+      )}
+
+      <DialogFooter className="flex-row justify-between sm:justify-between items-center border-t pt-4">
+        <Button variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>
+          Fechar
+        </Button>
+        {selectedLog && (selectedLog.recipient_email || selectedLog.email_to) && (
+          <Button size="sm" onClick={() => {
+            handleResend(selectedLog);
+            setIsDetailsOpen(false);
+          }}>
+            <Send className="w-4 h-4 mr-2" />
+            Reenviar Agora
+          </Button>
+        )}
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+</div>
+);
 }

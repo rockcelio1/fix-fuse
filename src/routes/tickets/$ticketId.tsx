@@ -169,15 +169,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         });
 
       if (error) throw error;
+      return body;
     },
-    onSuccess: () => {
+    onSuccess: (body) => {
       // Enviar e-mail de atualização
       if (ticket) {
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Atualização de Chamado: ${ticket.ticket_number}`,
-          message: `Uma nova interação foi adicionada ao seu chamado ${ticket.ticket_number}.`,
-          type: "update"
+          type: "nova_resposta_chamado",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          last_message: body,
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
       }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
@@ -220,9 +225,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (ticket) {
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Chamado em Atendimento: ${ticket.ticket_number}`,
-          message: `O chamado ${ticket.ticket_number} começou a ser atendido.`,
-          type: "update"
+          type: "nova_resposta_chamado",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          last_message: "O chamado começou a ser atendido.",
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
       }
 
@@ -286,9 +295,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         // Enviar e-mail via Edge Function
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Chamado Resolvido: ${ticket.ticket_number}`,
-          message: `O seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
-          type: "resolved"
+          type: "chamado_resolvido",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          solution: resolution,
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
         
         // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
@@ -327,9 +340,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (ticket) {
         emailService.sendEmail({
           to: ticket.requester?.email,
-          subject: `Chamado Reaberto: ${ticket.ticket_number}`,
-          message: `O chamado ${ticket.ticket_number} foi reaberto.`,
-          type: "update"
+          type: "nova_resposta_chamado",
+          ticket_number: ticket.ticket_number,
+          ticket_title: ticket.title,
+          last_message: "O chamado foi reaberto.",
+          related_ticket_id: ticket.id,
+          related_user_id: ticket.requester?.id,
+          requester_name: ticket.requester?.full_name
         }).then();
       }
 
