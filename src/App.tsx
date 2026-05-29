@@ -254,6 +254,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+            <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailComponent />} />
