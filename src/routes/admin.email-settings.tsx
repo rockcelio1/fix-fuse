@@ -14,6 +14,7 @@ import { format } from "date-fns";
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
   const [isTesting, setIsTesting] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isCheckingDns, setIsCheckingDns] = useState(false);
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
