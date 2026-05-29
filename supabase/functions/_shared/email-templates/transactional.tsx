@@ -1,91 +1,107 @@
 /// <reference types="npm:@types/react@18.3.1" />
-
 import * as React from 'npm:react@18.3.1'
+import { Body, Container, Head, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Text,
-} from 'npm:@react-email/components@0.0.22'
-
-interface TransactionalEmailProps {
-  siteName: string
-  userName: string
-  title: string
-  content: string
-  ticketNumber?: string
-  ticketTitle?: string
-  priority?: string
-  techName?: string
+interface Props { 
+  name?: string; 
+  ticket_number?: string; 
+  ticket_title?: string; 
+  priority?: string; 
+  technician_name?: string;
+  type?: 'test' | 'opened' | 'assigned' | 'updated' | 'resolved';
 }
 
-export const TransactionalEmail = ({
-  siteName,
-  userName,
-  title,
-  content,
-  ticketNumber,
-  ticketTitle,
-  priority,
-  techName,
-}: TransactionalEmailProps) => (
-  <Html lang="pt-BR" dir="ltr">
-    <Head />
-    <Preview>{title}</Preview>
-    <Body style={main}>
-      <Container style={container}>
-        <Heading style={h1}>{title}</Heading>
-        <Text style={text}>
-          Olá, <strong>{techName || userName}</strong>.
-        </Text>
-        <Text style={text}>{content}</Text>
-        
-        {(ticketNumber || ticketTitle) && (
-          <div style={detailsContainer}>
-            {ticketNumber && (
-              <Text style={detailItem}>
-                <strong>Número:</strong> {ticketNumber}
-              </Text>
-            )}
-            {ticketTitle && (
-              <Text style={detailItem}>
-                <strong>Título:</strong> {ticketTitle}
-              </Text>
-            )}
-            {priority && (
-              <Text style={detailItem}>
-                <strong>Prioridade:</strong> {priority}
-              </Text>
-            )}
-          </div>
-        )}
+export const TransactionalEmail = ({ 
+  name = 'Usuário', 
+  ticket_number, 
+  ticket_title, 
+  priority, 
+  technician_name,
+  type = 'test'
+}: Props) => {
+  let subject = "Notificação - FACOM Service Desk";
+  let content = null;
 
-        <Text style={text}>
-          Acesse o sistema para verificar os detalhes.
-        </Text>
-        
-        <Text style={signature}>FACOM F de Almeida Construções LTDA</Text>
-      </Container>
-    </Body>
-  </Html>
-)
+  switch (type) {
+    case 'test':
+      subject = "Teste de envio - FACOM Service Desk";
+      content = (
+        <>
+          <Text style={text}>Olá.</Text>
+          <Text style={text}>Este é um e-mail de teste do FACOM Service Desk.</Text>
+          <Text style={text}>Se você recebeu esta mensagem, o envio de e-mails pelo Lovable Emails está funcionando corretamente.</Text>
+        </>
+      );
+      break;
+    case 'opened':
+      subject = `Novo chamado aberto - ${ticket_number}`;
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Seu chamado foi aberto com sucesso.</Text>
+          <Text style={text}>Número: <strong>{ticket_number}</strong></Text>
+          <Text style={text}>Título: {ticket_title}</Text>
+          <Text style={text}>Status: Novo</Text>
+          <Text style={text}>A equipe de TI acompanhará sua solicitação.</Text>
+        </>
+      );
+      break;
+    case 'assigned':
+      subject = `Chamado atribuído - ${ticket_number}`;
+      content = (
+        <>
+          <Text style={text}>Olá, {technician_name}.</Text>
+          <Text style={text}>Um chamado foi atribuído para você.</Text>
+          <Text style={text}>Número: <strong>{ticket_number}</strong></Text>
+          <Text style={text}>Título: {ticket_title}</Text>
+          <Text style={text}>Prioridade: {priority}</Text>
+          <Text style={text}>Acesse o sistema para verificar os detalhes.</Text>
+        </>
+      );
+      break;
+    case 'updated':
+      subject = `Nova resposta no chamado - ${ticket_number}`;
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Seu chamado recebeu uma nova atualização.</Text>
+          <Text style={text}>Número: <strong>{ticket_number}</strong></Text>
+          <Text style={text}>Título: {ticket_title}</Text>
+          <Text style={text}>Acesse o sistema para visualizar os detalhes.</Text>
+        </>
+      );
+      break;
+    case 'resolved':
+      subject = `Chamado resolvido - ${ticket_number}`;
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Seu chamado foi marcado como resolvido.</Text>
+          <Text style={text}>Número: <strong>{ticket_number}</strong></Text>
+          <Text style={text}>Título: {ticket_title}</Text>
+          <Text style={text}>Caso o problema continue, aceste o sistema e solicite a reabertura.</Text>
+        </>
+      );
+      break;
+  }
+
+  return (
+    <Html lang="pt-BR">
+      <Head />
+      <Preview>{subject}</Preview>
+      <Body style={main}>
+        <Container style={container}>
+          {content}
+          <Text style={footer}>FACOM F de Almeida Construções LTDA</Text>
+        </Container>
+      </Body>
+    </Html>
+  );
+}
 
 export default TransactionalEmail
 
-const main = { backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif' }
-const container = { padding: '24px 28px', maxWidth: '560px' }
-const h1 = { fontSize: '20px', fontWeight: 'bold' as const, color: '#0f172a', margin: '0 0 20px' }
-const text = { fontSize: '14px', color: '#475569', lineHeight: '1.6', margin: '0 0 18px' }
-const detailsContainer = {
-  backgroundColor: '#f8fafc',
-  border: '1px solid #e2e8f0',
-  borderRadius: '8px',
-  padding: '16px',
-  margin: '20px 0'
-}
-const detailItem = { fontSize: '14px', color: '#1e293b', margin: '4px 0' }
-const signature = { fontSize: '12px', color: '#94a3b8', margin: '30px 0 0', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }
+const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif' }
+const container = { padding: '20px', maxWidth: '600px' }
+const text = { fontSize: '16px', color: '#333', lineHeight: '1.5' }
+const footer = { fontSize: '14px', color: '#666', marginTop: '40px', borderTop: '1px solid #eee', paddingTop: '20px' }
