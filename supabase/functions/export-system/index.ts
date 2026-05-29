@@ -194,34 +194,112 @@ set -e
 
 echo "Instalando via Docker..."
 
-# Gerar senhas aleatórias para o banco
+# Gerar senhas aleatórias
 DB_PASS=$(openssl rand -base64 16)
+JWT_SECRET=$(openssl rand -base64 32)
 
 # Configurar .env
+mkdir -p config
 cat <<EOF > config/.env
 APP_NAME=Chamados FACOM
 APP_URL=https://$DOMAIN
+APP_PORT=3000
 POSTGRES_DB=chamados_facom
 POSTGRES_USER=facom_user
 POSTGRES_PASSWORD=$DB_PASS
 DATABASE_URL=postgresql://facom_user:$DB_PASS@db:5432/chamados_facom
 ADMIN_EMAIL=$ADMIN_EMAIL
 ADMIN_PASSWORD=$ADMIN_PASS
+JWT_SECRET=$JWT_SECRET
 EOF
 
 # Subir Docker
+echo "Iniciando Docker Compose..."
 docker-compose -f docker/docker-compose.yml up -d --build
 
 echo "Aguardando banco de dados subir..."
-sleep 10
+for i in {1..30}; do
+    if docker-compose -f docker/docker-compose.yml exec -T db pg_isready -U facom_user -d chamados_facom; then
+        break
+    fi
+    sleep 2
+done
 
-# Aplicar schema
+# Aplicar schema e seed
+echo "Restaurando banco de dados..."
 docker-compose -f docker/docker-compose.yml exec -T db psql -U facom_user -d chamados_facom -f /docker-entrypoint-initdb.d/schema.sql
 docker-compose -f docker/docker-compose.yml exec -T db psql -U facom_user -d chamados_facom -f /docker-entrypoint-initdb.d/seed.sql
 
-echo "Instalação Docker concluída."
+# Configurar SSL se solicitado
+read -p "Deseja configurar SSL automático com Certbot? (s/N): " SETUP_SSL
+if [[ "$SETUP_SSL" =~ ^[Ss]$ ]]; then
+    echo "Configurando Certbot..."
+    docker-compose -f docker/docker-compose.yml run --rm certbot certonly --webroot --webroot-path /var/www/certbot -d $DOMAIN
+fi
+
+# Configurar Backup Agendado
+echo "Configurando backup diário (03:00)..."
+(crontab -l 2>/dev/null; echo "0 3 * * * $(pwd)/installer/backup.sh") | crontab -
+
+echo "Instalação Docker concluída!"
 `
     await addFile("installer/install-docker.sh", installDockerSh)
+
+    const installLinuxSh = `#!/bin/bash
+DOMAIN=$1
+ADMIN_EMAIL=$2
+ADMIN_PASS=$3
+set -e
+
+echo "Instalando via Linux Nativo (Node.js + PostgreSQL)..."
+
+# Instalar dependências
+apt-get update && apt-get install -y nodejs npm postgresql postgresql-contrib certbot nginx
+
+# Configurar Banco
+DB_PASS=$(openssl rand -base64 16)
+sudo -u postgres psql -c "CREATE USER facom_user WITH PASSWORD '$DB_PASS';"
+sudo -u postgres psql -c "CREATE DATABASE chamados_facom OWNER facom_user;"
+sudo -u postgres psql -d chamados_facom -f database/schema.sql
+sudo -u postgres psql -d chamados_facom -f database/seed.sql
+
+# Configurar App
+cd app
+npm install
+npm run build
+
+# Configurar PM2
+npm install -g pm2
+pm2 start npm --name "chamados-facom" -- start
+pm2 save
+pm2 startup
+
+# Configurar Nginx e SSL
+echo "Configurando Nginx..."
+cat <<EOF > /etc/nginx/sites-available/chamados
+server {
+    listen 80;
+    server_name $DOMAIN;
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_set_header Host \\$host;
+    }
+}
+EOF
+ln -s /etc/nginx/sites-available/chamados /etc/nginx/sites-enabled/
+nginx -t && systemctl restart nginx
+
+# SSL
+certbot --nginx -d $DOMAIN --non-interactive --agree-tos -m $ADMIN_EMAIL
+
+# Backup
+echo "Configurando backup agendado..."
+(crontab -l 2>/dev/null; echo "0 3 * * * $(pwd)/installer/backup.sh") | crontab -
+
+echo "Instalação Linux concluída!"
+`
+    await addFile("installer/install-linux.sh", installLinuxSh)
+
 
     const backupSh = `#!/bin/bash
 # SCRIPT DE BACKUP AUTOMATIZADO
