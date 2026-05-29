@@ -411,6 +411,9 @@ export type Database = {
           file_size: number | null
           finished_at: string | null
           id: string
+          id_externo: string | null
+          metadata: Json | null
+          provider: string | null
           started_at: string | null
           status: string
         }
@@ -423,6 +426,9 @@ export type Database = {
           file_size?: number | null
           finished_at?: string | null
           id?: string
+          id_externo?: string | null
+          metadata?: Json | null
+          provider?: string | null
           started_at?: string | null
           status?: string
         }
@@ -435,6 +441,9 @@ export type Database = {
           file_size?: number | null
           finished_at?: string | null
           id?: string
+          id_externo?: string | null
+          metadata?: Json | null
+          provider?: string | null
           started_at?: string | null
           status?: string
         }
@@ -2441,6 +2450,7 @@ export type Database = {
         Args: { default_password_hash: string }
         Returns: Json
       }
+      get_system_health_stats: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
