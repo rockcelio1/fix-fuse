@@ -3,6 +3,7 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Container, Head, Html, Preview, Text, Section,
 } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface RecoveryEmailProps {
   name?: string
@@ -25,7 +26,7 @@ export const RecoveryEmail = ({
         </Section>
         <Text style={text}>Este código expira em 15 minutos.</Text>
         <Text style={text}>Se você não solicitou esta recuperação, ignore esta mensagem.</Text>
-        <Text style={footer}>FACOM F de Almeida Construções LTDA</Text>
+        <Signature />
       </Container>
     </Body>
   </Html>

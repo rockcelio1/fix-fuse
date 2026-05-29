@@ -4,6 +4,7 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Button, Container, Head, Heading, Html, Link, Preview, Text,
 } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface InviteEmailProps {
   siteName: string
@@ -24,10 +25,7 @@ export const InviteEmail = ({ siteName, siteUrl, confirmationUrl }: InviteEmailP
         </Text>
         <Text style={text}>Clique no botão abaixo para aceitar o convite e criar sua conta:</Text>
         <Button style={button} href={confirmationUrl}>Aceitar convite</Button>
-        <Text style={footer}>
-          Se você não esperava este convite, ignore este e-mail.
-          <br />FACOM F de Almeida Construções LTDA
-        </Text>
+        <Signature />
       </Container>
     </Body>
   </Html>

@@ -1,6 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
 import { Body, Container, Head, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface Props { 
   name?: string; 
@@ -92,7 +93,7 @@ export const TransactionalEmail = ({
       <Body style={main}>
         <Container style={container}>
           {content}
-          <Text style={footer}>FACOM F de Almeida Construções LTDA</Text>
+          <Signature />
         </Container>
       </Body>
     </Html>

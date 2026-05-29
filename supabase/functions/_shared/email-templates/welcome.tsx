@@ -3,6 +3,7 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Container, Head, Html, Preview, Text,
 } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface WelcomeEmailProps {
   name?: string
@@ -19,7 +20,7 @@ export const WelcomeEmail = ({
         <Text style={text}>Olá, {name}.</Text>
         <Text style={text}>Seu cadastro foi confirmado com sucesso.</Text>
         <Text style={text}>Agora você já pode acessar o FACOM Service Desk para abrir chamados, acompanhar atendimentos e consultar a base de conhecimento.</Text>
-        <Text style={footer}>FACOM F de Almeida Construções LTDA</Text>
+        <Signature />
       </Container>
     </Body>
   </Html>

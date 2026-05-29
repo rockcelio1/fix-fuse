@@ -4,6 +4,7 @@ import * as React from 'npm:react@18.3.1'
 import {
   Body, Container, Head, Heading, Html, Preview, Text, Section,
 } from 'npm:@react-email/components@0.0.22'
+import { Signature } from './Signature.tsx'
 
 interface ReauthEmailProps {
   token?: string
@@ -24,10 +25,7 @@ export const ReauthenticationEmail = ({ token, code }: ReauthEmailProps) => {
             <Text style={codeStyle}>{value}</Text>
           </Section>
           <Text style={text}>Este código é válido por tempo limitado e deve ser usado apenas uma vez.</Text>
-          <Text style={footer}>
-            Se você não solicitou este código, ignore este e-mail.
-            <br />FACOM F de Almeida Construções LTDA
-          </Text>
+          <Signature />
         </Container>
       </Body>
     </Html>
