@@ -27,15 +27,14 @@ export async function sendEmail({
   template_name,
   supabaseClient
 }: SendEmailOptions) {
-  const messageId = crypto.randomUUID();
+  const logId = crypto.randomUUID();
   const siteName = "FACOM Service Desk";
   const senderDomain = "notify.chamado.facom.com.br";
   const fromDomain = "notify.chamado.facom.com.br";
 
   // Log pending
   await supabaseClient.from('email_send_logs').insert({
-    message_id: messageId,
-    // email_to: to, (handled below)
+    id: logId,
     email_to: to,
     subject: subject,
     template_name: template_name || context,
@@ -50,8 +49,8 @@ export async function sendEmail({
   const { error: enqueueError } = await supabaseClient.rpc('enqueue_email', {
     queue_name: 'transactional_emails',
     payload: {
-      message_id: messageId,
-      idempotency_key: messageId,
+      message_id: logId,
+      idempotency_key: logId,
       to,
       from: `${siteName} <noreply@${fromDomain}>`,
       sender_domain: senderDomain,
@@ -70,10 +69,10 @@ export async function sendEmail({
     await supabaseClient.from('email_send_logs').update({
       status: 'failed',
       error_message: 'Failed to enqueue email'
-    }).eq('id', messageId); // if messageId was the log ID
+    }).eq('id', logId);
     
     return { success: false, error: enqueueError };
   }
 
-  return { success: true, message_id: messageId };
+  return { success: true, message_id: logId };
 }
