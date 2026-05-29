@@ -33,7 +33,7 @@ import EmailSettingsPage from "./routes/admin.email-settings.tsx";
 import EmailLogsPage from "./routes/admin.email-logs.tsx";
 import ForgotPasswordPage from "./routes/forgot-password.tsx";
 import ResetPasswordPage from "./routes/reset-password.tsx";
-import AuthCallback from "./routes/auth.callback.tsx";
+import AuthCallback from "./routes/auth.callback";
 import AssetListPage from "./routes/assets/index";
 import NewAssetPage from "./routes/assets/new";
 import AssetDetailPage from "./routes/assets/$assetId";
@@ -254,6 +254,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+            <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailComponent />} />
