@@ -41,59 +41,80 @@ export default function LoginComponent() {
   }, [errorParam]);
 
   const handleSSOLogin = async () => {
+    if (ssoLoading) return; // Prevent duplicate clicks
+    
     setSsoLoading(true);
     try {
       console.log("[sso] Starting SSO login flow for facom.com.br...");
       
-      // Log attempt
+      // Log starting attempt
       await supabase.from("auth_logs").insert({
         provider: 'sso',
         status: 'sso_start',
         event: 'sso_button_clicked',
-        metadata: { domain: 'facom.com.br' }
+        metadata: { 
+          domain: 'facom.com.br',
+          userAgent: navigator.userAgent,
+          timestamp: new Date().toISOString()
+        }
       });
 
       const { data, error } = await supabase.auth.signInWithSSO({
         domain: 'facom.com.br',
         options: {
-          // Point to the callback route
           redirectTo: `${window.location.origin}/auth/callback`,
         }
       });
 
       if (error) {
+        console.error("[sso] signInWithSSO error:", error);
+        
+        await supabase.from("auth_logs").insert({
+          provider: 'sso',
+          status: 'sso_failed_to_start',
+          event: 'sso_api_error',
+          error_message: error.message,
+          metadata: { error_details: error }
+        });
+
         if (error.message.includes("not configured")) {
-          throw new Error("Login SSO ainda não está configurado. Use e-mail e senha ou procure o administrador.");
+          throw new Error("Login SSO ainda não está configurado para este domínio. Use e-mail e senha.");
         }
         throw error;
       }
 
       if (data?.url) {
         console.log("[sso] Redirecting to SSO provider:", data.url);
+        
         await supabase.from("auth_logs").insert({
           provider: 'sso',
-          status: 'sso_redirect',
+          status: 'sso_redirecting',
           event: 'sso_redirect_started',
           redirect_url: data.url,
-          metadata: { url: data.url }
+          metadata: { 
+            url: data.url,
+            step: 'before_window_assign'
+          }
         });
         
-        // Use window.location.assign for external redirects
+        // Final log before leaving the page
+        console.log("[sso] Navigating now...");
+        
         window.location.assign(data.url);
       } else {
-        throw new Error("Não foi possível gerar a URL de redirecionamento SSO.");
+        const noUrlError = "Não foi possível gerar a URL de redirecionamento SSO.";
+        await supabase.from("auth_logs").insert({
+          provider: 'sso',
+          status: 'sso_failed_to_start',
+          event: 'no_url_returned',
+          error_message: noUrlError
+        });
+        throw new Error(noUrlError);
       }
     } catch (error: any) {
       console.error("[sso] Failed to initiate SSO:", error);
       
-      await supabase.from("auth_logs").insert({
-        provider: 'sso',
-        status: 'sso_failed_to_start',
-        event: 'sso_callback_failed',
-        error_message: error.message
-      });
-
-      toast.error(`Não foi possível iniciar o login corporativo. Use e-mail e senha ou tente novamente. ${error.message}`);
+      toast.error(`Falha no login corporativo: ${error.message}`);
       setSsoLoading(false);
     }
   };
