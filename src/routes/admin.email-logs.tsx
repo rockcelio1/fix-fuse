@@ -109,6 +109,8 @@ export default function EmailLogsPage() {
 
   useEffect(() => {
     const checkAdmin = async () => {
+      fetchStats();
+      fetchQueue();
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         setIsAdmin(false);
