@@ -419,10 +419,28 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
               </motion.div>
             )}
 
-            {isApproved && (
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+        <div className="p-4 border-t bg-muted/20">
+          <div className="flex gap-2">
+            <Input
+              autoFocus
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Digite sua mensagem..."
+              className="flex-1 bg-background"
+              onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+              disabled={isLoading || isApproved}
+            />
+            <Button 
+              size="icon" 
+              onClick={handleSendMessage} 
+              disabled={isLoading || isApproved || !input.trim()}
+              className="shrink-0"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
                 className="bg-green-500/10 border border-green-500/20 p-4 rounded-2xl flex items-center gap-3 text-green-700 dark:text-green-400"
               >
                 <CheckCircle2 className="h-5 w-5 shrink-0" />
