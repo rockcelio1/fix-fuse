@@ -51,13 +51,14 @@ export default function LoginComponent() {
       await supabase.from("auth_logs").insert({
         provider: 'sso',
         status: 'sso_start',
+        event: 'sso_button_clicked',
         metadata: { domain: 'facom.com.br' }
       });
 
       const { data, error } = await supabase.auth.signInWithSSO({
         domain: 'facom.com.br',
         options: {
-          // Point to the callback route we created
+          // Point to the callback route
           redirectTo: `${window.location.origin}/auth/callback`,
         }
       });
@@ -74,10 +75,12 @@ export default function LoginComponent() {
         await supabase.from("auth_logs").insert({
           provider: 'sso',
           status: 'sso_redirect',
+          event: 'sso_redirect_started',
+          redirect_url: data.url,
           metadata: { url: data.url }
         });
         
-        // Use window.location.assign for external redirects to avoid potential internal routing issues
+        // Use window.location.assign for external redirects
         window.location.assign(data.url);
       } else {
         throw new Error("Não foi possível gerar a URL de redirecionamento SSO.");
@@ -88,13 +91,12 @@ export default function LoginComponent() {
       await supabase.from("auth_logs").insert({
         provider: 'sso',
         status: 'sso_failed_to_start',
+        event: 'sso_callback_failed',
         error_message: error.message
       });
 
-      toast.error(`Login corporativo temporariamente indisponível. ${error.message}`);
-    } finally {
-      // Don't set loading false immediately if we are redirecting, 
-      // but if an error occurred we should reset it.
+      toast.error(`Não foi possível iniciar o login corporativo. Use e-mail e senha ou tente novamente. ${error.message}`);
+      setSsoLoading(false);
     }
   };
 
