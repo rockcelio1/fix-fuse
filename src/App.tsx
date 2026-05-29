@@ -192,8 +192,8 @@ function Layout() {
           </Sidebar>
           
           <main className="flex-1 flex flex-col min-w-0 bg-transparent">
-            <header className="h-20 border-b border-primary/5 flex items-center justify-between px-8 sticky top-0 bg-background/60 backdrop-blur-xl z-20">
-              <div className="flex items-center gap-6 flex-1">
+            <header className="h-24 border-b border-primary/5 flex flex-col md:flex-row items-center justify-between px-8 sticky top-0 bg-background/60 backdrop-blur-xl z-20 gap-4 py-4 md:py-0">
+              <div className="flex items-center gap-6 flex-1 w-full">
                 <div className="relative w-full max-w-xl group">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                   <Input
@@ -203,21 +203,30 @@ function Layout() {
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-6">
-                <NotificationBell />
-                
-                <div className="flex items-center gap-4 pl-6 border-l border-primary/10">
-                  <div className="text-right hidden md:block">
-                    <p className="text-sm font-black tracking-tight text-foreground">{user?.full_name || user?.email}</p>
-                    <div className="flex items-center justify-end gap-1.5 mt-0.5">
+              
+              <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
+                <div className="flex items-center gap-3">
+                  <NotificationBell />
+                  <div className="text-left md:text-right">
+                    <p className="text-base font-black tracking-tighter text-primary uppercase leading-none">
+                      {user?.full_name || user?.email}
+                    </p>
+                    <div className="flex items-center md:justify-end gap-1.5 mt-1">
                       <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{user?.job_title || "Solicitante"}</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
+                        {user?.job_title || "Solicitante"}
+                      </p>
                     </div>
                   </div>
+                </div>
+                
+                <div className="flex items-center gap-4 pl-6 border-l border-primary/10">
                   <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                    <Avatar className="h-11 w-11 border-2 border-primary/20 shadow-lg ring-4 ring-primary/5 cursor-pointer">
+                    <Avatar className="h-12 w-12 border-2 border-primary/20 shadow-lg ring-4 ring-primary/5 cursor-pointer">
                       <AvatarImage src={user?.avatar_url || ""} />
-                      <AvatarFallback className="bg-primary text-primary-foreground font-black">{user?.full_name?.charAt(0) || "U"}</AvatarFallback>
+                      <AvatarFallback className="bg-primary text-primary-foreground font-black text-lg">
+                        {user?.full_name?.charAt(0) || "U"}
+                      </AvatarFallback>
                     </Avatar>
                   </motion.div>
                 </div>
