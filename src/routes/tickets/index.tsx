@@ -257,7 +257,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
             Visualize e acompanhe o andamento de suas solicitações.
           </p>
         </div>
-        <Button onClick={() => navigate("/chamados/new")}>
+        <Button onClick={() => navigate("/chamados/novo")}>
           <Plus className="mr-2 h-4 w-4" /> Novo Chamado
         </Button>
       </div>
@@ -299,7 +299,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
               <Button 
                 variant="outline" 
                 className="mt-4"
-                onClick={() => navigate("/chamados/new")}
+                onClick={() => navigate("/chamados/novo")}
               >
                 Abrir Novo Chamado
               </Button>
@@ -384,7 +384,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                               variant="ghost" 
                               size="icon" 
                               className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                              onClick={() => navigate(`/chamados/edit/${ticket.id}`)}
+                              onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
+
                               title="Alterar"
                             >
                               <Edit className="h-4 w-4" />
