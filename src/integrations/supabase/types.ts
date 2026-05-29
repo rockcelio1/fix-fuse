@@ -430,6 +430,8 @@ export type Database = {
           error_message: string | null
           expected_value: string | null
           found_values: string[] | null
+          found_values_normalized: string[] | null
+          found_values_original: string[] | null
           id: string
           record_type: string
           status: string
@@ -441,6 +443,8 @@ export type Database = {
           error_message?: string | null
           expected_value?: string | null
           found_values?: string[] | null
+          found_values_normalized?: string[] | null
+          found_values_original?: string[] | null
           id?: string
           record_type: string
           status: string
@@ -452,6 +456,8 @@ export type Database = {
           error_message?: string | null
           expected_value?: string | null
           found_values?: string[] | null
+          found_values_normalized?: string[] | null
+          found_values_original?: string[] | null
           id?: string
           record_type?: string
           status?: string

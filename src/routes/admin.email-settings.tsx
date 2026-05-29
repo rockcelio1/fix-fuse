@@ -377,7 +377,10 @@ function DnsItem({ label, status, loading, expected }: { label: string, status: 
             <span className={logs[0].status === 'found' ? "text-green-600" : "text-destructive"}>{logs[0].status}</span>
           </div>
           <p>Consultado: {logs[0].domain_checked}</p>
-          <p>Encontrado: {logs[0].found_values?.join(', ') || 'Nenhum'}</p>
+          <p>Encontrado: {logs[0].found_values_normalized?.join(', ') || logs[0].found_values?.join(', ') || 'Nenhum'}</p>
+          {logs[0].found_values_original && logs[0].found_values_original.length > 0 && (
+            <p className="text-muted-foreground">Bruto: {logs[0].found_values_original.join(', ')}</p>
+          )}
           {logs[0].error_message && <p className="text-destructive">Erro: {logs[0].error_message}</p>}
         </div>
       )}
