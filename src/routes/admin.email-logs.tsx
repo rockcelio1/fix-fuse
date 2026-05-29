@@ -70,14 +70,18 @@ export default function EmailLogsPage() {
     };
 
     checkAdmin();
-  }, [filterStatus]);
-
   const handleResend = async (log: any) => {
+    const recipient = log.recipient_email || log.email_to;
+    if (!recipient) {
+      toast.error("Não foi possível reenviar o e-mail porque o destinatário não foi encontrado.");
+      return;
+    }
     try {
       toast.loading("Reenviando e-mail...", { id: "resend-email" });
       const { data, error } = await supabase.rpc("enqueue_email", {
         message: {
-          to: log.email_to,
+          to: recipient,
+          recipient_email: recipient,
           subject: log.subject,
           context: log.context,
           related_user_id: log.related_user_id,
@@ -89,6 +93,10 @@ export default function EmailLogsPage() {
       toast.success("E-mail reenviado para a fila!", { id: "resend-email" });
       fetchLogs();
     } catch (error: any) {
+      toast.error(`Erro ao reenviar: ${error.message}`, { id: "resend-email" });
+    }
+  };
+
       toast.error(`Erro ao reenviar: ${error.message}`, { id: "resend-email" });
     }
   };
