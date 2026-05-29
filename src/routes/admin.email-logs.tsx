@@ -13,7 +13,18 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 export default function EmailLogsPage() {
+  const [activeTab, setActiveTab] = useState("logs");
+  const [queue, setQueue] = useState<any[]>([]);
+  const [stats, setStats] = useState({
+    sentToday: 0,
+    sentLastHour: 0,
+    pending: 0,
+    failed: 0,
+    rateLimited: 0
+  });
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
