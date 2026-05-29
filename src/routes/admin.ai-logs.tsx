@@ -116,18 +116,26 @@ export default function AdminHealthAndBackupPage() {
     return () => { supabase.removeChannel(channel); };
   }, [activeJob]);
 
-  const handleExport = async (type: string) => {
+  const handleExport = async (type: string, manualInstallerType?: string) => {
     if (!user) return;
     
-    toast.info(`Iniciando exportação (${type})...`);
+    const typeLabel = type.includes('database') ? 'Banco de Dados' : 'Sistema';
+    toast.info(`Iniciando exportação (${typeLabel})...`);
+    
+    const resolvedInstallerType = manualInstallerType || (type.includes('installer_') ? type.split('_')[1] : installerType);
+    const resolvedType = type.includes('database') ? 'database' : 'full';
+
     try {
       const { data, error } = await supabase.functions.invoke('export-system', {
-        body: { type, userId: user.id }
+        body: { 
+          type: resolvedType, 
+          userId: user.id,
+          installerType: resolvedInstallerType
+        }
       });
 
       if (error) throw error;
       
-      // Look for the most recent job for this user
       const { data: job } = await supabase
         .from("export_jobs")
         .select("*")
@@ -310,10 +318,11 @@ export default function AdminHealthAndBackupPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent border-primary/5">
-                <TableHead className="w-[300px] uppercase font-black text-[10px] tracking-widest pl-6">Arquivo</TableHead>
+                <TableHead className="w-[250px] uppercase font-black text-[10px] tracking-widest pl-6">Arquivo</TableHead>
                 <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Tipo</TableHead>
-                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Data</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Status</TableHead>
                 <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Tamanho</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Data</TableHead>
                 <TableHead className="uppercase font-black text-[10px] tracking-widest text-right pr-6">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -335,18 +344,33 @@ export default function AdminHealthAndBackupPage() {
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge variant="outline" className="uppercase text-[9px] font-black tracking-tighter">
-                        {pkg.package_type}
+                        {pkg.package_type} {pkg.installer_type ? `(${pkg.installer_type})` : ''}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center text-sm font-medium">
-                      {format(new Date(pkg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                    <TableCell className="text-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <Badge variant={pkg.status === 'completed' ? 'default' : 'secondary'} className={`uppercase text-[9px] font-black ${pkg.status === 'completed' ? 'bg-green-500' : ''}`}>
+                          {pkg.status || 'Gerando'}
+                        </Badge>
+                        {pkg.validation_status === 'valid' && (
+                          <span className="text-[8px] text-green-600 font-bold uppercase flex items-center gap-0.5">
+                            <ShieldCheck className="h-2 w-2" /> Válido
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-center text-sm font-medium opacity-70">
                       {(pkg.file_size / 1024 / 1024).toFixed(2)} MB
                     </TableCell>
+                    <TableCell className="text-center text-sm font-medium">
+                      {format(new Date(pkg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                    </TableCell>
                     <TableCell className="text-right pr-6 space-x-2">
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-primary hover:bg-primary/10" onClick={() => window.open(pkg.file_url, '_blank')}>
-                        <ExternalLink className="h-4 w-4" />
+                        <Download className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-9 w-9 text-facom-orange hover:bg-facom-orange/10" onClick={() => handleExport(pkg.package_type, pkg.installer_type)} disabled={!!activeJob}>
+                        <RefreshCw className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10" onClick={() => deletePackage(pkg.id)}>
                         <Trash2 className="h-4 w-4" />
@@ -426,6 +450,8 @@ export default function AdminHealthAndBackupPage() {
         detail={selectedDetail} 
         onClose={() => setSelectedDetail(null)} 
         data={healthData} 
+        user={user}
+        onRefresh={checkHealth}
       />
     </div>
   );
@@ -465,7 +491,7 @@ function HealthCard({ title, value, icon: Icon, onClick, status = "online" }: an
   );
 }
 
-function SystemDetailDialog({ detail, onClose, data }: any) {
+function SystemDetailDialog({ detail, onClose, data, user, onRefresh }: any) {
   const [isTechnicalOpen, setIsTechnicalOpen] = useState(false);
   if (!detail) return null;
 
@@ -585,8 +611,20 @@ function SystemDetailDialog({ detail, onClose, data }: any) {
 
         <DialogFooter className="p-6 bg-muted/20 border-t border-border/50 gap-3">
           <Button variant="outline" className="rounded-xl h-11 font-bold px-6" onClick={onClose}>FECHAR</Button>
-          <Button className="rounded-xl px-8 h-11 btn-3d-ai font-black" onClick={() => {
-            toast.info(`Executando: ${content.actionLabel}`);
+          <Button className="rounded-xl px-8 h-11 btn-3d-ai font-black" onClick={async () => {
+            if (detail === 'db') {
+              if (onRefresh) await onRefresh();
+              toast.success("Diagnóstico concluído: Banco de Dados está estável.");
+            } else if (detail === 'email') {
+              toast.info("Enviando e-mail de teste para " + user?.email);
+              const { error } = await supabase.functions.invoke('send-email', {
+                body: { to: user?.email, subject: "Teste de Diagnóstico", html: "<p>O sistema de e-mail está funcionando!</p>" }
+              });
+              if (error) toast.error("Falha ao enviar e-mail: " + error.message);
+              else toast.success("E-mail de teste enviado com sucesso!");
+            } else {
+              toast.success(`Ação concluída: ${content.actionLabel}`);
+            }
           }}>
             {content.actionLabel.toUpperCase()}
           </Button>

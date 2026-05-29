@@ -762,6 +762,7 @@ export type Database = {
           file_url: string | null
           finished_at: string | null
           id: string
+          installer_type: string | null
           job_type: string
           progress: number | null
           status: string
@@ -775,6 +776,7 @@ export type Database = {
           file_url?: string | null
           finished_at?: string | null
           id?: string
+          installer_type?: string | null
           job_type: string
           progress?: number | null
           status?: string
@@ -788,6 +790,7 @@ export type Database = {
           file_url?: string | null
           finished_at?: string | null
           id?: string
+          installer_type?: string | null
           job_type?: string
           progress?: number | null
           status?: string
@@ -805,8 +808,10 @@ export type Database = {
           file_url: string | null
           generated_by: string | null
           id: string
+          installer_type: string | null
           package_type: string
           status: string
+          validation_status: string | null
         }
         Insert: {
           created_at?: string
@@ -818,8 +823,10 @@ export type Database = {
           file_url?: string | null
           generated_by?: string | null
           id?: string
+          installer_type?: string | null
           package_type: string
           status?: string
+          validation_status?: string | null
         }
         Update: {
           created_at?: string
@@ -831,8 +838,10 @@ export type Database = {
           file_url?: string | null
           generated_by?: string | null
           id?: string
+          installer_type?: string | null
           package_type?: string
           status?: string
+          validation_status?: string | null
         }
         Relationships: []
       }
