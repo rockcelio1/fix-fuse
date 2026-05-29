@@ -53,7 +53,6 @@ export default function LoginComponent() {
         provider: 'sso',
         status: 'sso_button_clicked',
         event: 'sso_button_clicked',
-        domain_used: 'facom.com.br',
         metadata: { 
           domain: 'facom.com.br',
           userAgent: navigator.userAgent,
@@ -76,7 +75,6 @@ export default function LoginComponent() {
           status: 'sso_failed_to_start',
           event: 'sso_provider_missing',
           error_message: error.message,
-          domain_used: 'facom.com.br',
           metadata: { 
             error_details: {
               message: error.message,
@@ -101,7 +99,6 @@ export default function LoginComponent() {
           status: 'sso_redirect_started',
           event: 'sso_redirect_started',
           redirect_url: data.url,
-          domain_used: 'facom.com.br',
           metadata: { 
             url: data.url,
             step: 'before_window_assign'
@@ -118,8 +115,7 @@ export default function LoginComponent() {
           provider: 'sso',
           status: 'sso_callback_failed',
           event: 'sso_provider_missing',
-          error_message: noUrlError,
-          domain_used: 'facom.com.br'
+          error_message: noUrlError
         });
         throw new Error(noUrlError);
       }
