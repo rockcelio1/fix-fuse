@@ -311,8 +311,13 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
     </div>
   `;
 
-  const { error } = await supabaseClient.rpc("enqueue_email", {
-    message: { to: recipientEmail, subject, html, context: "verification" }
+  const { error } = await supabaseClient.functions.invoke("send-email", {
+    body: { 
+      to: recipientEmail, 
+      type: "confirmacao_cadastro", 
+      message: otp,
+      requester_name: fullName
+    }
   });
 
   if (error) {
