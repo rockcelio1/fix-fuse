@@ -1,7 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Service to handle system notifications and email communications via Lovable Emails.
+ * Service to handle system notifications and email communications.
+ * Consolidates all delivery methods (Lovable, SMTP, External API).
  */
 export const emailService = {
   /**
@@ -25,7 +26,7 @@ export const emailService = {
     manual_trigger?: boolean;
     button_confirmed?: boolean;
   }) {
-    console.log(`[emailService] Triggering ${options.type || 'general'} notification to ${options.to}...`);
+    console.log(`[emailService] Requesting email for ${options.to} via unified service...`);
     
     try {
       const { data, error } = await supabase.functions.invoke("send-email", {
@@ -37,10 +38,10 @@ export const emailService = {
       return { 
         success: true, 
         data, 
-        message: 'Notificação processada com sucesso.'
+        message: data.message || 'E-mail processado com sucesso.'
       };
     } catch (error: any) {
-      console.error(`[emailService] Failed to trigger notification:`, error);
+      console.error(`[emailService] Unified email delivery failed:`, error);
       return { success: false, error: error.message };
     }
   },
@@ -50,10 +51,9 @@ export const emailService = {
    */
   async sendTestEmail(to: string, manual_trigger: boolean = false, button_confirmed: boolean = false) {
     if (!manual_trigger || !button_confirmed) {
-      console.warn(`[emailService] Automatic test email blocked for ${to}.`);
       return { 
         success: false, 
-        error: "Envio de e-mail de teste bloqueado. O envio só é permitido por ação manual do administrador." 
+        error: "Envio de e-mail de teste bloqueado sem confirmação manual." 
       };
     }
 
