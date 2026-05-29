@@ -492,12 +492,27 @@ export default function NewTicketPage() {
             <p className="text-muted-foreground font-medium uppercase text-xs tracking-widest mt-1 opacity-70">Central de Serviços FACOM</p>
           </div>
         </div>
-        {!showForm && (
-           <Badge variant="outline" className="animate-pulse bg-primary/5 border-primary/20 text-primary px-3 py-1">
-             <Bot className="w-3 h-3 mr-1" /> IA Ativa
-           </Badge>
-        )}
+        <div className="flex items-center gap-3">
+          {showForm && (
+            <Button 
+              variant="outline" 
+              className="rounded-xl border-primary/20 bg-primary/5 hover:bg-primary/10 font-bold"
+              onClick={() => {
+                setShowForm(false);
+                setShowAIPrompt(false);
+              }}
+            >
+              <Bot className="w-4 h-4 mr-2" /> Assistente Virtual
+            </Button>
+          )}
+          {!showForm && (
+             <Badge variant="outline" className="animate-pulse bg-primary/5 border-primary/20 text-primary px-3 py-1">
+               <Bot className="w-3 h-3 mr-1" /> IA Ativa
+             </Badge>
+          )}
+        </div>
       </motion.div>
+
 
       <AnimatePresence mode="wait">
         {showAIPrompt ? (

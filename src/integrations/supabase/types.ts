@@ -752,6 +752,90 @@ export type Database = {
         }
         Relationships: []
       }
+      export_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          current_step: string | null
+          error_message: string | null
+          file_name: string | null
+          file_url: string | null
+          finished_at: string | null
+          id: string
+          job_type: string
+          progress: number | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          current_step?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          finished_at?: string | null
+          id?: string
+          job_type: string
+          progress?: number | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          current_step?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          finished_at?: string | null
+          id?: string
+          job_type?: string
+          progress?: number | null
+          status?: string
+        }
+        Relationships: []
+      }
+      export_packages: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          expires_at: string | null
+          file_name: string
+          file_path: string | null
+          file_size: number | null
+          file_url: string | null
+          generated_by: string | null
+          id: string
+          package_type: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          expires_at?: string | null
+          file_name: string
+          file_path?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          generated_by?: string | null
+          id?: string
+          package_type: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          expires_at?: string | null
+          file_name?: string
+          file_path?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          generated_by?: string | null
+          id?: string
+          package_type?: string
+          status?: string
+        }
+        Relationships: []
+      }
       help_articles: {
         Row: {
           active: boolean | null

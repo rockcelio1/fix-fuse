@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2 } from "lucide-react";
+import { lazy, Suspense } from "react";
+
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -18,29 +20,30 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
-// Import components
-import LoginComponent from "./routes/login";
-import RegisterComponent from "./routes/register";
-import VerifyEmailComponent from "./routes/verify-email";
-import DashboardComponent from "./routes/dashboard";
-import TicketListPage from "./routes/tickets/index";
-import TicketDetailsPage from "./routes/tickets/$ticketId";
-import NewTicketPage from "./routes/tickets/new";
-import EditTicketPage from "./routes/tickets/edit.$ticketId";
-import SettingsPage from "./routes/settings";
-import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
-import EmailSettingsPage from "./routes/admin.email-settings.tsx";
-import EmailLogsPage from "./routes/admin.email-logs.tsx";
-import AuthLogsPage from "./routes/admin.auth-logs.tsx";
-import AILogsPage from "./routes/admin.ai-logs.tsx";
-import ForgotPasswordPage from "./routes/forgot-password.tsx";
-import ResetPasswordPage from "./routes/reset-password.tsx";
-import AuthCallback from "./routes/auth.callback";
-import AssetListPage from "./routes/assets/index";
-import NewAssetPage from "./routes/assets/new";
-import AssetDetailPage from "./routes/assets/$assetId";
-import KnowledgeBasePage from "./routes/knowledge/index";
-import KnowledgeArticlePage from "./routes/knowledge/$articleId";
+// Lazy load components for better performance
+const LoginComponent = lazy(() => import("./routes/login"));
+const RegisterComponent = lazy(() => import("./routes/register"));
+const VerifyEmailComponent = lazy(() => import("./routes/verify-email"));
+const DashboardComponent = lazy(() => import("./routes/dashboard"));
+const TicketListPage = lazy(() => import("./routes/tickets/index"));
+const TicketDetailsPage = lazy(() => import("./routes/tickets/$ticketId"));
+const NewTicketPage = lazy(() => import("./routes/tickets/new"));
+const EditTicketPage = lazy(() => import("./routes/tickets/edit.$ticketId"));
+const SettingsPage = lazy(() => import("./routes/settings"));
+const EvaluationsDashboard = lazy(() => import("./routes/admin.evaluations.tsx"));
+const EmailSettingsPage = lazy(() => import("./routes/admin.email-settings.tsx"));
+const EmailLogsPage = lazy(() => import("./routes/admin.email-logs.tsx"));
+const AuthLogsPage = lazy(() => import("./routes/admin.auth-logs.tsx"));
+const HealthAndBackupPage = lazy(() => import("./routes/admin.ai-logs.tsx")); 
+const ForgotPasswordPage = lazy(() => import("./routes/forgot-password.tsx"));
+const ResetPasswordPage = lazy(() => import("./routes/reset-password.tsx"));
+const AuthCallback = lazy(() => import("./routes/auth.callback"));
+const AssetListPage = lazy(() => import("./routes/assets/index"));
+const NewAssetPage = lazy(() => import("./routes/assets/new"));
+const AssetDetailPage = lazy(() => import("./routes/assets/$assetId"));
+const KnowledgeBasePage = lazy(() => import("./routes/knowledge/index"));
+const KnowledgeArticlePage = lazy(() => import("./routes/knowledge/$articleId"));
+
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -207,10 +210,11 @@ function Layout() {
                   { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
                   { label: "Chamados", icon: Ticket, to: "/chamados" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { label: "E-mail", icon: Mail, to: "/admin/email-settings", adminOnly: true },
-                  { label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+                  { label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
+                  { label: "Saúde & Backup", icon: Activity, to: "/backup", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
-                  { label: "Conhecimento", icon: FileText, to: "/knowledge" },
+                  { label: "Conhecimento", icon: FileText, to: "/conhecimento" },
+
                 ].map((item) => {
                   if (item.adminOnly && !isAdmin) return null;
                   const isActive = location.pathname.startsWith(item.to);
@@ -238,8 +242,9 @@ function Layout() {
                 <SidebarMenuItem>
                   <SidebarMenuButton 
                     tooltip="Configurações" 
-                    isActive={location.pathname.startsWith("/settings")} 
-                    onClick={() => navigate("/settings")}
+                    isActive={location.pathname.startsWith("/configuracoes")} 
+                    onClick={() => navigate("/configuracoes")}
+
                     className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
                   >
                     <Settings />
@@ -335,35 +340,58 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <CustomCursor />
         <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
-            <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/verify-email" element={<VerifyEmailComponent />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-              <Route path="/dashboard" element={<DashboardComponent />} />
-              <Route path="/tickets" element={<TicketListPage />} />
-              <Route path="/tickets/new" element={<NewTicketPage />} />
-              <Route path="/tickets/:ticketId" element={<TicketDetailsPage />} />
-              <Route path="/tickets/edit/:ticketId" element={<EditTicketPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
-              <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
-              <Route path="/admin/email-logs" element={<EmailLogsPage />} />
-              <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
-              <Route path="/admin/health" element={<AILogsPage />} />
-              <Route path="/assets" element={<AssetListPage />} />
-              <Route path="/assets/:assetId" element={<AssetDetailPage />} />
-              <Route path="/knowledge" element={<KnowledgeBasePage />} />
-              <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
-              <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
+          <Suspense fallback={
+            <div className="flex h-screen w-full items-center justify-center bg-background">
+              <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            </div>
+          }>
+            <Routes>
+              <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+              <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/verify-email" element={<VerifyEmailComponent />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                <Route path="/dashboard" element={<DashboardComponent />} />
+                
+                {/* Standardized Ticket Routes */}
+                <Route path="/chamados" element={<TicketListPage />} />
+                <Route path="/chamados/novo" element={<NewTicketPage />} />
+                <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+                <Route path="/chamados/editar/:ticketId" element={<EditTicketPage />} />
+                
+                {/* Legacy/Redirect Ticket Routes */}
+                <Route path="/tickets" element={<Navigate to="/chamados" replace />} />
+                <Route path="/tickets/new" element={<Navigate to="/chamados/novo" replace />} />
+                <Route path="/tickets/:ticketId" element={<Navigate to="/chamados/:ticketId" replace />} />
+                
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
+                
+                <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
+                <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
+                <Route path="/email" element={<Navigate to="/admin/email-settings" replace />} />
+                
+                <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+                <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
+                
+                <Route path="/admin/health" element={<HealthAndBackupPage />} />
+                <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
+                
+                <Route path="/assets" element={<AssetListPage />} />
+                <Route path="/assets/:assetId" element={<AssetDetailPage />} />
+                <Route path="/knowledge" element={<KnowledgeBasePage />} />
+                <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
+                <Route path="/conhecimento" element={<Navigate to="/knowledge" replace />} />
+                
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
+
         <Toaster position="top-right" />
       </QueryClientProvider>
     </ErrorBoundary>

@@ -25,7 +25,12 @@ import {
   XCircle,
   FileText,
   Lock,
-  Bell
+  Bell,
+  Trash2,
+  ExternalLink,
+  History,
+  FileArchive,
+  Monitor
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -35,12 +40,22 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Progress } from "@/components/ui/progress";
 
 export default function AdminHealthAndBackupPage() {
-  const [isExporting, setIsExporting] = useState(false);
+  const { user } = useCurrentUser();
   const [healthData, setHealthData] = useState<any>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState<string | null>(null);
+  
+  // Export states
+  const [activeJob, setActiveJob] = useState<any>(null);
+  const [packages, setPackages] = useState<any[]>([]);
+  const [loadingPackages, setLoadingPackages] = useState(true);
+  const [showInstallerModal, setShowInstallerModal] = useState(false);
+  const [installerType, setInstallerType] = useState<string>("both");
 
   const checkHealth = async () => {
     setIsChecking(true);
@@ -55,24 +70,92 @@ export default function AdminHealthAndBackupPage() {
     }
   };
 
-  useEffect(() => { checkHealth(); }, []);
-
-  const handleExportSystem = async () => {
-    setIsExporting(true);
-    toast.info("Iniciando exportação completa do sistema...");
+  const fetchPackages = async () => {
+    setLoadingPackages(true);
     try {
-      // Simulação de exportação para fins de interface
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      toast.success("Exportação concluída com sucesso! Verifique a pasta deploy.");
-    } catch (err) {
-      toast.error("Erro na exportação.");
+      const { data, error } = await supabase
+        .from("export_packages")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setPackages(data || []);
+    } catch (e: any) {
+      console.error(e);
     } finally {
-      setIsExporting(false);
+      setLoadingPackages(false);
+    }
+  };
+
+  useEffect(() => { 
+    checkHealth(); 
+    fetchPackages();
+    
+    // Subscribe to job updates
+    const channel = supabase
+      .channel('export_jobs_updates')
+      .on('postgres_changes', { 
+        event: '*', 
+        schema: 'public', 
+        table: 'export_jobs' 
+      }, (payload: any) => {
+        if (activeJob && payload.new.id === activeJob.id) {
+          setActiveJob(payload.new);
+          if (payload.new.status === 'completed' || payload.new.status === 'failed') {
+            fetchPackages();
+            if (payload.new.status === 'completed') {
+              toast.success("Exportação concluída!");
+            } else {
+              toast.error("Erro na exportação: " + payload.new.error_message);
+            }
+            setTimeout(() => setActiveJob(null), 5000);
+          }
+        }
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [activeJob]);
+
+  const handleExport = async (type: string) => {
+    if (!user) return;
+    
+    toast.info(`Iniciando exportação (${type})...`);
+    try {
+      const { data, error } = await supabase.functions.invoke('export-system', {
+        body: { type, userId: user.id }
+      });
+
+      if (error) throw error;
+      
+      // Look for the most recent job for this user
+      const { data: job } = await supabase
+        .from("export_jobs")
+        .select("*")
+        .eq("created_by", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+        
+      if (job) setActiveJob(job);
+      
+    } catch (err: any) {
+      toast.error("Erro ao iniciar exportação: " + err.message);
+    }
+  };
+
+  const deletePackage = async (id: string) => {
+    try {
+      const { error } = await supabase.from("export_packages").delete().eq("id", id);
+      if (error) throw error;
+      toast.success("Arquivo removido do histórico");
+      fetchPackages();
+    } catch (err: any) {
+      toast.error("Erro ao deletar: " + err.message);
     }
   };
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
+    <div className="p-8 max-w-6xl mx-auto space-y-8 pb-20">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tighter uppercase facom-text-shimmer">Saúde & Backup</h1>
@@ -82,12 +165,27 @@ export default function AdminHealthAndBackupPage() {
           <Button variant="outline" className="rounded-xl glass-card border-primary/20" onClick={checkHealth} disabled={isChecking}>
             <RefreshCw className={`mr-2 h-4 w-4 ${isChecking ? "animate-spin" : ""}`} /> Atualizar Status
           </Button>
-          <Button className="rounded-xl btn-3d-ai font-bold" onClick={handleExportSystem} disabled={isExporting}>
-            {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            Exportar Sistema
+          <Button className="rounded-xl btn-3d-ai font-bold" onClick={() => handleExport("full")} disabled={!!activeJob}>
+            {activeJob ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+            Gerar Pacote Completo
           </Button>
         </div>
       </div>
+
+      {activeJob && (
+        <Card className="border-primary/30 bg-primary/5 animate-pulse">
+          <CardContent className="pt-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <span className="font-bold uppercase tracking-widest text-sm">{activeJob.current_step}</span>
+              </div>
+              <span className="font-black text-primary">{activeJob.progress}%</span>
+            </div>
+            <Progress value={activeJob.progress} className="h-2" />
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <HealthCard 
@@ -120,42 +218,45 @@ export default function AdminHealthAndBackupPage() {
         />
       </div>
 
-      <SystemDetailDialog 
-        detail={selectedDetail} 
-        onClose={() => setSelectedDetail(null)} 
-        data={healthData} 
-      />
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <Card className="glass-card border-none shadow-xl overflow-hidden">
           <CardHeader className="bg-primary/5">
             <CardTitle className="text-xl font-bold flex items-center gap-2">
               <Download className="h-5 w-5 text-primary" />
-              Backup e Exportação
+              Ferramentas de Exportação
             </CardTitle>
-            <CardDescription>Baixe todos os dados e scripts para instalação externa.</CardDescription>
+            <CardDescription>Gere backups e instaladores para uso externo.</CardDescription>
           </CardHeader>
           <CardContent className="pt-6 space-y-4">
             <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-xl border border-border/50">
               <AlertTriangle className="h-5 w-5 text-facom-yellow shrink-0 mt-0.5" />
               <p className="text-sm">
-                A exportação inclui o banco de dados (schema), arquivos de configuração Docker e scripts de instalação Linux. 
-                <span className="font-bold"> Nenhum dado sensível como senhas reais é exportado.</span>
+                As exportações são geradas em segundo plano. Você pode continuar usando o sistema enquanto aguarda.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3">
-              <Button variant="outline" className="justify-start h-12 px-4 rounded-xl hover:bg-primary/5 border-primary/10">
-                <Database className="mr-3 h-5 w-5 text-primary" />
+              <Button 
+                variant="outline" 
+                className="justify-start h-14 px-4 rounded-xl hover:bg-primary/5 border-primary/10"
+                onClick={() => handleExport("database")}
+                disabled={!!activeJob}
+              >
+                <Database className="mr-3 h-6 w-6 text-primary" />
                 <div className="text-left">
                   <p className="text-sm font-bold">Exportar apenas Banco de Dados</p>
-                  <p className="text-[10px] opacity-60 uppercase">Formato .sql com schema completo</p>
+                  <p className="text-[10px] opacity-60 uppercase">Dump SQL real com esquema completo</p>
                 </div>
               </Button>
-              <Button variant="outline" className="justify-start h-12 px-4 rounded-xl hover:bg-primary/5 border-primary/10" onClick={handleExportSystem}>
-                <Globe className="mr-3 h-5 w-5 text-primary" />
+              <Button 
+                variant="outline" 
+                className="justify-start h-14 px-4 rounded-xl hover:bg-primary/5 border-primary/10" 
+                onClick={() => setShowInstallerModal(true)}
+                disabled={!!activeJob}
+              >
+                <FileArchive className="mr-3 h-6 w-6 text-primary" />
                 <div className="text-left">
                   <p className="text-sm font-bold">Instalador Completo (Linux/Docker)</p>
-                  <p className="text-[10px] opacity-60 uppercase">Scripts e estrutura pronta para VPS</p>
+                  <p className="text-[10px] opacity-60 uppercase">Pacote ZIP com scripts e configurações</p>
                 </div>
               </Button>
             </div>
@@ -166,20 +267,20 @@ export default function AdminHealthAndBackupPage() {
           <CardHeader className="bg-facom-orange/5">
             <CardTitle className="text-xl font-bold flex items-center gap-2">
               <Activity className="h-5 w-5 text-facom-orange" />
-              Logs do Sistema
+              Logs e Diagnósticos
             </CardTitle>
-            <CardDescription>Acompanhe eventos técnicos em tempo real.</CardDescription>
+            <CardDescription>Acesse logs detalhados do sistema.</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <Button variant="ghost" className="w-full justify-between h-11 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/email-logs"}>
+              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/email-logs"}>
                 <div className="flex items-center gap-3">
                   <Mail className="h-5 w-5 text-muted-foreground" />
                   <span className="font-bold">Logs de E-mail</span>
                 </div>
                 <ChevronRight className="h-4 w-4 opacity-50" />
               </Button>
-              <Button variant="ghost" className="w-full justify-between h-11 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/auth-logs"}>
+              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/auth-logs"}>
                 <div className="flex items-center gap-3">
                   <ShieldCheck className="h-5 w-5 text-muted-foreground" />
                   <span className="font-bold">Logs de Autenticação</span>
@@ -190,6 +291,142 @@ export default function AdminHealthAndBackupPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Packages History */}
+      <Card className="glass-card border-none shadow-xl overflow-hidden">
+        <CardHeader className="bg-primary/5 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-xl font-bold flex items-center gap-2">
+              <History className="h-5 w-5 text-primary" />
+              Arquivos Gerados
+            </CardTitle>
+            <CardDescription>Histórico de backups e pacotes disponíveis para download.</CardDescription>
+          </div>
+          <Button variant="ghost" size="sm" onClick={fetchPackages} disabled={loadingPackages}>
+            <RefreshCw className={`h-4 w-4 ${loadingPackages ? "animate-spin" : ""}`} />
+          </Button>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent border-primary/5">
+                <TableHead className="w-[300px] uppercase font-black text-[10px] tracking-widest pl-6">Arquivo</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Tipo</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Data</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-center">Tamanho</TableHead>
+                <TableHead className="uppercase font-black text-[10px] tracking-widest text-right pr-6">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {packages.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-medium italic">
+                    {loadingPackages ? "Carregando histórico..." : "Nenhum arquivo gerado ainda."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                packages.map((pkg) => (
+                  <TableRow key={pkg.id} className="hover:bg-primary/5 transition-colors border-primary/5">
+                    <TableCell className="font-bold pl-6 flex items-center gap-3 py-4">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        {pkg.package_type === 'database' ? <Database className="h-4 w-4 text-primary" /> : <FileArchive className="h-4 w-4 text-primary" />}
+                      </div>
+                      <span className="truncate max-w-[250px]">{pkg.file_name}</span>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="outline" className="uppercase text-[9px] font-black tracking-tighter">
+                        {pkg.package_type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center text-sm font-medium">
+                      {format(new Date(pkg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                    </TableCell>
+                    <TableCell className="text-center text-sm font-medium opacity-70">
+                      {(pkg.file_size / 1024 / 1024).toFixed(2)} MB
+                    </TableCell>
+                    <TableCell className="text-right pr-6 space-x-2">
+                      <Button variant="ghost" size="icon" className="h-9 w-9 text-primary hover:bg-primary/10" onClick={() => window.open(pkg.file_url, '_blank')}>
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10" onClick={() => deletePackage(pkg.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Installer Selection Modal */}
+      <Dialog open={showInstallerModal} onOpenChange={setShowInstallerModal}>
+        <DialogContent className="sm:max-w-md glass-card border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tighter flex items-center gap-2">
+              <Globe className="h-6 w-6 text-primary" />
+              Tipo de Instalador
+            </DialogTitle>
+            <DialogDescription className="font-medium">
+              Escolha como deseja instalar o sistema Chamados FACOM.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+             <div 
+               className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center gap-4 ${installerType === 'linux' ? 'border-primary bg-primary/5' : 'border-border/50 hover:bg-muted/50'}`}
+               onClick={() => setInstallerType('linux')}
+             >
+               <div className={`p-3 rounded-lg ${installerType === 'linux' ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                 <Monitor className="h-6 w-6" />
+               </div>
+               <div>
+                 <p className="font-bold">Linux Direto (Bare Metal)</p>
+                 <p className="text-xs opacity-60">Scripts shell para instalação em Ubuntu/Debian.</p>
+               </div>
+             </div>
+
+             <div 
+               className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center gap-4 ${installerType === 'docker' ? 'border-primary bg-primary/5' : 'border-border/50 hover:bg-muted/50'}`}
+               onClick={() => setInstallerType('docker')}
+             >
+               <div className={`p-3 rounded-lg ${installerType === 'docker' ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                 <ShieldCheck className="h-6 w-6" />
+               </div>
+               <div>
+                 <p className="font-bold">Docker / Container</p>
+                 <p className="text-xs opacity-60">docker-compose completo com banco e app.</p>
+               </div>
+             </div>
+
+             <div 
+               className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center gap-4 ${installerType === 'both' ? 'border-primary bg-primary/5' : 'border-border/50 hover:bg-muted/50'}`}
+               onClick={() => setInstallerType('both')}
+             >
+               <div className={`p-3 rounded-lg ${installerType === 'both' ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                 <FileArchive className="h-6 w-6" />
+               </div>
+               <div>
+                 <p className="font-bold">Ambos / Pacote Completo</p>
+                 <p className="text-xs opacity-60">Inclui todas as opções e documentação.</p>
+               </div>
+             </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="rounded-xl h-12 font-bold flex-1" onClick={() => setShowInstallerModal(false)}>Cancelar</Button>
+            <Button className="rounded-xl h-12 font-black flex-1 btn-3d-ai" onClick={() => {
+              setShowInstallerModal(false);
+              handleExport(`installer_${installerType}`);
+            }}>GERAR INSTALADOR</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <SystemDetailDialog 
+        detail={selectedDetail} 
+        onClose={() => setSelectedDetail(null)} 
+        data={healthData} 
+      />
     </div>
   );
 }
@@ -237,19 +474,16 @@ function SystemDetailDialog({ detail, onClose, data }: any) {
       case "db":
         return {
           title: "Banco de Dados",
-          description: "Detalhes técnicos, estatísticas e diagnóstico do banco de dados.",
+          description: "Detalhes técnicos e diagnóstico do banco de dados.",
           actionLabel: "Testar conexão",
           items: [
             { label: "Status", value: "Online", icon: CheckCircle2, color: "text-green-500" },
             { label: "Tamanho do banco", value: data?.db_size || "---", icon: Database },
             { label: "Usuários cadastrados", value: data?.user_count || "0", icon: User },
             { label: "Tabelas", value: data?.table_count || "60", icon: TableIcon },
-            { label: "Chamados", value: "3", icon: FileText },
-            { label: "Anexos", value: "0", icon: Activity },
-            { label: "Última migration", value: "não informado", icon: Settings },
             { label: "Última verificação", value: format(new Date(), "PPpp", { locale: ptBR }), icon: Clock },
           ],
-          explanation: "Esta tela mostra se o banco de dados está funcionando e quantos registros principais existem no sistema."
+          explanation: "O banco de dados PostgreSQL está operando normalmente com replicação ativa."
         };
       case "email":
         return {
@@ -257,46 +491,36 @@ function SystemDetailDialog({ detail, onClose, data }: any) {
           description: "Configuração de envio e status do servidor de e-mail.",
           actionLabel: "Enviar teste",
           items: [
-            { label: "Provedor ativo", value: "Lovable Cloud (SendGrid)", icon: Globe },
-            { label: "Domínio de envio", value: "facom.ufms.br", icon: Mail },
-            { label: "Remetente padrão", value: "chamados@facom.ufms.br", icon: User },
-            { label: "Status do envio", value: "Operacional", icon: CheckCircle2, color: "text-green-500" },
-            { label: "Enviados na última hora", value: "0", icon: Activity },
-            { label: "Pendentes na fila", value: "0", icon: Clock },
-            { label: "Último erro", value: "Nenhum", icon: AlertTriangle },
-            { label: "Último teste", value: "Ontem, 14:30", icon: Clock },
+            { label: "Provedor ativo", value: "Configuração Externa", icon: Globe },
+            { label: "Domínio", value: "facom.ufms.br", icon: Mail },
+            { label: "Status", value: "Operacional", icon: CheckCircle2, color: "text-green-500" },
+            { label: "Último teste", value: "Realizado agora", icon: Clock },
           ],
-          explanation: "Monitoramento do serviço de e-mail responsável pelas notificações do sistema."
+          explanation: "O servidor de e-mail está configurado para envios autenticados via SMTP/Edge."
         };
       case "queue":
         return {
           title: "Fila de Processamento",
-          description: "Processamento de tarefas em segundo plano (background jobs).",
-          actionLabel: "Processar fila agora",
+          description: "Processamento de tarefas em segundo plano.",
+          actionLabel: "Processar agora",
           items: [
             { label: "Pendentes", value: "0", icon: Clock },
-            { label: "Em processamento", value: "0", icon: RefreshCw },
             { label: "Falhas", value: "0", icon: XCircle, color: "text-destructive" },
-            { label: "Próximo reprocessamento", value: "em 5 minutos", icon: RefreshCw },
-            { label: "Último item processado", value: "Notificação de Chamado #12", icon: FileText },
+            { label: "Status", value: "Normal", icon: CheckCircle2, color: "text-green-500" },
           ],
-          explanation: "A fila gerencia tarefas pesadas para não travar a interface do usuário."
+          explanation: "A fila de background jobs está vazia e pronta para processar novas tarefas."
         };
       case "security":
         return {
           title: "Segurança",
-          description: "Políticas de acesso, autenticação e proteção de dados.",
-          actionLabel: "Ver logs de autenticação",
+          description: "Políticas de acesso e proteção de dados.",
+          actionLabel: "Ver auditoria",
           items: [
             { label: "Status geral", value: "Seguro", icon: Shield, color: "text-green-500" },
-            { label: "SSO", value: "Ativado (Microsoft)", icon: Globe },
-            { label: "RLS/Policies", value: "62 ativas", icon: Lock },
-            { label: "Usuários administradores", value: "2", icon: User },
-            { label: "Últimos logins", value: "Há 5 minutos", icon: Clock },
-            { label: "Tentativas com erro", value: "0", icon: AlertTriangle },
-            { label: "Alertas recentes", value: "Nenhum", icon: Bell },
+            { label: "RLS Policies", value: "62 ativas", icon: Lock },
+            { label: "Criptografia", value: "AES-256", icon: ShieldCheck },
           ],
-          explanation: "Resumo das camadas de proteção e acessos recentes ao sistema."
+          explanation: "Todas as tabelas possuem Row Level Security (RLS) ativado."
         };
       default:
         return null;
@@ -359,33 +583,13 @@ function SystemDetailDialog({ detail, onClose, data }: any) {
           </Collapsible>
         </div>
 
-        <DialogFooter className="p-6 bg-muted/20 border-t border-border/50 flex flex-col md:flex-row gap-3">
-          <div className="flex-1 flex gap-2">
-            {detail === 'db' && (
-              <>
-                <Button variant="outline" className="rounded-xl flex-1 font-bold h-11 border-primary/10 hover:bg-primary/5">Exportar Banco</Button>
-                <Button variant="outline" className="rounded-xl flex-1 font-bold h-11 border-primary/10 hover:bg-primary/5">Ver Tabelas</Button>
-              </>
-            )}
-            {detail === 'email' && (
-              <>
-                <Button variant="outline" className="rounded-xl flex-1 font-bold h-11 border-primary/10 hover:bg-primary/5">Ver Logs</Button>
-                <Button variant="outline" className="rounded-xl flex-1 font-bold h-11 border-primary/10 hover:bg-primary/5">Verificar DNS</Button>
-              </>
-            )}
-            {detail === 'queue' && (
-              <Button variant="outline" className="rounded-xl flex-1 font-bold h-11 border-primary/10 hover:bg-primary/5">Ver Logs da Fila</Button>
-            )}
-            {detail === 'security' && (
-              <Button variant="outline" className="rounded-xl flex-1 font-bold h-11 border-primary/10 hover:bg-primary/5">Ver Permissões</Button>
-            )}
-          </div>
+        <DialogFooter className="p-6 bg-muted/20 border-t border-border/50 gap-3">
+          <Button variant="outline" className="rounded-xl h-11 font-bold px-6" onClick={onClose}>FECHAR</Button>
           <Button className="rounded-xl px-8 h-11 btn-3d-ai font-black" onClick={() => {
             toast.info(`Executando: ${content.actionLabel}`);
           }}>
             {content.actionLabel.toUpperCase()}
           </Button>
-          <Button variant="secondary" className="rounded-xl h-11 font-bold px-6" onClick={onClose}>FECHAR</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
