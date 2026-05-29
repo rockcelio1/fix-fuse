@@ -1,4 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Loader2, Eye, EyeOff, Shield, AlertTriangle } from "lucide-react";
 
@@ -217,7 +218,13 @@ export default function LoginComponent() {
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
-          <img src={facomLogo} alt="FACOM" className="h-20 w-auto mx-auto object-contain" />
+          <motion.img 
+            src={facomLogo} 
+            alt="FACOM" 
+            className="h-20 w-auto mx-auto object-contain" 
+            animate={(loading || ssoLoading) ? { rotate: 360 } : {}}
+            transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+          />
           <CardTitle className="text-2xl font-bold text-center">CHAMADOS FACOM</CardTitle>
           <CardDescription className="text-center">
             Entre com seu e-mail e senha institucional

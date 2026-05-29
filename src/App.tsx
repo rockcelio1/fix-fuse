@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
@@ -51,10 +51,25 @@ const queryClient = new QueryClient({
   },
 });
 
+function useProcessingDuration() {
+  const isFetching = useIsFetching();
+  const isMutating = useIsMutating();
+  const count = isFetching + isMutating;
+  
+  useEffect(() => {
+    const duration = count === 0 ? 5 : Math.max(0.4, 3 / (1 + count));
+    document.documentElement.style.setProperty('--processing-rotation-duration', `${duration}s`);
+  }, [count]);
+
+  if (count === 0) return 5;
+  return Math.max(0.4, 3 / (1 + count));
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useCurrentUser();
   const navigate = useNavigate();
   const location = useLocation();
+  const duration = useProcessingDuration();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -69,7 +84,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
           src={facomLogo}
           alt="FACOM"
           animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
+          transition={{ repeat: Infinity, duration, ease: "linear" }}
           className="h-20 w-20"
         />
       </div>
@@ -97,10 +112,62 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function CustomCursor() {
+  const isFetching = useIsFetching();
+  const isMutating = useIsMutating();
+  const count = isFetching + isMutating;
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setPosition({ x: e.clientX, y: e.clientY });
+    };
+    
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
+  useEffect(() => {
+    if (count > 0) {
+      setIsVisible(true);
+      // Ocultar o cursor padrão quando estiver processando
+      document.body.style.cursor = 'none';
+    } else {
+      setIsVisible(false);
+      document.body.style.cursor = 'auto';
+    }
+    return () => { document.body.style.cursor = 'auto'; };
+  }, [count]);
+
+  if (!isVisible) return null;
+
+  const duration = Math.max(0.3, 1.5 / (1 + count));
+
+  return (
+    <motion.div
+      style={{
+        position: 'fixed',
+        left: position.x,
+        top: position.y,
+        pointerEvents: 'none',
+        zIndex: 9999,
+        marginLeft: -15,
+        marginTop: -15,
+      }}
+      animate={{ rotate: 360 }}
+      transition={{ repeat: Infinity, duration, ease: "linear" }}
+    >
+      <img src={facomLogo} className="w-8 h-8 drop-shadow-lg" alt="" />
+    </motion.div>
+  );
+}
+
 function Layout() {
   const { user, role } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
+  const duration = useProcessingDuration();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -122,8 +189,9 @@ function Layout() {
           <Sidebar collapsible="icon" className="border-r border-primary/5 glass-card">
             <SidebarHeader className="p-6 flex flex-row items-center gap-3">
               <motion.img 
-                whileHover={{ rotate: 360, scale: 1.1 }}
-                transition={{ duration: 0.8, type: "spring" }}
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: duration * 2, ease: "linear" }}
+                whileHover={{ scale: 1.1 }}
                 src={facomLogo} 
                 alt="FACOM" 
                 className="h-10 w-10 shrink-0 drop-shadow-lg" 
@@ -265,6 +333,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
+        <CustomCursor />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />

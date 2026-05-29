@@ -402,6 +402,10 @@
   100% { transform: rotate(360deg); }
 }
 
+:root {
+  --processing-rotation-duration: 5s;
+}
+
 .assistant-rotating-border {
   position: relative;
   padding: 6px;
@@ -426,7 +430,7 @@
     var(--facom-blue) 180deg,
     var(--facom-orange) 360deg
   );
-  animation: rotating-border-classic 5s linear infinite;
+  animation: rotating-border-classic var(--processing-rotation-duration) linear infinite;
   z-index: 0;
 }
 
@@ -469,7 +473,7 @@
     var(--facom-blue) 180deg,
     var(--facom-orange) 360deg
   );
-  animation: rotating-border-classic 5s linear infinite;
+  animation: rotating-border-classic var(--processing-rotation-duration) linear infinite;
   z-index: 0;
 }
 

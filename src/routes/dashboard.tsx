@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +38,11 @@ import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
 
 export default function DashboardComponent() {
+  const isFetching = useIsFetching();
+  const isMutating = useIsMutating();
+  const processingCount = isFetching + isMutating;
+  const duration = processingCount === 0 ? 8 : Math.max(0.4, 4 / (1 + processingCount));
+
 
 const container = {
   hidden: { opacity: 0 },
@@ -198,7 +204,7 @@ const item = {
             alt="FACOM" 
             initial={{ rotate: 0 }}
             animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
+            transition={{ repeat: Infinity, duration, ease: "linear" }}
             className="h-32 w-32 drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" 
           />
           <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Seus Dados...</p>
