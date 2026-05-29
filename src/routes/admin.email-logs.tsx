@@ -12,8 +12,9 @@ import { Loader2, Search, RefreshCw, Mail, AlertCircle, CheckCircle2, Clock, Sen
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
 
 export default function EmailLogsPage() {
   const [activeTab, setActiveTab] = useState("logs");
