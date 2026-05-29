@@ -123,14 +123,20 @@ export function HelpAssistant() {
       
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <Button 
-            className="h-16 w-16 rounded-full shadow-2xl btn-3d bg-primary hover:bg-primary/90 p-0 flex flex-col items-center justify-center gap-0.5"
-            onClick={() => setIsOpen(true)}
-          >
-            <HelpCircle className="h-7 w-7 animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-widest">Ajuda</span>
-          </Button>
+          <div className="assistant-rotating-border cursor-pointer">
+            <Button 
+              className="h-24 w-24 rounded-full shadow-2xl btn-3d bg-primary hover:bg-primary/90 p-0 flex flex-col items-center justify-center gap-1 border-none"
+              onClick={() => setIsOpen(true)}
+            >
+              <Bot className="h-10 w-10 animate-float" />
+              <div className="flex flex-col items-center leading-none">
+                <span className="text-[10px] font-black uppercase tracking-tighter">Assistente</span>
+                <span className="text-[10px] font-black uppercase tracking-tighter text-facom-yellow">Virtual</span>
+              </div>
+            </Button>
+          </div>
         </PopoverTrigger>
+
         <PopoverContent className="w-80 p-0 border-none glass-card shadow-2xl mr-4 mb-4 overflow-hidden" side="top" align="end">
           <div className="bg-primary p-4 text-primary-foreground flex justify-between items-center">
             <div className="flex items-center gap-2">
