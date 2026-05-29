@@ -33,9 +33,9 @@ export async function sendEmail({
   const fromDomain = "notify.chamado.facom.com.br";
 
   // Log pending
-  await supabaseClient.from('email_send_log').insert({
+  await supabaseClient.from('email_send_logs').insert({
     message_id: messageId,
-    recipient_email: to,
+    // email_to: to, (handled below)
     email_to: to,
     subject: subject,
     template_name: template_name || context,
@@ -67,7 +67,7 @@ export async function sendEmail({
 
   if (enqueueError) {
     console.error('Failed to enqueue email', { error: enqueueError, to, context });
-    await supabaseClient.from('email_send_log').update({
+    await supabaseClient.from('email_send_logs').update({
       status: 'failed',
       error_message: 'Failed to enqueue email'
     }).eq('message_id', messageId);

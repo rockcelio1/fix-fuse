@@ -121,7 +121,7 @@ export default function EmailSettingsPage() {
 
       // 3. Get last error from logs
       const { data: lastError } = await supabase
-        .from('email_send_log')
+        .from('email_send_logs')
         .select('*')
         .eq('status', 'failed')
         .order('created_at', { ascending: false })

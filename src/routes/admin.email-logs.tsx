@@ -22,7 +22,7 @@ export default function EmailLogsPage() {
     setLoading(true);
     try {
       let query = supabase
-        .from("email_send_log")
+        .from("email_send_logs")
         .select("*")
         .order("created_at", { ascending: false });
 
@@ -31,7 +31,7 @@ export default function EmailLogsPage() {
       }
 
       if (searchTerm) {
-        query = query.ilike("recipient_email", `%${searchTerm}%`);
+        query = query.ilike("email_to", `%${searchTerm}%`);
       }
 
       const { data, error } = await query.limit(100);
@@ -77,7 +77,7 @@ export default function EmailLogsPage() {
       toast.loading("Reenviando e-mail...", { id: "resend-email" });
       const { data, error } = await supabase.rpc("enqueue_email", {
         message: {
-          to: log.recipient_email,
+          to: log.email_to,
           subject: log.subject,
           context: log.context,
           related_user_id: log.related_user_id,
@@ -189,7 +189,7 @@ export default function EmailLogsPage() {
                       <TableCell className="text-[10px] whitespace-nowrap">
                         {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                       </TableCell>
-                      <TableCell className="font-medium text-xs">{log.recipient_email}</TableCell>
+                      <TableCell className="font-medium text-xs">{log.email_to}</TableCell>
                       <TableCell className="max-w-[150px] truncate text-xs" title={log.subject}>{log.subject || '(Sem assunto)'}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className="capitalize text-[10px]">{log.context || log.template_name || "geral"}</Badge>
