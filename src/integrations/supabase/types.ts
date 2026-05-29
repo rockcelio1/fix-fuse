@@ -416,7 +416,7 @@ export type Database = {
         }
         Relationships: []
       }
-      email_send_log: {
+      email_send_logs: {
         Row: {
           context: string | null
           created_at: string
@@ -467,51 +467,6 @@ export type Database = {
           status?: string
           subject?: string | null
           template_name?: string
-        }
-        Relationships: []
-      }
-      email_send_logs: {
-        Row: {
-          context: string | null
-          created_at: string | null
-          email_to: string
-          error_message: string | null
-          id: string
-          provider: string | null
-          related_ticket_id: string | null
-          related_user_id: string | null
-          sent_at: string | null
-          status: string | null
-          subject: string | null
-          template_name: string | null
-        }
-        Insert: {
-          context?: string | null
-          created_at?: string | null
-          email_to: string
-          error_message?: string | null
-          id?: string
-          provider?: string | null
-          related_ticket_id?: string | null
-          related_user_id?: string | null
-          sent_at?: string | null
-          status?: string | null
-          subject?: string | null
-          template_name?: string | null
-        }
-        Update: {
-          context?: string | null
-          created_at?: string | null
-          email_to?: string
-          error_message?: string | null
-          id?: string
-          provider?: string | null
-          related_ticket_id?: string | null
-          related_user_id?: string | null
-          sent_at?: string | null
-          status?: string | null
-          subject?: string | null
-          template_name?: string | null
         }
         Relationships: []
       }
