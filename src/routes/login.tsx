@@ -31,6 +31,7 @@ export default function LoginComponent() {
         sso_failed: "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha.",
         domain_blocked: "Acesso permitido apenas para contas corporativas FACOM.",
         domain_not_allowed: "Acesso permitido apenas para contas corporativas FACOM.",
+        sso_not_configured: "SSO corporativo ainda não está configurado para o domínio facom.com.br.",
         user_blocked: "Seu usuário está bloqueado. Entre em contato com o administrador.",
         no_session: "Sessão não encontrada após o login corporativo.",
       };
@@ -50,8 +51,9 @@ export default function LoginComponent() {
       // Log starting attempt
       await supabase.from("auth_logs").insert({
         provider: 'sso',
-        status: 'sso_start',
+        status: 'sso_button_clicked',
         event: 'sso_button_clicked',
+        domain_used: 'facom.com.br',
         metadata: { 
           domain: 'facom.com.br',
           userAgent: navigator.userAgent,
@@ -72,8 +74,9 @@ export default function LoginComponent() {
         await supabase.from("auth_logs").insert({
           provider: 'sso',
           status: 'sso_failed_to_start',
-          event: 'sso_api_error',
+          event: 'sso_provider_missing',
           error_message: error.message,
+          domain_used: 'facom.com.br',
           metadata: { 
             error_details: {
               message: error.message,
@@ -83,8 +86,9 @@ export default function LoginComponent() {
           }
         });
 
-        if (error.message.includes("not configured")) {
-          throw new Error("Login SSO ainda não está configurado para este domínio. Use e-mail e senha.");
+        if (error.message.toLowerCase().includes("not configured") || error.message.toLowerCase().includes("no sso provider")) {
+          navigate("/login?error=sso_not_configured");
+          return;
         }
         throw error;
       }
@@ -94,9 +98,10 @@ export default function LoginComponent() {
         
         await supabase.from("auth_logs").insert({
           provider: 'sso',
-          status: 'sso_redirecting',
+          status: 'sso_redirect_started',
           event: 'sso_redirect_started',
           redirect_url: data.url,
+          domain_used: 'facom.com.br',
           metadata: { 
             url: data.url,
             step: 'before_window_assign'
@@ -111,9 +116,10 @@ export default function LoginComponent() {
         const noUrlError = "Não foi possível gerar a URL de redirecionamento SSO.";
         await supabase.from("auth_logs").insert({
           provider: 'sso',
-          status: 'sso_failed_to_start',
-          event: 'no_url_returned',
-          error_message: noUrlError
+          status: 'sso_callback_failed',
+          event: 'sso_provider_missing',
+          error_message: noUrlError,
+          domain_used: 'facom.com.br'
         });
         throw new Error(noUrlError);
       }
@@ -227,9 +233,11 @@ export default function LoginComponent() {
                 <AlertTriangle className="h-4 w-4" />
                 <AlertTitle>Erro de Autenticação</AlertTitle>
                 <AlertDescription>
-                   {errorParam === 'domain_blocked' 
-                     ? "Acesso permitido apenas para contas @facom.com.br." 
-                     : "Não foi possível realizar o login corporativo. Tente e-mail e senha."}
+                   {errorParam === 'domain_blocked' || errorParam === 'domain_not_allowed'
+                     ? "Acesso permitido apenas para contas corporativas FACOM (@facom.com.br)." 
+                     : errorParam === 'sso_not_configured'
+                     ? "SSO corporativo ainda não está configurado para o domínio facom.com.br."
+                     : "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha."}
                 </AlertDescription>
              </Alert>
           )}

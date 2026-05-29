@@ -99,8 +99,8 @@ export default function AuthCallback() {
           user_id: user.id,
           provider: 'sso',
           email: email,
-          status: 'sso_callback_session_valid',
-          event: 'user_authenticated',
+          status: 'sso_session_created',
+          event: 'sso_session_created',
           metadata: { user_id: user.id }
         });
 
@@ -111,8 +111,8 @@ export default function AuthCallback() {
             user_id: user.id,
             provider: 'sso',
             email: email,
-            status: 'sso_callback_failed',
-            event: 'unauthorized_domain',
+            status: 'sso_domain_blocked',
+            event: 'sso_domain_blocked',
             error_message: `Domínio não permitido: ${email}`
           });
           await supabase.auth.signOut();
@@ -156,6 +156,13 @@ export default function AuthCallback() {
 
         if (!profile) {
           console.log("[auth-callback] Creating new profile...");
+          await supabase.from("auth_logs").insert({
+            user_id: user.id,
+            provider: 'sso',
+            email: email,
+            status: 'sso_profile_created',
+            event: 'sso_profile_created'
+          });
           const { error: insertError } = await supabase
             .from("profiles")
             .insert({ id: user.id, ...profileData });
@@ -165,6 +172,13 @@ export default function AuthCallback() {
           }
         } else {
           console.log("[auth-callback] Updating profile...");
+          await supabase.from("auth_logs").insert({
+            user_id: user.id,
+            provider: 'sso',
+            email: email,
+            status: 'sso_profile_updated',
+            event: 'sso_profile_updated'
+          });
           const { error: updateError } = await supabase
             .from("profiles")
             .update(profileData)
