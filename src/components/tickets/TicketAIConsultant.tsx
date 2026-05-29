@@ -259,22 +259,28 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       <motion.div 
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        className="relative"
+        className="relative flex justify-center py-4"
       >
-        <Button 
-          className="btn-3d-ai w-full h-24 flex flex-col gap-1 items-center justify-center rounded-2xl p-6 overflow-hidden"
-          onClick={() => setIsOpen(true)}
-        >
-          <div className="absolute top-0 right-0 p-2 opacity-20">
-            <Sparkles className="h-12 w-12" />
-          </div>
-          <Bot className="h-8 w-8 mb-1 animate-float" />
-          <span className="font-bold text-lg tracking-tight">FALAR COM A IA AGORA</span>
-          <span className="text-[10px] opacity-90 uppercase tracking-[0.2em]">Obrigatório para abertura</span>
-        </Button>
+        <div className="assistant-rotating-border">
+          <Button 
+            className="h-48 w-48 flex flex-col gap-2 items-center justify-center rounded-full p-6 overflow-hidden btn-3d-ai border-none relative z-10"
+            onClick={() => setIsOpen(true)}
+          >
+            <div className="absolute inset-0 opacity-20 pointer-events-none">
+              <Sparkles className="h-full w-full animate-pulse" />
+            </div>
+            <Bot className="h-14 w-14 mb-1 animate-float" />
+            <div className="text-center">
+              <p className="font-black text-xl tracking-tighter leading-none">ASSISTENTE</p>
+              <p className="font-black text-xl tracking-tighter leading-none text-facom-yellow">VIRTUAL</p>
+            </div>
+            <span className="text-[9px] font-bold opacity-90 uppercase tracking-widest mt-2 max-w-[120px] leading-tight">Clique para iniciar triagem</span>
+          </Button>
+        </div>
       </motion.div>
     );
   }
+
 
   return (
     <Card className="glass-card border-none shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300">
