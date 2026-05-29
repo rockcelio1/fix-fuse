@@ -48,10 +48,20 @@ export const emailService = {
   /**
    * Helper for test emails
    */
-  async sendTestEmail(to: string) {
+  async sendTestEmail(to: string, manual_trigger: boolean = false, button_confirmed: boolean = false) {
+    if (!manual_trigger || !button_confirmed) {
+      console.warn(`[emailService] Automatic test email blocked for ${to}.`);
+      return { 
+        success: false, 
+        error: "Envio de e-mail de teste bloqueado. O envio só é permitido por ação manual do administrador." 
+      };
+    }
+
     return this.sendEmail({ 
       to, 
-      type: 'teste_envio'
+      type: 'teste_envio',
+      manual_trigger,
+      button_confirmed
     });
   }
 };
