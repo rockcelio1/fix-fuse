@@ -1,108 +1,97 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [loadingStep, setLoadingStep] = useState("Iniciando...");
 
   useEffect(() => {
     let mounted = true;
+    let timeoutId: number;
 
     const handleAuthCallback = async () => {
       try {
-        console.log("[auth-callback] Processing authentication return...");
+        console.log("[auth-callback] URL detected:", window.location.href);
+        setLoadingStep("Processando retorno do servidor...");
         
-        await supabase.from("auth_logs").insert({
-          provider: 'sso',
-          status: 'sso_callback_received',
-          event: 'sso_callback_received',
-          metadata: { url: window.location.href }
-        });
+        // Safety timeout - if it takes more than 15 seconds, something is wrong
+        timeoutId = window.setTimeout(() => {
+          if (mounted) {
+            console.error("[auth-callback] Timeout reached");
+            setError("O processo de autenticação demorou demais. Por favor, tente novamente.");
+          }
+        }, 15000);
 
-        // Wait a small bit to ensure client is ready
-        await new Promise(resolve => setTimeout(resolve, 800));
+        // Wait for Supabase to process the hash/code in the URL
+        await new Promise(resolve => setTimeout(resolve, 1500));
 
+        setLoadingStep("Verificando sessão...");
         let { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
-        if (sessionError) throw sessionError;
+        if (sessionError) {
+          console.error("[auth-callback] Session error:", sessionError);
+          throw sessionError;
+        }
         
         if (!session) {
-          console.warn("[auth-callback] No session found, checking if we have tokens in URL...");
+          console.warn("[auth-callback] No session found initially, checking for code/token in URL...");
+          setLoadingStep("Recuperando tokens da URL...");
           
           if (window.location.href.includes('code=') || window.location.href.includes('access_token=')) {
             let attempts = 0;
-            while (attempts < 15) {
-              await new Promise(resolve => setTimeout(resolve, 500));
+            while (attempts < 10) {
+              await new Promise(resolve => setTimeout(resolve, 800));
               const { data: retryData } = await supabase.auth.getSession();
               if (retryData.session) {
                 session = retryData.session;
+                console.log("[auth-callback] Session recovered after attempt", attempts + 1);
                 break;
               }
               attempts++;
             }
           }
-          
-          if (!session) {
-            console.error("[auth-callback] Final check: No session found");
-            await supabase.from("auth_logs").insert({
-              provider: 'sso',
-              status: 'sso_callback_failed',
-              event: 'sso_callback_failed',
-              error_message: 'Sessão não encontrada após callback'
-            });
-            navigate("/login?error=no_session");
-            return;
-          }
+        }
+
+        if (!session) {
+          console.error("[auth-callback] Final check: Still no session");
+          await supabase.from("auth_logs").insert({
+            provider: 'sso',
+            status: 'sso_callback_failed',
+            event: 'no_session_found',
+            error_message: 'Sessão não encontrada após callback'
+          });
+          navigate("/login?error=no_session");
+          return;
         }
 
         const user = session.user;
         const email = user.email || "";
+        console.log("[auth-callback] User detected:", email);
+        setLoadingStep(`Validando conta: ${email}`);
 
-        await supabase.from("auth_logs").insert({
-          user_id: user.id,
-          provider: 'sso',
-          email: email,
-          status: 'sso_session_created',
-          event: 'sso_session_created'
-        });
-
-        console.log(`[auth-callback] Authenticated as: ${email}`);
-
-        // Domain validation - strictly @facom.com.br
+        // Domain validation
         if (!email.toLowerCase().endsWith("@facom.com.br")) {
           console.error("[auth-callback] Unauthorized domain:", email);
-          
-          await supabase.from("auth_logs").insert({
-            user_id: user.id,
-            provider: 'sso',
-            email: email,
-            status: 'sso_domain_blocked',
-            event: 'sso_domain_blocked',
-            error_message: 'Acesso permitido apenas para contas corporativas FACOM.'
-          });
-
           await supabase.auth.signOut();
           navigate("/login?error=domain_not_allowed");
           return;
         }
 
-        // Check or create profile
+        setLoadingStep("Sincronizando perfil...");
+        
+        // Check profile
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("*")
           .eq("id", user.id)
           .maybeSingle();
 
-        if (profileError) {
-          console.error("[auth-callback] Profile fetch error:", profileError);
-        }
-
         if (profile?.status === "blocked") {
-          console.error("[auth-callback] User is blocked");
           await supabase.auth.signOut();
           navigate("/login?error=user_blocked");
           return;
@@ -123,54 +112,27 @@ export default function AuthCallback() {
           console.log("[auth-callback] Creating new profile...");
           const { error: insertError } = await supabase
             .from("profiles")
-            .insert({
-              id: user.id,
-              ...profileData
-            });
-          
+            .insert({ id: user.id, ...profileData });
           if (insertError) throw insertError;
-
-          await supabase.from("auth_logs").insert({
-            user_id: user.id,
-            provider: 'sso',
-            email: email,
-            status: 'sso_profile_created',
-            event: 'sso_profile_created'
-          });
         } else {
-          console.log("[auth-callback] Updating existing profile...");
+          console.log("[auth-callback] Updating profile...");
           const { error: updateError } = await supabase
             .from("profiles")
             .update(profileData)
             .eq("id", user.id);
-          
           if (updateError) throw updateError;
-
-          await supabase.from("auth_logs").insert({
-            user_id: user.id,
-            provider: 'sso',
-            email: email,
-            status: 'sso_profile_updated',
-            event: 'sso_profile_updated'
-          });
         }
 
         if (mounted) {
-          toast.success("Login corporativo realizado com sucesso!");
+          window.clearTimeout(timeoutId);
+          toast.success("Autenticação concluída!");
           navigate("/dashboard");
         }
       } catch (err: any) {
-        console.error("[auth-callback] Critical error:", err);
-        
-        await supabase.from("auth_logs").insert({
-          provider: 'sso',
-          status: 'sso_callback_failed',
-          event: 'sso_callback_failed',
-          error_message: err.message
-        });
-
+        console.error("[auth-callback] Fatal error:", err);
         if (mounted) {
-          setError(err.message || "Erro desconhecido ao processar o login.");
+          window.clearTimeout(timeoutId);
+          setError(err.message || "Erro inesperado ao processar login.");
         }
       }
     };
@@ -179,6 +141,7 @@ export default function AuthCallback() {
 
     return () => {
       mounted = false;
+      window.clearTimeout(timeoutId);
     };
   }, [navigate]);
 
@@ -186,17 +149,18 @@ export default function AuthCallback() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
         <div className="max-w-md w-full text-center space-y-6">
-          <div className="p-6 bg-destructive/10 rounded-xl">
-            <h2 className="text-xl font-bold text-destructive uppercase mb-2">Erro na Autenticação</h2>
+          <div className="p-8 bg-destructive/5 rounded-2xl border border-destructive/10">
+            <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+            <h2 className="text-xl font-bold text-destructive uppercase mb-2">Falha na Autenticação</h2>
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
-          <div className="flex flex-col gap-2">
-            <Button onClick={() => window.location.href = "/login"} variant="outline" className="w-full">
+          <div className="flex flex-col gap-3">
+            <Button onClick={() => navigate("/login")} className="w-full h-12 font-bold">
               Voltar para o Login
             </Button>
-            <Button onClick={() => window.location.reload()} variant="ghost" className="w-full">
+            <Button onClick={() => window.location.reload()} variant="outline" className="w-full h-12">
               <RefreshCw className="h-4 w-4 mr-2" />
-              Tentar novamente
+              Tentar Novamente
             </Button>
           </div>
         </div>
@@ -205,11 +169,16 @@ export default function AuthCallback() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center space-y-4 bg-muted/30">
-      <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      <div className="text-center">
-        <h2 className="text-xl font-bold facom-text-shimmer uppercase">Autenticando</h2>
-        <p className="text-sm text-muted-foreground">Finalizando seu login corporativo...</p>
+    <div className="min-h-screen flex flex-col items-center justify-center space-y-6 bg-muted/30">
+      <div className="relative">
+        <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
+        </div>
+      </div>
+      <div className="text-center space-y-2">
+        <h2 className="text-2xl font-black facom-text-shimmer uppercase tracking-tighter">Autenticando</h2>
+        <p className="text-sm font-medium text-muted-foreground animate-pulse">{loadingStep}</p>
       </div>
     </div>
   );
