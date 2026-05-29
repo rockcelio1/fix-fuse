@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 export default function AuthCallback() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
-  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -17,22 +16,26 @@ export default function AuthCallback() {
       try {
         console.log("[auth-callback] Processing authentication return...");
         
-        // Wait a small bit to ensure client is ready
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await supabase.from("auth_logs").insert({
+          provider: 'sso',
+          status: 'sso_callback_received',
+          event: 'sso_callback_received',
+          metadata: { url: window.location.href }
+        });
 
-        const { data, error: sessionError } = await supabase.auth.getSession();
+        // Wait a small bit to ensure client is ready
+        await new Promise(resolve => setTimeout(resolve, 800));
+
+        let { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) throw sessionError;
-        
-        let session = data.session;
         
         if (!session) {
           console.warn("[auth-callback] No session found, checking if we have tokens in URL...");
           
           if (window.location.href.includes('code=') || window.location.href.includes('access_token=')) {
-            console.log("[auth-callback] Tokens detected, waiting for session...");
             let attempts = 0;
-            while (attempts < 10) {
+            while (attempts < 15) {
               await new Promise(resolve => setTimeout(resolve, 500));
               const { data: retryData } = await supabase.auth.getSession();
               if (retryData.session) {
@@ -45,6 +48,12 @@ export default function AuthCallback() {
           
           if (!session) {
             console.error("[auth-callback] Final check: No session found");
+            await supabase.from("auth_logs").insert({
+              provider: 'sso',
+              status: 'sso_callback_failed',
+              event: 'sso_callback_failed',
+              error_message: 'Sessão não encontrada após callback'
+            });
             navigate("/login?error=no_session");
             return;
           }
@@ -53,10 +62,18 @@ export default function AuthCallback() {
         const user = session.user;
         const email = user.email || "";
 
+        await supabase.from("auth_logs").insert({
+          user_id: user.id,
+          provider: 'sso',
+          email: email,
+          status: 'sso_session_created',
+          event: 'sso_session_created'
+        });
+
         console.log(`[auth-callback] Authenticated as: ${email}`);
 
-        // Domain validation
-        if (!email.toLowerCase().endsWith("@facom.com.br") && !email.toLowerCase().endsWith("@gmail.com")) {
+        // Domain validation - strictly @facom.com.br
+        if (!email.toLowerCase().endsWith("@facom.com.br")) {
           console.error("[auth-callback] Unauthorized domain:", email);
           
           await supabase.from("auth_logs").insert({
@@ -64,23 +81,24 @@ export default function AuthCallback() {
             provider: 'sso',
             email: email,
             status: 'sso_domain_blocked',
+            event: 'sso_domain_blocked',
             error_message: 'Acesso permitido apenas para contas corporativas FACOM.'
           });
 
           await supabase.auth.signOut();
-          navigate("/login?error=domain_blocked");
+          navigate("/login?error=domain_not_allowed");
           return;
         }
 
         // Check or create profile
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
-          .select("id, status")
+          .select("*")
           .eq("id", user.id)
           .maybeSingle();
 
         if (profileError) {
-          console.error("[auth-callback] Profile error:", profileError);
+          console.error("[auth-callback] Profile fetch error:", profileError);
         }
 
         if (profile?.status === "blocked") {
@@ -90,13 +108,52 @@ export default function AuthCallback() {
           return;
         }
 
-        // Log success
-        await supabase.from("auth_logs").insert({
-          user_id: user.id,
-          provider: 'sso',
+        const profileData = {
           email: email,
-          status: 'sso_callback_success'
-        });
+          full_name: profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || email.split('@')[0],
+          role: profile?.role || 'solicitante',
+          status: 'active',
+          email_confirmed: true,
+          provider: 'sso_facom',
+          last_login_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+
+        if (!profile) {
+          console.log("[auth-callback] Creating new profile...");
+          const { error: insertError } = await supabase
+            .from("profiles")
+            .insert({
+              id: user.id,
+              ...profileData
+            });
+          
+          if (insertError) throw insertError;
+
+          await supabase.from("auth_logs").insert({
+            user_id: user.id,
+            provider: 'sso',
+            email: email,
+            status: 'sso_profile_created',
+            event: 'sso_profile_created'
+          });
+        } else {
+          console.log("[auth-callback] Updating existing profile...");
+          const { error: updateError } = await supabase
+            .from("profiles")
+            .update(profileData)
+            .eq("id", user.id);
+          
+          if (updateError) throw updateError;
+
+          await supabase.from("auth_logs").insert({
+            user_id: user.id,
+            provider: 'sso',
+            email: email,
+            status: 'sso_profile_updated',
+            event: 'sso_profile_updated'
+          });
+        }
 
         if (mounted) {
           toast.success("Login corporativo realizado com sucesso!");
@@ -105,14 +162,15 @@ export default function AuthCallback() {
       } catch (err: any) {
         console.error("[auth-callback] Critical error:", err);
         
+        await supabase.from("auth_logs").insert({
+          provider: 'sso',
+          status: 'sso_callback_failed',
+          event: 'sso_callback_failed',
+          error_message: err.message
+        });
+
         if (mounted) {
           setError(err.message || "Erro desconhecido ao processar o login.");
-          
-          await supabase.from("auth_logs").insert({
-            provider: 'sso',
-            status: 'sso_callback_error',
-            error_message: err.message
-          });
         }
       }
     };
