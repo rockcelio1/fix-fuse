@@ -460,7 +460,7 @@ export default function NewTicketPage() {
                   checkPendingEvaluation();
                 }} 
               />
-              <div className="mt-8 p-6 rounded-2xl border-8 animate-rotating-light-border bg-background/95 backdrop-blur-xl flex flex-col items-center justify-center gap-3 shadow-[0_0_30px_rgba(233,117,36,0.3)]">
+              <div className="mt-8 p-6 rounded-2xl border-8 animate-rotating-light-border bg-background/95 backdrop-blur-xl flex flex-col items-center justify-center gap-3 shadow-[0_0_30px_rgba(233,117,36,0.3)] min-w-[200px]">
                 <p className="text-center text-sm font-black uppercase tracking-tighter flex items-center gap-2 flex-wrap justify-center relative z-10">
                   <span className="text-foreground">⚠️ AVALIAÇÃO OBRIGATÓRIA:</span>
                   <span className="text-primary whitespace-nowrap">Nº CHAMADO:</span>
