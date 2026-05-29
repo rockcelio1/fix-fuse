@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_chat_logs: {
+        Row: {
+          ai_response: string
+          created_at: string
+          id: string
+          metadata: Json | null
+          system_prompt: string | null
+          user_id: string | null
+          user_message: string
+        }
+        Insert: {
+          ai_response: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          system_prompt?: string | null
+          user_id?: string | null
+          user_message: string
+        }
+        Update: {
+          ai_response?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          system_prompt?: string | null
+          user_id?: string | null
+          user_message?: string
+        }
+        Relationships: []
+      }
       ai_settings: {
         Row: {
           active_provider: string

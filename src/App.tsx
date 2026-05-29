@@ -32,6 +32,7 @@ import EvaluationsDashboard from "./routes/admin.evaluations.tsx";
 import EmailSettingsPage from "./routes/admin.email-settings.tsx";
 import EmailLogsPage from "./routes/admin.email-logs.tsx";
 import AuthLogsPage from "./routes/admin.auth-logs.tsx";
+import AILogsPage from "./routes/admin.ai-logs.tsx";
 import ForgotPasswordPage from "./routes/forgot-password.tsx";
 import ResetPasswordPage from "./routes/reset-password.tsx";
 import AuthCallback from "./routes/auth.callback";
@@ -138,6 +139,7 @@ function Layout() {
                   { label: "Chamados", icon: Ticket, to: "/chamados" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { label: "E-mail", icon: Mail, to: "/admin/email-settings", adminOnly: true },
+                  { label: "Conversas IA", icon: Bot, to: "/admin/ai-logs", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
                   { label: "Conhecimento", icon: FileText, to: "/knowledge" },
                 ].map((item) => {
@@ -271,6 +273,7 @@ export default function App() {
               <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
               <Route path="/admin/email-logs" element={<EmailLogsPage />} />
               <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
+              <Route path="/admin/ai-logs" element={<AILogsPage />} />
               <Route path="/assets" element={<AssetListPage />} />
               <Route path="/assets/:assetId" element={<AssetDetailPage />} />
               <Route path="/knowledge" element={<KnowledgeBasePage />} />

@@ -19,6 +19,16 @@ serve(async (req) => {
     const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
+    // Get user from auth header
+    const authHeader = req.headers.get("Authorization")?.split(" ")[1];
+    let userId = null;
+    if (authHeader) {
+      const { data: { user }, error: userError } = await supabase.auth.getUser(authHeader);
+      if (!userError && user) {
+        userId = user.id;
+      }
+    }
+
     // Fetch AI settings
     const { data: aiSettings, error: settingsError } = await supabase
       .from("ai_settings")
@@ -31,6 +41,7 @@ serve(async (req) => {
     const defaultSystemPrompt = `Você é o Assistente Inteligente da FACOM (Central de Chamados). 
 Seu objetivo é ajudar o usuário a resolver problemas técnicos simples (TI, Manutenção, Sistemas) ANTES de ele precisar abrir um chamado oficial.
 Seja conciso, educado e forneça passos práticos.
+Suas respostas devem ser sempre em português brasileiro.
 Se o problema parecer complexo ou exigir intervenção física técnica, sugira gentilmente que ele abra o chamado.
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
@@ -122,6 +133,24 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
     }
 
     if (!reply) reply = "Desculpe, não consegui processar sua dúvida agora.";
+
+    // SAVE CONVERSATION LOG
+    try {
+      await supabase.from("ai_chat_logs").insert({
+        user_id: userId,
+        user_message: message,
+        ai_response: reply,
+        system_prompt: systemPrompt,
+        metadata: {
+          history_length: history?.length || 0,
+          has_image: !!image_url,
+          provider: aiSettings?.active_provider || "lovable"
+        }
+      });
+    } catch (logError) {
+      console.error("Failed to log AI conversation:", logError);
+      // Don't throw, we still want to return the reply
+    }
 
     return new Response(JSON.stringify({ reply }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
