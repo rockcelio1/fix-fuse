@@ -116,7 +116,9 @@ export async function sendEmail({
       purpose: 'transactional',
       label: finalTemplateName,
       queued_at: new Date().toISOString(),
-      template_props
+      template_props,
+      manual_trigger,
+      button_confirmed
     },
   });
 
