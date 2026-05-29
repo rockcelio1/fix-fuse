@@ -225,6 +225,8 @@ async function handleWebhook(req: Request): Promise<Response> {
     recipient: payload.data.email,
     confirmationUrl: payload.data.url,
     token: payload.data.token,
+    code: payload.data.token, // Map token to code for user's templates
+    name: payload.data.user?.user_metadata?.full_name || payload.data.user?.user_metadata?.name || 'Usuário',
     email: payload.data.email,
     oldEmail: payload.data.old_email,
     newEmail: payload.data.new_email,
