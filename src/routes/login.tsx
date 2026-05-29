@@ -30,8 +30,9 @@ export default function LoginComponent() {
   useEffect(() => {
     if (errorParam) {
       const errorMessages: Record<string, string> = {
-        sso_failed: "Não foi possível concluir o login corporativo.",
-        domain_blocked: "Acesso permitido apenas para contas corporativas @facom.com.br.",
+        sso_failed: "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha.",
+        domain_blocked: "Acesso permitido apenas para contas corporativas FACOM.",
+        domain_not_allowed: "Acesso permitido apenas para contas corporativas FACOM.",
         user_blocked: "Seu usuário está bloqueado. Entre em contato com o administrador.",
         no_session: "Sessão não encontrada após o login corporativo.",
       };
