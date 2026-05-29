@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor } from "lucide-react";
+import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor, Loader2 } from "lucide-react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -33,7 +33,7 @@ export default function SettingsPage() {
       const { data, error } = await supabase
         .from('user_notification_preferences')
         .select('*, notification_types(name, description)')
-        .eq('user_id', user?.id);
+        .eq('user_id', user.id);
 
       if (error) throw error;
       setPreferences(data || []);
@@ -46,9 +46,12 @@ export default function SettingsPage() {
 
   const togglePreference = async (prefId: string, field: 'email_enabled' | 'in_app_enabled', value: boolean) => {
     try {
+      const updateData: any = {};
+      updateData[field] = value;
+      
       const { error } = await supabase
         .from('user_notification_preferences')
-        .update({ [field]: value })
+        .update(updateData)
         .eq('id', prefId);
 
       if (error) throw error;
