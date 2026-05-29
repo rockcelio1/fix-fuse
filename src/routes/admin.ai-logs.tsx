@@ -488,7 +488,7 @@ function HealthCard({ title, value, icon: Icon, onClick, status = "online" }: an
   );
 }
 
-function SystemDetailDialog({ detail, onClose, data }: any) {
+function SystemDetailDialog({ detail, onClose, data, user, onRefresh }: any) {
   const [isTechnicalOpen, setIsTechnicalOpen] = useState(false);
   if (!detail) return null;
 
