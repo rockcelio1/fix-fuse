@@ -1,7 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-// Removed smtp-helper import
-
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -309,6 +307,9 @@ serve(async (req) => {
         summary: { imported, alreadyExists, errors } 
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "forgot-password") {
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
@@ -414,9 +415,6 @@ serve(async (req) => {
     }
 
     throw new Error("Ação inválida.");
-    }
-
-    throw new Error("Ação inválida.");
 
   } catch (error) {
     console.error("Function error:", error);
@@ -460,4 +458,3 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
     throw new Error("Erro ao enviar e-mail de confirmação.");
   }
 }
-
