@@ -206,7 +206,7 @@ serve(async (req) => {
           <p>Recebemos uma solicitação para recuperação de senha.</p>
           <p>Use o código abaixo para criar uma nova senha:</p>
           <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
-            \${otp}
+            ${otp}
           </div>
           <p>Este código expira em 15 minutos.</p>
           <p>Se você não solicitou esta recuperação, ignore esta mensagem.</p>
@@ -288,10 +288,10 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
   const subject = "Código de confirmação - FACOM Service Desk";
   const html = `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-      <p>Olá, \${fullName}.</p>
+      <p>Olá, ${fullName}.</p>
       <p>Seu código de confirmação é:</p>
       <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
-        \${otp}
+        ${otp}
       </div>
       <p>Este código expira em 15 minutos.</p>
       <p>Se você não solicitou este cadastro, ignore esta mensagem.</p>
