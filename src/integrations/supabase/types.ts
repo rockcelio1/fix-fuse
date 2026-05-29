@@ -292,9 +292,11 @@ export type Database = {
           created_at: string | null
           email: string | null
           error_message: string | null
+          event: string | null
           id: string
           metadata: Json | null
           provider: string
+          redirect_url: string | null
           status: string
           user_id: string | null
         }
@@ -302,9 +304,11 @@ export type Database = {
           created_at?: string | null
           email?: string | null
           error_message?: string | null
+          event?: string | null
           id?: string
           metadata?: Json | null
           provider: string
+          redirect_url?: string | null
           status: string
           user_id?: string | null
         }
@@ -312,9 +316,11 @@ export type Database = {
           created_at?: string | null
           email?: string | null
           error_message?: string | null
+          event?: string | null
           id?: string
           metadata?: Json | null
           provider?: string
+          redirect_url?: string | null
           status?: string
           user_id?: string | null
         }

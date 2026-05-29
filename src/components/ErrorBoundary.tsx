@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="space-y-2">
               <h1 className="text-2xl font-black tracking-tighter uppercase facom-text-shimmer">Ocorreu uma falha</h1>
               <p className="text-muted-foreground text-sm font-medium">
-                Não foi possível carregar esta página. Isso pode ser devido a um erro temporário ou problema de conexão.
+                Ocorreu uma falha ao carregar esta página. Isso pode ser devido a um erro temporário ou problema de conexão.
               </p>
             </div>
 
