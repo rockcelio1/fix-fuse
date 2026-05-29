@@ -74,7 +74,13 @@ export default function LoginComponent() {
           status: 'sso_failed_to_start',
           event: 'sso_api_error',
           error_message: error.message,
-          metadata: { error_details: error }
+          metadata: { 
+            error_details: {
+              message: error.message,
+              status: error.status,
+              name: error.name
+            }
+          }
         });
 
         if (error.message.includes("not configured")) {
