@@ -60,12 +60,13 @@ async function moveToDlq(
   reason: string
 ): Promise<void> {
   const payload = msg.message
-  await supabase.from('email_send_log').insert({
-    message_id: payload.message_id,
+  await supabase.from('email_send_logs').insert({
     template_name: (payload.label || queue) as string,
-    recipient_email: payload.to,
-    status: 'dlq',
+    email_to: payload.to,
+    status: 'failed',
     error_message: reason,
+    subject: payload.subject,
+    provider: 'lovable_emails'
   })
   const { error } = await supabase.rpc('move_to_dlq', {
     source_queue: queue,
@@ -271,11 +272,13 @@ Deno.serve(async (req) => {
         )
 
         // Log success
-        await supabase.from('email_send_log').insert({
-          message_id: payload.message_id,
+        await supabase.from('email_send_logs').insert({
           template_name: payload.label || queue,
-          recipient_email: payload.to,
+          email_to: payload.to,
           status: 'sent',
+          subject: payload.subject,
+          provider: 'lovable_emails',
+          sent_at: new Date().toISOString()
         })
 
         // Delete from queue
@@ -298,12 +301,13 @@ Deno.serve(async (req) => {
         })
 
         if (isRateLimited(error)) {
-          await supabase.from('email_send_log').insert({
-            message_id: payload.message_id,
+          await supabase.from('email_send_logs').insert({
             template_name: payload.label || queue,
-            recipient_email: payload.to,
+            email_to: payload.to,
             status: 'rate_limited',
             error_message: errorMsg.slice(0, 1000),
+            subject: payload.subject,
+            provider: 'lovable_emails'
           })
 
           const retryAfterSecs = getRetryAfterSeconds(error)
@@ -335,12 +339,13 @@ Deno.serve(async (req) => {
         }
 
         // Log non-429 failures to track real retry attempts.
-        await supabase.from('email_send_log').insert({
-          message_id: payload.message_id,
+        await supabase.from('email_send_logs').insert({
           template_name: payload.label || queue,
-          recipient_email: payload.to,
+          email_to: payload.to,
           status: 'failed',
           error_message: errorMsg.slice(0, 1000),
+          subject: payload.subject,
+          provider: 'lovable_emails'
         })
         if (payload?.message_id && typeof payload.message_id === 'string') {
           failedAttemptsByMessageId.set(payload.message_id, failedAttempts + 1)
