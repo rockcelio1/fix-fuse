@@ -358,6 +358,23 @@ export default function EmailSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <AlertDialogContent className="glass-card">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-black uppercase tracking-tight">Confirmar Envio de Teste</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm">
+              Deseja realmente enviar um e-mail de teste para <strong className="text-primary">{testEmail}</strong>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="font-bold">Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmAndSendTestEmail} className="font-bold bg-primary hover:bg-primary/90">
+              Confirmar envio
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
