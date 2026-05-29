@@ -38,6 +38,11 @@ import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
 
 export default function DashboardComponent() {
+  const isFetching = useIsFetching();
+  const isMutating = useIsMutating();
+  const processingCount = isFetching + isMutating;
+  const duration = processingCount === 0 ? 8 : Math.max(0.4, 4 / (1 + processingCount));
+
 
 const container = {
   hidden: { opacity: 0 },
