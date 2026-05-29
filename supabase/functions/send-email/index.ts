@@ -128,7 +128,9 @@ serve(async (req) => {
       last_message,
       solution,
       type: logTemplateName,
-      code: customMessage // Usado para códigos OTP passados via message
+      code: customMessage,
+      manual_trigger,
+      button_confirmed
     };
 
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
