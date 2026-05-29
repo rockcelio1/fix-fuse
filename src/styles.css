@@ -395,3 +395,96 @@
   width: 100%;
   height: 100%;
 }
+
+/* Nova animação clássica e compassada pedida pelo usuário */
+@keyframes rotating-border-classic {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.assistant-rotating-border {
+  position: relative;
+  padding: 6px;
+  background: transparent;
+  border-radius: 9999px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 30px rgba(233, 117, 36, 0.3);
+}
+
+.assistant-rotating-border::before {
+  content: "";
+  position: absolute;
+  width: 250%;
+  height: 250%;
+  background: conic-gradient(
+    from 0deg,
+    var(--facom-orange) 0deg,
+    var(--facom-yellow) 90deg,
+    var(--facom-blue) 180deg,
+    var(--facom-orange) 360deg
+  );
+  animation: rotating-border-classic 5s linear infinite;
+  z-index: 0;
+}
+
+.assistant-rotating-border::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--primary);
+  border-radius: 9999px;
+  z-index: 1;
+}
+
+.assistant-rotating-border > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Versão retangular para botões de tela */
+.assistant-rotating-border-rect {
+  position: relative;
+  padding: 6px;
+  background: transparent;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 40px rgba(233, 117, 36, 0.4);
+}
+
+.assistant-rotating-border-rect::before {
+  content: "";
+  position: absolute;
+  width: 250%;
+  height: 250%;
+  background: conic-gradient(
+    from 0deg,
+    var(--facom-orange) 0deg,
+    var(--facom-yellow) 90deg,
+    var(--facom-blue) 180deg,
+    var(--facom-orange) 360deg
+  );
+  animation: rotating-border-classic 5s linear infinite;
+  z-index: 0;
+}
+
+.assistant-rotating-border-rect::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--primary);
+  border-radius: 1rem;
+  z-index: 1;
+}
+
+.assistant-rotating-border-rect > * {
+  position: relative;
+  z-index: 2;
+}
+
+
