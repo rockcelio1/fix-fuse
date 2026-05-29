@@ -9,6 +9,7 @@ import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
 import { RecoveryEmail } from '../_shared/email-templates/recovery.tsx'
 import { EmailChangeEmail } from '../_shared/email-templates/email-change.tsx'
 import { ReauthenticationEmail } from '../_shared/email-templates/reauthentication.tsx'
+import { WelcomeEmail } from '../_shared/email-templates/welcome.tsx'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,13 +18,15 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Confirm your email',
-  invite: "You've been invited",
-  magiclink: 'Your login link',
-  recovery: 'Reset your password',
-  email_change: 'Confirm your new email',
-  reauthentication: 'Your verification code',
+  signup: 'Código de confirmação - FACOM Service Desk',
+  invite: "Você foi convidado - FACOM Service Desk",
+  magiclink: 'Seu link de acesso - FACOM Service Desk',
+  recovery: 'Recuperação de senha - FACOM Service Desk',
+  email_change: 'Confirmação de alteração de e-mail - FACOM Service Desk',
+  reauthentication: 'Seu código de verificação - FACOM Service Desk',
+  welcome: 'Bem-vindo ao FACOM Service Desk',
 }
+
 
 // Template mapping
 const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
@@ -33,7 +36,9 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
   recovery: RecoveryEmail,
   email_change: EmailChangeEmail,
   reauthentication: ReauthenticationEmail,
+  welcome: WelcomeEmail,
 }
+
 
 // Configuration
 const SITE_NAME = "fix-fuse"
@@ -225,10 +230,13 @@ async function handleWebhook(req: Request): Promise<Response> {
     recipient: payload.data.email,
     confirmationUrl: payload.data.url,
     token: payload.data.token,
+    code: payload.data.token, // Map token to code for my templates
     email: payload.data.email,
     oldEmail: payload.data.old_email,
     newEmail: payload.data.new_email,
+    name: payload.data.email?.split('@')[0] || 'usuário',
   }
+
 
   // Render React Email to HTML and plain text
   const html = await renderAsync(React.createElement(EmailTemplate, templateProps))
