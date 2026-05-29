@@ -12,6 +12,8 @@ export interface SendEmailOptions {
   related_user_id?: string;
   related_ticket_id?: string;
   recipient_name?: string;
+  manual_trigger?: boolean;
+  button_confirmed?: boolean;
   supabaseClient: ReturnType<typeof createClient>;
 }
 
