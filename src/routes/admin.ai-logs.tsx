@@ -103,11 +103,12 @@ export default function AdminHealthAndBackupPage() {
           if (payload.new.status === 'completed' || payload.new.status === 'failed') {
             fetchPackages();
             if (payload.new.status === 'completed') {
-              toast.success("Exportação concluída!");
+              toast.success("Exportação concluída com sucesso!");
             } else {
               toast.error("Erro na exportação: " + payload.new.error_message);
             }
-            setTimeout(() => setActiveJob(null), 5000);
+            // Re-ativar botões imediatamente ao concluir ou falhar
+            setActiveJob(null);
           }
         }
       })
