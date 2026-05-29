@@ -210,6 +210,8 @@ export default function EmailLogsPage() {
                         {log.message_id ? `${log.message_id.substring(0, 8)}...` : '-'}
                       </TableCell>
                       <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+
                           <Button 
                             variant="ghost" 
                             size="sm" 
