@@ -210,15 +210,17 @@ export default function EmailLogsPage() {
                         {log.message_id ? `${log.message_id.substring(0, 8)}...` : '-'}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
                           <Button 
                             variant="ghost" 
                             size="sm" 
                             onClick={() => handleResend(log)}
-                            title="Reenviar e-mail"
+                            disabled={!(log.recipient_email || log.email_to)}
+                            title={(log.recipient_email || log.email_to) ? "Reenviar e-mail" : "Este registro não possui e-mail de destinatário."}
                             className="h-8 w-8 p-0"
                           >
                             <Send className="h-3 w-3" />
+                          </Button>
+
                           </Button>
                           {log.error_message && (
                             <Button
