@@ -129,13 +129,14 @@ export function HelpAssistant() {
               onClick={() => setIsOpen(true)}
             >
               <Bot className="h-10 w-10 animate-float" />
-              <div className="flex flex-col items-center leading-none">
-                <span className="text-[10px] font-black uppercase tracking-tighter">Assistente</span>
-                <span className="text-[10px] font-black uppercase tracking-tighter text-facom-yellow">Virtual</span>
+              <div className="flex flex-col items-center leading-tight">
+                <span className="text-[11px] font-black uppercase tracking-tighter">Assistente</span>
+                <span className="text-[11px] font-black uppercase tracking-tighter text-facom-yellow">Virtual</span>
               </div>
             </Button>
           </div>
         </PopoverTrigger>
+
 
         <PopoverContent className="w-80 p-0 border-none glass-card shadow-2xl mr-4 mb-4 overflow-hidden" side="top" align="end">
           <div className="bg-primary p-4 text-primary-foreground flex justify-between items-center">
