@@ -18,7 +18,7 @@ serve(async (req) => {
   }
 
   try {
-    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name, category, requester_name, last_message, solution } = await req.json();
+    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name, category, requester_name, last_message, solution, manual_trigger, button_confirmed } = await req.json();
 
     if (!to) {
       return new Response(
