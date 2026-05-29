@@ -241,7 +241,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           user_id: ticket.user_id,
           title: "Seu chamado está em atendimento",
           body: `O técnico ${user?.full_name} começou a atender o chamado ${ticket.ticket_number}.`,
-          link: `/tickets/${ticket.id}`
+          link: `/chamados/${ticket.id}`
+
         }).then();
       }
     },
@@ -289,7 +290,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           user_id: ticket.user_id,
           title: "Chamado Resolvido - Avaliação Necessária",
           body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
-          link: `/tickets/${ticket.id}`
+          link: `/chamados/${ticket.id}`
+
         }).then();
 
         // Enviar e-mail via Edge Function
@@ -356,7 +358,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           user_id: ticket.assigned_to,
           title: "Chamado Reaberto",
           body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
-          link: `/tickets/${ticket.id}`
+          link: `/chamados/${ticket.id}`
         }).then();
       }
     },
