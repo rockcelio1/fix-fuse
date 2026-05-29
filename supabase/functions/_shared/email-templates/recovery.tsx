@@ -39,4 +39,3 @@ const container = { padding: '20px', maxWidth: '560px' }
 const text = { fontSize: '16px', color: '#333', lineHeight: '1.5', margin: '0 0 10px' }
 const codeBox = { backgroundColor: '#f4f4f4', padding: '10px 20px', margin: '20px 0', display: 'inline-block' }
 const codeStyle = { fontSize: '24px', fontWeight: 'bold' as const, color: '#000' }
-const footer = { fontSize: '14px', color: '#666', marginTop: '30px', borderTop: '1px solid #eee', paddingTop: '20px' }

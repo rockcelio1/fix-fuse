@@ -212,7 +212,13 @@ async function handleWebhook(req: Request): Promise<Response> {
   // The email action type is in payload.data.action_type (e.g., "signup", "recovery")
   // payload.type is the hook event type ("auth")
   const emailType = payload.data.action_type
-  console.log('Received auth event', { emailType, email: payload.data.email, run_id })
+  const logTemplateName = {
+    signup: 'confirmacao_cadastro',
+    welcome: 'boas_vindas',
+    recovery: 'recuperacao_senha'
+  }[emailType] || emailType;
+
+  console.log('Received auth event', { emailType, logTemplateName, email: payload.data.email, run_id })
 
   const EmailTemplate = EMAIL_TEMPLATES[emailType]
   if (!EmailTemplate) {
@@ -253,11 +259,12 @@ async function handleWebhook(req: Request): Promise<Response> {
   const messageId = crypto.randomUUID()
 
   // Log pending BEFORE enqueue so we have a record even if enqueue crashes
-  await supabase.from('email_send_log').insert({
-    message_id: messageId,
-    template_name: emailType,
-    recipient_email: payload.data.email,
+  await supabase.from('email_send_logs').insert({
+    template_name: logTemplateName,
+    email_to: payload.data.email,
     status: 'pending',
+    subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+    provider: 'lovable_emails'
   })
 
   const { error: enqueueError } = await supabase.rpc('enqueue_email', {
@@ -272,19 +279,20 @@ async function handleWebhook(req: Request): Promise<Response> {
       html,
       text,
       purpose: 'transactional',
-      label: emailType,
+      label: logTemplateName,
       queued_at: new Date().toISOString(),
     },
   })
 
   if (enqueueError) {
     console.error('Failed to enqueue auth email', { error: enqueueError, run_id, emailType })
-    await supabase.from('email_send_log').insert({
-      message_id: messageId,
-      template_name: emailType,
-      recipient_email: payload.data.email,
+    await supabase.from('email_send_logs').insert({
+      template_name: logTemplateName,
+      email_to: payload.data.email,
       status: 'failed',
       error_message: 'Failed to enqueue email',
+      subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+      provider: 'lovable_emails'
     })
     return new Response(JSON.stringify({ error: 'Failed to enqueue email' }), {
       status: 500,

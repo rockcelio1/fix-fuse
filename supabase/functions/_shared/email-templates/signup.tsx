@@ -1,7 +1,7 @@
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
 import {
-  Body, Container, Head, Heading, Html, Preview, Text, Section,
+  Body, Container, Head, Html, Preview, Text, Section,
 } from 'npm:@react-email/components@0.0.22'
 import { Signature } from './Signature.tsx'
 
@@ -38,4 +38,3 @@ const container = { padding: '20px', maxWidth: '560px' }
 const text = { fontSize: '16px', color: '#333', lineHeight: '1.5', margin: '0 0 10px' }
 const codeBox = { backgroundColor: '#f4f4f4', padding: '10px 20px', margin: '20px 0', display: 'inline-block' }
 const codeStyle = { fontSize: '24px', fontWeight: 'bold' as const, color: '#000' }
-const footer = { fontSize: '14px', color: '#666', marginTop: '30px', borderTop: '1px solid #eee', paddingTop: '20px' }

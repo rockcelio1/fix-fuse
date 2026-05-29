@@ -416,7 +416,7 @@ export type Database = {
         }
         Relationships: []
       }
-      email_send_log: {
+      email_send_logs: {
         Row: {
           context: string | null
           created_at: string

@@ -18,7 +18,7 @@ serve(async (req) => {
   }
 
   try {
-    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name } = await req.json();
+    const { to, type, subject: customSubject, message: customMessage, related_user_id, related_ticket_id, ticket_number, ticket_title, priority, tech_name, category, requester_name, last_message, solution } = await req.json();
 
     if (!to) {
       return new Response(
@@ -34,19 +34,37 @@ serve(async (req) => {
     let subject = customSubject || "Notificação - FACOM Service Desk";
     let content = customMessage || "Mensagem do sistema.";
 
-    if (type === 'test') {
+    let logTemplateName = type || 'transactional';
+    if (type === 'teste_envio' || type === 'test') {
       subject = "Teste de envio - FACOM Service Desk";
       content = "Este é um e-mail de teste do sistema FACOM Service Desk. Se você recebeu esta mensagem, as configurações do Lovable Emails estão corretas.";
+      logTemplateName = 'teste_envio';
+    } else if (type === 'novo_chamado_aberto' || type === 'opened') {
+      subject = `Novo chamado aberto - ${ticket_number}`;
+      logTemplateName = 'novo_chamado_aberto';
+    } else if (type === 'chamado_atribuido' || type === 'assigned') {
+      subject = `Chamado atribuído - ${ticket_number}`;
+      logTemplateName = 'chamado_atribuido';
+    } else if (type === 'nova_resposta_chamado' || type === 'updated') {
+      subject = `Nova resposta no chamado - ${ticket_number}`;
+      logTemplateName = 'nova_resposta_chamado';
+    } else if (type === 'chamado_resolvido' || type === 'resolved') {
+      subject = `Chamado resolvido - ${ticket_number}`;
+      logTemplateName = 'chamado_resolvido';
     }
 
     const templateProps = {
       siteName: "FACOM Service Desk",
-      name: to.split('@')[0], // Default if not provided
+      name: to.split('@')[0],
       ticket_number,
       ticket_title,
+      category,
       priority,
       technician_name: tech_name,
-      type: type || 'test'
+      requester_name,
+      last_message,
+      solution,
+      type: logTemplateName
     };
 
     const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
@@ -58,11 +76,11 @@ serve(async (req) => {
       content,
       html,
       text,
-      context: type || "general",
+      context: logTemplateName,
       related_user_id,
       related_ticket_id,
       supabaseClient: supabase,
-      template_name: type || "transactional",
+      template_name: logTemplateName,
       template_props: templateProps
     });
 
