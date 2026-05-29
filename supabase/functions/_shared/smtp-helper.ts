@@ -132,7 +132,7 @@ export async function sendEmail({
       related_user_id, related_ticket_id
     });
     
-    await logEmail(supabaseClient, { to, fromEmail, subject, template_name: finalTemplateName, status: 'queued', related_user_id, related_ticket_id });
+    await logEmail(supabaseClient, { to, fromEmail, subject, template_name: finalTemplateName, status: 'queued', related_user_id, related_ticket_id, manual_trigger, button_confirmed });
     return { success: true, queued: true, message: "E-mail colocado na fila de envio." };
   }
 
