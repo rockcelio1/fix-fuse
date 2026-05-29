@@ -9,6 +9,7 @@ import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
 import { RecoveryEmail } from '../_shared/email-templates/recovery.tsx'
 import { EmailChangeEmail } from '../_shared/email-templates/email-change.tsx'
 import { ReauthenticationEmail } from '../_shared/email-templates/reauthentication.tsx'
+import { WelcomeEmail } from '../_shared/email-templates/welcome.tsx'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -23,6 +24,7 @@ const EMAIL_SUBJECTS: Record<string, string> = {
   recovery: 'Recuperação de senha - FACOM Service Desk',
   email_change: 'Confirme seu novo e-mail - FACOM Service Desk',
   reauthentication: 'Seu código de verificação - FACOM Service Desk',
+  welcome: 'Bem-vindo ao FACOM Service Desk',
 }
 
 // Template mapping
@@ -33,6 +35,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
   recovery: RecoveryEmail,
   email_change: EmailChangeEmail,
   reauthentication: ReauthenticationEmail,
+  welcome: WelcomeEmail,
 }
 
 // Configuration
