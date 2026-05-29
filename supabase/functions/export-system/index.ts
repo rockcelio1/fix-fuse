@@ -302,26 +302,45 @@ echo "Instalação Linux concluída!"
 
 
     const backupSh = `#!/bin/bash
-# SCRIPT DE BACKUP AUTOMATIZADO
-BACKUP_DIR=\${BACKUP_PATH:-/opt/chamados-facom/backups}
-mkdir -p $BACKUP_DIR
+# SCRIPT DE BACKUP AUTOMATIZADO CHAMADOS FACOM
+set -e
+
+# Configurações
+BACKUP_DIR=\${BACKUP_PATH:-./backups}
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-FILE="$BACKUP_DIR/backup_$TIMESTAMP.tar.gz"
+RETENTION_DAYS=\${BACKUP_RETENTION_DAYS:-30}
 
-echo "Iniciando backup em $FILE..."
+mkdir -p $BACKUP_DIR
+echo "Iniciando backup [$TIMESTAMP]..."
 
-# Backup do banco de dados (se estiver no docker)
+# 1. Backup do Banco de Dados
 if command -v docker &> /dev/null && [ "$(docker ps -q -f name=db)" ]; then
-    docker exec db pg_dump -U facom_user chamados_facom > database/last_dump.sql
+    echo "Exportando banco via Docker..."
+    docker exec db pg_dump -U \${POSTGRES_USER:-facom_user} \${POSTGRES_DB:-chamados_facom} > database/backup_db_$TIMESTAMP.sql
+else
+    echo "Exportando banco via PostgreSQL Local..."
+    pg_dump -U \${POSTGRES_USER:-facom_user} \${POSTGRES_DB:-chamados_facom} > database/backup_db_$TIMESTAMP.sql
 fi
 
-tar -czf $FILE config/ .env app/ database/last_dump.sql
-echo "Backup concluído."
+# 2. Compactar tudo
+echo "Criando arquivo comprimido..."
+tar -czf $BACKUP_DIR/full_backup_$TIMESTAMP.tar.gz \
+    config/ \
+    app/ \
+    database/backup_db_$TIMESTAMP.sql \
+    logs/
 
-# Retenção
-find $BACKUP_DIR -name "backup_*.tar.gz" -mtime +\${BACKUP_RETENTION_DAYS:-30} -delete
+# 3. Limpar dump temporário
+rm database/backup_db_$TIMESTAMP.sql
+
+# 4. Política de Retenção
+echo "Limpando backups antigos (mais de $RETENTION_DAYS dias)..."
+find $BACKUP_DIR -name "full_backup_*.tar.gz" -mtime +$RETENTION_DAYS -delete
+
+echo "Backup concluído com sucesso: $BACKUP_DIR/full_backup_$TIMESTAMP.tar.gz"
 `
     await addFile("installer/backup.sh", backupSh)
+
 
     const restoreSh = `#!/bin/bash
 # SCRIPT DE RESTAURAÇÃO
