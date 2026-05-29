@@ -51,10 +51,25 @@ const queryClient = new QueryClient({
   },
 });
 
+function useProcessingDuration() {
+  const isFetching = useIsFetching();
+  const isMutating = useIsMutating();
+  const count = isFetching + isMutating;
+  
+  useEffect(() => {
+    const duration = count === 0 ? 5 : Math.max(0.4, 3 / (1 + count));
+    document.documentElement.style.setProperty('--processing-rotation-duration', `${duration}s`);
+  }, [count]);
+
+  if (count === 0) return 5;
+  return Math.max(0.4, 3 / (1 + count));
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useCurrentUser();
   const navigate = useNavigate();
   const location = useLocation();
+  const duration = useProcessingDuration();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -69,7 +84,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
           src={facomLogo}
           alt="FACOM"
           animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: 3, ease: "linear" }}
+          transition={{ repeat: Infinity, duration, ease: "linear" }}
           className="h-20 w-20"
         />
       </div>
