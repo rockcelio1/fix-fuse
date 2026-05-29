@@ -341,14 +341,26 @@ export default function AdminHealthAndBackupPage() {
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge variant="outline" className="uppercase text-[9px] font-black tracking-tighter">
-                        {pkg.package_type}
+                        {pkg.package_type} {pkg.installer_type ? `(${pkg.installer_type})` : ''}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center text-sm font-medium">
-                      {format(new Date(pkg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                    <TableCell className="text-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <Badge variant={pkg.status === 'completed' ? 'default' : 'secondary'} className={`uppercase text-[9px] font-black ${pkg.status === 'completed' ? 'bg-green-500' : ''}`}>
+                          {pkg.status || 'Gerando'}
+                        </Badge>
+                        {pkg.validation_status === 'valid' && (
+                          <span className="text-[8px] text-green-600 font-bold uppercase flex items-center gap-0.5">
+                            <ShieldCheck className="h-2 w-2" /> Válido
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-center text-sm font-medium opacity-70">
                       {(pkg.file_size / 1024 / 1024).toFixed(2)} MB
+                    </TableCell>
+                    <TableCell className="text-center text-sm font-medium">
+                      {format(new Date(pkg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
                     </TableCell>
                     <TableCell className="text-right pr-6 space-x-2">
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-primary hover:bg-primary/10" onClick={() => window.open(pkg.file_url, '_blank')}>
