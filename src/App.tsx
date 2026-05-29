@@ -210,10 +210,11 @@ function Layout() {
                   { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
                   { label: "Chamados", icon: Ticket, to: "/chamados" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { label: "E-mail", icon: Mail, to: "/admin/email-settings", adminOnly: true },
-                  { label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+                  { label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
+                  { label: "Saúde & Backup", icon: Activity, to: "/backup", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
-                  { label: "Conhecimento", icon: FileText, to: "/knowledge" },
+                  { label: "Conhecimento", icon: FileText, to: "/conhecimento" },
+
                 ].map((item) => {
                   if (item.adminOnly && !isAdmin) return null;
                   const isActive = location.pathname.startsWith(item.to);
@@ -241,8 +242,9 @@ function Layout() {
                 <SidebarMenuItem>
                   <SidebarMenuButton 
                     tooltip="Configurações" 
-                    isActive={location.pathname.startsWith("/settings")} 
-                    onClick={() => navigate("/settings")}
+                    isActive={location.pathname.startsWith("/configuracoes")} 
+                    onClick={() => navigate("/configuracoes")}
+
                     className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
                   >
                     <Settings />
