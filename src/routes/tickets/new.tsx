@@ -519,7 +519,7 @@ export default function NewTicketPage() {
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-8 w-full max-w-lg items-center">
-              <div className="assistant-rotating-border flex-1 w-full !rounded-2xl after:!rounded-2xl">
+              <div className="assistant-rotating-border-rect flex-1 w-full">
                 <Button 
                   variant="default" 
                   size="lg" 
@@ -530,6 +530,7 @@ export default function NewTicketPage() {
                   <span>ASSISTENTE VIRTUAL</span>
                 </Button>
               </div>
+
               <Button 
                 variant="outline" 
                 size="lg" 
