@@ -43,6 +43,7 @@ import { ptBR } from "date-fns/locale";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
+import { HelpTooltip } from "@/components/HelpTooltip";
 
 export default function AdminHealthAndBackupPage() {
   const { user } = useCurrentUser();
