@@ -28,6 +28,7 @@ export default function SettingsPage() {
   }, [user?.id]);
 
   const fetchPreferences = async () => {
+    if (!user?.id) return;
     setLoadingPrefs(true);
     try {
       const { data, error } = await supabase
