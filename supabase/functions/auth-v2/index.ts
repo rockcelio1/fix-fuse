@@ -23,7 +23,6 @@ serve(async (req) => {
     if (action === "register") {
       let userId: string | null = null;
 
-      // 1. Try to create auth user
       const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
         email,
         password,
@@ -32,13 +31,11 @@ serve(async (req) => {
       });
 
       if (authError) {
-        // If user already exists, check if it's unconfirmed - if so, resend code
         const isExisting = (authError as any).code === "email_exists" ||
           /already.*registered|already been registered/i.test(authError.message);
 
         if (!isExisting) throw authError;
 
-        // Find existing user
         const { data: list } = await supabaseClient.auth.admin.listUsers();
         const existing = list?.users?.find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
 
@@ -51,7 +48,6 @@ serve(async (req) => {
           );
         }
 
-        // Unconfirmed: update password/metadata and resend code
         await supabaseClient.auth.admin.updateUserById(existing.id, {
           password,
           user_metadata: { full_name: fullName, phone },
@@ -61,13 +57,12 @@ serve(async (req) => {
         userId = authUser.user.id;
       }
 
-      // 2. Generate 6-digit code
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const encoder = new TextEncoder();
-      const data = encoder.encode(otp);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const otpData = encoder.encode(otp);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", otpData);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
@@ -95,8 +90,8 @@ serve(async (req) => {
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
 
       const encoder = new TextEncoder();
-      const data = encoder.encode(code);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const otpData = encoder.encode(code);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", otpData);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
@@ -133,7 +128,6 @@ serve(async (req) => {
         })
         .eq("id", codeData.user_id);
 
-      // Send Welcome Email
       await supabaseClient.rpc("send_welcome_email", { p_user_id: codeData.user_id });
 
       await supabaseClient.from("user_audit_logs").insert({
@@ -148,7 +142,7 @@ serve(async (req) => {
     }
 
     if (action === "resend") {
-       const { data: profile, error: profileError } = await supabaseClient
+      const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, full_name")
         .ilike("email", email)
@@ -160,8 +154,8 @@ serve(async (req) => {
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const encoder = new TextEncoder();
-      const data = encoder.encode(otp);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const otpData = encoder.encode(otp);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", otpData);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
@@ -179,137 +173,6 @@ serve(async (req) => {
       });
     }
 
-    if (action === "create-user") {
-      const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
-        email,
-        password: password || "@@@123a",
-        email_confirm: true,
-        user_metadata: { full_name: fullName, phone },
-      });
-
-      if (authError) throw authError;
-
-      const userId = authUser.user.id;
-      
-      if (role) {
-        await supabaseClient.from("user_roles").insert({
-          user_id: userId,
-          role: role
-        });
-      }
-
-      await supabaseClient.from("profiles").update({
-        force_password_change: true,
-        status: "active",
-        email_confirmed: true,
-        full_name: fullName,
-        phone
-      }).eq("id", userId);
-
-      return new Response(JSON.stringify({ success: true, userId }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (action === "delete-user") {
-      const { userId } = body;
-      const { error } = await supabaseClient.auth.admin.deleteUser(userId);
-      if (error) throw error;
-
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (action === "bulk-update-roles") {
-      const { userIds, role: newRole } = body;
-      
-      for (const id of userIds) {
-        await supabaseClient.from("user_roles").delete().eq("user_id", id);
-        await supabaseClient.from("user_roles").insert({ user_id: id, role: newRole });
-      }
-
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (action === "export-participants") {
-      const { data: participants, error: participantsError } = await supabaseClient
-        .from("participants")
-        .select("*")
-        .eq("is_active_system", true);
-
-      if (participantsError) throw participantsError;
-
-      const defaultPassword = "@@@123a";
-      let imported = 0;
-      let alreadyExists = 0;
-      let errors = 0;
-
-      for (const p of participants) {
-        try {
-          const { data: existingProfile } = await supabaseClient
-            .from("profiles")
-            .select("id")
-            .ilike("email", p.email)
-            .maybeSingle();
-
-          if (existingProfile) {
-            alreadyExists++;
-            continue;
-          }
-
-          const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
-            email: p.email,
-            password: defaultPassword,
-            email_confirm: true,
-            user_metadata: { full_name: p.full_name, phone: p.phone },
-          });
-
-          if (authError) {
-            console.error(`Error creating auth user for ${p.email}:`, authError);
-            errors++;
-            continue;
-          }
-
-          const userId = authUser.user.id;
-
-          await supabaseClient
-            .from("profiles")
-            .update({
-              full_name: p.full_name,
-              status: "active",
-              email_confirmed: true,
-              email_confirmed_at: new Date().toISOString(),
-              force_password_change: true,
-              phone: p.phone,
-              job_title: p.job_title,
-              microsoft_user_id: p.microsoft_user_id
-            })
-            .eq("id", userId);
-
-          const userRole = p.internal_role || "solicitante";
-          await supabaseClient.from("user_roles").insert({
-            user_id: userId,
-            role: userRole
-          });
-
-          imported++;
-        } catch (err) {
-          console.error(`Failed to process participant ${p.email}:`, err);
-          errors++;
-        }
-      }
-
-      return new Response(JSON.stringify({ 
-        success: true, 
-        summary: { imported, alreadyExists, errors } 
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     if (action === "forgot-password") {
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
@@ -323,8 +186,8 @@ serve(async (req) => {
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const encoder = new TextEncoder();
-      const data = encoder.encode(otp);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const otpData = encoder.encode(otp);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", otpData);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
@@ -343,7 +206,7 @@ serve(async (req) => {
           <p>Recebemos uma solicitação para recuperação de senha.</p>
           <p>Use o código abaixo para criar uma nova senha:</p>
           <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
-            ${otp}
+            \${otp}
           </div>
           <p>Este código expira em 15 minutos.</p>
           <p>Se você não solicitou esta recuperação, ignore esta mensagem.</p>
@@ -354,12 +217,7 @@ serve(async (req) => {
       `;
 
       await supabaseClient.rpc("enqueue_email", {
-        message: {
-          to: email,
-          subject,
-          html,
-          context: "password_recovery"
-        }
+        message: { to: email, subject, html, context: "password_recovery" }
       });
 
       return new Response(JSON.stringify({ success: true }), {
@@ -371,8 +229,8 @@ serve(async (req) => {
       const { email, code, newPassword } = body;
 
       const encoder = new TextEncoder();
-      const data = encoder.encode(code);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const otpData = encoder.encode(code);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", otpData);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       const codeHash = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 
@@ -391,7 +249,6 @@ serve(async (req) => {
         throw new Error("Código inválido ou expirado.");
       }
 
-      // Update auth user password
       const { error: authError } = await supabaseClient.auth.admin.updateUserById(codeData.user_id, {
         password: newPassword,
       });
@@ -414,47 +271,42 @@ serve(async (req) => {
       });
     }
 
-    throw new Error("Ação inválida.");
+    // Default response for unhandled actions
+    return new Response(JSON.stringify({ success: false, error: "Ação inválida." }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error("Function error:", error);
     return new Response(JSON.stringify({ success: false, error: error.message }), {
-      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
 
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
-  try {
-    const subject = "Código de confirmação - FACOM Service Desk";
-    const html = `
-      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-        <p>Olá, ${fullName}.</p>
-        <p>Seu código de confirmação é:</p>
-        <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
-          ${otp}
-        </div>
-        <p>Este código expira em 15 minutos.</p>
-        <p>Se você não solicitou este cadastro, ignore esta mensagem.</p>
-        <p style="margin-top: 40px; font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 20px;">
-          FACOM F de Almeida Construcoes LTDA
-        </p>
+  const subject = "Código de confirmação - FACOM Service Desk";
+  const html = `
+    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+      <p>Olá, \${fullName}.</p>
+      <p>Seu código de confirmação é:</p>
+      <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
+        \${otp}
       </div>
-    `;
+      <p>Este código expira em 15 minutos.</p>
+      <p>Se você não solicitou este cadastro, ignore esta mensagem.</p>
+      <p style="margin-top: 40px; font-size: 12px; color: #666; border-top: 1px solid #eee; padding-top: 20px;">
+        FACOM F de Almeida Construcoes LTDA
+      </p>
+    </div>
+  `;
 
-    const { data, error } = await supabaseClient.rpc("enqueue_email", {
-      message: {
-        to: recipientEmail,
-        subject,
-        html,
-        context: "verification"
-      }
-    });
+  const { error } = await supabaseClient.rpc("enqueue_email", {
+    message: { to: recipientEmail, subject, html, context: "verification" }
+  });
 
-    if (error) throw error;
-  } catch (err) {
-    console.error("Error in sendEmail:", err);
+  if (error) {
+    console.error("Error in sendEmail:", error);
     throw new Error("Erro ao enviar e-mail de confirmação.");
   }
 }
