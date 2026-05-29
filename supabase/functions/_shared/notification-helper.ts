@@ -61,6 +61,7 @@ export async function notifyUser({
     // Log that email was skipped due to preference
     if (email_options) {
       await supabaseClient.from('email_send_logs').insert({
+        recipient_email: email_options.to,
         email_to: email_options.to,
         subject: email_options.subject,
         template_name: email_options.template_name || type,

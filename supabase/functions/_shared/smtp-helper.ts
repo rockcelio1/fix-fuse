@@ -35,6 +35,7 @@ export async function sendEmail({
   // Log pending
   await supabaseClient.from('email_send_logs').insert({
     id: logId,
+    recipient_email: to,
     email_to: to,
     subject: subject,
     template_name: template_name || context,

@@ -1,9 +1,10 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { ShieldAlert, RefreshCw, Home, LogIn } from "lucide-react";
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Home, LogIn, RefreshCw } from 'lucide-react';
 
 interface Props {
-  children: ReactNode;
+  children: React.ReactNode;
 }
 
 interface State {
@@ -11,70 +12,47 @@ interface State {
   error: Error | null;
 }
 
-export class ErrorBoundary extends Component<Props, State> {
-  public state: State = {
-    hasError: false,
-    error: null,
-  };
+export class ErrorBoundary extends React.Component<Props, State> {
+  constructor(props: Props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
 
-  public static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error) {
     return { hasError: true, error };
   }
 
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error("Uncaught error:", error, errorInfo);
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("Global Error Boundary caught an error:", error, errorInfo);
+    // You could also log this to your database here if needed
   }
 
-  private handleReset = () => {
-    this.setState({ hasError: false, error: null });
-    window.location.href = "/";
-  };
-
-  public render() {
+  render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-          <div className="max-w-md w-full glass-card p-8 text-center space-y-6 animate-in fade-in zoom-in duration-300">
-            <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center mx-auto">
-              <ShieldAlert className="w-10 h-10 text-destructive" />
-            </div>
-            
-            <div className="space-y-2">
-              <h1 className="text-2xl font-black tracking-tighter uppercase facom-text-shimmer">Ocorreu uma falha</h1>
-              <p className="text-muted-foreground text-sm font-medium">
-                Ocorreu uma falha ao carregar esta página. Isso pode ser devido a um erro temporário ou problema de conexão.
+        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
+          <div className="max-w-md w-full text-center space-y-6">
+            <div className="p-8 bg-destructive/5 rounded-2xl border border-destructive/10">
+              <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+              <h2 className="text-xl font-bold text-destructive uppercase mb-2">Ocorreu uma falha ao carregar esta página.</h2>
+              <p className="text-sm text-muted-foreground">
+                {this.state.error?.message || "Erro inesperado detectado."}
               </p>
             </div>
-
-            {process.env.NODE_ENV === "development" && this.state.error && (
-              <div className="p-4 bg-destructive/5 rounded-lg border border-destructive/10 text-left">
-                <p className="text-[10px] font-mono text-destructive break-all">
-                  {this.state.error.message}
-                </p>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-3 pt-4">
-              <Button onClick={this.handleReset} className="font-bold w-full">
-                <RefreshCw className="w-4 h-4 mr-2" />
+            <div className="flex flex-col gap-3">
+              <Button onClick={() => window.location.href = '/login'} className="w-full h-12 font-bold flex items-center justify-center gap-2">
+                <LogIn className="w-4 h-4" />
+                Voltar para o Login
+              </Button>
+              <Button onClick={() => window.location.href = '/dashboard'} variant="secondary" className="w-full h-12 font-bold flex items-center justify-center gap-2">
+                <Home className="w-4 h-4" />
+                Ir para o Dashboard
+              </Button>
+              <Button onClick={() => window.location.reload()} variant="outline" className="w-full h-12 flex items-center justify-center gap-2">
+                <RefreshCw className="h-4 w-4" />
                 Tentar novamente
               </Button>
-              
-              <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" onClick={() => window.location.href = "/login"} className="font-bold">
-                  <LogIn className="w-4 h-4 mr-2" />
-                  Ir para Login
-                </Button>
-                <Button variant="outline" onClick={() => window.location.href = "/dashboard"} className="font-bold">
-                  <Home className="w-4 h-4 mr-2" />
-                  Dashboard
-                </Button>
-              </div>
             </div>
-
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-              FACOM Service Desk Support
-            </p>
           </div>
         </div>
       );
