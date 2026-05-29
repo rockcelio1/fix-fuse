@@ -447,6 +447,8 @@ export default function AdminHealthAndBackupPage() {
         detail={selectedDetail} 
         onClose={() => setSelectedDetail(null)} 
         data={healthData} 
+        user={user}
+        onRefresh={checkHealth}
       />
     </div>
   );
