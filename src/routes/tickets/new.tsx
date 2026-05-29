@@ -47,9 +47,17 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
+const threeWordsValidator = (val: string) => {
+  if (!val) return false;
+  const words = val.trim().split(/\s+/).filter(word => word.length > 0);
+  return words.length >= 3;
+};
+
 const ticketSchema = z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
-  description: z.string().min(10, "Descreva o problema com mais detalhes"),
+  problem_description: z.string().refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o problema ou sugestão"),
+  problem_cause: z.string().refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o que causa o problema"),
+  desired_solution: z.string().refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre como gostaria que fosse"),
   category_id: z.string({ required_error: "Selecione uma categoria" }),
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }),
   urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
