@@ -204,7 +204,7 @@ const item = {
             alt="FACOM" 
             initial={{ rotate: 0 }}
             animate={{ rotate: 360 }}
-            transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
+            transition={{ repeat: Infinity, duration, ease: "linear" }}
             className="h-32 w-32 drop-shadow-[0_0_25px_rgba(232,93,58,0.4)]" 
           />
           <p className="text-sm font-bold uppercase tracking-widest facom-text-shimmer">Carregando Seus Dados...</p>
