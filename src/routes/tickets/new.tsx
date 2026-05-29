@@ -519,7 +519,7 @@ export default function NewTicketPage() {
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-8 w-full max-w-lg items-center">
-              <div className="assistant-rotating-border-rect flex-1 w-full">
+              <div className="assistant-rotating-border-rect flex-1 w-full min-w-[200px] flex justify-center">
                 <Button 
                   variant="default" 
                   size="lg" 
