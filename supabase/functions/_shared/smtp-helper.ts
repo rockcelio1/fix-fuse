@@ -30,7 +30,7 @@ export async function sendEmail({
   const messageId = crypto.randomUUID();
   const siteName = "FACOM Service Desk";
   const senderDomain = "notify.chamado.facom.com.br";
-  const fromDomain = "facom.com.br";
+  const fromDomain = "notify.chamado.facom.com.br";
 
   // Log pending
   await supabaseClient.from('email_send_log').insert({

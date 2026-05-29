@@ -12,19 +12,19 @@ interface Props {
 }
 
 export const TransactionalEmail = ({ 
-  name = 'Usuário', 
+  name = 'usuário', 
   ticket_number, 
   ticket_title, 
   priority, 
-  technician_name,
+  technician_name = 'técnico',
   type = 'test'
 }: Props) => {
-  let subject = "Notificação - FACOM Service Desk";
+  let previewText = "Notificação - FACOM Service Desk";
   let content = null;
 
   switch (type) {
     case 'test':
-      subject = "Teste de envio - FACOM Service Desk";
+      previewText = "Teste de envio - FACOM Service Desk";
       content = (
         <>
           <Text style={text}>Olá.</Text>
@@ -34,7 +34,7 @@ export const TransactionalEmail = ({
       );
       break;
     case 'opened':
-      subject = `Novo chamado aberto - ${ticket_number}`;
+      previewText = `Novo chamado aberto - ${ticket_number}`;
       content = (
         <>
           <Text style={text}>Olá, {name}.</Text>
@@ -47,7 +47,7 @@ export const TransactionalEmail = ({
       );
       break;
     case 'assigned':
-      subject = `Chamado atribuído - ${ticket_number}`;
+      previewText = `Chamado atribuído - ${ticket_number}`;
       content = (
         <>
           <Text style={text}>Olá, {technician_name}.</Text>
@@ -60,7 +60,7 @@ export const TransactionalEmail = ({
       );
       break;
     case 'updated':
-      subject = `Nova resposta no chamado - ${ticket_number}`;
+      previewText = `Nova resposta no chamado - ${ticket_number}`;
       content = (
         <>
           <Text style={text}>Olá, {name}.</Text>
@@ -72,14 +72,14 @@ export const TransactionalEmail = ({
       );
       break;
     case 'resolved':
-      subject = `Chamado resolvido - ${ticket_number}`;
+      previewText = `Chamado resolvido - ${ticket_number}`;
       content = (
         <>
           <Text style={text}>Olá, {name}.</Text>
           <Text style={text}>Seu chamado foi marcado como resolvido.</Text>
           <Text style={text}>Número: <strong>{ticket_number}</strong></Text>
           <Text style={text}>Título: {ticket_title}</Text>
-          <Text style={text}>Caso o problema continue, aceste o sistema e solicite a reabertura.</Text>
+          <Text style={text}>Caso o problema continue, acesse o sistema e solicite a reabertura.</Text>
         </>
       );
       break;
@@ -88,7 +88,7 @@ export const TransactionalEmail = ({
   return (
     <Html lang="pt-BR">
       <Head />
-      <Preview>{subject}</Preview>
+      <Preview>{previewText}</Preview>
       <Body style={main}>
         <Container style={container}>
           {content}
