@@ -256,7 +256,10 @@ function Layout() {
         </div>
         <Toaster closeButton position="top-right" expand={false} richColors />
       </SidebarProvider>
+      </div>
     </ErrorBoundary>
+  );
+}
   );
 }
 
