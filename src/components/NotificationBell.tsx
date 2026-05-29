@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,8 +27,10 @@ import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert } from "@/components/ui/alert";
 
 export function NotificationBell() {
+  const navigate = useNavigate();
   const { settings, updateSettings, playNotificationSound, stopAllSounds } = useNotificationSystem();
   const { user } = useCurrentUser();
   const [hasNew, setHasNew] = useState(false);
