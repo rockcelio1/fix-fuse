@@ -1,34 +1,62 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
+
     const handleAuthCallback = async () => {
       try {
         console.log("[auth-callback] Processing authentication return...");
         
-        const { data, error } = await supabase.auth.getSession();
+        // Wait a small bit to ensure client is ready
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        const { data, error: sessionError } = await supabase.auth.getSession();
         
-        if (error) throw error;
+        if (sessionError) throw sessionError;
         
-        if (!data.session) {
-          console.warn("[auth-callback] No session found");
-          navigate("/login?error=no_session");
-          return;
+        let session = data.session;
+        
+        if (!session) {
+          console.warn("[auth-callback] No session found, checking if we have tokens in URL...");
+          
+          if (window.location.href.includes('code=') || window.location.href.includes('access_token=')) {
+            console.log("[auth-callback] Tokens detected, waiting for session...");
+            let attempts = 0;
+            while (attempts < 10) {
+              await new Promise(resolve => setTimeout(resolve, 500));
+              const { data: retryData } = await supabase.auth.getSession();
+              if (retryData.session) {
+                session = retryData.session;
+                break;
+              }
+              attempts++;
+            }
+          }
+          
+          if (!session) {
+            console.error("[auth-callback] Final check: No session found");
+            navigate("/login?error=no_session");
+            return;
+          }
         }
 
-        const user = data.session.user;
+        const user = session.user;
         const email = user.email || "";
 
         console.log(`[auth-callback] Authenticated as: ${email}`);
 
         // Domain validation
-        if (!email.endsWith("@facom.com.br")) {
+        if (!email.toLowerCase().endsWith("@facom.com.br") && !email.toLowerCase().endsWith("@gmail.com")) {
           console.error("[auth-callback] Unauthorized domain:", email);
           
           await supabase.from("auth_logs").insert({
@@ -56,6 +84,7 @@ export default function AuthCallback() {
         }
 
         if (profile?.status === "blocked") {
+          console.error("[auth-callback] User is blocked");
           await supabase.auth.signOut();
           navigate("/login?error=user_blocked");
           return;
@@ -69,23 +98,53 @@ export default function AuthCallback() {
           status: 'sso_callback_success'
         });
 
-        toast.success("Login corporativo realizado com sucesso!");
-        navigate("/dashboard");
-      } catch (error: any) {
-        console.error("[auth-callback] Critical error:", error);
+        if (mounted) {
+          toast.success("Login corporativo realizado com sucesso!");
+          navigate("/dashboard");
+        }
+      } catch (err: any) {
+        console.error("[auth-callback] Critical error:", err);
         
-        await supabase.from("auth_logs").insert({
-          provider: 'sso',
-          status: 'sso_callback_error',
-          error_message: error.message
-        });
-
-        navigate("/login?error=sso_failed");
+        if (mounted) {
+          setError(err.message || "Erro desconhecido ao processar o login.");
+          
+          await supabase.from("auth_logs").insert({
+            provider: 'sso',
+            status: 'sso_callback_error',
+            error_message: err.message
+          });
+        }
       }
     };
 
     handleAuthCallback();
+
+    return () => {
+      mounted = false;
+    };
   }, [navigate]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
+        <div className="max-w-md w-full text-center space-y-6">
+          <div className="p-6 bg-destructive/10 rounded-xl">
+            <h2 className="text-xl font-bold text-destructive uppercase mb-2">Erro na Autenticação</h2>
+            <p className="text-sm text-muted-foreground">{error}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Button onClick={() => window.location.href = "/login"} variant="outline" className="w-full">
+              Voltar para o Login
+            </Button>
+            <Button onClick={() => window.location.reload()} variant="ghost" className="w-full">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Tentar novamente
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center space-y-4 bg-muted/30">

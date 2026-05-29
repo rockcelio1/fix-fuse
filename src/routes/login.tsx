@@ -57,7 +57,7 @@ export default function LoginComponent() {
         domain: 'facom.com.br',
         options: {
           // Point to the callback route we created
-          redirectTo: `${window.location.origin}/#/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback`,
         }
       });
 
