@@ -610,8 +610,7 @@ function SystemDetailDialog({ detail, onClose, data, user, onRefresh }: any) {
           <Button variant="outline" className="rounded-xl h-11 font-bold px-6" onClick={onClose}>FECHAR</Button>
           <Button className="rounded-xl px-8 h-11 btn-3d-ai font-black" onClick={async () => {
             if (detail === 'db') {
-              setIsChecking(true);
-              await checkHealth();
+              if (onRefresh) await onRefresh();
               toast.success("Diagnóstico concluído: Banco de Dados está estável.");
             } else if (detail === 'email') {
               toast.info("Enviando e-mail de teste para " + user?.email);
