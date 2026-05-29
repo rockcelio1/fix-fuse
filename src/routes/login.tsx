@@ -20,8 +20,8 @@ export default function LoginComponent() {
   const [loading, setLoading] = useState(false);
   const [resendingCode, setResendingCode] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(false);
-  const [ssoLoading, setSsoLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const errorParam = searchParams.get("error");
