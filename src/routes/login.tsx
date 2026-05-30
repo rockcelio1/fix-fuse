@@ -347,21 +347,37 @@ export default function LoginComponent() {
         <CardFooter className="flex flex-col space-y-4">
           <div className="text-sm text-center text-muted-foreground flex items-center justify-center gap-2">
             Ainda não tem uma conta?{" "}
-            <Button variant="link" className="p-0 h-auto font-normal" onClick={() => navigate("/register")}>
-              Cadastre-se
+            <Button 
+              variant="link" 
+              className="p-0 h-auto font-bold text-lg" 
+              onClick={() => navigate("/register")}
+            >
+              <motion.span
+                animate={{ 
+                  opacity: [1, 0.5, 1],
+                  scale: [1, 1.05, 1]
+                }}
+                transition={{ 
+                  repeat: Infinity, 
+                  duration: 1.2, 
+                  ease: "easeInOut" 
+                }}
+              >
+                Cadastre-se
+              </motion.span>
             </Button>
             <motion.div
-              animate={{ x: [0, -15, 0] }}
+              animate={{ x: [0, -20, 0] }}
               transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut" }}
               className="text-primary ml-1"
             >
               <svg 
-                width="32" 
-                height="32" 
+                width="48" 
+                height="48" 
                 viewBox="0 0 24 24" 
                 fill="none" 
                 stroke="currentColor" 
-                strokeWidth="6" 
+                strokeWidth="8" 
                 strokeLinecap="round" 
                 strokeLinejoin="round"
               >
