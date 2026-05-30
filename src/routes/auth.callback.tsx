@@ -31,13 +31,13 @@ export default function AuthCallback() {
           if (mounted) {
             console.error("[auth-callback] Timeout reached");
             const timeoutMsg = "O processo de autenticação demorou demais. Por favor, tente novamente.";
-            setError(timeoutMsg);
             await supabase.from("auth_logs").insert({
               provider: 'sso',
               status: 'sso_callback_failed',
               event: 'timeout',
               error_message: timeoutMsg
             });
+            navigate("/login?error=sso_failed");
           }
         }, 20000);
 
