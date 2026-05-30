@@ -313,21 +313,11 @@ export default function LoginComponent() {
           <div className="space-y-3">
             <Button 
               variant="outline" 
-              className="w-full h-12 border-primary/20 hover:bg-primary/5 hover:border-primary/40 transition-all font-bold group" 
-              onClick={handleSSOLogin}
-              disabled={loading || ssoLoading}
+              className="w-full h-12 border-primary/20 opacity-50 grayscale cursor-not-allowed transition-all font-bold" 
+              disabled={true}
             >
-              {ssoLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Redirecionando para login corporativo...
-                </>
-              ) : (
-                <>
-                  <Shield className="mr-2 h-5 w-5 text-primary group-hover:scale-110 transition-transform" />
-                  Entrar com conta FACOM
-                </>
-              )}
+              <Shield className="mr-2 h-5 w-5 text-muted-foreground" />
+              Entrar com conta FACOM
             </Button>
             <p className="text-[10px] text-center text-muted-foreground">
               Use sua conta corporativa @facom.com.br para acessar via login único.
