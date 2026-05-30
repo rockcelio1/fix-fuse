@@ -174,9 +174,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Registrar no histórico também
       await supabase.from("ticket_history").insert({
         ticket_id: ticketId!,
-        event_type: "comment",
-        description: `Novo comentário adicionado por ${user.full_name || user.email}`,
-        created_by: user.id
+        action: "comentario",
+        details: `Novo comentário adicionado por ${user.full_name || user.email}`,
+        actor_id: user.id
       });
 
       if (error) throw error;
@@ -229,9 +229,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Registrar no histórico
       await supabase.from("ticket_history").insert({
         ticket_id: ticketId!,
-        event_type: "status_change",
-        description: `Atendimento iniciado por ${user.full_name || user.email}`,
-        created_by: user.id
+        action: "atendimento_iniciado",
+        details: `Atendimento iniciado por ${user.full_name || user.email}`,
+        actor_id: user.id
       });
     },
     onSuccess: () => {

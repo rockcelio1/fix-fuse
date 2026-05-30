@@ -172,9 +172,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       // Registrar no histórico
       await supabase.from("ticket_history").insert({
         ticket_id: id,
-        event_type: "status_change",
-        description: "Chamado marcado como resolvido.",
-        created_by: user?.id
+        action: "resolvido",
+        details: "Chamado marcado como resolvido.",
+        actor_id: user?.id
       });
 
       // Notificar o usuário
