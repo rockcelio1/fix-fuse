@@ -86,7 +86,8 @@ export default function LoginComponent() {
         });
 
         if (error.message.toLowerCase().includes("not configured") || error.message.toLowerCase().includes("no sso provider")) {
-          navigate("/login?error=sso_not_configured");
+          toast.error("SSO corporativo ainda não está associado ao domínio facom.com.br. Verifique a configuração SAML no painel administrativo.");
+          setSsoLoading(false);
           return;
         }
         throw error;
@@ -111,7 +112,7 @@ export default function LoginComponent() {
         
         window.location.assign(data.url);
       } else {
-        const noUrlError = "Não foi possível gerar a URL de redirecionamento SSO.";
+        const noUrlError = "Não foi possível obter o endereço de redirecionamento do login corporativo.";
         await supabase.from("auth_logs").insert({
           provider: 'sso',
           status: 'sso_callback_failed',
@@ -123,7 +124,11 @@ export default function LoginComponent() {
     } catch (error: any) {
       console.error("[sso] Failed to initiate SSO:", error);
       
-      toast.error(`Falha no login corporativo: ${error.message}`);
+      const errorMessage = error.message?.includes("not found") 
+        ? "Não foi possível obter o endereço de redirecionamento do login corporativo."
+        : `Não foi possível iniciar o login corporativo. Tente novamente ou use e-mail e senha.`;
+      
+      toast.error(errorMessage);
       setSsoLoading(false);
     }
   };
