@@ -86,7 +86,7 @@ export default function AuthCallback() {
             event: 'no_session_found',
             error_message: noSessionMsg
           });
-          setError(noSessionMsg);
+          navigate("/login?error=sso_failed");
           return;
         }
 
