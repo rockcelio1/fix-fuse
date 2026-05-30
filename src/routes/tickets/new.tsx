@@ -230,8 +230,8 @@ ${values.desired_solution}
         p_urgency: values.urgency,
         p_impact: values.impact,
         p_user_id: user.id,
-        p_location: values.location || null,
-        p_tried_solutions: values.tried_solutions || null,
+        p_location: values.location,
+        p_tried_solutions: values.tried_solutions,
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
         p_requester_phone: values.phone
