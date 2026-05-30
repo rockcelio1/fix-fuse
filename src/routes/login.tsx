@@ -32,13 +32,13 @@ export default function LoginComponent() {
         sso_failed: "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha.",
         domain_blocked: "Acesso permitido apenas para contas corporativas FACOM.",
         domain_not_allowed: "Acesso permitido apenas para contas corporativas FACOM.",
-        sso_not_configured: "SSO corporativo ainda não está configurado para o domínio facom.com.br.",
+        sso_not_configured: "SSO corporativo ainda não está associado ao domínio facom.com.br.",
         user_blocked: "Seu usuário está bloqueado. Entre em contato com o administrador.",
-        no_session: "Sessão não encontrada após o login corporativo.",
+        no_session: "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha.",
       };
       
       const message = errorMessages[errorParam] || "Ocorreu um erro ao tentar realizar o login.";
-      toast.error(message);
+      toast.error(message, { duration: 5000 });
     }
   }, [errorParam]);
 
@@ -86,10 +86,14 @@ export default function LoginComponent() {
         });
 
         if (error.message.toLowerCase().includes("not configured") || error.message.toLowerCase().includes("no sso provider")) {
-          navigate("/login?error=sso_not_configured");
+          toast.error("SSO corporativo ainda não está associado ao domínio facom.com.br. Verifique a configuração SAML no painel administrativo.", { duration: 5000 });
+          setSsoLoading(false);
           return;
         }
-        throw error;
+        
+        toast.error("Não foi possível iniciar o login corporativo. Tente novamente ou use e-mail e senha.");
+        setSsoLoading(false);
+        return;
       }
 
       if (data?.url) {
@@ -111,7 +115,7 @@ export default function LoginComponent() {
         
         window.location.assign(data.url);
       } else {
-        const noUrlError = "Não foi possível gerar a URL de redirecionamento SSO.";
+        const noUrlError = "Não foi possível obter o endereço de redirecionamento do login corporativo.";
         await supabase.from("auth_logs").insert({
           provider: 'sso',
           status: 'sso_callback_failed',
@@ -123,7 +127,11 @@ export default function LoginComponent() {
     } catch (error: any) {
       console.error("[sso] Failed to initiate SSO:", error);
       
-      toast.error(`Falha no login corporativo: ${error.message}`);
+      const errorMessage = error.message === "Não foi possível obter o endereço de redirecionamento do login corporativo."
+        ? error.message
+        : "Não foi possível iniciar o login corporativo. Tente novamente ou use e-mail e senha.";
+      
+      toast.error(errorMessage);
       setSsoLoading(false);
     }
   };

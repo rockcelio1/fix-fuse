@@ -31,13 +31,13 @@ export default function AuthCallback() {
           if (mounted) {
             console.error("[auth-callback] Timeout reached");
             const timeoutMsg = "O processo de autenticação demorou demais. Por favor, tente novamente.";
-            setError(timeoutMsg);
             await supabase.from("auth_logs").insert({
               provider: 'sso',
               status: 'sso_callback_failed',
               event: 'timeout',
               error_message: timeoutMsg
             });
+            navigate("/login?error=sso_failed");
           }
         }, 20000);
 
@@ -86,7 +86,7 @@ export default function AuthCallback() {
             event: 'no_session_found',
             error_message: noSessionMsg
           });
-          setError(noSessionMsg);
+          navigate("/login?error=sso_failed");
           return;
         }
 
@@ -207,7 +207,6 @@ export default function AuthCallback() {
         console.error("[auth-callback] Fatal error:", err);
         if (mounted) {
           window.clearTimeout(timeoutId);
-          setError(err.message || "Erro inesperado ao processar login.");
           
           await supabase.from("auth_logs").insert({
             provider: 'sso',
@@ -215,6 +214,8 @@ export default function AuthCallback() {
             event: 'fatal_error',
             error_message: err.message || 'Erro inesperado'
           });
+
+          navigate("/login?error=sso_failed");
         }
       }
     };
