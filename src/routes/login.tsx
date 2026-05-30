@@ -351,17 +351,17 @@ export default function LoginComponent() {
               Cadastre-se
             </Button>
             <motion.div
-              animate={{ x: [0, -10, 0] }}
-              transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-              className="text-primary"
+              animate={{ x: [0, -15, 0] }}
+              transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut" }}
+              className="text-primary ml-1"
             >
               <svg 
-                width="24" 
-                height="24" 
+                width="32" 
+                height="32" 
                 viewBox="0 0 24 24" 
                 fill="none" 
                 stroke="currentColor" 
-                strokeWidth="4" 
+                strokeWidth="6" 
                 strokeLinecap="round" 
                 strokeLinejoin="round"
               >
