@@ -127,9 +127,9 @@ export default function LoginComponent() {
     } catch (error: any) {
       console.error("[sso] Failed to initiate SSO:", error);
       
-      const errorMessage = error.message?.includes("not found") 
-        ? "Não foi possível obter o endereço de redirecionamento do login corporativo."
-        : `Não foi possível iniciar o login corporativo. Tente novamente ou use e-mail e senha.`;
+      const errorMessage = error.message === "Não foi possível obter o endereço de redirecionamento do login corporativo."
+        ? error.message
+        : "Não foi possível iniciar o login corporativo. Tente novamente ou use e-mail e senha.";
       
       toast.error(errorMessage);
       setSsoLoading(false);
