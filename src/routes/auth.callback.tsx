@@ -207,7 +207,6 @@ export default function AuthCallback() {
         console.error("[auth-callback] Fatal error:", err);
         if (mounted) {
           window.clearTimeout(timeoutId);
-          setError(err.message || "Erro inesperado ao processar login.");
           
           await supabase.from("auth_logs").insert({
             provider: 'sso',
@@ -215,6 +214,8 @@ export default function AuthCallback() {
             event: 'fatal_error',
             error_message: err.message || 'Erro inesperado'
           });
+
+          navigate("/login?error=sso_failed");
         }
       }
     };
