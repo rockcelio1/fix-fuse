@@ -92,19 +92,6 @@ const item = {
     async function fetchData() {
       if (!user) return;
       
-      // Configurar Realtime Fallback (Polling de segurança)
-      const pollingInterval = setInterval(() => {
-        fetchData();
-      }, 30000); // 30 segundos
-
-      // Inscrição Realtime para atualizações imediatas
-      const channel = supabase
-        .channel('dashboard-realtime')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
-          fetchData();
-        })
-        .subscribe();
-      
       try {
         setLoading(true);
         const isRequester = role === 'solicitante';

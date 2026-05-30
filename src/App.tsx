@@ -37,6 +37,7 @@ const EmailSettingsPage = safeLazy(() => import("./routes/admin.email-settings.t
 const EmailLogsPage = safeLazy(() => import("./routes/admin.email-logs.tsx"));
 const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
 const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
+const ConsistencyPage = safeLazy(() => import("./routes/admin.consistency.tsx"));
 const ForgotPasswordPage = safeLazy(() => import("./routes/forgot-password.tsx"));
 const ResetPasswordPage = safeLazy(() => import("./routes/reset-password.tsx"));
 const AuthCallback = safeLazy(() => import("./routes/auth.callback"));
@@ -213,7 +214,8 @@ function Layout() {
                   { label: "Chamados", icon: Ticket, to: "/chamados" },
                   { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
-                  { label: "Saúde & Backup", icon: Activity, to: "/backup", adminOnly: true },
+                  { label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+                  { label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
                   { label: "Ativos", icon: Monitor, to: "/assets" },
                   { label: "Conhecimento", icon: FileText, to: "/conhecimento" },
 
@@ -379,6 +381,7 @@ export default function App() {
                 <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
                 
                 <Route path="/admin/health" element={<HealthAndBackupPage />} />
+                <Route path="/admin/consistency" element={<ConsistencyPage />} />
                 <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
                 
                 <Route path="/assets" element={<AssetListPage />} />
