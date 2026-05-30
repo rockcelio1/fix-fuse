@@ -161,9 +161,21 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       
       const { error } = await supabase
         .from("tickets")
-        .update({ status: "resolvido", resolved_at: new Date().toISOString() })
+        .update({ 
+          status: "resolvido", 
+          resolved_at: new Date().toISOString() 
+        })
         .eq("id", id);
+      
       if (error) throw error;
+
+      // Registrar no histórico
+      await supabase.from("ticket_history").insert({
+        ticket_id: id,
+        action: "resolvido",
+        details: "Chamado marcado como resolvido.",
+        actor_id: user?.id
+      });
 
       // Notificar o usuário
       if (ticket) {

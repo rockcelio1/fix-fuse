@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { emailService } from "@/utils/emailService";
 import { useForm } from "react-hook-form";
@@ -75,6 +75,7 @@ type TicketFormValues = z.infer<typeof ticketSchema>;
 export default function NewTicketPage() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
+  const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [showAIPrompt, setShowAIPrompt] = useState(true);
   const [pendingEvaluation, setPendingEvaluation] = useState<any>(null);
@@ -221,31 +222,32 @@ DESEJO:
 ${values.desired_solution}
 `;
 
-      const { data, error } = await supabase
-        .from("tickets")
-        .insert({
-          title: values.title,
-          description: fullDescription,
-          category_id: values.category_id,
-          subcategory_id: values.subcategory_id,
-          urgency: values.urgency,
-          impact: values.impact,
-          location: values.location,
-          tried_solutions: values.tried_solutions,
-          user_id: user.id,
-          opened_by_id: user.id,
-          status: "novo",
-          ticket_number: "CH-" + Math.floor(1000 + Math.random() * 9000),
-          is_draft: false,
-        })
-        .select()
-        .single();
+      const { data, error } = await supabase.rpc("create_ticket_with_notification", {
+        p_title: values.title,
+        p_description: fullDescription,
+        p_category_id: values.category_id,
+        p_subcategory_id: values.subcategory_id,
+        p_urgency: values.urgency,
+        p_impact: values.impact,
+        p_user_id: user.id,
+        p_location: values.location,
+        p_tried_solutions: values.tried_solutions,
+        p_requester_full_name: values.full_name,
+        p_requester_job_title: values.job_title,
+        p_requester_phone: values.phone
+      });
 
       if (error) throw error;
       return data;
     },
     onSuccess: (data) => {
       toast.success("Chamado aberto com sucesso!");
+      
+      // Invalidação imediata de queries relacionadas
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      
       discardDraft();
       navigate("/chamados");
     },

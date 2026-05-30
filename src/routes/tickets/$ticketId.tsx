@@ -115,6 +115,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
   const setTab = (newTab: string) => {
     setSearchParams({ tab: newTab }, { replace: true });
+    // Invalidação preventiva para garantir dados frescos ao trocar de aba
+    queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
+    queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
   };
 
   const { data: ticket, isLoading } = useQuery({
@@ -168,6 +171,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           body,
         });
 
+      // Registrar no histórico também
+      await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "comentario",
+        details: `Novo comentário adicionado por ${user.full_name || user.email}`,
+        actor_id: user.id
+      });
+
       if (error) throw error;
       return body;
     },
@@ -186,6 +197,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         }).then();
       }
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
       toast.success("Comentário adicionado");
       
@@ -213,6 +225,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         })
         .eq("id", ticketId!)
       if (error) throw error;
+      
+      // Registrar no histórico
+      await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "atendimento_iniciado",
+        details: `Atendimento iniciado por ${user.full_name || user.email}`,
+        actor_id: user.id
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });

@@ -1378,27 +1378,33 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          event_key: string | null
           id: string
           is_read: boolean
           link: string | null
+          metadata: Json | null
           title: string
           user_id: string
         }
         Insert: {
           body?: string | null
           created_at?: string
+          event_key?: string | null
           id?: string
           is_read?: boolean
           link?: string | null
+          metadata?: Json | null
           title: string
           user_id: string
         }
         Update: {
           body?: string | null
           created_at?: string
+          event_key?: string | null
           id?: string
           is_read?: boolean
           link?: string | null
+          metadata?: Json | null
           title?: string
           user_id?: string
         }
@@ -1701,6 +1707,48 @@ export type Database = {
           id?: string
           ip_address?: string | null
           user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      system_logs: {
+        Row: {
+          context: Json | null
+          created_at: string | null
+          description: string | null
+          event_type: string
+          id: string
+          module: string
+          payload: Json | null
+          severity: string | null
+          status: string | null
+          user_email: string | null
+          user_id: string | null
+        }
+        Insert: {
+          context?: Json | null
+          created_at?: string | null
+          description?: string | null
+          event_type: string
+          id?: string
+          module: string
+          payload?: Json | null
+          severity?: string | null
+          status?: string | null
+          user_email?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          context?: Json | null
+          created_at?: string | null
+          description?: string | null
+          event_type?: string
+          id?: string
+          module?: string
+          payload?: Json | null
+          severity?: string | null
+          status?: string | null
+          user_email?: string | null
           user_id?: string | null
         }
         Relationships: []
@@ -2528,6 +2576,23 @@ export type Database = {
     }
     Functions: {
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
+      create_ticket_with_notification: {
+        Args: {
+          p_category_id: string
+          p_description: string
+          p_impact: string
+          p_location?: string
+          p_requester_full_name?: string
+          p_requester_job_title?: string
+          p_requester_phone?: string
+          p_subcategory_id: string
+          p_title: string
+          p_tried_solutions?: string
+          p_urgency: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       current_user_has_any_role: {
         Args: { _roles: Database["public"]["Enums"]["app_role"][] }
         Returns: boolean
@@ -2607,6 +2672,7 @@ export type Database = {
       asset_status: "em_uso" | "em_estoque" | "manutencao" | "descartado"
       ticket_impact: "baixo" | "medio" | "alto"
       ticket_priority: "baixa" | "media" | "alta" | "critica"
+      ticket_priority_type: "baixa" | "media" | "alta" | "critica"
       ticket_status:
         | "novo"
         | "triagem"
@@ -2616,6 +2682,16 @@ export type Database = {
         | "aguardando_fornecedor"
         | "resolvido"
         | "fechado"
+        | "cancelado"
+      ticket_status_type:
+        | "novo"
+        | "em_triagem"
+        | "em_andamento"
+        | "aguardando_usuario"
+        | "aguardando_terceiro"
+        | "resolvido"
+        | "encerrado"
+        | "reaberto"
         | "cancelado"
       ticket_urgency: "baixa" | "media" | "alta" | "critica"
     }
@@ -2749,6 +2825,7 @@ export const Constants = {
       asset_status: ["em_uso", "em_estoque", "manutencao", "descartado"],
       ticket_impact: ["baixo", "medio", "alto"],
       ticket_priority: ["baixa", "media", "alta", "critica"],
+      ticket_priority_type: ["baixa", "media", "alta", "critica"],
       ticket_status: [
         "novo",
         "triagem",
@@ -2758,6 +2835,17 @@ export const Constants = {
         "aguardando_fornecedor",
         "resolvido",
         "fechado",
+        "cancelado",
+      ],
+      ticket_status_type: [
+        "novo",
+        "em_triagem",
+        "em_andamento",
+        "aguardando_usuario",
+        "aguardando_terceiro",
+        "resolvido",
+        "encerrado",
+        "reaberto",
         "cancelado",
       ],
       ticket_urgency: ["baixa", "media", "alta", "critica"],
