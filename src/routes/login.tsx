@@ -86,11 +86,14 @@ export default function LoginComponent() {
         });
 
         if (error.message.toLowerCase().includes("not configured") || error.message.toLowerCase().includes("no sso provider")) {
-          toast.error("SSO corporativo ainda não está associado ao domínio facom.com.br. Verifique a configuração SAML no painel administrativo.");
+          toast.error("SSO corporativo ainda não está associado ao domínio facom.com.br. Verifique a configuração SAML no painel administrativo.", { duration: 5000 });
           setSsoLoading(false);
           return;
         }
-        throw error;
+        
+        toast.error("Não foi possível iniciar o login corporativo. Tente novamente ou use e-mail e senha.");
+        setSsoLoading(false);
+        return;
       }
 
       if (data?.url) {
