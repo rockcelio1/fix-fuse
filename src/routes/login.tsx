@@ -32,13 +32,13 @@ export default function LoginComponent() {
         sso_failed: "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha.",
         domain_blocked: "Acesso permitido apenas para contas corporativas FACOM.",
         domain_not_allowed: "Acesso permitido apenas para contas corporativas FACOM.",
-        sso_not_configured: "SSO corporativo ainda não está configurado para o domínio facom.com.br.",
+        sso_not_configured: "SSO corporativo ainda não está associado ao domínio facom.com.br.",
         user_blocked: "Seu usuário está bloqueado. Entre em contato com o administrador.",
-        no_session: "Sessão não encontrada após o login corporativo.",
+        no_session: "Não foi possível concluir o login corporativo. Tente novamente ou use e-mail e senha.",
       };
       
       const message = errorMessages[errorParam] || "Ocorreu um erro ao tentar realizar o login.";
-      toast.error(message);
+      toast.error(message, { duration: 5000 });
     }
   }, [errorParam]);
 
