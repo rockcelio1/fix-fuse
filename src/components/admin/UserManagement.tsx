@@ -79,10 +79,13 @@ export function UserManagement() {
   const [isExporting, setIsExporting] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
+  const [bulkSelectedRole, setBulkSelectedRole] = useState<string>("");
   const [isBulkResetPasswordOpen, setIsBulkResetPasswordOpen] = useState(false);
   const [bulkResetPassword, setBulkResetPassword] = useState("@@@123a");
   const [bulkResetForceChange, setBulkResetForceChange] = useState(true);
+  const [isBulkConfirmEmailOpen, setIsBulkConfirmEmailOpen] = useState(false);
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<BulkProgress>(initialBulkProgress);
   
   
   // Selection state
