@@ -391,6 +391,7 @@ export default function App() {
                 
                 <Route path="/admin/health" element={<HealthAndBackupPage />} />
                 <Route path="/admin/consistency" element={<ConsistencyPage />} />
+                <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
                 <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
                 
                 <Route path="/assets" element={<AssetListPage />} />
