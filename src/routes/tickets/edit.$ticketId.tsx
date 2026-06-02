@@ -119,8 +119,13 @@ export default function EditTicketPage() {
     enabled: !!selectedCategory,
   });
 
+  const isLocked = ticket?.status === "fechado" || ticket?.status === "cancelado";
+
   const updateTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
+      if (isLocked) {
+        throw new Error("Este chamado está fechado e não pode mais ser alterado.");
+      }
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
       const u = values.urgency;
       const i = values.impact;
@@ -173,8 +178,16 @@ export default function EditTicketPage() {
         </div>
       </div>
 
+      {isLocked && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 text-destructive p-4 text-sm font-medium">
+          Este chamado está {ticket?.status === "cancelado" ? "cancelado" : "fechado"} e não pode mais ser alterado.
+          Reabra o chamado para editá-lo.
+        </div>
+      )}
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit((v) => updateTicketMutation.mutate(v))} className="space-y-8">
+          <fieldset disabled={isLocked} className="space-y-8 contents">
           <Card className="shadow-xl border-none">
             <CardHeader>
               <CardTitle className="text-xl font-bold flex items-center gap-3">
@@ -327,13 +340,14 @@ export default function EditTicketPage() {
                 <Button 
                   type="submit" 
                   className="flex-1"
-                  disabled={updateTicketMutation.isPending}
+                  disabled={updateTicketMutation.isPending || isLocked}
                 >
                   <Save className="mr-2 h-4 w-4" /> Salvar Alterações
                 </Button>
               </div>
             </CardContent>
           </Card>
+          </fieldset>
         </form>
       </Form>
     </div>

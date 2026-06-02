@@ -407,16 +407,17 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <div className="hidden lg:flex items-center gap-1">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                              onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
-
-                              title="Alterar"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
+                            {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
+                                title="Alterar chamado"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
                             {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                               <Button 
                                 variant="ghost" 
@@ -469,9 +470,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                               <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
                                 <Eye className="mr-2 h-4 w-4" /> Visualizar
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => navigate(`/chamados/edit/${ticket.id}`)}>
-                                <Edit className="mr-2 h-4 w-4" /> Alterar
-                              </DropdownMenuItem>
+                              {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                <DropdownMenuItem onClick={() => navigate(`/chamados/editar/${ticket.id}`)}>
+                                  <Edit className="mr-2 h-4 w-4" /> Alterar
+                                </DropdownMenuItem>
+                              )}
                               {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                                 <DropdownMenuItem 
                                   className="text-green-600 focus:text-green-600 focus:bg-green-50"
