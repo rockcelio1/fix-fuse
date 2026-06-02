@@ -249,7 +249,25 @@ export default function SettingsPage() {
           </Card>
         )}
 
-        {isAdmin && <BrandingSettingsCard />}
+        {isAdmin && (
+          <div className="md:col-span-2 relative">
+            <div className="absolute -top-2 left-3 z-10">
+              <NewBadge releasedAt={brandingRelease?.released_at} ttlHours={brandingRelease?.ttl_hours ?? 12} />
+            </div>
+            <BrandingSettingsCard />
+          </div>
+        )}
+
+        {isAdmin && (
+          <div className="md:col-span-2 relative">
+            <div className="absolute -top-2 left-3 z-10">
+              <NewBadge releasedAt={usersRelease?.released_at} ttlHours={usersRelease?.ttl_hours ?? 12} />
+            </div>
+            <UsersAdminSection />
+          </div>
+        )}
+
+
 
 
         <Card>
