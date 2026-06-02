@@ -334,7 +334,7 @@ export function UserManagement() {
         user_id: uid,
         action: "status_changed",
         description: "Usuário bloqueado em massa pelo administrador.",
-      });
+      }).then(() => {}, () => {});
     });
     toast.success(`${ok} usuário(s) bloqueado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
@@ -356,7 +356,7 @@ export function UserManagement() {
         user_id: uid,
         action: "status_changed",
         description: "Usuário inativado em massa pelo administrador.",
-      });
+      }).then(() => {}, () => {});
     });
     toast.success(`${ok} usuário(s) inativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
@@ -371,7 +371,7 @@ export function UserManagement() {
         user_id: uid,
         action: "force_password_change",
         description: "Troca de senha forçada em massa pelo administrador.",
-      });
+      }).then(() => {}, () => {});
     });
     toast.success(`${ok} usuário(s) marcado(s) para troca de senha${fail ? `, ${fail} falha(s)` : ""}.`);
   };
@@ -401,7 +401,7 @@ export function UserManagement() {
         user_id: uid,
         action: "profile_updated",
         description: `Edição em massa: ${Object.keys(finalUpdates).join(", ")}`,
-      });
+      }).then(() => {}, () => {});
     });
     toast.success(`${ok} usuário(s) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
@@ -414,7 +414,7 @@ export function UserManagement() {
       if (error) throw error;
       await supabase.from("user_audit_logs").insert({
         user_id: uid, action: "status_changed", description: "Ativado em massa.",
-      });
+      }).then(() => {}, () => {});
     });
     toast.success(`${ok} usuário(s) ativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
@@ -432,10 +432,11 @@ export function UserManagement() {
       if (error) throw error;
       await supabase.from("user_audit_logs").insert({
         user_id: uid, action: "status_changed", description: "Desativado em massa.",
-      });
+      }).then(() => {}, () => {});
     });
     toast.success(`${ok} usuário(s) desativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
+
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
