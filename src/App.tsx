@@ -177,6 +177,8 @@ function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const duration = useProcessingDuration();
+  const { canSee } = useCurrentUserMenuPermissions();
+  const settingsRelease = useFeatureRelease("settings.users");
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
