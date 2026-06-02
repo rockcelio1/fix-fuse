@@ -223,6 +223,7 @@ function Layout() {
                   { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+                  { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
                   { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
                   { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
                 ].map((item) => {
