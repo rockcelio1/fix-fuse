@@ -612,9 +612,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <label className="text-sm font-bold uppercase tracking-wider opacity-70">Ações Realizadas / Procedimentos</label>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-bold uppercase tracking-wider opacity-70">Ações Realizadas / Procedimentos</label>
+
                     <Textarea
                       placeholder="Descreva o que foi feito passo a passo..."
                       value={procedimentos || ticket.atendimento_procedimentos || ""}
