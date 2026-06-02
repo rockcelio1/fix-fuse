@@ -1387,6 +1387,57 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_delivery_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          event_key: string | null
+          id: string
+          last_error: string | null
+          max_attempts: number
+          next_retry_at: string | null
+          notification_type: string
+          payload: Json
+          recipient_email: string
+          report_id: string | null
+          status: string
+          ticket_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          event_key?: string | null
+          id?: string
+          last_error?: string | null
+          max_attempts?: number
+          next_retry_at?: string | null
+          notification_type: string
+          payload?: Json
+          recipient_email: string
+          report_id?: string | null
+          status?: string
+          ticket_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          event_key?: string | null
+          id?: string
+          last_error?: string | null
+          max_attempts?: number
+          next_retry_at?: string | null
+          notification_type?: string
+          payload?: Json
+          recipient_email?: string
+          report_id?: string | null
+          status?: string
+          ticket_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notification_types: {
         Row: {
           description: string | null
@@ -1414,7 +1465,13 @@ export type Database = {
           is_read: boolean
           link: string | null
           metadata: Json | null
+          priority: string | null
+          recipient_email: string | null
+          recipient_role: string | null
+          report_id: string | null
+          ticket_id: string | null
           title: string
+          type: string | null
           user_id: string
         }
         Insert: {
@@ -1425,7 +1482,13 @@ export type Database = {
           is_read?: boolean
           link?: string | null
           metadata?: Json | null
+          priority?: string | null
+          recipient_email?: string | null
+          recipient_role?: string | null
+          report_id?: string | null
+          ticket_id?: string | null
           title: string
+          type?: string | null
           user_id: string
         }
         Update: {
@@ -1436,7 +1499,13 @@ export type Database = {
           is_read?: boolean
           link?: string | null
           metadata?: Json | null
+          priority?: string | null
+          recipient_email?: string | null
+          recipient_role?: string | null
+          report_id?: string | null
+          ticket_id?: string | null
           title?: string
+          type?: string | null
           user_id?: string
         }
         Relationships: [
@@ -2890,6 +2959,20 @@ export type Database = {
     }
     Functions: {
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
+      create_admin_notification: {
+        Args: {
+          p_body: string
+          p_event_key: string
+          p_link?: string
+          p_metadata?: Json
+          p_priority?: string
+          p_report_id?: string
+          p_ticket_id?: string
+          p_title: string
+          p_type: string
+        }
+        Returns: undefined
+      }
       create_ticket_with_notification: {
         Args: {
           p_category_id: string
@@ -2921,6 +3004,13 @@ export type Database = {
       export_participants_to_users: {
         Args: { default_password_hash: string }
         Returns: Json
+      }
+      get_mandatory_admin_recipients: {
+        Args: never
+        Returns: {
+          email: string
+          user_id: string
+        }[]
       }
       get_public_tables: {
         Args: never
@@ -2971,6 +3061,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      repair_admin_notifications: { Args: never; Returns: Json }
       send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
       user_coordinates_group: {
         Args: { _group_id: string; _user_id: string }
