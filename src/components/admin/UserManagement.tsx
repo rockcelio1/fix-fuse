@@ -193,6 +193,85 @@ export function UserManagement() {
       toast.error(error.message);
     }
   };
+  const handleBulkResetPassword = async () => {
+    if (selectedIds.size === 0) return;
+    if (bulkResetPassword.length < 6) {
+      toast.error("A senha deve ter ao menos 6 caracteres.");
+      return;
+    }
+    setIsBulkProcessing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: {
+          action: "bulk-reset-password",
+          userIds: Array.from(selectedIds),
+          newPassword: bulkResetPassword,
+          forcePasswordChange: bulkResetForceChange,
+        },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senhas.");
+      toast.success(`${data.updated}/${data.total} senhas redefinidas com sucesso.`);
+      setIsBulkResetPasswordOpen(false);
+      setSelectedIds(new Set());
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkConfirmEmail = async () => {
+    if (selectedIds.size === 0) return;
+    if (!confirm(`Confirmar o e-mail de ${selectedIds.size} usuário(s)?`)) return;
+    setIsBulkProcessing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "bulk-confirm-email", userIds: Array.from(selectedIds) },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao confirmar e-mails.");
+      toast.success(`${data.updated}/${data.total} e-mails confirmados com sucesso.`);
+      setSelectedIds(new Set());
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleResetSinglePassword = async (userId: string) => {
+    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123a");
+    if (!newPwd) return;
+    if (newPwd.length < 6) {
+      toast.error("A senha deve ter ao menos 6 caracteres.");
+      return;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "reset-user-password", userId, newPassword: newPwd, forcePasswordChange: true },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
+      toast.success("Senha redefinida. O usuário deverá trocá-la no próximo login.");
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
+  const handleConfirmSingleEmail = async (userId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "confirm-user-email", userId },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao confirmar e-mail.");
+      toast.success("E-mail confirmado com sucesso.");
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ["admin_users_full"],
