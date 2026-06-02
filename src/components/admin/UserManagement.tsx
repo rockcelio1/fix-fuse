@@ -595,7 +595,7 @@ export function UserManagement() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsBulkResetPasswordOpen(true)}
+              onClick={() => { resetBulkProgress(); setIsBulkResetPasswordOpen(true); }}
               className="border-amber-500 text-amber-700"
               disabled={isBulkProcessing}
             >
