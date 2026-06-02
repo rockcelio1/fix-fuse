@@ -66,7 +66,9 @@ export default function NotificationMonitorPage() {
   const [loading, setLoading] = useState(true);
   const [realtime, setRealtime] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [reprocessing, setReprocessing] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const [stats, setStats] = useState({ pending: 0, failed: 0, retrying: 0, sent24h: 0, total24h: 0 });
+  const { paused, pausedAt, pausedBy, start, stop } = useNotificationProcessing();
 
   const load = useCallback(async () => {
     try {
