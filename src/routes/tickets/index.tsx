@@ -503,7 +503,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  );
+                  })}
+
                 </TableBody>
               </Table>
             </div>
