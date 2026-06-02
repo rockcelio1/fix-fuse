@@ -54,12 +54,6 @@ const ticketSchema = z.object({
   problem_description: z
     .string()
     .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o problema"),
-  problem_cause: z
-    .string()
-    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o que causa o problema"),
-  desired_solution: z
-    .string()
-    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre como gostaria que fosse"),
   category_id: z.string({ required_error: "Selecione uma categoria" }).min(1, "Selecione uma categoria"),
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }).min(1, "Selecione uma subcategoria"),
   urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
