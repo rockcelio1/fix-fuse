@@ -26,7 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText } from "lucide-react";
+import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText, Save, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
@@ -113,6 +113,35 @@ export default function NewTicketPage() {
   const [attachments, setAttachments] = useState<File[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const handleSaveRequesterProfile = async () => {
+    if (!user) return;
+    const v = form.getValues();
+    // Valida campos do solicitante antes de salvar
+    const valid = await form.trigger(["full_name", "job_title", "phone", "patrimony", "location_unit"]);
+    if (!valid) {
+      toast.error("Corrija os campos do solicitante destacados antes de salvar.");
+      return;
+    }
+    setSavingProfile(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        full_name: v.full_name,
+        job_title: v.job_title,
+        phone: v.phone ? `(27) ${v.phone}` : null,
+        patrimony: v.patrimony,
+        location_unit: v.location_unit,
+      } as any)
+      .eq("id", user.id);
+    setSavingProfile(false);
+    if (error) {
+      toast.error("Não foi possível salvar: " + error.message);
+      return;
+    }
+    toast.success("Dados do solicitante salvos no seu perfil. Serão usados nos próximos chamados.");
+  };
 
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
@@ -644,6 +673,26 @@ export default function NewTicketPage() {
                         </FormItem>
                       )}
                     />
+
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t">
+                      <p className="text-xs text-muted-foreground">
+                        Salve esses dados no seu perfil para que sejam pré-preenchidos automaticamente nos próximos chamados.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSaveRequesterProfile}
+                        disabled={savingProfile}
+                      >
+                        {savingProfile ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4 mr-2" />
+                        )}
+                        Salvar dados do solicitante
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
 
