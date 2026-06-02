@@ -70,7 +70,7 @@ const ticketSchema = z.object({
   job_title: z.string().trim().min(2, "Informe o cargo exercido"),
   phone: z
     .string()
-    .regex(/^\d{4}-\d{4}$/, "Telefone deve estar no padrão xxxx-xxxx (DDD 27 já incluso)"),
+    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx (DDD 27 já incluso)"),
   patrimony: z
     .string()
     .regex(
@@ -82,11 +82,11 @@ const ticketSchema = z.object({
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
 
-// Formata o telefone no padrão xxxx-xxxx automaticamente
+// Formata o telefone no padrão xxxxx-xxxx automaticamente
 function formatLocalPhone(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 4) return digits;
-  return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  const digits = value.replace(/\D/g, "").slice(0, 9);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
 }
 
 // Mantém somente dígitos, máx. 6
