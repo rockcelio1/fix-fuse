@@ -110,6 +110,10 @@ export default function NewTicketPage() {
   );
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [recentTitles, setRecentTitles] = useState<string[]>([]);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
+  const [recentTitles, setRecentTitles] = useState<string[]>([]);
 
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
