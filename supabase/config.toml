@@ -5,3 +5,15 @@ project_id = "rmdqzwqbdgatbjwdgzge"
     verify_jwt = false
   [functions.process-email-queue]
     verify_jwt = true
+  [functions.admin-create-user]
+    verify_jwt = true
+  [functions.backup-manager]
+    verify_jwt = true
+  [functions.export-system]
+    verify_jwt = true
+  [functions.microsoft-graph]
+    verify_jwt = true
+  [functions.send-email]
+    verify_jwt = true
+  [functions.chat-with-ai]
+    verify_jwt = true

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
+import { requireAuth } from "../_shared/auth-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,24 +13,21 @@ serve(async (req) => {
   }
 
   try {
-    const { message, history, systemPrompt: frontendSystemPrompt, image_url } = await req.json();
-    
-    // Initialize Supabase client
+    const guard = await requireAuth(req);
+    if (!guard.ok) {
+      return new Response(JSON.stringify({ error: guard.error }), {
+        status: guard.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const userId = guard.userId;
+
+    const { message, history, image_url } = await req.json();
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-    // Get user from auth header
-    const authHeader = req.headers.get("Authorization")?.split(" ")[1];
-    let userId = null;
-    if (authHeader) {
-      const { data: { user }, error: userError } = await supabase.auth.getUser(authHeader);
-      if (!userError && user) {
-        userId = user.id;
-      }
-    }
-
-    // Fetch AI settings
     const { data: aiSettings, error: settingsError } = await supabase
       .from("ai_settings")
       .select("*")
@@ -45,11 +43,8 @@ Suas respostas devem ser sempre em português brasileiro.
 Se o problema parecer complexo ou exigir intervenção física técnica, sugira gentilmente que ele abra o chamado.
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
-    // Combine database prompt with frontend instructions if provided
-    const basePrompt = aiSettings?.system_prompt || defaultSystemPrompt;
-    const systemPrompt = frontendSystemPrompt 
-      ? `${basePrompt}\n\nINSTRUÇÕES ADICIONAIS PARA ESTA INTERAÇÃO:\n${frontendSystemPrompt}`
-      : basePrompt;
+    // System prompt is controlled exclusively server-side to prevent prompt-injection abuse.
+    const systemPrompt = aiSettings?.system_prompt || defaultSystemPrompt;
 
     const messages = [
       { role: "system", content: systemPrompt },

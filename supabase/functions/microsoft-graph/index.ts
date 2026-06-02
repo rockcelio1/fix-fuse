@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAuth } from "../_shared/auth-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,16 +13,23 @@ serve(async (req) => {
   }
 
   try {
+    const guard = await requireAuth(req, { requireAdmin: true });
+    if (!guard.ok) {
+      return new Response(JSON.stringify({ success: false, error: guard.error }), {
+        status: guard.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    const { action, settings, params } = await req.json();
+    const { action, params } = await req.json();
 
-    // 1. Get Settings
-    let activeSettings = settings;
-    if (!activeSettings || !activeSettings.tenant_id) {
+    // 1. Get Settings - ALWAYS read from DB, never trust request body for credentials
+    let activeSettings: any = null;
+    {
       const { data, error: fetchError } = await supabaseClient
         .from("microsoft_365_settings")
         .select("*")

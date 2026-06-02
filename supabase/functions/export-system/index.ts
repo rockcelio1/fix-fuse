@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
 import JSZip from "https://esm.sh/jszip@3.10.1"
+import { requireAuth } from "../_shared/auth-guard.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,12 +19,21 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
   try {
+    const guard = await requireAuth(req, { requireAdmin: true });
+    if (!guard.ok) {
+      return new Response(JSON.stringify({ error: guard.error }), {
+        status: guard.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { type, userId, installerType = "both" } = await req.json()
+    const { type, installerType = "both" } = await req.json()
+    // Always derive userId from verified JWT, never trust the body
+    const userId = guard.userId
 
     const { data: job, error: jobError } = await supabaseClient
       .from('export_jobs')
