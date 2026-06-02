@@ -603,11 +603,18 @@ export default function NewTicketPage() {
                                   (27)
                                 </span>
                                 <input
+                                  id="field-phone"
                                   inputMode="numeric"
                                   placeholder="xxxxx-xxxx"
                                   maxLength={10}
                                   value={field.value}
-                                  onChange={(e) => field.onChange(formatLocalPhone(e.target.value))}
+                                  onChange={(e) => {
+                                    const v = formatLocalPhone(e.target.value);
+                                    field.onChange(v);
+                                    if (/^\d{5}-\d{4}$/.test(v)) {
+                                      focusNext("field-patrimony");
+                                    }
+                                  }}
                                   onBlur={field.onBlur}
                                   className="flex-1 bg-transparent px-3 py-2 text-base md:text-sm outline-none"
                                 />
