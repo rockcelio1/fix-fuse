@@ -228,13 +228,13 @@ export default function LoginComponent() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
           <motion.img 
-            src={facomLogo} 
-            alt="CHAMADOS FACOM" 
+            src={logoUrl} 
+            alt={appName} 
             className="h-32 w-auto mx-auto object-contain" 
             animate={(loading || ssoLoading) ? { rotate: 360 } : {}}
             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
           />
-          <CardTitle className="text-2xl font-bold text-center">CHAMADOS FACOM</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">{appName}</CardTitle>
           <CardDescription className="text-center">
             Entre com seu e-mail e senha institucional
           </CardDescription>
