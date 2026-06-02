@@ -119,8 +119,13 @@ export default function EditTicketPage() {
     enabled: !!selectedCategory,
   });
 
+  const isLocked = ticket?.status === "fechado" || ticket?.status === "cancelado";
+
   const updateTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
+      if (isLocked) {
+        throw new Error("Este chamado está fechado e não pode mais ser alterado.");
+      }
       let priority: "baixa" | "media" | "alta" | "critica" = "media";
       const u = values.urgency;
       const i = values.impact;
