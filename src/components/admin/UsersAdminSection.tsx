@@ -72,48 +72,69 @@ function MenuPermissionsManager() {
 
   const { isAllowed, refresh } = useUserMenuPermissions(selectedUserId);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoadingProfiles(true);
-      const { data, error } = await supabase
+  const loadAll = async () => {
+    setLoadingProfiles(true);
+    const [profRes, partRes] = await Promise.all([
+      supabase
         .from("profiles")
         .select("id, full_name, email, role, status")
-        .order("full_name", { ascending: true });
-      if (!active) return;
-      if (error) {
-        toast.error("Não foi possível carregar a lista de usuários.");
-      } else {
-        setProfiles((data as ProfileRow[]) ?? []);
-      }
+        .order("full_name", { ascending: true }),
+      supabase
+        .from("participants")
+        .select("id, full_name, email, internal_role, is_active_system")
+        .order("full_name", { ascending: true }),
+    ]);
+
+    if (profRes.error) {
+      toast.error("Não foi possível carregar a lista de usuários.");
       setLoadingProfiles(false);
-    })();
+      return;
+    }
+
+    const profileRows: ProfileRow[] = (profRes.data ?? []) as ProfileRow[];
+    const profileIds = new Set(profileRows.map((p) => p.id));
+
+    // Inclui participantes importados que ainda não viraram profile,
+    // para que apareçam na tela de permissões por menu.
+    const participantRows: ProfileRow[] = (partRes.data ?? [])
+      .filter((p: any) => !profileIds.has(p.id))
+      .map((p: any) => ({
+        id: p.id,
+        full_name: p.full_name,
+        email: p.email,
+        role: p.internal_role ?? "participante",
+        status: p.is_active_system ? "active" : "inactive",
+      }));
+
+    const all = [...profileRows, ...participantRows].sort((a, b) =>
+      (a.full_name ?? a.email ?? "").localeCompare(b.full_name ?? b.email ?? "")
+    );
+    setProfiles(all);
+    setLoadingProfiles(false);
+  };
+
+  useEffect(() => {
+    loadAll();
 
     const ch = supabase
       .channel("profiles:admin-perms")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "profiles" },
-        (payload) => {
-          setProfiles((prev) => {
-            const row = (payload.new || payload.old) as ProfileRow;
-            if (!row?.id) return prev;
-            if (payload.eventType === "DELETE") {
-              return prev.filter((p) => p.id !== row.id);
-            }
-            const exists = prev.some((p) => p.id === row.id);
-            if (!exists) return [...prev, payload.new as ProfileRow];
-            return prev.map((p) => (p.id === row.id ? { ...p, ...(payload.new as ProfileRow) } : p));
-          });
-        }
+        () => loadAll()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "participants" },
+        () => loadAll()
       )
       .subscribe();
 
     return () => {
-      active = false;
       supabase.removeChannel(ch);
     };
   }, []);
+
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
