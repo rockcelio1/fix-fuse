@@ -195,6 +195,26 @@ export default function NotificationMonitorPage() {
             {realtime === "connected" ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
             {realtime === "connected" ? "Realtime ativo" : realtime === "connecting" ? "Conectando..." : "Polling (15s)"}
           </Badge>
+          <Badge
+            className={
+              paused
+                ? "bg-destructive/10 text-destructive gap-1"
+                : queueHealth === "stuck"
+                ? "bg-destructive/10 text-destructive gap-1"
+                : queueHealth === "processing"
+                ? "bg-orange-500/10 text-orange-600 gap-1"
+                : "bg-green-500/10 text-green-600 gap-1"
+            }
+          >
+            {paused ? <PauseCircle className="h-3 w-3" /> : queueHealth === "stuck" ? <AlertCircle className="h-3 w-3" /> : queueHealth === "processing" ? <RotateCw className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+            {paused
+              ? "Fila pausada"
+              : queueHealth === "stuck"
+              ? `Fila travada (${stats.pending + stats.retrying})`
+              : queueHealth === "processing"
+              ? `Processando (${stats.pending + stats.retrying})`
+              : "Fila ociosa"}
+          </Badge>
           {paused ? (
             <Button
               variant="default"
