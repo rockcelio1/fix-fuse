@@ -338,6 +338,7 @@ function Layout() {
             </div>
           </main>
           <HelpAssistant />
+          <IssueReportButton />
         </div>
         <Toaster closeButton position="top-right" expand={false} richColors />
       </SidebarProvider>
