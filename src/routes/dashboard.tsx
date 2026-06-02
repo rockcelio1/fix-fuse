@@ -94,18 +94,22 @@ const item = {
       
       try {
         setLoading(true);
-        const isRequester = role === 'solicitante';
+        const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
         
         let ticketsQuery = supabase
           .from("tickets")
-          .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)");
+          .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
+          .order("created_at", { ascending: false });
           
         let evaluationsQuery = supabase
           .from("ticket_evaluations")
           .select("rating, user_id");
 
-        ticketsQuery = ticketsQuery.eq("user_id", user.id);
-        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
+        // Admin/staff veem todos os chamados em tempo real; solicitantes veem apenas os seus
+        if (!isStaff) {
+          ticketsQuery = ticketsQuery.eq("user_id", user.id);
+          evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
+        }
 
         const [ticketsRes, evalsRes] = await Promise.all([
           ticketsQuery,
