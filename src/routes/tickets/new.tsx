@@ -561,8 +561,8 @@ export default function NewTicketPage() {
                                 </span>
                                 <input
                                   inputMode="numeric"
-                                  placeholder="xxxx-xxxx"
-                                  maxLength={9}
+                                  placeholder="xxxxx-xxxx"
+                                  maxLength={10}
                                   value={field.value}
                                   onChange={(e) => field.onChange(formatLocalPhone(e.target.value))}
                                   onBlur={field.onBlur}
@@ -571,7 +571,7 @@ export default function NewTicketPage() {
                               </div>
                             </FormControl>
                             <FormDescription className="text-[10px] uppercase opacity-60">
-                              O DDD (27) já está preenchido. Digite no padrão xxxx-xxxx.
+                              O DDD (27) já está preenchido. Digite no padrão xxxxx-xxxx.
                             </FormDescription>
                             <FormMessage />
                           </FormItem>
