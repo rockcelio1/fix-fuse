@@ -751,6 +751,9 @@ export default function NewTicketPage() {
                         ))}
                       </ul>
                     )}
+                  </CardContent>
+                </Card>
+
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <Card className="glass-card p-6">
