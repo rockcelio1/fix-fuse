@@ -162,8 +162,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const addCommentMutation = useMutation({
     mutationFn: async (body: string) => {
       if (!user) throw new Error("Usuário não autenticado");
-      
-      const { error } = await supabase
+
+      const { error: commentError } = await supabase
         .from("ticket_comments")
         .insert({
           ticket_id: ticketId!,
@@ -171,43 +171,41 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           body,
         });
 
-      // Registrar no histórico também
-      await supabase.from("ticket_history").insert({
+      if (commentError) throw commentError;
+
+      // Registrar no histórico (details é jsonb)
+      const { error: historyError } = await supabase.from("ticket_history").insert({
         ticket_id: ticketId!,
         action: "comentario",
-        details: `Novo comentário adicionado por ${user.full_name || user.email}`,
-        actor_id: user.id
+        details: {
+          message: `Novo comentário adicionado por ${user.full_name || user.email}`,
+          author_id: user.id,
+        },
+        actor_id: user.id,
       });
+      if (historyError) console.warn("[ticket] history insert falhou:", historyError);
 
-      if (error) throw error;
       return body;
     },
     onSuccess: (body) => {
-      // Enviar e-mail de atualização
-      if (ticket) {
-        emailService.sendEmail({
-          to: ticket.requester?.email,
-          type: "nova_resposta_chamado",
-          ticket_number: ticket.ticket_number,
-          ticket_title: ticket.title,
-          last_message: body,
-          related_ticket_id: ticket.id,
-          related_user_id: ticket.requester?.id,
-          requester_name: ticket.requester?.full_name
-        }).then();
-      }
+      // O e-mail para o autor do chamado é enviado automaticamente
+      // pelo trigger de banco `handle_comment_notification`.
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
       toast.success("Comentário adicionado");
-      
-      // Notificar navegador
-      browserNotifications.notify("Nova Interação", `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`);
+
+      browserNotifications.notify(
+        "Nova Interação",
+        `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`
+      );
     },
-    onError: () => {
-      toast.error("Erro ao adicionar comentário");
+    onError: (err: any) => {
+      console.error("[ticket] erro ao adicionar comentário:", err);
+      toast.error("Erro ao adicionar comentário: " + (err?.message || "desconhecido"));
     },
   });
+
 
   const handleSendComment = () => {
     if (!comment.trim()) return;
