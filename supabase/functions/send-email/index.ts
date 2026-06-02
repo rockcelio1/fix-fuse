@@ -5,6 +5,7 @@ import { renderAsync } from 'npm:@react-email/components@0.0.22';
 import { notifyUser } from "../_shared/notification-helper.ts";
 import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
 import { getEmailProviderConfig, sendViaSmtp, sendViaApi } from "../_shared/email-helper.ts";
+import { requireAuth } from "../_shared/auth-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,6 +19,20 @@ serve(async (req) => {
   }
 
   try {
+    // Only authenticated staff may invoke the email relay directly.
+    // Internal service-role callers (other edge functions) bypass this check.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const isServiceRole = authHeader.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "___none___");
+    if (!isServiceRole) {
+      const guard = await requireAuth(req, { requireStaff: true });
+      if (!guard.ok) {
+        return new Response(JSON.stringify({ success: false, error: guard.error }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: guard.status,
+        });
+      }
+    }
+
     const options = await req.json();
     const { to, type, subject: customSubject, related_user_id } = options;
 
