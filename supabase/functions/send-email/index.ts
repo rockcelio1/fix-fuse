@@ -18,7 +18,15 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders, status: 200 });
   }
 
+  let options: Record<string, any> = {};
+  let supabase: ReturnType<typeof createClient> | null = null;
+
   try {
+    supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
     // Only authenticated staff may invoke the email relay directly.
     // Internal service-role callers (other edge functions) bypass this check.
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -33,7 +41,7 @@ serve(async (req) => {
       }
     }
 
-    const options = await req.json();
+    options = await req.json();
     const { to, type, subject: customSubject, related_user_id, code } = options;
 
     if (!to) {
@@ -70,10 +78,6 @@ serve(async (req) => {
       options.code = normalizedCode;
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
     const config = await getEmailProviderConfig(supabase);
 
     // Template rendering (simplificado para o exemplo)
@@ -98,9 +102,21 @@ serve(async (req) => {
     });
 
   } catch (error: any) {
-    return new Response(JSON.stringify({ success: false, error: error.message }), {
+    console.error("send-email unexpected error:", error);
+    if (!supabase) {
+      supabase = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      );
+    }
+    await logEmailFunctionFailure(supabase, options, error);
+    return new Response(JSON.stringify({
+      success: false,
+      error: "Não foi possível enviar o e-mail agora. O problema foi registrado e você pode tentar novamente em instantes.",
+      retryable: true,
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500
+      status: 200
     });
   }
 });
