@@ -712,6 +712,7 @@ export function UserManagement() {
       const r = data?.results?.[0];
       if (r && r.ok === false) throw new Error(r.error || "Falha ao atualizar papel.");
 
+      updateUsersCacheForRole([userId], role);
       toast.success("Papel atualizado com sucesso");
       refetch();
     } catch (error: any) {
