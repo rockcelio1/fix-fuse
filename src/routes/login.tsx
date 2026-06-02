@@ -12,8 +12,7 @@ import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-import facomLogoAsset from "@/assets/logo-chamados-facom.png.asset.json";
-const facomLogo = facomLogoAsset.url;
+import { useBranding } from "@/hooks/use-branding";
 
 export default function LoginComponent() {
   const [email, setEmail] = useState("");
@@ -24,6 +23,7 @@ export default function LoginComponent() {
   const [ssoLoading, setSsoLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { logoUrl, appName } = useBranding();
 
   const errorParam = searchParams.get("error");
 
@@ -228,13 +228,13 @@ export default function LoginComponent() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
           <motion.img 
-            src={facomLogo} 
-            alt="CHAMADOS FACOM" 
+            src={logoUrl} 
+            alt={appName} 
             className="h-32 w-auto mx-auto object-contain" 
             animate={(loading || ssoLoading) ? { rotate: 360 } : {}}
             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
           />
-          <CardTitle className="text-2xl font-bold text-center">CHAMADOS FACOM</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">{appName}</CardTitle>
           <CardDescription className="text-center">
             Entre com seu e-mail e senha institucional
           </CardDescription>

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { BrandingSettingsCard } from "@/components/admin/BrandingSettingsCard";
 
 
 export default function SettingsPage() {
@@ -244,6 +245,9 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         )}
+
+        {isAdmin && <BrandingSettingsCard />}
+
 
         <Card>
           <CardHeader>

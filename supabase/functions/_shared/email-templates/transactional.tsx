@@ -1,7 +1,10 @@
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { Body, Container, Head, Html, Img, Preview, Section, Text } from 'npm:@react-email/components@0.0.22'
 import { Signature } from './Signature.tsx'
+
+// CDN-hosted brand logo (immutable URL — cache-busted automatically by UUID)
+const BRAND_LOGO_URL = 'https://chamado.facom.com.br/__l5e/assets-v1/86c7681c-de7e-4348-acd5-a541933f58cb/logo-chamados-facom.png'
 
 interface Props { 
   name?: string; 
@@ -146,6 +149,14 @@ export const TransactionalEmail = ({
       <Preview>{previewText}</Preview>
       <Body style={main}>
         <Container style={container}>
+          <Section style={logoSection}>
+            <Img
+              src={BRAND_LOGO_URL}
+              alt="CHAMADOS FACOM"
+              width="180"
+              style={logoImg}
+            />
+          </Section>
           {content}
           <Signature />
         </Container>
@@ -159,3 +170,5 @@ export default TransactionalEmail
 const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif' }
 const container = { padding: '20px', maxWidth: '600px' }
 const text = { fontSize: '16px', color: '#333', lineHeight: '1.5', margin: '0 0 10px' }
+const logoSection = { textAlign: 'center' as const, padding: '16px 0 24px 0' }
+const logoImg = { display: 'block', margin: '0 auto', width: '180px', height: 'auto', border: '0' }
