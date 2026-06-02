@@ -1,0 +1,221 @@
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { UserCog, Save, Trash2, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { toast } from "sonner";
+
+function formatLocalPhone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+}
+
+function extractLocalPhone(stored?: string | null) {
+  if (!stored) return "";
+  const digits = stored.replace(/\D/g, "");
+  // Caso comece com 27 (DDD) e tenha 10 dígitos, pega os últimos 8
+  const local = digits.startsWith("27") && digits.length >= 10 ? digits.slice(2, 10) : digits.slice(-8);
+  return formatLocalPhone(local);
+}
+
+export function PrefilledProfileCard() {
+  const { user } = useCurrentUser();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    full_name: "",
+    job_title: "",
+    phone: "",
+    patrimony: "",
+    location_unit: "" as "" | "vale" | "sede",
+  });
+
+  useEffect(() => {
+    if (!user?.id) return;
+    (async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name, job_title, phone, patrimony, location_unit")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (data) {
+        const p: any = data;
+        setForm({
+          full_name: p.full_name || "",
+          job_title: p.job_title || "",
+          phone: extractLocalPhone(p.phone),
+          patrimony: p.patrimony || "",
+          location_unit: (p.location_unit as any) || "",
+        });
+      }
+      setLoading(false);
+    })();
+  }, [user?.id]);
+
+  const validate = () => {
+    if (form.full_name.trim()) {
+      const words = form.full_name.trim().split(/\s+/).filter((w) => w.length >= 2);
+      if (words.length < 2) {
+        toast.error("Informe pelo menos nome e sobrenome.");
+        return false;
+      }
+    }
+    if (form.phone && !/^\d{4}-\d{4}$/.test(form.phone)) {
+      toast.error("Telefone deve estar no padrão xxxx-xxxx (DDD 27 já incluso).");
+      return false;
+    }
+    if (form.patrimony && !/^\d{6}$/.test(form.patrimony)) {
+      toast.error("Patrimônio precisa ter exatamente 6 algarismos.");
+      return false;
+    }
+    return true;
+  };
+
+  const handleSave = async () => {
+    if (!user?.id || !validate()) return;
+    setSaving(true);
+    const payload: any = {
+      full_name: form.full_name || null,
+      job_title: form.job_title || null,
+      phone: form.phone ? `(27) ${form.phone}` : null,
+      patrimony: form.patrimony || null,
+      location_unit: form.location_unit || null,
+    };
+    const { error } = await supabase.from("profiles").update(payload).eq("id", user.id);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success("Dados pré-preenchidos atualizados.");
+  };
+
+  const handleClear = async () => {
+    if (!user?.id) return;
+    if (!confirm("Remover todos os dados pré-preenchidos? Você precisará informá-los novamente no próximo chamado.")) return;
+    setSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        job_title: null,
+        phone: null,
+        patrimony: null,
+        location_unit: null,
+        last_ticket_titles: [],
+      } as any)
+      .eq("id", user.id);
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setForm({ ...form, job_title: "", phone: "", patrimony: "", location_unit: "" });
+    toast.success("Dados pré-preenchidos removidos.");
+  };
+
+  return (
+    <Card className="md:col-span-2">
+      <CardHeader>
+        <div className="flex items-center gap-2">
+          <UserCog className="h-5 w-5 text-primary" />
+          <CardTitle>Dados pré-preenchidos para novos chamados</CardTitle>
+        </div>
+        <CardDescription>
+          Esses dados são usados automaticamente ao abrir um novo chamado. Edite ou remova quando quiser.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {loading ? (
+          <div className="py-6 flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Nome completo</Label>
+                <Input
+                  value={form.full_name}
+                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  placeholder="Ex: Maria Silva"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Cargo exercido</Label>
+                <Input
+                  value={form.job_title}
+                  onChange={(e) => setForm({ ...form, job_title: e.target.value })}
+                  placeholder="Ex: Analista Administrativo"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Telefone (DDD 27 fixo)</Label>
+                <div className="flex items-center rounded-md border bg-transparent overflow-hidden">
+                  <span className="px-3 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r select-none">
+                    (27)
+                  </span>
+                  <input
+                    inputMode="numeric"
+                    placeholder="xxxx-xxxx"
+                    maxLength={9}
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: formatLocalPhone(e.target.value) })}
+                    className="flex-1 bg-transparent px-3 py-2 text-sm outline-none"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Patrimônio (6 dígitos)</Label>
+                <Input
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={form.patrimony}
+                  onChange={(e) =>
+                    setForm({ ...form, patrimony: e.target.value.replace(/\D/g, "").slice(0, 6) })
+                  }
+                  placeholder="Ex: 001234"
+                  className="font-mono tracking-widest"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Alocação</Label>
+              <RadioGroup
+                value={form.location_unit}
+                onValueChange={(v) => setForm({ ...form, location_unit: v as any })}
+                className="flex gap-6"
+              >
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <RadioGroupItem value="vale" id="pref-vale" />
+                  <span className="text-sm font-medium">Vale</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <RadioGroupItem value="sede" id="pref-sede" />
+                  <span className="text-sm font-medium">Sede</span>
+                </label>
+              </RadioGroup>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Button onClick={handleSave} disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                Salvar alterações
+              </Button>
+              <Button variant="outline" onClick={handleClear} disabled={saving}>
+                <Trash2 className="h-4 w-4 mr-2" />
+                Remover dados pré-preenchidos
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

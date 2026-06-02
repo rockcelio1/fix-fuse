@@ -26,7 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users } from "lucide-react";
+import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
@@ -54,12 +54,6 @@ const ticketSchema = z.object({
   problem_description: z
     .string()
     .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o problema"),
-  problem_cause: z
-    .string()
-    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o que causa o problema"),
-  desired_solution: z
-    .string()
-    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre como gostaria que fosse"),
   category_id: z.string({ required_error: "Selecione uma categoria" }).min(1, "Selecione uma categoria"),
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }).min(1, "Selecione uma subcategoria"),
   urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
@@ -116,6 +110,9 @@ export default function NewTicketPage() {
   );
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [recentTitles, setRecentTitles] = useState<string[]>([]);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
 
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
@@ -123,8 +120,6 @@ export default function NewTicketPage() {
     defaultValues: {
       title: "",
       problem_description: "",
-      problem_cause: "",
-      desired_solution: "",
       urgency: "media",
       impact: "medio",
       location: "",
@@ -218,7 +213,7 @@ export default function NewTicketPage() {
       if (!user) throw new Error("Usuário não autenticado");
 
       const phoneFull = `(27) ${values.phone}`;
-      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nCAUSA:\n${values.problem_cause}\n\nDESEJO:\n${values.desired_solution}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
+      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
       const { data, error } = await supabase.rpc("create_ticket_with_notification", {
         p_title: values.title,
@@ -253,6 +248,31 @@ export default function NewTicketPage() {
           last_ticket_titles: nextTitles,
         } as any)
         .eq("id", user.id);
+
+      // Upload de anexos (até 5 MB cada) no bucket privado ticket-attachments
+      const ticketId = (data as any)?.id as string | undefined;
+      if (ticketId && attachments.length) {
+        for (const file of attachments) {
+          if (file.size > 5 * 1024 * 1024) continue;
+          const safeName = file.name.replace(/[^\w.\-]+/g, "_");
+          const path = `${ticketId}/${crypto.randomUUID()}-${safeName}`;
+          const { error: upErr } = await supabase.storage
+            .from("ticket-attachments")
+            .upload(path, file, { contentType: file.type || "application/octet-stream" });
+          if (upErr) {
+            console.error("[attachment] upload falhou", upErr);
+            continue;
+          }
+          await supabase.from("ticket_attachments").insert({
+            ticket_id: ticketId,
+            uploader_id: user.id,
+            storage_path: path,
+            file_name: file.name,
+            file_size: file.size,
+            mime_type: file.type || null,
+          } as any);
+        }
+      }
 
       return data;
     },
@@ -303,6 +323,62 @@ export default function NewTicketPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(o) => {
+          if (!createTicketMutation.isPending) setConfirmOpen(o);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar envio do chamado?</DialogTitle>
+            <DialogDescription>
+              Revise os dados antes de finalizar. Após enviar, o chamado entrará na fila
+              de atendimento.
+            </DialogDescription>
+          </DialogHeader>
+          {pendingValues && (
+            <div className="space-y-2 text-sm bg-muted/40 rounded-md p-3 max-h-64 overflow-auto">
+              <p><b>Título:</b> {pendingValues.title}</p>
+              <p><b>Solicitante:</b> {pendingValues.full_name} — {pendingValues.job_title}</p>
+              <p><b>Telefone:</b> (27) {pendingValues.phone}</p>
+              <p><b>Patrimônio:</b> {pendingValues.patrimony}</p>
+              <p><b>Unidade:</b> {pendingValues.location_unit === "vale" ? "Vale" : "Sede"}</p>
+              <p><b>Urgência:</b> {pendingValues.urgency} | <b>Impacto:</b> {pendingValues.impact}</p>
+              <p className="whitespace-pre-wrap"><b>Descrição:</b> {pendingValues.problem_description}</p>
+              {attachments.length > 0 && (
+                <p><b>Anexos:</b> {attachments.length} arquivo(s)</p>
+              )}
+            </div>
+          )}
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              disabled={createTicketMutation.isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              Revisar
+            </Button>
+            <Button
+              disabled={createTicketMutation.isPending}
+              onClick={() => {
+                if (pendingValues) {
+                  createTicketMutation.mutate(pendingValues, {
+                    onSettled: () => setConfirmOpen(false),
+                  });
+                }
+              }}
+            >
+              {createTicketMutation.isPending ? (
+                <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+              ) : null}
+              Confirmar e enviar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -402,7 +478,10 @@ export default function NewTicketPage() {
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(
-                  (v) => createTicketMutation.mutate(v),
+                  (v) => {
+                    setPendingValues(v);
+                    setConfirmOpen(true);
+                  },
                   onInvalid,
                 )}
                 className="space-y-8"
@@ -694,59 +773,74 @@ export default function NewTicketPage() {
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="problem_cause"
-                      render={({ field, fieldState }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">
-                            O que causa o problema?
-                          </FormLabel>
-                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 3 palavras explicando a causa.
-                          </FormDescription>
-                          <FormControl>
-                            <Textarea
-                              {...field}
-                              placeholder="Explique o que você acha que está causando isso..."
-                              className={cn(
-                                "min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
-                                fieldState.invalid && errorRing,
-                              )}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="desired_solution"
-                      render={({ field, fieldState }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">
-                            Como gostaria que fosse?
-                          </FormLabel>
-                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 3 palavras sobre a solução desejada.
-                          </FormDescription>
-                          <FormControl>
-                            <Textarea
-                              {...field}
-                              placeholder="Descreva a solução ou o comportamento esperado..."
-                              className={cn(
-                                "min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
-                                fieldState.invalid && errorRing,
-                              )}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                   </CardContent>
                 </Card>
+
+                {/* ANEXOS */}
+                <Card className="glass-card border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3">
+                      <Paperclip className="h-6 w-6 text-primary" /> Anexos (opcional)
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <label
+                      htmlFor="attachments-input"
+                      className="flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 transition px-4 py-6 text-sm font-medium"
+                    >
+                      <Paperclip className="h-4 w-4" />
+                      Clique para anexar arquivos (até 5 MB cada)
+                    </label>
+                    <input
+                      id="attachments-input"
+                      type="file"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        const tooBig = files.filter((f) => f.size > 5 * 1024 * 1024);
+                        if (tooBig.length) {
+                          toast.error(
+                            `Arquivo(s) acima de 5 MB ignorado(s): ${tooBig.map((f) => f.name).join(", ")}`,
+                          );
+                        }
+                        const ok = files.filter((f) => f.size <= 5 * 1024 * 1024);
+                        setAttachments((prev) => [...prev, ...ok]);
+                        e.target.value = "";
+                      }}
+                    />
+                    {attachments.length > 0 && (
+                      <ul className="space-y-2">
+                        {attachments.map((f, idx) => (
+                          <li
+                            key={`${f.name}-${idx}`}
+                            className="flex items-center justify-between gap-3 rounded-md border bg-background/60 px-3 py-2 text-sm"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText className="h-4 w-4 shrink-0 text-primary" />
+                              <span className="truncate">{f.name}</span>
+                              <span className="text-[10px] uppercase opacity-60 shrink-0">
+                                {(f.size / 1024).toFixed(0)} KB
+                              </span>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() =>
+                                setAttachments((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                            >
+                              <XIcon className="h-4 w-4" />
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <Card className="glass-card p-6">
