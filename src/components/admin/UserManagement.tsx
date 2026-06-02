@@ -1124,7 +1124,7 @@ export function UserManagement() {
                 <TableCell>
                   {!user.is_participant_only ? (
                     <Select 
-                      defaultValue={user.user_roles?.[0]?.role || "solicitante"}
+                      value={user.user_roles?.[0]?.role || "solicitante"}
                       onValueChange={(val) => handleUpdateRole(user.id, val)}
                     >
                       <SelectTrigger className="h-8 w-full capitalize">
