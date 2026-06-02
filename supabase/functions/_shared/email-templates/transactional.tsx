@@ -1,7 +1,10 @@
 /// <reference types="npm:@types/react@18.3.1" />
 import * as React from 'npm:react@18.3.1'
-import { Body, Container, Head, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
+import { Body, Container, Head, Html, Img, Preview, Section, Text } from 'npm:@react-email/components@0.0.22'
 import { Signature } from './Signature.tsx'
+
+// CDN-hosted brand logo (immutable URL — cache-busted automatically by UUID)
+const BRAND_LOGO_URL = 'https://id-preview--70461f36-ead0-4243-9c7b-236d49c91ca4.lovable.app/__l5e/assets-v1/86c7681c-de7e-4348-acd5-a541933f58cb/logo-chamados-facom.png'
 
 interface Props { 
   name?: string; 
