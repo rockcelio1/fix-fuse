@@ -684,7 +684,12 @@ export default function NewTicketPage() {
                           <FormControl>
                             <RadioGroup
                               value={field.value}
-                              onValueChange={field.onChange}
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                if (v === "vale" || v === "sede") {
+                                  focusNext("btn-save-requester", 80);
+                                }
+                              }}
                               className="flex gap-6 mt-2"
                             >
                               <label className="flex items-center gap-2 cursor-pointer">
