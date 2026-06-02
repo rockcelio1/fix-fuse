@@ -1359,16 +1359,16 @@ export function UserManagement() {
 
                       const effectiveRole = isLocked ? "administrador" : editForm.role;
                       if (effectiveRole !== currentRole) {
-                        const { error: delErr } = await supabase
-                          .from("user_roles")
-                          .delete()
-                          .eq("user_id", selectedUser.id);
-                        if (delErr) throw delErr;
-                        const { error: insErr } = await supabase
-                          .from("user_roles")
-                          .insert({ user_id: selectedUser.id, role: effectiveRole as any });
-                        if (insErr) throw insErr;
+                        // Força a alteração via edge function admin (bypass RLS)
+                        const { data: rData, error: rErr } = await supabase.functions.invoke("auth-v2", {
+                          body: { action: "bulk-update-roles", userIds: [selectedUser.id], role: effectiveRole },
+                        });
+                        if (rErr) throw rErr;
+                        if (rData?.success === false) throw new Error(rData?.error || "Falha ao atualizar papel.");
+                        const rr = rData?.results?.[0];
+                        if (rr && rr.ok === false) throw new Error(rr.error || "Falha ao atualizar papel.");
                       }
+
 
                       await supabase.from("user_audit_logs").insert({
                         user_id: selectedUser.id,
