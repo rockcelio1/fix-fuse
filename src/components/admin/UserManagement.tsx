@@ -53,6 +53,22 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+
+const LOCKED_ADMIN_EMAIL = "cpd@facom.com.br";
+
+type BulkProgress = {
+  active: boolean;
+  current: number;
+  total: number;
+  done: boolean;
+  ok: number;
+  fail: number;
+  label: string;
+};
+const initialBulkProgress: BulkProgress = {
+  active: false, current: 0, total: 0, done: false, ok: 0, fail: 0, label: "",
+};
 
 export function UserManagement() {
   const queryClient = useQueryClient();
