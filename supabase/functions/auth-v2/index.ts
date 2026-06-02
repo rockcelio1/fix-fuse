@@ -422,6 +422,113 @@ serve(async (req) => {
         return jsonResp({ success: true });
       }
 
+      if (action === "delete-duplicate-emails") {
+        // Localiza e remove e-mails duplicados em profiles + participants.
+        // Mantém o "melhor" registro de cada e-mail (preferência: tem conta auth > é profile > mais antigo).
+        const results: { email: string; kept: string; removed: string[]; errors: string[] }[] = [];
+
+        // 1) Carrega usuários auth (para saber quem tem conta)
+        const authIds = new Set<string>();
+        try {
+          let page = 1;
+          while (true) {
+            const { data, error } = await supabaseClient.auth.admin.listUsers({ page, perPage: 1000 });
+            if (error) break;
+            const users = data?.users || [];
+            users.forEach((u: any) => authIds.add(u.id));
+            if (users.length < 1000) break;
+            page += 1;
+            if (page > 50) break;
+          }
+        } catch { /* ignore */ }
+
+        // 2) Carrega profiles + participants
+        const [profRes, partRes] = await Promise.all([
+          supabaseClient.from("profiles").select("id, email, created_at"),
+          supabaseClient.from("participants").select("id, email, created_at"),
+        ]);
+        const profileIds = new Set((profRes.data || []).map((p: any) => p.id));
+
+        type Row = { id: string; email: string; created_at: string | null; source: "profile" | "participant"; hasAuth: boolean };
+        const rows: Row[] = [];
+        (profRes.data || []).forEach((p: any) => {
+          if (!p.email) return;
+          rows.push({ id: p.id, email: String(p.email).trim().toLowerCase(), created_at: p.created_at, source: "profile", hasAuth: authIds.has(p.id) });
+        });
+        (partRes.data || []).forEach((p: any) => {
+          if (!p.email) return;
+          if (profileIds.has(p.id)) return; // já contabilizado via profile
+          rows.push({ id: p.id, email: String(p.email).trim().toLowerCase(), created_at: p.created_at, source: "participant", hasAuth: authIds.has(p.id) });
+        });
+
+        // 3) Agrupa por e-mail
+        const byEmail = new Map<string, Row[]>();
+        for (const r of rows) {
+          if (!r.email) continue;
+          const arr = byEmail.get(r.email) || [];
+          arr.push(r);
+          byEmail.set(r.email, arr);
+        }
+
+        // 4) Para cada grupo duplicado, decide o "kept" e remove os demais
+        let totalRemoved = 0;
+        let totalGroups = 0;
+        for (const [email, group] of byEmail.entries()) {
+          if (group.length < 2) continue;
+          totalGroups += 1;
+
+          // Nunca tocar no administrador raiz
+          if (email === LOCKED_ADMIN_EMAIL) {
+            results.push({ email, kept: "(protegido)", removed: [], errors: ["Administrador raiz — ignorado."] });
+            continue;
+          }
+
+          // Ordenação de prioridade para manter
+          const sorted = [...group].sort((a, b) => {
+            if (a.hasAuth !== b.hasAuth) return a.hasAuth ? -1 : 1;
+            if (a.source !== b.source) return a.source === "profile" ? -1 : 1;
+            const at = a.created_at ? new Date(a.created_at).getTime() : Number.MAX_SAFE_INTEGER;
+            const bt = b.created_at ? new Date(b.created_at).getTime() : Number.MAX_SAFE_INTEGER;
+            return at - bt;
+          });
+          const kept = sorted[0];
+          const toRemove = sorted.slice(1);
+          const removedOk: string[] = [];
+          const errs: string[] = [];
+
+          for (const r of toRemove) {
+            try {
+              if (r.hasAuth) {
+                const { error } = await supabaseClient.auth.admin.deleteUser(r.id);
+                if (error) throw error;
+              }
+              if (r.source === "profile") {
+                await supabaseClient.from("user_roles").delete().eq("user_id", r.id);
+                await supabaseClient.from("user_menu_permissions").delete().eq("user_id", r.id);
+                await supabaseClient.from("profiles").delete().eq("id", r.id);
+              } else {
+                await supabaseClient.from("user_menu_permissions").delete().eq("user_id", r.id);
+                await supabaseClient.from("participants").delete().eq("id", r.id);
+              }
+              removedOk.push(r.id);
+              totalRemoved += 1;
+            } catch (e: any) {
+              errs.push(`${r.id}: ${e?.message || "falha"}`);
+            }
+          }
+
+          results.push({ email, kept: kept.id, removed: removedOk, errors: errs });
+        }
+
+        await supabaseClient.from("user_audit_logs").insert({
+          user_id: callerId,
+          action: "duplicate_emails_cleanup",
+          description: `Limpeza de e-mails duplicados: ${totalGroups} grupo(s), ${totalRemoved} registro(s) removido(s).`,
+        }).then(() => {}, () => {});
+
+        return jsonResp({ success: true, totalGroups, totalRemoved, results });
+      }
+
       if (action === "bulk-update-roles") {
         const { userIds, role: bRole } = body;
         if (!Array.isArray(userIds) || userIds.length === 0 || !bRole) {
