@@ -805,7 +805,7 @@ export default function NewTicketPage() {
                             Relate o problema ou sugestão
                           </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 3 palavras para um relato detalhado.
+                            Mínimo de 10 palavras para um relato detalhado.
                           </FormDescription>
                           <FormControl>
                             <Textarea
