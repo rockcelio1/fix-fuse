@@ -1,104 +1,203 @@
-# Notificações obrigatórias para o administrador (cpd@facom.com.br)
 
-Implementação cirúrgica, em fases, sem mexer em DNS, e-mail, SSO, login, Assistente, backup, exportação ou layout geral. Cada fase é independente e pode ser revertida sem afetar as anteriores.
+# Plano de Refatoração do Projeto
 
-## Arquitetura proposta
+Refatoração incremental, segura e reversível. Cada fase é independente, não quebra funcionalidades existentes e pode ser entregue como um commit isolado. Nenhuma mudança visual de UI ou de regra de negócio — apenas reorganização, padronização e limpeza técnica.
 
-```text
-[Abertura chamado]──┐
-[Comentário]────────┼─► Trigger DB ──► notifications (event_key único) ──► Realtime ──► Sino + Toast + Som
-[Issue report]──────┘                                  │
-                                                       └─► notification_delivery_queue ──► Monitor (cron 1min)
-                                                                                              │
-                                                                                              └─► Corrige órfãos
-```
+## Objetivos
 
-## Fase 1 — Banco de dados (migration única, aditiva)
-
-**Garante admin obrigatório:**
-- Localiza `auth.users` com email `cpd@facom.com.br`; se existir, garante role `administrador` em `user_roles` (sem duplicar, sem sobrescrever profile).
-
-**Tabela `notifications` (estende a existente `in_app_notifications` se já houver, sem renomear):**
-- Adiciona colunas se ausentes: `recipient_email`, `recipient_role`, `event_key UNIQUE`, `priority`, `report_id`, `metadata jsonb`.
-- Índice em `event_key`, `user_id, read`, `created_at desc`.
-
-**Nova `notification_delivery_queue`:**
-- Campos: id, notification_type, recipient_email, ticket_id, report_id, payload jsonb, status (pending/processing/delivered/failed/retrying), attempts, max_attempts (default 5), next_retry_at, last_error, created_at, updated_at.
-- RLS: apenas admin lê; service_role escreve. Grants completos.
-
-**Triggers (SECURITY DEFINER, idempotentes via `event_key`):**
-- `notify_admin_on_ticket_insert` em `tickets` AFTER INSERT.
-- `notify_admin_on_ticket_comment` em `ticket_comments` AFTER INSERT (apenas quando autor ≠ admin e chamado sem técnico ou comentário do solicitante).
-- `notify_admin_on_issue_report` em `system_issue_reports` AFTER INSERT.
-- Cada trigger insere em `notifications` com `ON CONFLICT (event_key) DO NOTHING` e enfileira fallback em `notification_delivery_queue`.
-
-**Realtime:** `ALTER PUBLICATION supabase_realtime ADD TABLE` para `notifications`, `tickets`, `system_issue_reports`, `notification_delivery_queue` (somente se ainda não estiverem).
-
-**Função de monitor `repair_admin_notifications()`:**
-- Encontra tickets/reports das últimas 24h sem `event_key` correspondente em `notifications` e cria.
-- Retorna jsonb com contagem corrigida.
-
-**Cron (pg_cron) a cada 1 minuto** chamando `repair_admin_notifications()`.
-
-## Fase 2 — Frontend: realtime + fallback polling
-
-**Novo hook `useAdminNotificationStream` (apenas se usuário for admin):**
-- Subscreve canal realtime em `notifications` filtrando `recipient_email = cpd@facom.com.br`.
-- Mantém estado: `realtimeConnected`, `lastSyncAt`, `lastNotificationAt`.
-- Polling de segurança: 60s quando realtime OK, 15s quando desconectado.
-- Em nova notificação: invalida queries (`tickets`, `issue-reports`, `notifications`), toca som, mostra toast persistente com ações **Ver / Marcar visto / Fechar**.
-
-**Reuso do `NotificationBell` existente** — apenas adicionar badge animado e contador reativo via o mesmo hook. Não substituir o componente.
-
-**Toast persistente:** usa `sonner` com `duration: Infinity` + botão de ação. Sem bloquear UI.
-
-## Fase 3 — Som de alerta
-
-- Adiciona `public/sounds/new-notification.mp3` (reaproveita `alert.mp3` já existente como fonte se aceitável, ou novo arquivo curto).
-- Gate de autoplay: ao primeiro clique do admin pós-login, libera `AudioContext` e salva `localStorage.adminSoundUnlocked=true`. Banner discreto "Clique para ativar alertas sonoros" se bloqueado.
-- Configuração em **Configurações → Notificações** já existente: adiciona seção "Alertas administrativos" com ativar/volume/testar (sem mexer na política de sirene crítica já travada para não-admin).
-
-## Fase 4 — Dashboard e Fila de Distribuição
-
-**Dashboard admin (`src/routes/dashboard.tsx`):** adiciona 3 cards reativos:
-- Chamados sem técnico (`assigned_to IS NULL AND status != 'fechado'`)
-- Relatos novos (status `novo`)
-- Falhas de entrega (queue com status `failed`)
-
-**Nova rota `src/routes/admin.distribution-queue.tsx`:** lista chamados sem técnico, colunas pedidas, ações Atribuir/Assumir/Alterar prioridade. Adicionada ao menu admin.
-
-**Nova rota `src/routes/admin.notification-monitor.tsx`:** painel com status realtime, última sync, pendências na fila, botões Verificar agora / Reprocessar / Reconectar / Testar som e visual.
-
-## Fase 5 — Logs
-
-Reusa `system_logs` existente. Cada trigger e cada evento de entrega registra: `admin_notification_created`, `admin_notification_failed`, `orphan_notification_repaired`, `realtime_connected/disconnected`, `sound_alert_played/blocked`.
-
-## Fase 6 — Testes de regressão (checklist manual antes de finalizar)
-
-Login, SSO, Novo Chamado, Comentário, Relatar problema, Assistente, Dashboard, Backup, Exportação, menus, responsividade. Se qualquer item quebrar → reverter via histórico do Lovable.
-
-## Arquivos a serem alterados/criados
-
-**Novos:**
-- `supabase/migrations/<ts>_admin_notifications_realtime.sql`
-- `src/hooks/use-admin-notification-stream.ts`
-- `src/routes/admin.distribution-queue.tsx`
-- `src/routes/admin.notification-monitor.tsx`
-- `public/sounds/new-notification.mp3` (ou reuso de `alert.mp3`)
-
-**Editados (mínimo):**
-- `src/App.tsx` (montar hook quando admin)
-- `src/components/NotificationBell.tsx` (badge animado + contador do hook)
-- `src/routes/dashboard.tsx` (3 cards)
-- `src/routes/settings.tsx` (seção alertas admin)
-- Menu admin (adicionar 2 rotas)
-
-**Não tocados:** Lovable Emails, DNS, SSO, login, register, reset-password, Assistente, base de conhecimento, ativos, abertura de chamado, edição, tema, responsividade.
-
-## Critério de pronto
-
-Todos os 16 critérios de aceite verificáveis no painel de monitoramento + checklist de regressão sem quebras.
+- **Legibilidade**: arquivos menores, nomes claros, responsabilidades únicas.
+- **Separação de camadas**: UI ↔ hooks ↔ serviços ↔ acesso a dados.
+- **DRY**: eliminar lógica duplicada (notificações, chamadas Supabase, formatadores, guards de auth).
+- **Boas práticas modernas**: tipagem estrita, React Query como fonte única de cache, edge functions padronizadas, tratamento de erro consistente.
+- **Manutenibilidade**: estrutura previsível, fácil de evoluir por outro dev sênior.
 
 ---
 
-**Pergunta para destravar a execução:** confirma que posso implementar nesta ordem (Fase 1 → 6, com a migration enviada para aprovação primeiro)? Ou prefere que eu inicie por uma fase específica (ex.: só Fase 1 + 2 agora, deixar fila/monitor/painel para um segundo ciclo)?
+## Fase 0 — Diagnóstico e baseline (sem mudanças de código)
+
+- Mapear arquivos > 300 linhas em `src/routes/` e `src/components/` (candidatos a split).
+- Listar duplicações de `supabase.from(...)` espalhadas em rotas (devem virar serviços).
+- Identificar hooks com múltiplas responsabilidades (ex.: `use-notification-system` + `use-notification-processing`).
+- Rodar `eslint` e capturar warnings atuais como baseline.
+- Conferir rotas mortas e componentes não referenciados (`knip` ou busca manual).
+
+**Entrega:** documento curto em `.lovable/refactor-baseline.md` com a lista priorizada.
+
+---
+
+## Fase 1 — Padronização de fundação
+
+Mudanças horizontais, baixo risco, alto ganho de consistência.
+
+1. **Camada de erros**
+   - Criar `src/lib/errors.ts` com `AppError`, `toUserMessage(err)` e mapeamento de erros Supabase → mensagem amigável.
+   - Substituir `console.error(...)` + `toast.error(err.message)` espalhados por `handleError(err, contexto)`.
+
+2. **Camada de logger**
+   - Criar `src/lib/logger.ts` (`logger.info/warn/error`) com tag de módulo. Remove `console.log` solto.
+
+3. **Tipagem estrita**
+   - Ativar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes` no `tsconfig.json` (corrigir incidências).
+   - Eliminar `any` explícitos em hooks de notificação e edge functions compartilhadas.
+
+4. **Aliases e imports**
+   - Garantir uso de `@/` em 100% dos imports internos (proibir relativos `../../`).
+   - Regra ESLint `no-restricted-imports` para reforçar.
+
+---
+
+## Fase 2 — Camada de dados (serviços)
+
+Eliminar `supabase.from(...)` direto em componentes/rotas. Cada domínio ganha um service tipado.
+
+```text
+src/
+  services/
+    tickets.service.ts
+    notifications.service.ts
+    issue-reports.service.ts
+    users.service.ts
+    app-settings.service.ts
+    audit-logs.service.ts
+```
+
+Cada service expõe funções puras (`listTickets`, `getTicketById`, `createTicket`...), recebendo apenas argumentos tipados e devolvendo `Result<T>` ou lançando `AppError`.
+
+**Regra:** rotas/componentes nunca importam `supabase` diretamente — apenas serviços ou hooks.
+
+---
+
+## Fase 3 — Hooks de domínio sobre React Query
+
+Padronizar todo acesso a dados com React Query usando os services da Fase 2.
+
+```text
+src/hooks/queries/
+  use-tickets.ts        // useTicketsQuery, useTicketQuery, useCreateTicketMutation
+  use-notifications.ts
+  use-issue-reports.ts
+  use-users.ts
+  use-app-settings.ts
+```
+
+- Convenção de `queryKeys` centralizada em `src/lib/query-keys.ts`.
+- Invalidations explícitas e localizadas (sem `queryClient.invalidateQueries()` global).
+- Realtime: um único hook `useRealtimeTable(table, queryKey)` reaproveitável, substituindo as várias inscrições manuais espalhadas (NotificationBell, NotificationMonitor, useNotificationProcessing).
+
+---
+
+## Fase 4 — Consolidação do subsistema de notificações
+
+Hoje a lógica está dividida em: `use-notification-system`, `use-notification-processing`, `NotificationBell`, `notification-monitor`, edge function `reprocess-notification-queue`, `emailService`. Há acoplamento e duplicação.
+
+Reorganizar em:
+
+```text
+src/features/notifications/
+  components/
+    NotificationBell.tsx
+    NotificationMonitor.tsx
+    NotificationItem.tsx
+  hooks/
+    use-notification-stream.ts      // realtime + dedupe
+    use-notification-sound.ts        // wrapper de audio-synth
+    use-notification-processing.ts   // start/stop global
+  services/
+    notifications.service.ts
+    notification-queue.service.ts
+  types.ts
+```
+
+- Extrair regras de "tocar sirene para todos os alertas" para `use-notification-sound`.
+- `NotificationBell` vira componente de apresentação puro consumindo hooks.
+- Remover `Math.random()` em nomes de canal — usar `useId()` + cleanup correto.
+
+---
+
+## Fase 5 — Refatoração de rotas pesadas
+
+Quebrar rotas grandes em subcomponentes coesos, mantendo a rota apenas como composição + data fetching.
+
+Alvos prováveis (confirmar na Fase 0):
+- `src/routes/dashboard.tsx` → `DashboardCards`, `DashboardCharts`, `DashboardRecentTickets`.
+- `src/routes/tickets/$ticketId.tsx` → `TicketHeader`, `TicketTimeline`, `TicketComments`, `TicketActions`.
+- `src/routes/settings.tsx` → seções em componentes próprios já parcialmente extraídos; concluir.
+- `src/routes/admin.notification-monitor.tsx` → `QueueTable`, `QueueHealthBadge`, `MonitorToolbar`.
+
+**Regra de tamanho:** alvo de ≤ 250 linhas por arquivo de rota/componente.
+
+---
+
+## Fase 6 — Edge Functions
+
+1. **Guards unificados**: já existe `_shared/auth-guard.ts`. Garantir que 100% das functions sensíveis usem `requireAuth`. Hoje algumas validam JWT inline.
+2. **Cliente Supabase compartilhado**: `_shared/supabase-admin.ts` com factory única (service role) — remover `createClient(...)` duplicado em cada function.
+3. **Respostas padronizadas**: `_shared/http.ts` com `jsonOk(data)`, `jsonError(status, msg)`, headers CORS centralizados.
+4. **Templates de e-mail**: consolidar duplicação entre `send-email`, `process-email-queue` e `auth-email-hook` (helpers em `_shared/email-helper.ts` já é um começo — concluir migração).
+5. **Logging estruturado**: helper `_shared/logger.ts` (`logEvent({fn, level, message, meta})`) gravando em `system_logs`.
+
+---
+
+## Fase 7 — UI e Design System
+
+- Auditar componentes que usam classes Tailwind com cores diretas (`text-white`, `bg-black`) e migrar para tokens semânticos do `styles.css`.
+- Extrair variantes recorrentes de `Card` e `Badge` para variants do shadcn (`cva`) em vez de classes ad-hoc.
+- Padronizar estados: `LoadingState`, `EmptyState`, `ErrorState` em `src/components/ui/states/` para reuso em listagens.
+
+---
+
+## Fase 8 — Qualidade automatizada
+
+- **ESLint**: regras adicionais — `@typescript-eslint/no-explicit-any`, `react-hooks/exhaustive-deps` (error), `no-restricted-imports` para bloquear `@/integrations/supabase/client` fora de `src/services/**`.
+- **Prettier**: já configurado; garantir formatação completa do repo.
+- **Vitest**: cobertura inicial mínima dos services (`tickets.service`, `notifications.service`) e dos helpers de `_shared`.
+- **Husky + lint-staged** opcional: lint+format em pre-commit.
+
+---
+
+## Fase 9 — Limpeza final
+
+- Remover código morto identificado na Fase 0.
+- Apagar comentários obsoletos e `TODO` resolvidos.
+- Revisar `.lovable/plan.md` antigo e arquivar/atualizar.
+- Atualizar `README` com a nova estrutura de pastas.
+
+---
+
+## Cronograma sugerido (ordem de execução)
+
+```text
+Fase 0 → Fase 1 → Fase 2 → Fase 3 → Fase 4 → Fase 5 → Fase 6 → Fase 7 → Fase 8 → Fase 9
+```
+
+Cada fase = 1 PR/commit. Validação manual da regressão entre fases (login, abrir chamado, comentar, notificações, monitor, dashboard).
+
+## Estrutura final esperada
+
+```text
+src/
+  components/         // UI genérica (shadcn + wrappers)
+  features/           // domínios (notifications, tickets, ...)
+    <feature>/components | hooks | services | types.ts
+  hooks/              // hooks transversais (use-current-user, use-mobile...)
+  hooks/queries/      // React Query por domínio
+  services/           // acesso a dados (Supabase) por domínio
+  lib/                // utilitários puros (errors, logger, query-keys, utils)
+  routes/             // composição fina + data fetching
+  integrations/       // clientes gerados (não editar)
+supabase/functions/
+  _shared/            // auth, http, logger, supabase-admin, email
+  <function>/index.ts // fino, delega para _shared
+```
+
+## Critérios de pronto
+
+- Nenhuma rota com `supabase.from(...)` direto.
+- Nenhum arquivo > 300 linhas em `routes/` ou `components/` (exceto gerados).
+- ESLint sem warnings; `tsc --noEmit` limpo com flags estritas.
+- Subsistema de notificações vive em `src/features/notifications` com hooks coesos.
+- Edge functions compartilham guard, cliente e respostas.
+
+---
+
+**Pergunta para destravar a execução:** começo pela **Fase 0 + Fase 1** (diagnóstico + fundação) em um único ciclo, ou prefere que eu execute uma fase específica primeiro (ex.: Fase 4 — consolidação de notificações, que é onde há mais dor agora)?
