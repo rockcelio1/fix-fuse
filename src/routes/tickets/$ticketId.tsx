@@ -803,12 +803,67 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             <TabsContent value="history" className="mt-4">
               <Card>
                 <CardContent className="pt-6">
-                  <p className="text-center py-8 text-muted-foreground italic">
-                    Funcionalidade de histórico completo em desenvolvimento...
-                  </p>
+                  {!history || history.length === 0 ? (
+                    <p className="text-center py-8 text-muted-foreground italic">
+                      Nenhum registro de histórico para este chamado ainda.
+                    </p>
+                  ) : (
+                    <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                      {history.map((h: any) => {
+                        const actionLabels: Record<string, { label: string; color: string }> = {
+                          chamado_fechado: { label: "Chamado Fechado", color: "bg-green-100 text-green-700 border-green-300" },
+                          tecnico_atribuido: { label: "Técnico Atribuído", color: "bg-indigo-100 text-indigo-700 border-indigo-300" },
+                          atendimento_iniciado: { label: "Atendimento Iniciado", color: "bg-orange-100 text-orange-700 border-orange-300" },
+                          comentario: { label: "Comentário", color: "bg-blue-100 text-blue-700 border-blue-300" },
+                          comentario_falhou: { label: "Falha em Comentário", color: "bg-red-100 text-red-700 border-red-300" },
+                          notificacao_enviada: { label: "Notificação Enviada", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+                          notificacao_falhou: { label: "Falha em Notificação", color: "bg-red-100 text-red-700 border-red-300" },
+                          notificacao_ignorada: { label: "Notificação Ignorada", color: "bg-yellow-100 text-yellow-700 border-yellow-300" },
+                          resolvido: { label: "Resolvido", color: "bg-green-100 text-green-700 border-green-300" },
+                          created: { label: "Chamado Aberto", color: "bg-purple-100 text-purple-700 border-purple-300" },
+                        };
+                        const meta = actionLabels[h.action] || { label: h.action, color: "bg-muted text-foreground border-border" };
+                        const details = h.details;
+                        const message = typeof details === "string" ? details : details?.message;
+                        return (
+                          <div key={h.id} className="border rounded-lg p-3 bg-card hover:bg-muted/30 transition-colors">
+                            <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
+                              <Badge variant="outline" className={meta.color}>
+                                {meta.label}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {format(new Date(h.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                              <User className="h-3 w-3" />
+                              <span>{h.actor?.full_name || h.actor?.email || "Sistema"}</span>
+                            </div>
+                            {message && (
+                              <p className="text-sm mt-1">{message}</p>
+                            )}
+                            {details && typeof details === "object" && (details.closure_notes || details.solution || details.recipient_email) && (
+                              <div className="mt-2 space-y-1 text-xs bg-muted/40 rounded p-2">
+                                {details.closure_notes && (
+                                  <div><span className="font-semibold">Observações:</span> {details.closure_notes}</div>
+                                )}
+                                {details.solution && (
+                                  <div><span className="font-semibold">Solução:</span> {details.solution}</div>
+                                )}
+                                {details.recipient_email && (
+                                  <div><span className="font-semibold">Destinatário:</span> {details.recipient_email}</div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
+
           </Tabs>
         </div>
 
