@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { safeLazy } from "./lib/safe-lazy";
 
@@ -51,6 +51,8 @@ const AssetDetailPage = safeLazy(() => import("./routes/assets/$assetId"));
 const KnowledgeBasePage = safeLazy(() => import("./routes/knowledge/index"));
 const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleId"));
 const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
+const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution-queue.tsx"));
+const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor.tsx"));
 
 
 const queryClient = new QueryClient({
@@ -231,6 +233,8 @@ function Layout() {
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
                   { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
+                  { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
+                  { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
                   { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
                   { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
                 ].map((item) => {
@@ -401,6 +405,8 @@ export default function App() {
                 <Route path="/admin/health" element={<HealthAndBackupPage />} />
                 <Route path="/admin/consistency" element={<ConsistencyPage />} />
                 <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
+                <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
+                <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
                 <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
                 
                 <Route path="/assets" element={<AssetListPage />} />

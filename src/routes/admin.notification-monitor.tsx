@@ -1,0 +1,363 @@
+import { useEffect, useState, useCallback } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import {
+  Loader2,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  Wifi,
+  WifiOff,
+  Bell,
+  RotateCw,
+  Activity,
+} from "lucide-react";
+import { toast } from "sonner";
+
+type Delivery = {
+  id: string;
+  notification_type: string;
+  recipient_email: string;
+  status: string;
+  attempts: number;
+  max_attempts: number;
+  last_error: string | null;
+  next_retry_at: string | null;
+  created_at: string;
+  updated_at: string;
+  event_key: string | null;
+};
+
+type Notification = {
+  id: string;
+  title: string;
+  body: string | null;
+  recipient_email: string | null;
+  recipient_role: string | null;
+  priority: string | null;
+  type: string | null;
+  is_read: boolean;
+  created_at: string;
+  event_key: string | null;
+};
+
+const STATUS_BADGE: Record<string, { cls: string; icon: any; label: string }> = {
+  pending: { cls: "bg-yellow-500/10 text-yellow-600", icon: Clock, label: "Pendente" },
+  sent: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2, label: "Enviado" },
+  delivered: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2, label: "Entregue" },
+  failed: { cls: "bg-destructive/10 text-destructive", icon: AlertCircle, label: "Falhou" },
+  retrying: { cls: "bg-orange-500/10 text-orange-600", icon: RotateCw, label: "Retentando" },
+};
+
+export default function NotificationMonitorPage() {
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [realtime, setRealtime] = useState<"connecting" | "connected" | "disconnected">("connecting");
+  const [reprocessing, setReprocessing] = useState(false);
+  const [stats, setStats] = useState({ pending: 0, failed: 0, retrying: 0, sent24h: 0, total24h: 0 });
+
+  const load = useCallback(async () => {
+    try {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const [dq, nf, sPending, sFailed, sRetry, sSent, sTotal] = await Promise.all([
+        supabase
+          .from("notification_delivery_queue")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("notifications")
+          .select("id,title,body,recipient_email,recipient_role,priority,type,is_read,created_at,event_key")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "pending"),
+        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "failed"),
+        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "retrying"),
+        supabase
+          .from("notification_delivery_queue")
+          .select("*", { count: "exact", head: true })
+          .in("status", ["sent", "delivered"])
+          .gte("created_at", since),
+        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).gte("created_at", since),
+      ]);
+      setDeliveries((dq.data || []) as Delivery[]);
+      setNotifications((nf.data || []) as Notification[]);
+      setStats({
+        pending: sPending.count || 0,
+        failed: sFailed.count || 0,
+        retrying: sRetry.count || 0,
+        sent24h: sSent.count || 0,
+        total24h: sTotal.count || 0,
+      });
+    } catch (e: any) {
+      toast.error("Erro ao carregar monitor", { description: e.message });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const ch = supabase
+      .channel("notification-monitor")
+      .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load())
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") setRealtime("connected");
+        else if (status === "CHANNEL_ERROR" || status === "CLOSED" || status === "TIMED_OUT") setRealtime("disconnected");
+      });
+    const poll = setInterval(load, 15000);
+    return () => {
+      supabase.removeChannel(ch);
+      clearInterval(poll);
+    };
+  }, [load]);
+
+  const retryItem = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("notification_delivery_queue")
+        .update({ status: "pending", next_retry_at: new Date().toISOString(), last_error: null })
+        .eq("id", id);
+      if (error) throw error;
+      toast.success("Item reagendado");
+      load();
+    } catch (e: any) {
+      toast.error("Falha", { description: e.message });
+    }
+  };
+
+  const reprocessAll = async () => {
+    setReprocessing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("reprocess-notification-queue", {
+        body: { force: true },
+      });
+      if (error) throw error;
+      toast.success("Reprocessamento disparado", {
+        description: `${data?.processed || 0} itens processados`,
+      });
+      load();
+    } catch (e: any) {
+      toast.error("Falha ao reprocessar", { description: e.message });
+    } finally {
+      setReprocessing(false);
+    }
+  };
+
+  const successRate =
+    stats.total24h > 0 ? Math.round((stats.sent24h / stats.total24h) * 100) : 100;
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight flex items-center gap-3">
+            <Activity className="h-7 w-7 text-primary" />
+            Monitor de Notificações
+          </h1>
+          <p className="text-muted-foreground mt-1">Saúde, entregas e falhas em tempo real.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={realtime === "connected" ? "default" : "destructive"} className="gap-1">
+            {realtime === "connected" ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+            {realtime === "connected" ? "Realtime ativo" : realtime === "connecting" ? "Conectando..." : "Polling (15s)"}
+          </Badge>
+          <Button variant="outline" onClick={load}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Atualizar
+          </Button>
+          <Button onClick={reprocessAll} disabled={reprocessing}>
+            {reprocessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RotateCw className="h-4 w-4 mr-2" />}
+            Reprocessar fila
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <StatCard label="Pendentes" value={stats.pending} icon={Clock} color="text-yellow-600" />
+        <StatCard label="Retentando" value={stats.retrying} icon={RotateCw} color="text-orange-600" />
+        <StatCard label="Falhas" value={stats.failed} icon={AlertCircle} color="text-destructive" />
+        <StatCard label="Enviados 24h" value={stats.sent24h} icon={CheckCircle2} color="text-green-600" />
+        <StatCard label="Taxa sucesso" value={`${successRate}%`} icon={Activity} color="text-primary" />
+      </div>
+
+      <Tabs defaultValue="queue">
+        <TabsList>
+          <TabsTrigger value="queue">Fila de entrega ({deliveries.length})</TabsTrigger>
+          <TabsTrigger value="notifications">Notificações ({notifications.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="queue">
+          <Card>
+            <CardHeader>
+              <CardTitle>Notification Delivery Queue</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Tipo</TableHead>
+                        <TableHead>Destinatário</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Tentativas</TableHead>
+                        <TableHead>Última tentativa</TableHead>
+                        <TableHead>Erro</TableHead>
+                        <TableHead>Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {deliveries.map((d) => {
+                        const s = STATUS_BADGE[d.status] || STATUS_BADGE.pending;
+                        const Icon = s.icon;
+                        return (
+                          <TableRow key={d.id}>
+                            <TableCell className="text-sm">{d.notification_type}</TableCell>
+                            <TableCell className="text-sm">{d.recipient_email}</TableCell>
+                            <TableCell>
+                              <Badge className={s.cls}>
+                                <Icon className="h-3 w-3 mr-1" />
+                                {s.label}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {d.attempts}/{d.max_attempts}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {format(new Date(d.updated_at), "dd/MM HH:mm:ss", { locale: ptBR })}
+                            </TableCell>
+                            <TableCell className="max-w-[260px] truncate text-xs text-destructive">
+                              {d.last_error || "—"}
+                            </TableCell>
+                            <TableCell>
+                              {(d.status === "failed" || d.status === "retrying") && (
+                                <Button size="sm" variant="outline" onClick={() => retryItem(d.id)}>
+                                  Retentar
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                      {deliveries.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                            Nenhum item na fila.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notifications">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="h-5 w-5" />
+                Stream de Notificações
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Quando</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Destinatário</TableHead>
+                      <TableHead>Prioridade</TableHead>
+                      <TableHead>Título</TableHead>
+                      <TableHead>Lida</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {notifications.map((n) => (
+                      <TableRow key={n.id}>
+                        <TableCell className="text-xs">
+                          {format(new Date(n.created_at), "dd/MM HH:mm:ss", { locale: ptBR })}
+                        </TableCell>
+                        <TableCell className="text-sm">{n.type || "—"}</TableCell>
+                        <TableCell className="text-sm">{n.recipient_email || n.recipient_role || "—"}</TableCell>
+                        <TableCell>
+                          <Badge
+                            className={
+                              n.priority === "high" || n.priority === "critical"
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-muted"
+                            }
+                          >
+                            {n.priority || "normal"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-[320px] truncate">{n.title}</TableCell>
+                        <TableCell>
+                          {n.is_read ? (
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <Clock className="h-4 w-4 text-yellow-600" />
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {notifications.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                          Sem notificações recentes.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  color,
+}: {
+  label: string;
+  value: number | string;
+  icon: any;
+  color: string;
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
+            <p className="text-2xl font-bold mt-1">{value}</p>
+          </div>
+          <Icon className={`h-6 w-6 ${color}`} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
