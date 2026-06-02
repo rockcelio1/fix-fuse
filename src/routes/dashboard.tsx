@@ -141,7 +141,7 @@ const item = {
             averageRating: Number(avgRating.toFixed(1))
           });
           setAllTickets(tickets);
-          setRecentTickets(tickets.filter(t => t.user_id === user.id).slice(0, 5));
+          setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
           setEvaluations(evals);
         }
       } catch (err) {
