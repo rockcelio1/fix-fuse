@@ -241,17 +241,18 @@ function MenuPermissionsManager() {
                     </div>
                     <Switch
                       checked={checked}
-                      disabled={disabled || menu.adminOnly}
+                      disabled={disabled}
                       onCheckedChange={(v) => togglePermission(menu.key, v)}
                     />
+
                   </div>
                 );
               })}
             </div>
             <p className="text-xs text-muted-foreground mt-4">
-              Menus marcados como <em>admin-only</em> são exibidos apenas para administradores e não podem ser
-              liberados individualmente. Alterações aparecem instantaneamente no sidebar do usuário (em tempo real).
+              Todas as permissões de menu podem ser liberadas ou bloqueadas para qualquer usuário, incluindo as marcadas como <em>admin-only</em>. Alterações aparecem instantaneamente no sidebar do usuário (em tempo real).
             </p>
+
           </>
         )}
       </div>
