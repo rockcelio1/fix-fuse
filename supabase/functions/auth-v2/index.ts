@@ -199,20 +199,13 @@ serve(async (req) => {
         context: 'password_recovery'
       });
 
-      const { error: sendErr } = await supabaseClient.functions.invoke("send-email", {
-        body: buildEmailPayload({
-          to: email,
-          type: "recuperacao_senha",
-          name: profile.full_name,
-          code: otp,
-          related_user_id: profile.id,
-        }),
-      });
-
-      if (sendErr) {
-        console.error("forgot-password send-email error:", sendErr);
-        throw new Error("Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
-      }
+      await invokeSendEmail(supabaseClient, buildEmailPayload({
+        to: email,
+        type: "recuperacao_senha",
+        name: profile.full_name,
+        code: otp,
+        related_user_id: profile.id,
+      }), "Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
 
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -281,20 +274,27 @@ serve(async (req) => {
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
   assertValidOtp(otp);
   const subject = "Código de confirmação - FACOM Service Desk";
+  await invokeSendEmail(supabaseClient, {
+    to: recipientEmail,
+    subject,
+    type: "confirmacao_cadastro",
+    name: fullName || "usuário",
+    code: otp,
+    context: "confirmacao_cadastro",
+  }, "Erro ao enviar e-mail de confirmação.");
+}
+
+async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const { error } = await supabaseClient.functions.invoke("send-email", {
-    body: {
-      to: recipientEmail,
-      subject,
-      type: "confirmacao_cadastro",
-      name: fullName || "usuário",
-      code: otp,
-      context: "confirmacao_cadastro",
+    body,
+    headers: {
+      Authorization: `Bearer ${serviceKey}`,
     },
   });
-
   if (error) {
-    console.error("Error in sendEmail:", error);
-    throw new Error("Erro ao enviar e-mail de confirmação.");
+    console.error("send-email invoke error:", error);
+    throw new Error(errorMessage);
   }
 }
 
