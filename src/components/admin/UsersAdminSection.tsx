@@ -72,6 +72,14 @@ function MenuPermissionsManager() {
   const [search, setSearch] = useState("");
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
+  // Bulk mode
+  const [bulkMode, setBulkMode] = useState(false);
+  const [bulkIds, setBulkIds] = useState<Set<string>>(new Set());
+  const [bulkSavingKey, setBulkSavingKey] = useState<string | null>(null);
+  const [bulkResults, setBulkResults] = useState<
+    { userId: string; name: string; email: string; ok: boolean; error?: string }[] | null
+  >(null);
+
   const { isAllowed, refresh } = useUserMenuPermissions(selectedUserId);
 
   const loadAll = async () => {
@@ -96,8 +104,6 @@ function MenuPermissionsManager() {
     const profileRows: ProfileRow[] = (profRes.data ?? []) as ProfileRow[];
     const profileIds = new Set(profileRows.map((p) => p.id));
 
-    // Inclui participantes importados que ainda não viraram profile,
-    // para que apareçam na tela de permissões por menu.
     const participantRows: ProfileRow[] = (partRes.data ?? [])
       .filter((p: any) => !profileIds.has(p.id))
       .map((p: any) => ({
@@ -117,26 +123,16 @@ function MenuPermissionsManager() {
 
   useEffect(() => {
     loadAll();
-
     const ch = supabase
       .channel("profiles:admin-perms")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "profiles" },
-        () => loadAll()
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "participants" },
-        () => loadAll()
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => loadAll())
+      .on("postgres_changes", { event: "*", schema: "public", table: "participants" }, () => loadAll())
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_menu_permissions" }, () => refresh())
       .subscribe();
-
     return () => {
       supabase.removeChannel(ch);
     };
   }, []);
-
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -150,35 +146,44 @@ function MenuPermissionsManager() {
 
   const selected = profiles.find((p) => p.id === selectedUserId) || null;
 
+  const toggleBulkId = (id: string) => {
+    const next = new Set(bulkIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setBulkIds(next);
+  };
+  const selectAllVisible = (checked: boolean) => {
+    if (checked) setBulkIds(new Set(filtered.map((p) => p.id)));
+    else setBulkIds(new Set());
+  };
+
   const togglePermission = async (menuKey: string, next: boolean) => {
     if (!selectedUserId) return;
     setSavingKey(menuKey);
     try {
-      const { data: existing } = await supabase
-        .from("user_menu_permissions")
-        .select("id")
-        .eq("user_id", selectedUserId)
-        .eq("menu_key", menuKey)
-        .maybeSingle();
-
       const { data: authData } = await supabase.auth.getUser();
       const actorId = authData?.user?.id ?? null;
 
-      if (existing) {
-        const { error } = await supabase
-          .from("user_menu_permissions")
-          .update({ allowed: next, updated_at: new Date().toISOString(), updated_by: actorId })
-          .eq("id", existing.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("user_menu_permissions").insert({
-          user_id: selectedUserId,
-          menu_key: menuKey,
-          allowed: next,
-          updated_by: actorId,
-        });
-        if (error) throw error;
-      }
+      const { error } = await supabase
+        .from("user_menu_permissions")
+        .upsert(
+          {
+            user_id: selectedUserId,
+            menu_key: menuKey,
+            allowed: next,
+            updated_by: actorId,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,menu_key" }
+        );
+      if (error) throw error;
+
+      await supabase.from("user_audit_logs").insert({
+        user_id: selectedUserId,
+        action: "menu_permission_changed",
+        description: `Menu "${menuKey}" ${next ? "liberado" : "bloqueado"} pelo administrador.`,
+      }).then(() => {}, () => {});
+
       toast.success(`Permissão "${menuKey}" ${next ? "liberada" : "bloqueada"}.`);
       refresh();
     } catch (e: any) {
@@ -188,99 +193,327 @@ function MenuPermissionsManager() {
     }
   };
 
+  const applyBulkPermission = async (menuKey: string, allowed: boolean) => {
+    const ids = Array.from(bulkIds);
+    if (ids.length === 0) {
+      toast.error("Selecione ao menos um usuário.");
+      return;
+    }
+    setBulkSavingKey(menuKey + ":" + (allowed ? "1" : "0"));
+    const { data: authData } = await supabase.auth.getUser();
+    const actorId = authData?.user?.id ?? null;
+
+    const rows = ids.map((uid) => ({
+      user_id: uid,
+      menu_key: menuKey,
+      allowed,
+      updated_by: actorId,
+      updated_at: new Date().toISOString(),
+    }));
+
+    const results: { userId: string; name: string; email: string; ok: boolean; error?: string }[] = [];
+
+    const { error: bulkErr } = await supabase
+      .from("user_menu_permissions")
+      .upsert(rows, { onConflict: "user_id,menu_key" });
+
+    if (!bulkErr) {
+      ids.forEach((uid) => {
+        const u = profiles.find((p) => p.id === uid);
+        results.push({
+          userId: uid,
+          name: u?.full_name || "(sem nome)",
+          email: u?.email || "",
+          ok: true,
+        });
+      });
+    } else {
+      for (const uid of ids) {
+        const u = profiles.find((p) => p.id === uid);
+        const { error } = await supabase.from("user_menu_permissions").upsert(
+          {
+            user_id: uid,
+            menu_key: menuKey,
+            allowed,
+            updated_by: actorId,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,menu_key" }
+        );
+        results.push({
+          userId: uid,
+          name: u?.full_name || "(sem nome)",
+          email: u?.email || "",
+          ok: !error,
+          error: error?.message,
+        });
+      }
+    }
+
+    const okIds = results.filter((r) => r.ok).map((r) => r.userId);
+    if (okIds.length) {
+      await supabase
+        .from("user_audit_logs")
+        .insert(
+          okIds.map((uid) => ({
+            user_id: uid,
+            action: "menu_permission_changed",
+            description: `Menu "${menuKey}" ${allowed ? "liberado" : "bloqueado"} em massa pelo administrador.`,
+          }))
+        )
+        .then(() => {}, () => {});
+    }
+
+    setBulkResults(results);
+    setBulkSavingKey(null);
+    const okCount = results.filter((r) => r.ok).length;
+    const failCount = results.length - okCount;
+    if (failCount === 0) {
+      toast.success(`Permissão "${menuKey}" ${allowed ? "liberada" : "bloqueada"} para ${okCount} usuário(s).`);
+    } else {
+      toast.warning(`${okCount} aplicada(s), ${failCount} falha(s). Veja o resumo abaixo.`);
+    }
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
-      {/* Lista de usuários */}
-      <div className="border rounded-lg flex flex-col">
-        <div className="p-3 border-b">
-          <div className="relative">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Buscar usuário..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9"
-            />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg bg-muted/20">
+        <div className="flex items-center gap-3">
+          <Switch
+            id="bulk-mode"
+            checked={bulkMode}
+            onCheckedChange={(v) => {
+              setBulkMode(v);
+              setBulkIds(new Set());
+              setBulkResults(null);
+            }}
+          />
+          <Label htmlFor="bulk-mode" className="cursor-pointer text-sm">
+            Modo em massa — selecionar vários usuários e aplicar a mesma permissão de menu a todos
+          </Label>
+        </div>
+        {bulkMode && (
+          <div className="text-xs text-muted-foreground">
+            {bulkIds.size} usuário(s) selecionado(s)
           </div>
-        </div>
-        <div className="max-h-[420px] overflow-y-auto divide-y">
-          {loadingProfiles ? (
-            <div className="p-4 flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="p-4 text-sm text-muted-foreground">Nenhum usuário encontrado.</div>
-          ) : (
-            filtered.map((p) => {
-              const active = p.id === selectedUserId;
-              return (
-                <button
-                  type="button"
-                  key={p.id}
-                  onClick={() => setSelectedUserId(p.id)}
-                  className={
-                    "w-full text-left px-3 py-2 text-sm transition-colors " +
-                    (active ? "bg-primary/10 text-primary font-semibold" : "hover:bg-muted/50")
-                  }
-                >
-                  <div className="truncate">{p.full_name || "(sem nome)"}</div>
-                  <div className="text-[11px] text-muted-foreground truncate">{p.email}</div>
-                </button>
-              );
-            })
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Matriz de permissões */}
-      <div className="border rounded-lg p-4">
-        {!selected ? (
-          <div className="flex items-center justify-center h-full min-h-[280px] text-sm text-muted-foreground">
-            Selecione um usuário para configurar suas permissões.
-          </div>
-        ) : (
-          <>
-            <div className="mb-4">
-              <h3 className="font-semibold text-base">{selected.full_name || selected.email}</h3>
-              <p className="text-xs text-muted-foreground">
-                {selected.email} · papel: <span className="font-mono">{selected.role || "—"}</span>
-              </p>
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
+        {/* Lista de usuários */}
+        <div className="border rounded-lg flex flex-col">
+          <div className="p-3 border-b space-y-2">
+            <div className="relative">
+              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Buscar usuário..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-9"
+              />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {SYSTEM_MENUS.map((menu) => {
-                const checked = isAllowed(menu);
-                const disabled = savingKey === menu.key;
+            {bulkMode && (
+              <div className="flex items-center gap-2 text-xs">
+                <Checkbox
+                  id="select-all-visible"
+                  checked={filtered.length > 0 && bulkIds.size === filtered.length}
+                  onCheckedChange={(v) => selectAllVisible(!!v)}
+                />
+                <Label htmlFor="select-all-visible" className="cursor-pointer">
+                  Selecionar todos os visíveis ({filtered.length})
+                </Label>
+              </div>
+            )}
+          </div>
+          <div className="max-h-[480px] overflow-y-auto divide-y">
+            {loadingProfiles ? (
+              <div className="p-4 flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="p-4 text-sm text-muted-foreground">Nenhum usuário encontrado.</div>
+            ) : (
+              filtered.map((p) => {
+                const active = !bulkMode && p.id === selectedUserId;
+                const checked = bulkIds.has(p.id);
                 return (
                   <div
-                    key={menu.key}
-                    className="flex items-center justify-between gap-3 px-3 py-2 border rounded-md bg-muted/20"
+                    key={p.id}
+                    className={
+                      "flex items-center gap-2 px-3 py-2 text-sm transition-colors " +
+                      (active ? "bg-primary/10" : "hover:bg-muted/50")
+                    }
                   >
-                    <div className="min-w-0">
-                      <Label className="font-semibold cursor-pointer">{menu.label}</Label>
-                      <div className="text-[11px] text-muted-foreground">
-                        chave: <span className="font-mono">{menu.key}</span>
-                        {menu.adminOnly && " · admin-only"}
+                    {bulkMode ? (
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => toggleBulkId(p.id)}
+                      />
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => !bulkMode && setSelectedUserId(p.id)}
+                      className="flex-1 text-left min-w-0"
+                    >
+                      <div className={"truncate " + (active ? "text-primary font-semibold" : "")}>
+                        {p.full_name || "(sem nome)"}
                       </div>
-                    </div>
-                    <Switch
-                      checked={checked}
-                      disabled={disabled}
-                      onCheckedChange={(v) => togglePermission(menu.key, v)}
-                    />
-
+                      <div className="text-[11px] text-muted-foreground truncate">{p.email}</div>
+                    </button>
                   </div>
                 );
-              })}
-            </div>
-            <p className="text-xs text-muted-foreground mt-4">
-              Todas as permissões de menu podem ser liberadas ou bloqueadas para qualquer usuário, incluindo as marcadas como <em>admin-only</em>. Alterações aparecem instantaneamente no sidebar do usuário (em tempo real).
-            </p>
+              })
+            )}
+          </div>
+        </div>
 
-          </>
-        )}
+        {/* Painel direito */}
+        <div className="border rounded-lg p-4 space-y-4">
+          {bulkMode ? (
+            <>
+              <div>
+                <h3 className="font-semibold text-base flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  Permissões em massa
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Para cada menu, clique em <strong>Liberar</strong> ou <strong>Bloquear</strong> para aplicar a
+                  permissão a todos os {bulkIds.size} usuários selecionados de uma só vez.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {SYSTEM_MENUS.map((menu) => {
+                  const allowKey = menu.key + ":1";
+                  const blockKey = menu.key + ":0";
+                  return (
+                    <div
+                      key={menu.key}
+                      className="flex items-center justify-between gap-3 px-3 py-2 border rounded-md bg-muted/20"
+                    >
+                      <div className="min-w-0">
+                        <Label className="font-semibold">{menu.label}</Label>
+                        <div className="text-[11px] text-muted-foreground">
+                          chave: <span className="font-mono">{menu.key}</span>
+                          {menu.adminOnly && " · admin-only"}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={bulkIds.size === 0 || bulkSavingKey === allowKey}
+                          onClick={() => applyBulkPermission(menu.key, true)}
+                        >
+                          {bulkSavingKey === allowKey ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Unlock className="h-3 w-3 mr-1" />
+                          )}
+                          Liberar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={bulkIds.size === 0 || bulkSavingKey === blockKey}
+                          onClick={() => applyBulkPermission(menu.key, false)}
+                        >
+                          {bulkSavingKey === blockKey ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Lock className="h-3 w-3 mr-1" />
+                          )}
+                          Bloquear
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {bulkResults && (
+                <div className="border rounded-md p-3 bg-background">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold text-sm">Resumo da última operação</h4>
+                    <Button size="sm" variant="ghost" onClick={() => setBulkResults(null)}>
+                      Limpar
+                    </Button>
+                  </div>
+                  <div className="text-xs text-muted-foreground mb-2">
+                    {bulkResults.filter((r) => r.ok).length} sucesso(s) ·{" "}
+                    {bulkResults.filter((r) => !r.ok).length} falha(s)
+                  </div>
+                  <div className="max-h-48 overflow-y-auto space-y-1">
+                    {bulkResults.map((r) => (
+                      <div
+                        key={r.userId}
+                        className="flex items-center gap-2 text-xs px-2 py-1 rounded bg-muted/30"
+                      >
+                        {r.ok ? (
+                          <CheckCircle2 className="h-3 w-3 text-green-600 shrink-0" />
+                        ) : (
+                          <XCircle className="h-3 w-3 text-destructive shrink-0" />
+                        )}
+                        <span className="truncate flex-1">
+                          {r.name} <span className="text-muted-foreground">({r.email})</span>
+                        </span>
+                        {!r.ok && (
+                          <span className="text-destructive truncate max-w-[40%]">{r.error}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : !selected ? (
+            <div className="flex items-center justify-center h-full min-h-[280px] text-sm text-muted-foreground">
+              Selecione um usuário para configurar suas permissões.
+            </div>
+          ) : (
+            <>
+              <div>
+                <h3 className="font-semibold text-base">{selected.full_name || selected.email}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {selected.email} · papel: <span className="font-mono">{selected.role || "—"}</span>
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {SYSTEM_MENUS.map((menu) => {
+                  const checked = isAllowed(menu);
+                  const disabled = savingKey === menu.key;
+                  return (
+                    <div
+                      key={menu.key}
+                      className="flex items-center justify-between gap-3 px-3 py-2 border rounded-md bg-muted/20"
+                    >
+                      <div className="min-w-0">
+                        <Label className="font-semibold cursor-pointer">{menu.label}</Label>
+                        <div className="text-[11px] text-muted-foreground">
+                          chave: <span className="font-mono">{menu.key}</span>
+                          {menu.adminOnly && " · admin-only"}
+                        </div>
+                      </div>
+                      <Switch
+                        checked={checked}
+                        disabled={disabled}
+                        onCheckedChange={(v) => togglePermission(menu.key, v)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Todas as permissões de menu podem ser liberadas ou bloqueadas para qualquer usuário, incluindo as
+                marcadas como <em>admin-only</em>. Alterações aparecem instantaneamente no sidebar do usuário (em
+                tempo real).
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 export default UsersAdminSection;
+
