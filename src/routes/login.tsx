@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-import facomLogo from "@/assets/logo-facom-transparent.png";
+import facomLogoAsset from "@/assets/logo-chamados-facom.png.asset.json";
+const facomLogo = facomLogoAsset.url;
 
 export default function LoginComponent() {
   const [email, setEmail] = useState("");
@@ -228,8 +229,8 @@ export default function LoginComponent() {
         <CardHeader className="space-y-3">
           <motion.img 
             src={facomLogo} 
-            alt="FACOM" 
-            className="h-20 w-auto mx-auto object-contain" 
+            alt="CHAMADOS FACOM" 
+            className="h-32 w-auto mx-auto object-contain" 
             animate={(loading || ssoLoading) ? { rotate: 360 } : {}}
             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
           />
