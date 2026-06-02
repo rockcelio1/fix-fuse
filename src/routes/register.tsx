@@ -57,6 +57,15 @@ export default function RegisterComponent() {
 
       if (error || !data.success) throw new Error(data?.error || "Erro ao criar conta.");
 
+      if (data.emailSent === false) {
+        toast.warning(
+          data.warning || "Cadastro realizado, mas o e-mail de confirmação não pôde ser enviado agora. Na próxima tela, aguarde alguns minutos e clique em Reenviar Código.",
+          { duration: 12000 }
+        );
+        navigate(`/verify-email?email=${encodeURIComponent(email)}&emailWarning=1`);
+        return;
+      }
+
       toast.success("Cadastro realizado com sucesso! Enviamos um código para confirmar seu e-mail.");
       navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
