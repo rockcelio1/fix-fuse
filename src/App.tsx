@@ -215,17 +215,16 @@ function Layout() {
             <SidebarContent className="px-3">
               <SidebarMenu className="gap-2">
                 {[
-                  { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
-                  { label: "Chamados", icon: Ticket, to: "/chamados" },
-                  { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
-                  { label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
-                  { label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
-                  { label: "Ativos", icon: Monitor, to: "/assets" },
-                  { label: "Conhecimento", icon: FileText, to: "/conhecimento" },
-
+                  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
+                  { key: "chamados", label: "Chamados", icon: Ticket, to: "/chamados" },
+                  { key: "avaliacoes", label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
+                  { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
+                  { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+                  { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+                  { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
+                  { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
                 ].map((item) => {
-                  if (item.adminOnly && !isAdmin) return null;
+                  if (!canSee({ key: item.key, label: item.label, adminOnly: item.adminOnly })) return null;
                   const isActive = location.pathname.startsWith(item.to);
                   
                   return (
@@ -239,7 +238,7 @@ function Layout() {
                         <HelpTooltip elementKey={`menu-${item.label.toLowerCase()}`}>
                           <item.icon />
                         </HelpTooltip>
-                        <span className="font-bold">{item.label}</span>
+                        <span className="font-bold flex-1">{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );
