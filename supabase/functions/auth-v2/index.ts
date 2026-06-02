@@ -343,6 +343,7 @@ serve(async (req) => {
       "create-user",
       "delete-user",
       "bulk-update-roles",
+      "bulk-update-menu-permissions",
       "bulk-reset-password",
       "reset-user-password",
       "bulk-confirm-email",
@@ -426,26 +427,111 @@ serve(async (req) => {
         if (!Array.isArray(userIds) || userIds.length === 0 || !bRole) {
           return jsonResp({ success: false, error: "Lista de usuários e papel são obrigatórios." });
         }
+        const validRoles = new Set(["solicitante", "tecnico", "coordenador", "administrador"]);
+        if (!validRoles.has(String(bRole))) {
+          return jsonResp({ success: false, error: "Perfil informado é inválido." });
+        }
         const results: any[] = [];
-        for (const uid of userIds) {
-          try {
-            // Protege o administrador raiz: nunca rebaixar para perfil menor.
-            if (bRole !== "administrador" && (await isLockedAdmin(supabaseClient, uid))) {
-              results.push({ userId: uid, ok: false, error: "Administrador raiz não pode ser rebaixado." });
-              continue;
-            }
-            await supabaseClient.from("user_roles").delete().eq("user_id", uid);
-            const { error } = await supabaseClient.from("user_roles").insert({ user_id: uid, role: bRole });
-            if (error) throw error;
-            await supabaseClient.from("profiles").update({ role: bRole }).eq("id", uid);
-            await supabaseClient.from("user_audit_logs").insert({
-              user_id: uid, action: "role_changed", description: `Papel alterado em massa para ${bRole}.`,
-            });
-            results.push({ userId: uid, ok: true });
-          } catch (e: any) {
-            results.push({ userId: uid, ok: false, error: e.message });
+        const uniqueIds = Array.from(new Set(userIds.map((id: unknown) => String(id || "").trim()).filter(Boolean)));
+        const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const validIds = uniqueIds.filter((id) => uuidRe.test(id));
+        uniqueIds.filter((id) => !uuidRe.test(id)).forEach((id) => {
+          results.push({ userId: id, ok: false, error: "Usuário ainda não exportado para acesso ao sistema." });
+        });
+
+        const lockedIds = new Set<string>();
+        if (bRole !== "administrador" && validIds.length) {
+          for (const chunk of chunks(validIds, 500)) {
+            const { data: lockedProfiles } = await supabaseClient
+              .from("profiles")
+              .select("id,email")
+              .in("id", chunk)
+              .ilike("email", LOCKED_ADMIN_EMAIL);
+            (lockedProfiles || []).forEach((p: any) => lockedIds.add(p.id));
           }
         }
+
+        const eligibleIds = validIds.filter((id) => !lockedIds.has(id));
+        lockedIds.forEach((id) => {
+          results.push({ userId: id, ok: false, error: "Administrador raiz não pode ser rebaixado." });
+        });
+
+        for (const chunk of chunks(eligibleIds, 500)) {
+          try {
+            const { error: delErr } = await supabaseClient.from("user_roles").delete().in("user_id", chunk);
+            if (delErr) throw delErr;
+
+            const { error: insErr } = await supabaseClient
+              .from("user_roles")
+              .insert(chunk.map((uid) => ({ user_id: uid, role: bRole })));
+            if (insErr) throw insErr;
+
+            const { error: profErr } = await supabaseClient.from("profiles").update({ role: bRole }).in("id", chunk);
+            if (profErr) throw profErr;
+
+            await supabaseClient.from("user_audit_logs").insert(
+              chunk.map((uid) => ({
+                user_id: uid,
+                action: "role_changed",
+                description: `Papel alterado em massa para ${bRole}.`,
+              })),
+            ).then(() => {}, () => {});
+
+            chunk.forEach((uid) => results.push({ userId: uid, ok: true }));
+          } catch (e: any) {
+            chunk.forEach((uid) => results.push({ userId: uid, ok: false, error: e?.message || "Falha ao atualizar perfil." }));
+          }
+        }
+        const ok = results.filter(r => r.ok).length;
+        return jsonResp({ success: true, updated: ok, total: results.length, results });
+      }
+
+      if (action === "bulk-update-menu-permissions") {
+        const { userIds, menuKey, allowed } = body;
+        if (!Array.isArray(userIds) || userIds.length === 0 || !menuKey || typeof allowed !== "boolean") {
+          return jsonResp({ success: false, error: "Usuários, menu e permissão são obrigatórios." });
+        }
+        const normalizedMenuKey = String(menuKey).trim();
+        if (!/^[a-z0-9_:-]{2,80}$/i.test(normalizedMenuKey)) {
+          return jsonResp({ success: false, error: "Menu informado é inválido." });
+        }
+
+        const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const uniqueIds = Array.from(new Set(userIds.map((id: unknown) => String(id || "").trim()).filter(Boolean)));
+        const validIds = uniqueIds.filter((id) => uuidRe.test(id));
+        const results: any[] = uniqueIds
+          .filter((id) => !uuidRe.test(id))
+          .map((id) => ({ userId: id, ok: false, error: "Identificador de usuário inválido." }));
+
+        for (const chunk of chunks(validIds, 500)) {
+          try {
+            const now = new Date().toISOString();
+            const { error } = await supabaseClient.from("user_menu_permissions").upsert(
+              chunk.map((uid) => ({
+                user_id: uid,
+                menu_key: normalizedMenuKey,
+                allowed,
+                updated_by: callerId,
+                updated_at: now,
+              })),
+              { onConflict: "user_id,menu_key" },
+            );
+            if (error) throw error;
+
+            await supabaseClient.from("user_audit_logs").insert(
+              chunk.map((uid) => ({
+                user_id: uid,
+                action: "menu_permission_changed",
+                description: `Menu "${normalizedMenuKey}" ${allowed ? "liberado" : "bloqueado"} em massa pelo administrador.`,
+              })),
+            ).then(() => {}, () => {});
+
+            chunk.forEach((uid) => results.push({ userId: uid, ok: true }));
+          } catch (e: any) {
+            chunk.forEach((uid) => results.push({ userId: uid, ok: false, error: e?.message || "Falha ao atualizar permissão." }));
+          }
+        }
+
         const ok = results.filter(r => r.ok).length;
         return jsonResp({ success: true, updated: ok, total: results.length, results });
       }
@@ -556,6 +642,12 @@ function jsonResp(payload: Record<string, unknown>, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+function chunks<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
 }
 
 async function sendEmail(

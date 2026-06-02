@@ -66,6 +66,7 @@ type BulkProgress = {
   fail: number;
   label: string;
 };
+type BulkItemResult = { userId: string; name: string; email: string; ok: boolean; error?: string };
 const initialBulkProgress: BulkProgress = {
   active: false, current: 0, total: 0, done: false, ok: 0, fail: 0, label: "",
 };
@@ -105,6 +106,7 @@ export function UserManagement() {
   const [bulkHistoryLoading, setBulkHistoryLoading] = useState(false);
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<BulkProgress>(initialBulkProgress);
+  const [bulkResultDetails, setBulkResultDetails] = useState<BulkItemResult[] | null>(null);
   
   
   // Selection state
@@ -256,7 +258,38 @@ export function UserManagement() {
     return { ok, fail };
   };
 
-  const resetBulkProgress = () => setBulkProgress(initialBulkProgress);
+  const resetBulkProgress = () => {
+    setBulkProgress(initialBulkProgress);
+    setBulkResultDetails(null);
+  };
+
+  const buildBulkResultDetails = (ids: string[], results: any[] = []): BulkItemResult[] => {
+    const byId = new Map(results.map((r: any) => [String(r.userId), r]));
+    return ids.map((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      const result = byId.get(id);
+      return {
+        userId: id,
+        name: u?.full_name || "(sem nome)",
+        email: u?.email || "",
+        ok: result ? result.ok !== false : true,
+        error: result?.error,
+      };
+    });
+  };
+
+  const updateUsersCacheForRole = (ids: string[], role: string) => {
+    const idSet = new Set(ids);
+    queryClient.setQueryData(["admin_users_full"], (old: any) =>
+      Array.isArray(old)
+        ? old.map((u: any) =>
+            idSet.has(u.id)
+              ? { ...u, role, user_roles: [{ role }] }
+              : u
+          )
+        : old
+    );
+  };
 
   const handleBulkUpdateRole = async () => {
     if (!bulkSelectedRole || selectedIds.size === 0) return;
@@ -272,6 +305,8 @@ export function UserManagement() {
     }
     setIsBulkProcessing(true);
     setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Alterando perfis em massa..." });
+    setBulkResultDetails(null);
+    updateUsersCacheForRole(ids, bulkSelectedRole);
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "bulk-update-roles", userIds: ids, role: bulkSelectedRole },
@@ -282,9 +317,11 @@ export function UserManagement() {
       const ok = Number(data.updated || 0);
       const total = Number(data.total || ids.length);
       const fail = total - ok;
+      setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
       setBulkProgress({ active: false, current: total, total, done: true, ok, fail, label: "Alterando perfis em massa..." });
       toast.success(`${ok} perfil(is) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
     } catch (e: any) {
+      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao alterar perfil." }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
       toast.error(e?.message || "Falha ao alterar perfis em massa.");
     } finally {
@@ -675,6 +712,7 @@ export function UserManagement() {
       const r = data?.results?.[0];
       if (r && r.ok === false) throw new Error(r.error || "Falha ao atualizar papel.");
 
+      updateUsersCacheForRole([userId], role);
       toast.success("Papel atualizado com sucesso");
       refetch();
     } catch (error: any) {
@@ -1086,7 +1124,7 @@ export function UserManagement() {
                 <TableCell>
                   {!user.is_participant_only ? (
                     <Select 
-                      defaultValue={user.user_roles?.[0]?.role || "solicitante"}
+                      value={user.user_roles?.[0]?.role || "solicitante"}
                       onValueChange={(val) => handleUpdateRole(user.id, val)}
                     >
                       <SelectTrigger className="h-8 w-full capitalize">
@@ -1501,6 +1539,7 @@ export function UserManagement() {
               </SelectContent>
             </Select>
             <BulkProgressBlock progress={bulkProgress} />
+            <BulkResultDetails results={bulkResultDetails} />
           </div>
           <DialogFooter>
             {!bulkProgress.done ? (
@@ -1980,6 +2019,35 @@ function BulkProgressBlock({ progress }: { progress: BulkProgress }) {
           </span>
         </div>
       )}
+    </div>
+  );
+}
+
+function BulkResultDetails({ results }: { results: BulkItemResult[] | null }) {
+  if (!results?.length) return null;
+  const ok = results.filter((r) => r.ok).length;
+  const fail = results.length - ok;
+  return (
+    <div className="rounded-md border bg-background p-3 space-y-2">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-semibold">Resumo detalhado</span>
+        <span className="text-muted-foreground">{ok} sucesso(s) · {fail} falha(s)</span>
+      </div>
+      <div className="max-h-44 overflow-y-auto space-y-1">
+        {results.map((r) => (
+          <div key={r.userId} className="flex items-center gap-2 rounded bg-muted/30 px-2 py-1 text-xs">
+            {r.ok ? (
+              <CheckCircle className="h-3.5 w-3.5 shrink-0 text-green-600" />
+            ) : (
+              <Ban className="h-3.5 w-3.5 shrink-0 text-destructive" />
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {r.name} <span className="text-muted-foreground">({r.email})</span>
+            </span>
+            {!r.ok && <span className="max-w-[45%] truncate text-destructive">{r.error || "Falha"}</span>}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

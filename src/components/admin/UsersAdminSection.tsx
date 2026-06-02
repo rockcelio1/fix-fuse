@@ -200,78 +200,53 @@ function MenuPermissionsManager() {
       return;
     }
     setBulkSavingKey(menuKey + ":" + (allowed ? "1" : "0"));
-    const { data: authData } = await supabase.auth.getUser();
-    const actorId = authData?.user?.id ?? null;
+    setBulkResults(null);
 
-    const rows = ids.map((uid) => ({
-      user_id: uid,
-      menu_key: menuKey,
-      allowed,
-      updated_by: actorId,
-      updated_at: new Date().toISOString(),
-    }));
-
-    const results: { userId: string; name: string; email: string; ok: boolean; error?: string }[] = [];
-
-    const { error: bulkErr } = await supabase
-      .from("user_menu_permissions")
-      .upsert(rows, { onConflict: "user_id,menu_key" });
-
-    if (!bulkErr) {
-      ids.forEach((uid) => {
-        const u = profiles.find((p) => p.id === uid);
-        results.push({
-          userId: uid,
-          name: u?.full_name || "(sem nome)",
-          email: u?.email || "",
-          ok: true,
-        });
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "bulk-update-menu-permissions", userIds: ids, menuKey, allowed },
       });
-    } else {
-      for (const uid of ids) {
+      if (error || !data?.success) {
+        throw new Error(data?.error || error?.message || "Falha ao atualizar permissões em massa.");
+      }
+
+      const byId = new Map((data.results || []).map((r: any) => [String(r.userId), r]));
+      const results = ids.map((uid) => {
         const u = profiles.find((p) => p.id === uid);
-        const { error } = await supabase.from("user_menu_permissions").upsert(
-          {
-            user_id: uid,
-            menu_key: menuKey,
-            allowed,
-            updated_by: actorId,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id,menu_key" }
-        );
-        results.push({
+        const result = byId.get(uid) as any;
+        return {
           userId: uid,
           name: u?.full_name || "(sem nome)",
           email: u?.email || "",
-          ok: !error,
-          error: error?.message,
-        });
+          ok: result ? result.ok !== false : true,
+          error: result?.error,
+        };
+      });
+
+      setBulkResults(results);
+      refresh();
+      const okCount = results.filter((r) => r.ok).length;
+      const failCount = results.length - okCount;
+      if (failCount === 0) {
+        toast.success(`Permissão "${menuKey}" ${allowed ? "liberada" : "bloqueada"} para ${okCount} usuário(s).`);
+      } else {
+        toast.warning(`${okCount} aplicada(s), ${failCount} falha(s). Veja o resumo abaixo.`);
       }
-    }
-
-    const okIds = results.filter((r) => r.ok).map((r) => r.userId);
-    if (okIds.length) {
-      await supabase
-        .from("user_audit_logs")
-        .insert(
-          okIds.map((uid) => ({
-            user_id: uid,
-            action: "menu_permission_changed",
-            description: `Menu "${menuKey}" ${allowed ? "liberado" : "bloqueado"} em massa pelo administrador.`,
-          }))
-        )
-        .then(() => {}, () => {});
-    }
-
-    setBulkResults(results);
-    setBulkSavingKey(null);
-    const okCount = results.filter((r) => r.ok).length;
-    const failCount = results.length - okCount;
-    if (failCount === 0) {
-      toast.success(`Permissão "${menuKey}" ${allowed ? "liberada" : "bloqueada"} para ${okCount} usuário(s).`);
-    } else {
-      toast.warning(`${okCount} aplicada(s), ${failCount} falha(s). Veja o resumo abaixo.`);
+    } catch (e: any) {
+      const results = ids.map((uid) => {
+        const u = profiles.find((p) => p.id === uid);
+        return {
+          userId: uid,
+          name: u?.full_name || "(sem nome)",
+          email: u?.email || "",
+          ok: false,
+          error: e?.message || "Falha ao atualizar permissão.",
+        };
+      });
+      setBulkResults(results);
+      toast.error(e?.message || "Falha ao atualizar permissões em massa.");
+    } finally {
+      setBulkSavingKey(null);
     }
   };
 
