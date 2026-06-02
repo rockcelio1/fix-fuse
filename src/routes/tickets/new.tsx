@@ -117,8 +117,6 @@ export default function NewTicketPage() {
     defaultValues: {
       title: "",
       problem_description: "",
-      problem_cause: "",
-      desired_solution: "",
       urgency: "media",
       impact: "medio",
       location: "",
