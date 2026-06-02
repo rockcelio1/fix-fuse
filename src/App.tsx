@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2 } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { safeLazy } from "./lib/safe-lazy";
 
@@ -24,6 +24,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
+import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
 
 // Lazy load components with error handling for chunk load failures
 const LoginComponent = safeLazy(() => import("./routes/login"));
@@ -49,6 +50,7 @@ const NewAssetPage = safeLazy(() => import("./routes/assets/new"));
 const AssetDetailPage = safeLazy(() => import("./routes/assets/$assetId"));
 const KnowledgeBasePage = safeLazy(() => import("./routes/knowledge/index"));
 const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleId"));
+const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
 
 
 const queryClient = new QueryClient({
@@ -221,6 +223,7 @@ function Layout() {
                   { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+                  { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
                   { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
                   { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
                 ].map((item) => {
@@ -335,6 +338,7 @@ function Layout() {
             </div>
           </main>
           <HelpAssistant />
+          <IssueReportButton />
         </div>
         <Toaster closeButton position="top-right" expand={false} richColors />
       </SidebarProvider>
@@ -387,6 +391,7 @@ export default function App() {
                 
                 <Route path="/admin/health" element={<HealthAndBackupPage />} />
                 <Route path="/admin/consistency" element={<ConsistencyPage />} />
+                <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
                 <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
                 
                 <Route path="/assets" element={<AssetListPage />} />
