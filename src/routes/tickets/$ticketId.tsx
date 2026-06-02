@@ -589,11 +589,33 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
   const [resolution, setResolution] = useState("");
   const [closureNotes, setClosureNotes] = useState("");
+  const [techOpinion, setTechOpinion] = useState("");
+  const [publishToKb, setPublishToKb] = useState(false);
+  const [kbCategoryId, setKbCategoryId] = useState<string>("");
+  const [kbTitle, setKbTitle] = useState("");
+  const [kbTags, setKbTags] = useState("");
+  const [kbCategories, setKbCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedTechnician, setSelectedTechnician] = useState<string>("");
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
+
+  useEffect(() => {
+    if (isCloseDialogOpen && kbCategories.length === 0) {
+      supabase
+        .from("knowledge_categories")
+        .select("id,name")
+        .order("name")
+        .then(({ data }) => setKbCategories((data as any[]) || []));
+    }
+    if (isCloseDialogOpen && !kbTitle && ticket?.title) {
+      setKbTitle(`Solução: ${ticket.title}`);
+    }
+    if (isCloseDialogOpen && !kbTags && ticket?.category?.name) {
+      setKbTags(ticket.category.name);
+    }
+  }, [isCloseDialogOpen, ticket?.title, ticket?.category?.name]);
 
 
   if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
@@ -713,15 +735,104 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                       Campo obrigatório. Será enviado ao solicitante por e-mail e registrado no histórico do chamado.
                     </p>
                   </div>
+
+                  <div className="space-y-2 border-t pt-4">
+                    <label className="text-sm font-bold uppercase tracking-wider text-primary">
+                      Parecer Técnico <span className="text-red-600">*</span>
+                    </label>
+                    <Textarea
+                      placeholder="Análise técnica do problema: causa raiz, decisões tomadas, peças trocadas, riscos remanescentes, recomendações..."
+                      value={techOpinion}
+                      onChange={(e) => setTechOpinion(e.target.value)}
+                      className="min-h-[110px] border-primary/30 focus:border-primary bg-primary/5"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Obrigatório. Servirá como referência técnica e, opcionalmente, alimenta a Base de Conhecimento.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3 border-t pt-4 bg-muted/20 -mx-6 px-6 py-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="text-sm font-bold uppercase tracking-wider">Publicar na Base de Conhecimento</label>
+                        <p className="text-xs text-muted-foreground">
+                          Cria um artigo indexado por categoria e tags para resolver problemas idênticos no futuro.
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={publishToKb}
+                        onChange={(e) => setPublishToKb(e.target.checked)}
+                        className="h-5 w-5 accent-primary"
+                      />
+                    </div>
+                    {publishToKb && (
+                      <div className="space-y-3 pt-2">
+                        <div>
+                          <label className="text-xs font-bold uppercase opacity-70">Título do artigo</label>
+                          <Textarea
+                            value={kbTitle}
+                            onChange={(e) => setKbTitle(e.target.value)}
+                            className="min-h-[40px] mt-1"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold uppercase opacity-70">Categoria</label>
+                          <Select value={kbCategoryId} onValueChange={setKbCategoryId}>
+                            <SelectTrigger className="mt-1">
+                              <SelectValue placeholder="Selecione uma categoria" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {kbCategories.map((c) => (
+                                <SelectItem key={c.id} value={c.id}>
+                                  {c.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold uppercase opacity-70">
+                            Tags / Palavras-chave (separadas por vírgula)
+                          </label>
+                          <Textarea
+                            placeholder="ex: impressora, lentidão, rede, login..."
+                            value={kbTags}
+                            onChange={(e) => setKbTags(e.target.value)}
+                            className="min-h-[40px] mt-1"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1">
+                            O número do chamado e a categoria serão adicionados automaticamente ao índice.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setIsCloseDialogOpen(false)}>Cancelar</Button>
                   <Button
                     className="bg-green-600 hover:bg-green-700"
-                    disabled={!resolution.trim() || !procedimentos.trim() || !closureNotes.trim() || closeTicketMutation.isPending}
+                    disabled={
+                      !resolution.trim() ||
+                      !procedimentos.trim() ||
+                      !closureNotes.trim() ||
+                      !techOpinion.trim() ||
+                      (publishToKb && !kbCategoryId) ||
+                      closeTicketMutation.isPending
+                    }
                     onClick={async () => {
                       await updateProceduresMutation.mutateAsync(procedimentos);
-                      closeTicketMutation.mutate({ resolution, closureNotes });
+                      closeTicketMutation.mutate({
+                        resolution,
+                        closureNotes,
+                        techOpinion,
+                        publishToKb,
+                        kbCategoryId: publishToKb ? kbCategoryId : null,
+                        kbTitle,
+                        kbTags,
+                      });
                       setIsCloseDialogOpen(false);
                     }}
                   >
