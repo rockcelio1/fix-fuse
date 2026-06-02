@@ -171,7 +171,7 @@ export default function EmailLogsPage() {
     };
 
     checkAdmin();
-  }, [filterStatus]);
+  }, [filterStatus, filterTemplate, filterDomain, sortOrder]);
 
   const handleResend = async (log: any) => {
 
