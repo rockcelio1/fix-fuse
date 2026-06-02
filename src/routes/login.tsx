@@ -229,8 +229,8 @@ export default function LoginComponent() {
         <CardHeader className="space-y-3">
           <motion.img 
             src={facomLogo} 
-            alt="FACOM" 
-            className="h-20 w-auto mx-auto object-contain" 
+            alt="CHAMADOS FACOM" 
+            className="h-32 w-auto mx-auto object-contain" 
             animate={(loading || ssoLoading) ? { rotate: 360 } : {}}
             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
           />
