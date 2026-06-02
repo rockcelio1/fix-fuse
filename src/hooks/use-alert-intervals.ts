@@ -64,7 +64,7 @@ export function useAlertIntervals() {
   return { intervals, loading, save };
 }
 
-export function pickIntervalMinutes(n: { title?: string; content?: string; type_id?: string }, cfg: AlertIntervals) {
+export function pickIntervalMinutes(n: { title?: string | null; content?: string | null; type_id?: string | null }, cfg: AlertIntervals) {
   const hay = `${n.title || ""} ${n.content || ""} ${n.type_id || ""}`.toLowerCase();
   if (hay.includes("crit") || hay.includes("urgent") || hay.includes("urgên") || hay.includes("urgen")) return cfg.critical_minutes;
   if (hay.includes("relat") || hay.includes("issue") || hay.includes("erro")) return cfg.issue_report_minutes;
