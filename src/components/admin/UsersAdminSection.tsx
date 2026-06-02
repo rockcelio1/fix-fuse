@@ -241,9 +241,10 @@ function MenuPermissionsManager() {
                     </div>
                     <Switch
                       checked={checked}
-                      disabled={disabled || menu.adminOnly}
+                      disabled={disabled}
                       onCheckedChange={(v) => togglePermission(menu.key, v)}
                     />
+
                   </div>
                 );
               })}
