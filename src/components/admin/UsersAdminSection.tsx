@@ -274,9 +274,40 @@ function MenuPermissionsManager() {
     }
   };
 
+  const runDeleteDuplicates = async () => {
+    setDedupRunning(true);
+    setDedupResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "delete-duplicate-emails" },
+      });
+      if (error || !data?.success) {
+        throw new Error(data?.error || error?.message || "Falha ao deletar e-mails duplicados.");
+      }
+      setDedupResult({
+        totalGroups: data.totalGroups || 0,
+        totalRemoved: data.totalRemoved || 0,
+        results: data.results || [],
+      });
+      if ((data.totalRemoved || 0) === 0) {
+        toast.success("Nenhum e-mail duplicado encontrado.");
+      } else {
+        toast.success(
+          `Removidos ${data.totalRemoved} registro(s) duplicado(s) em ${data.totalGroups} e-mail(is).`
+        );
+      }
+      await loadAll();
+    } catch (e: any) {
+      toast.error(e?.message || "Falha ao deletar e-mails duplicados.");
+    } finally {
+      setDedupRunning(false);
+    }
+  };
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg bg-muted/20">
+
         <div className="flex items-center gap-3">
           <Switch
             id="bulk-mode"
