@@ -163,33 +163,59 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     mutationFn: async (body: string) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      const { error: commentError } = await supabase
+      // 1) Inserir comentário
+      const { data: inserted, error: commentError } = await supabase
         .from("ticket_comments")
         .insert({
           ticket_id: ticketId!,
           author_id: user.id,
           body,
+        })
+        .select("id")
+        .single();
+
+      if (commentError) {
+        // Registrar a falha no histórico para auditoria (best-effort)
+        await supabase.from("ticket_history").insert({
+          ticket_id: ticketId!,
+          action: "comentario_falhou",
+          actor_id: user.id,
+          details: {
+            message: "Falha ao adicionar comentário",
+            error_code: commentError.code,
+            error_message: commentError.message,
+            error_details: commentError.details ?? null,
+            error_hint: commentError.hint ?? null,
+            author_id: user.id,
+          },
         });
+        throw new Error(
+          commentError.message ||
+            "Não foi possível registrar o comentário. Verifique suas permissões."
+        );
+      }
 
-      if (commentError) throw commentError;
-
-      // Registrar no histórico (details é jsonb)
+      // 2) Registrar sucesso no histórico
       const { error: historyError } = await supabase.from("ticket_history").insert({
         ticket_id: ticketId!,
         action: "comentario",
+        actor_id: user.id,
         details: {
           message: `Novo comentário adicionado por ${user.full_name || user.email}`,
           author_id: user.id,
+          comment_id: inserted?.id ?? null,
         },
-        actor_id: user.id,
       });
-      if (historyError) console.warn("[ticket] history insert falhou:", historyError);
+      if (historyError) {
+        console.warn("[ticket] history insert falhou:", historyError);
+      }
 
       return body;
     },
-    onSuccess: (body) => {
+    onSuccess: () => {
       // O e-mail para o autor do chamado é enviado automaticamente
-      // pelo trigger de banco `handle_comment_notification`.
+      // pelo trigger de banco `handle_comment_notification`, que
+      // também registra a auditoria do envio em ticket_history.
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
