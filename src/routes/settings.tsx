@@ -246,6 +246,9 @@ export default function SettingsPage() {
           </Card>
         )}
 
+        {isAdmin && <BrandingSettingsCard />}
+
+
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
