@@ -39,7 +39,7 @@ export function NewBadge({ releasedAt, ttlHours = 12, className, label = "NOVO" 
       aria-label={`${label} - funcionalidade recém-adicionada`}
       className={cn(
         "inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider",
-        "bg-gradient-to-r from-facom-orange to-amber-500 text-white shadow-sm shadow-amber-500/30",
+        "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm shadow-amber-500/30",
         "animate-pulse",
         className
       )}
