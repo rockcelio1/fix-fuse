@@ -532,6 +532,13 @@ serve(async (req) => {
   }
 });
 
+function jsonResp(payload: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 async function sendEmail(
   supabaseClient: any,
   recipientEmail: string,
