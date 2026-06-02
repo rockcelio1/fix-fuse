@@ -757,6 +757,55 @@ export function UserManagement() {
             >
               <CheckCircle className="mr-2 h-4 w-4" /> Confirmar E-mail em Massa ({selectedIds.size})
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                resetBulkProgress();
+                setBulkEditForm({ job_title: "", phone: "", status: "active", applyJobTitle: false, applyPhone: false, applyStatus: false });
+                setIsBulkEditOpen(true);
+              }}
+              className="border-blue-600 text-blue-700"
+              disabled={isBulkProcessing}
+            >
+              <Edit2 className="mr-2 h-4 w-4" /> Editar em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { setIsBulkHistoryOpen(true); loadBulkHistory(); }}
+              className="border-slate-500 text-slate-700"
+              disabled={isBulkProcessing}
+            >
+              <History className="mr-2 h-4 w-4" /> Ver Histórico ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkBlockOpen(true); }}
+              className="border-red-500 text-red-700"
+              disabled={isBulkProcessing}
+            >
+              <Ban className="mr-2 h-4 w-4" /> Bloquear em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkForcePwdOpen(true); }}
+              className="border-purple-500 text-purple-700"
+              disabled={isBulkProcessing}
+            >
+              <Lock className="mr-2 h-4 w-4" /> Forçar Troca de Senha ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkInactivateOpen(true); }}
+              className="border-gray-500 text-gray-700"
+              disabled={isBulkProcessing}
+            >
+              <UserMinus className="mr-2 h-4 w-4" /> Inativar em Massa ({selectedIds.size})
+            </Button>
           </>
         )}
       </div>
