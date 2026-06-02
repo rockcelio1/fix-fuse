@@ -94,6 +94,9 @@ function MenuPermissionsManager() {
 
   // Deduplicação de e-mails
   const [dedupRunning, setDedupRunning] = useState(false);
+  const [dedupProgress, setDedupProgress] = useState(0);
+  const [dedupStatus, setDedupStatus] = useState<string>("");
+  const [dedupSuccess, setDedupSuccess] = useState(false);
   const [dedupResult, setDedupResult] = useState<
     | {
         totalGroups: number;
