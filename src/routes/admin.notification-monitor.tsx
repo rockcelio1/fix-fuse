@@ -68,7 +68,17 @@ export default function NotificationMonitorPage() {
   const [reprocessing, setReprocessing] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [stats, setStats] = useState({ pending: 0, failed: 0, retrying: 0, sent24h: 0, total24h: 0 });
+  const [oldestPendingAt, setOldestPendingAt] = useState<string | null>(null);
   const { paused, pausedAt, pausedBy, start, stop } = useNotificationProcessing();
+
+  const queueHealth: "idle" | "processing" | "stuck" = (() => {
+    if (stats.pending === 0 && stats.retrying === 0) return "idle";
+    if (oldestPendingAt) {
+      const ageMs = Date.now() - new Date(oldestPendingAt).getTime();
+      if (ageMs > 5 * 60 * 1000) return "stuck";
+    }
+    return "processing";
+  })();
 
   const load = useCallback(async () => {
     try {
