@@ -18,6 +18,7 @@ import { AlertIntervalsCard } from "@/components/admin/AlertIntervalsCard";
 import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 
 export default function SettingsPage() {
