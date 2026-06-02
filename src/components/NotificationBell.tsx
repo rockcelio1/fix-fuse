@@ -31,7 +31,7 @@ import { Alert } from "@/components/ui/alert";
 
 export function NotificationBell() {
   const navigate = useNavigate();
-  const { settings, updateSettings, playNotificationSound, stopAllSounds } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, stopAllSounds, locked } = useNotificationSystem();
   const { user } = useCurrentUser();
   const [hasNew, setHasNew] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
