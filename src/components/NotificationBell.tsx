@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { useAlertIntervals, pickIntervalMinutes } from "@/hooks/use-alert-intervals";
+import { useNotificationProcessing } from "@/hooks/use-notification-processing";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { browserNotifications } from "@/utils/browserNotifications";
