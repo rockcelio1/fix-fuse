@@ -3,6 +3,8 @@ project_id = "rmdqzwqbdgatbjwdgzge"
 [functions]
   [functions.auth-email-hook]
     verify_jwt = false
+  [functions.auth-v2]
+    verify_jwt = false
   [functions.process-email-queue]
     verify_jwt = true
   [functions.admin-create-user]
