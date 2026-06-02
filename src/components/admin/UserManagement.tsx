@@ -88,6 +88,21 @@ export function UserManagement() {
   const [bulkResetPassword, setBulkResetPassword] = useState("@@@123a");
   const [bulkResetForceChange, setBulkResetForceChange] = useState(true);
   const [isBulkConfirmEmailOpen, setIsBulkConfirmEmailOpen] = useState(false);
+  const [isBulkBlockOpen, setIsBulkBlockOpen] = useState(false);
+  const [isBulkInactivateOpen, setIsBulkInactivateOpen] = useState(false);
+  const [isBulkForcePwdOpen, setIsBulkForcePwdOpen] = useState(false);
+  const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
+  const [bulkEditForm, setBulkEditForm] = useState<{ job_title: string; phone: string; status: string; applyJobTitle: boolean; applyPhone: boolean; applyStatus: boolean }>({
+    job_title: "",
+    phone: "",
+    status: "active",
+    applyJobTitle: false,
+    applyPhone: false,
+    applyStatus: false,
+  });
+  const [isBulkHistoryOpen, setIsBulkHistoryOpen] = useState(false);
+  const [bulkHistoryLogs, setBulkHistoryLogs] = useState<any[]>([]);
+  const [bulkHistoryLoading, setBulkHistoryLoading] = useState(false);
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<BulkProgress>(initialBulkProgress);
   
