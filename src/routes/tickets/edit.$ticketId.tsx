@@ -178,8 +178,16 @@ export default function EditTicketPage() {
         </div>
       </div>
 
+      {isLocked && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 text-destructive p-4 text-sm font-medium">
+          Este chamado está {ticket?.status === "cancelado" ? "cancelado" : "fechado"} e não pode mais ser alterado.
+          Reabra o chamado para editá-lo.
+        </div>
+      )}
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit((v) => updateTicketMutation.mutate(v))} className="space-y-8">
+          <fieldset disabled={isLocked} className="space-y-8 contents">
           <Card className="shadow-xl border-none">
             <CardHeader>
               <CardTitle className="text-xl font-bold flex items-center gap-3">
