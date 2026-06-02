@@ -411,6 +411,9 @@ serve(async (req) => {
       if (action === "delete-user") {
         const { userId } = body;
         if (!userId) return jsonResp({ success: false, error: "userId obrigatório." });
+        if (await isLockedAdmin(supabaseClient, userId)) {
+          return jsonResp({ success: false, error: "O administrador raiz do sistema não pode ser excluído." });
+        }
         const { error: dErr } = await supabaseClient.auth.admin.deleteUser(userId);
         if (dErr) throw dErr;
         await supabaseClient.from("profiles").delete().eq("id", userId);
