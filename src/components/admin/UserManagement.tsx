@@ -427,6 +427,16 @@ export function UserManagement() {
 
   const handleUpdateRole = async (userId: string, role: string) => {
     try {
+      const target = (users || []).find((u: any) => u.id === userId);
+      const isLocked = (target?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL;
+      if (isLocked && role !== "administrador") {
+        toast.error(
+          `O administrador raiz ${LOCKED_ADMIN_EMAIL} não pode ter o perfil rebaixado. A permissão permanece como administrador.`
+        );
+        refetch();
+        return;
+      }
+
       const { error: deleteError } = await supabase
         .from("user_roles")
         .delete()
@@ -452,6 +462,7 @@ export function UserManagement() {
       toast.error("Erro ao atualizar papel: " + error.message);
     }
   };
+
 
   const handleResendCode = async (email: string) => {
     try {
