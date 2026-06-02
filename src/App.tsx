@@ -53,6 +53,7 @@ const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleI
 const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
 const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution-queue.tsx"));
 const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor.tsx"));
+const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 
 
 const queryClient = new QueryClient({
@@ -407,6 +408,8 @@ export default function App() {
                 <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
                 <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
                 <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
+                <Route path="/notificacoes" element={<NotificacoesPage />} />
+                <Route path="/notifications" element={<Navigate to="/notificacoes" replace />} />
                 <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
                 
                 <Route path="/assets" element={<AssetListPage />} />
