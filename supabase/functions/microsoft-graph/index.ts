@@ -43,19 +43,6 @@ serve(async (req) => {
       }
       activeSettings = data;
     }
-      const { data, error: fetchError } = await supabaseClient
-        .from("microsoft_365_settings")
-        .select("*")
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      
-      if (fetchError) {
-        console.error("Error fetching settings:", fetchError);
-        throw new Error("Erro ao buscar configurações no banco de dados.");
-      }
-      activeSettings = data;
-    }
 
     if (!activeSettings?.tenant_id || !activeSettings?.client_id || !activeSettings?.client_secret) {
       console.error("Incomplete settings:", activeSettings);
