@@ -22,7 +22,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserManagement } from "@/components/admin/UserManagement";
-import { SYSTEM_MENUS, useUserMenuPermissions } from "@/hooks/use-menu-permissions";
+import { SYSTEM_MENUS, SYSTEM_ROLES, useUserMenuPermissions, useRoleMenuPermissions } from "@/hooks/use-menu-permissions";
 
 
 interface ProfileRow {
