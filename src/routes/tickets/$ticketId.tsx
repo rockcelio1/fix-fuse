@@ -356,54 +356,115 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
   const closeTicketMutation = useMutation({
-    mutationFn: async (resolution: string) => {
+    mutationFn: async (payload: { resolution: string; closureNotes: string }) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const { resolution, closureNotes } = payload;
+
       const { error } = await supabase
         .from("tickets")
-        .update({ 
+        .update({
           status: "resolvido",
           solution: resolution,
           resolved_at: new Date().toISOString()
         })
-        .eq("id", ticketId!)
+        .eq("id", ticketId!);
       if (error) throw error;
+
+      // Registrar auditoria de fechamento no histórico
+      const { error: histErr } = await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "chamado_fechado",
+        actor_id: user.id,
+        details: {
+          message: `Chamado encerrado por ${user.full_name || user.email}`,
+          closure_notes: closureNotes,
+          solution: resolution,
+          closed_by: { id: user.id, name: user.full_name, email: user.email },
+          closed_at: new Date().toISOString(),
+        },
+      });
+      if (histErr) console.warn("[ticket] histórico de fechamento falhou:", histErr);
+
+      return { resolution, closureNotes };
     },
-    onSuccess: () => {
+    onSuccess: ({ resolution, closureNotes }) => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       toast.success("Chamado fechado com sucesso!");
-      
-      // Notificar navegador
+
       browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
-      
-      // Notificar o usuário sobre a necessidade de avaliação
+
       if (ticket) {
         supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Chamado Resolvido - Avaliação Necessária",
           body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
           link: `/chamados/${ticket.id}`
-
         }).then();
 
-        // Enviar e-mail via Edge Function
+        // Enviar e-mail para o solicitante com status final e observações
         emailService.sendEmail({
           to: ticket.requester?.email,
           type: "chamado_resolvido",
           ticket_number: ticket.ticket_number,
           ticket_title: ticket.title,
-          solution: resolution,
+          solution: `${resolution}\n\nObservações de encerramento:\n${closureNotes}`,
           related_ticket_id: ticket.id,
           related_user_id: ticket.requester?.id,
           requester_name: ticket.requester?.full_name
         }).then();
-        
-        // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
-        // O Edge Function atual envia subject diferente dependendo do type.
       }
     },
     onError: (error: any) => {
       toast.error("Erro ao fechar chamado: " + error.message);
     },
   });
+
+  const assignTicketMutation = useMutation({
+    mutationFn: async (technicianId: string) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const tech = technicians?.find((t: any) => t.id === technicianId);
+      const { error } = await supabase
+        .from("tickets")
+        .update({
+          assigned_to: technicianId,
+          status: ticket?.status === "novo" || ticket?.status === "triagem" ? "atribuido" : ticket?.status,
+        })
+        .eq("id", ticketId!);
+      if (error) throw error;
+
+      await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "tecnico_atribuido",
+        actor_id: user.id,
+        details: {
+          message: `Chamado atribuído a ${tech?.full_name || tech?.email || technicianId}`,
+          technician: tech || { id: technicianId },
+          assigned_by: { id: user.id, name: user.full_name },
+        },
+      });
+
+      if (tech?.email) {
+        emailService.sendEmail({
+          to: tech.email,
+          type: "ticket_assigned",
+          ticket_number: ticket?.ticket_number,
+          ticket_title: ticket?.title,
+          related_ticket_id: ticket?.id,
+          related_user_id: technicianId,
+          tech_name: tech.full_name,
+        }).then();
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      toast.success("Chamado atribuído com sucesso!");
+    },
+    onError: (err: any) => toast.error("Erro ao atribuir: " + err.message),
+  });
+
+
 
   const reopenTicketMutation = useMutation({
     mutationFn: async () => {
