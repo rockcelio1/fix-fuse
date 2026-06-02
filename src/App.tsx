@@ -256,7 +256,8 @@ function Layout() {
                     className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
                   >
                     <Settings />
-                    <span className="font-bold">Configurações</span>
+                    <span className="font-bold flex-1">Configurações</span>
+                    <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
