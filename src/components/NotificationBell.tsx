@@ -128,6 +128,7 @@ export function NotificationBell() {
         (payload) => {
           console.log('Novo chamado crítico detectado:', payload);
           setHasNew(true);
+          if (pausedRef.current) return;
           playNotificationSound(undefined, true);
         }
       )
@@ -137,7 +138,7 @@ export function NotificationBell() {
     // interval (configurable in /settings). Clicking an alert stops it for that item;
     // it re-alerts only if the admin doesn't take action within the interval.
     const reAlertInterval = window.setInterval(async () => {
-      if (!intervals.enabled) return;
+      if (!intervals.enabled || pausedRef.current) return;
       try {
         const { data } = await supabase
           .from('in_app_notifications')
