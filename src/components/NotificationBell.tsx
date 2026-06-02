@@ -420,7 +420,7 @@ export function NotificationBell() {
                 <Button 
                   variant="ghost" 
                   className="w-full h-10 rounded-xl text-[10px] font-black uppercase tracking-widest opacity-50 hover:opacity-100"
-                  onClick={() => navigate("/dashboard")}
+                  onClick={() => navigate("/notificacoes")}
                 >
                   Ver todas as atividades
                 </Button>
