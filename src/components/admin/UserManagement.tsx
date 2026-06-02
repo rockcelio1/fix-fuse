@@ -109,7 +109,18 @@ export function UserManagement() {
   
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  
+
+  // Filters (email type / domain / sort)
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterDomain, setFilterDomain] = useState<string>("all");
+  const [filterConfirmed, setFilterConfirmed] = useState<string>("all");
+  const [emailSortOrder, setEmailSortOrder] = useState<string>("none");
+
+  // Bulk activate / deactivate / delete dialogs
+  const [isBulkActivateOpen, setIsBulkActivateOpen] = useState(false);
+  const [isBulkDeactivateOpen, setIsBulkDeactivateOpen] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
   // Sorting state
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   
