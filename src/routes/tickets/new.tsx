@@ -855,6 +855,7 @@ export default function NewTicketPage() {
                           <FormControl>
                             <Textarea
                               {...field}
+                              id="field-problem-description"
                               placeholder="Descreva aqui o que está acontecendo..."
                               className={cn(
                                 "min-h-[100px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
