@@ -178,7 +178,17 @@ export function NotificationBell() {
       if (error) throw error;
       
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, read_at: new Date().toISOString() } : n));
-      setUnreadCount(c => Math.max(0, c - 1));
+      setUnreadCount(c => {
+        const next = Math.max(0, c - 1);
+        // O sino só para de balançar e a sirene só silencia quando TODOS os alertas
+        // pendentes forem abertos pelo usuário.
+        if (next === 0) {
+          setHasNew(false);
+          stopAllSounds();
+        }
+        return next;
+      });
+
     } catch (error) {
       console.error("Erro ao marcar como lida:", error);
     }
