@@ -2022,3 +2022,32 @@ function BulkProgressBlock({ progress }: { progress: BulkProgress }) {
     </div>
   );
 }
+
+function BulkResultDetails({ results }: { results: BulkItemResult[] | null }) {
+  if (!results?.length) return null;
+  const ok = results.filter((r) => r.ok).length;
+  const fail = results.length - ok;
+  return (
+    <div className="rounded-md border bg-background p-3 space-y-2">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-semibold">Resumo detalhado</span>
+        <span className="text-muted-foreground">{ok} sucesso(s) · {fail} falha(s)</span>
+      </div>
+      <div className="max-h-44 overflow-y-auto space-y-1">
+        {results.map((r) => (
+          <div key={r.userId} className="flex items-center gap-2 rounded bg-muted/30 px-2 py-1 text-xs">
+            {r.ok ? (
+              <CheckCircle className="h-3.5 w-3.5 shrink-0 text-green-600" />
+            ) : (
+              <Ban className="h-3.5 w-3.5 shrink-0 text-destructive" />
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {r.name} <span className="text-muted-foreground">({r.email})</span>
+            </span>
+            {!r.ok && <span className="max-w-[45%] truncate text-destructive">{r.error || "Falha"}</span>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
