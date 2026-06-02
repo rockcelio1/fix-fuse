@@ -21,7 +21,8 @@ import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard"
 
 export default function SettingsPage() {
   const { user, role } = useCurrentUser();
-  const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, locked: notificationLocked } = useNotificationSystem();
+  const isAdministrator = role === 'administrador';
   const navigate = useNavigate();
   const brandingRelease = useFeatureRelease("settings.branding");
   const usersRelease = useFeatureRelease("settings.users");
