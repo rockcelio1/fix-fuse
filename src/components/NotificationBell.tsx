@@ -127,50 +127,55 @@ export function NotificationBell() {
       )
       .subscribe();
 
-    // Re-alerta sonoro periódico enquanto houver pendências não lidas.
-    // - 10 em 10 min para relatórios de erro
-    // - 20 em 20 min para chamados não atendidos
-    const issueInterval = window.setInterval(async () => {
+    // Per-item re-alert: each unread notification re-alerts after its configured
+    // interval (configurable in /settings). Clicking an alert stops it for that item;
+    // it re-alerts only if the admin doesn't take action within the interval.
+    const reAlertInterval = window.setInterval(async () => {
+      if (!intervals.enabled) return;
       try {
         const { data } = await supabase
           .from('in_app_notifications')
-          .select('id,title,content,category,type,read_at')
+          .select('id,title,content,type_id,read_at,created_at')
           .eq('user_id', user.id)
           .is('read_at', null)
+          .order('created_at', { ascending: false })
           .limit(50);
-        if ((data || []).some(isIssueReportNotification)) {
-          setHasNew(true);
-          playNotificationSound(undefined, true);
-        }
-      } catch (err) {
-        console.error('Falha no re-alerta de relatórios:', err);
-      }
-    }, 10 * 60 * 1000);
 
-    const ticketInterval = window.setInterval(async () => {
-      try {
-        const { data } = await supabase
-          .from('in_app_notifications')
-          .select('id,title,content,category,type,read_at')
-          .eq('user_id', user.id)
-          .is('read_at', null)
-          .limit(50);
-        if ((data || []).some(isTicketNotification)) {
-          setHasNew(true);
-          playNotificationSound(undefined, true);
+        const now = Date.now();
+        let triggered = false;
+        for (const n of data || []) {
+          const minutes = pickIntervalMinutes(n, intervals);
+          const baseline = lastAlertedRef.current[n.id] || new Date(n.created_at).getTime();
+          if (now - baseline >= minutes * 60 * 1000) {
+            lastAlertedRef.current[n.id] = now;
+            triggered = true;
+            setPulsingId(n.id);
+            setHasNew(true);
+            playNotificationSound(undefined, true);
+            toast.error(`🔁 Re-alerta: ${n.title}`, {
+              description: `Sem providência há ${minutes} min. ${n.content || ''}`.slice(0, 200),
+              duration: 10000,
+            });
+            // Reset pulse marker after a short window so other items can pulse next
+            window.setTimeout(() => setPulsingId((cur) => (cur === n.id ? null : cur)), 4000);
+            break; // re-alert one at a time
+          }
+        }
+        if (triggered) {
+          // refresh list so UI reflects ordering / state
+          fetchNotifications();
         }
       } catch (err) {
-        console.error('Falha no re-alerta de chamados:', err);
+        console.error('Falha no re-alerta por item:', err);
       }
-    }, 20 * 60 * 1000);
+    }, 30 * 1000); // check every 30s
 
     return () => {
       supabase.removeChannel(channel);
       supabase.removeChannel(ticketChannel);
-      window.clearInterval(issueInterval);
-      window.clearInterval(ticketInterval);
+      window.clearInterval(reAlertInterval);
     };
-  }, [user?.id, playNotificationSound]);
+  }, [user?.id, playNotificationSound, intervals]);
 
 
   const markAsRead = async (id: string) => {
