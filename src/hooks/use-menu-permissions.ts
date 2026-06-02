@@ -1,0 +1,140 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
+export interface MenuItemDefinition {
+  key: string;
+  label: string;
+  /** Marca o item como restrito a administradores por padrão. */
+  adminOnly?: boolean;
+}
+
+/**
+ * Catálogo de menus do sidebar do sistema. Mantemos aqui para que tanto
+ * a renderização do sidebar quanto a tela de gerenciamento de permissões
+ * leiam da mesma fonte da verdade.
+ */
+export const SYSTEM_MENUS: MenuItemDefinition[] = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "chamados", label: "Chamados" },
+  { key: "avaliacoes", label: "Avaliações", adminOnly: true },
+  { key: "email", label: "E-mail", adminOnly: true },
+  { key: "saude_backup", label: "Saúde & Backup", adminOnly: true },
+  { key: "consistencia", label: "Consistência", adminOnly: true },
+  { key: "ativos", label: "Ativos" },
+  { key: "conhecimento", label: "Conhecimento" },
+  { key: "configuracoes", label: "Configurações" },
+];
+
+interface MenuPermissionRow {
+  user_id: string;
+  menu_key: string;
+  allowed: boolean;
+}
+
+/**
+ * Permissões de menu do usuário autenticado. Lê de `user_menu_permissions`
+ * em tempo real. Quando o usuário NÃO possui registro para um menu, mantemos
+ * a regra padrão (acesso total respeitando `adminOnly`).
+ */
+export function useCurrentUserMenuPermissions() {
+  const { user, role } = useCurrentUser();
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+
+    const fetchPerms = async () => {
+      const { data } = await supabase
+        .from("user_menu_permissions")
+        .select("menu_key, allowed")
+        .eq("user_id", user.id);
+      if (!active) return;
+      const next: Record<string, boolean> = {};
+      (data ?? []).forEach((row: any) => {
+        next[row.menu_key] = row.allowed;
+      });
+      setOverrides(next);
+    };
+
+    fetchPerms();
+    const ch = supabase
+      .channel(`ump:${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_menu_permissions",
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => fetchPerms()
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(ch);
+    };
+  }, [user?.id]);
+
+  const isAdmin = role === "administrador";
+  const canSee = (menu: MenuItemDefinition): boolean => {
+    if (isAdmin) return true;
+    if (menu.adminOnly) return false;
+    if (menu.key in overrides) return overrides[menu.key];
+    return true;
+  };
+
+  return { canSee, overrides, isAdmin };
+}
+
+/** Lê todas as permissões de um determinado usuário (usado pelo admin). */
+export function useUserMenuPermissions(targetUserId: string | null) {
+  const [rows, setRows] = useState<MenuPermissionRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const refresh = async () => {
+    if (!targetUserId) {
+      setRows([]);
+      return;
+    }
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("user_menu_permissions")
+      .select("user_id, menu_key, allowed")
+      .eq("user_id", targetUserId);
+    if (!error) setRows((data as MenuPermissionRow[]) ?? []);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    refresh();
+    if (!targetUserId) return;
+    const ch = supabase
+      .channel(`ump-admin:${targetUserId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_menu_permissions",
+          filter: `user_id=eq.${targetUserId}`,
+        },
+        () => refresh()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [targetUserId]);
+
+  const isAllowed = (menu: MenuItemDefinition): boolean => {
+    const row = rows.find((r) => r.menu_key === menu.key);
+    if (row) return row.allowed;
+    return !menu.adminOnly; // default: permitido se não for adminOnly
+  };
+
+  return { rows, loading, isAllowed, refresh };
+}

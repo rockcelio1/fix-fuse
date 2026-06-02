@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -241,6 +241,22 @@ export function UserManagement() {
       return [...profilesWithRoles, ...unexportedParticipants];
     },
   });
+
+  // Sincronização em tempo real: qualquer alteração em profiles/user_roles
+  // recarrega a lista automaticamente sem o admin precisar atualizar a tela.
+  useEffect(() => {
+    const channel = supabase
+      .channel("admin:users-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => refetch())
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_roles" }, () => refetch())
+      .on("postgres_changes", { event: "*", schema: "public", table: "user_menu_permissions" }, () => refetch())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refetch]);
+
+
 
   const { data: auditLogs } = useQuery({
     queryKey: ["user_audit", selectedUser?.id],

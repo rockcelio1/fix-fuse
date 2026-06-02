@@ -21,6 +21,9 @@ import { HelpAssistant } from "@/components/HelpAssistant";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { NewBadge } from "@/components/NewBadge";
+import { useFeatureRelease } from "@/hooks/use-feature-releases";
+import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
 
 // Lazy load components with error handling for chunk load failures
 const LoginComponent = safeLazy(() => import("./routes/login"));
@@ -174,6 +177,8 @@ function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const duration = useProcessingDuration();
+  const { canSee } = useCurrentUserMenuPermissions();
+  const settingsRelease = useFeatureRelease("settings.users");
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -210,17 +215,16 @@ function Layout() {
             <SidebarContent className="px-3">
               <SidebarMenu className="gap-2">
                 {[
-                  { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
-                  { label: "Chamados", icon: Ticket, to: "/chamados" },
-                  { label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
-                  { label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
-                  { label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
-                  { label: "Ativos", icon: Monitor, to: "/assets" },
-                  { label: "Conhecimento", icon: FileText, to: "/conhecimento" },
-
+                  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
+                  { key: "chamados", label: "Chamados", icon: Ticket, to: "/chamados" },
+                  { key: "avaliacoes", label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
+                  { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
+                  { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+                  { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+                  { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
+                  { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
                 ].map((item) => {
-                  if (item.adminOnly && !isAdmin) return null;
+                  if (!canSee({ key: item.key, label: item.label, adminOnly: item.adminOnly })) return null;
                   const isActive = location.pathname.startsWith(item.to);
                   
                   return (
@@ -234,7 +238,7 @@ function Layout() {
                         <HelpTooltip elementKey={`menu-${item.label.toLowerCase()}`}>
                           <item.icon />
                         </HelpTooltip>
-                        <span className="font-bold">{item.label}</span>
+                        <span className="font-bold flex-1">{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );
@@ -252,7 +256,8 @@ function Layout() {
                     className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
                   >
                     <Settings />
-                    <span className="font-bold">Configurações</span>
+                    <span className="font-bold flex-1">Configurações</span>
+                    <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>

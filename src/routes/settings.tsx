@@ -13,12 +13,17 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { BrandingSettingsCard } from "@/components/admin/BrandingSettingsCard";
+import { UsersAdminSection } from "@/components/admin/UsersAdminSection";
+import { NewBadge } from "@/components/NewBadge";
+import { useFeatureRelease } from "@/hooks/use-feature-releases";
 
 
 export default function SettingsPage() {
   const { user, role } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
   const navigate = useNavigate();
+  const brandingRelease = useFeatureRelease("settings.branding");
+  const usersRelease = useFeatureRelease("settings.users");
   const [preferences, setPreferences] = useState<any[]>([]);
   const [loadingPrefs, setLoadingPrefs] = useState(true);
 
@@ -246,7 +251,25 @@ export default function SettingsPage() {
           </Card>
         )}
 
-        {isAdmin && <BrandingSettingsCard />}
+        {isAdmin && (
+          <div className="md:col-span-2 relative">
+            <div className="absolute -top-2 left-3 z-10">
+              <NewBadge releasedAt={brandingRelease?.released_at} ttlHours={brandingRelease?.ttl_hours ?? 12} />
+            </div>
+            <BrandingSettingsCard />
+          </div>
+        )}
+
+        {isAdmin && (
+          <div className="md:col-span-2 relative">
+            <div className="absolute -top-2 left-3 z-10">
+              <NewBadge releasedAt={usersRelease?.released_at} ttlHours={usersRelease?.ttl_hours ?? 12} />
+            </div>
+            <UsersAdminSection />
+          </div>
+        )}
+
+
 
 
         <Card>
