@@ -200,15 +200,13 @@ serve(async (req) => {
       });
 
       const { error: sendErr } = await supabaseClient.functions.invoke("send-email", {
-        body: {
+        body: buildEmailPayload({
           to: email,
-          subject: "Recuperação de senha - FACOM Service Desk",
           type: "recuperacao_senha",
-          name: profile.full_name || "usuário",
+          name: profile.full_name,
           code: otp,
-          context: "password_recovery",
           related_user_id: profile.id,
-        },
+        }),
       });
 
       if (sendErr) {
