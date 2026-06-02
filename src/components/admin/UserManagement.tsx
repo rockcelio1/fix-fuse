@@ -799,47 +799,212 @@ export function UserManagement() {
         </Table>
       </div>
 
-      {/* User Details Dialog */}
-      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+      {/* User Details / Edit Dialog */}
+      <Dialog
+        open={isDetailsOpen}
+        onOpenChange={(o) => {
+          if (!o) setIsEditing(false);
+          setIsDetailsOpen(o);
+        }}
+      >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Detalhes do Usuário</DialogTitle>
-            <DialogDescription>Visualize e edite as informações de {selectedUser?.full_name}.</DialogDescription>
+            <DialogTitle>{isEditing ? "Editar Usuário" : "Detalhes do Usuário"}</DialogTitle>
+            <DialogDescription>
+              {isEditing
+                ? `Atualize os dados pessoais e o perfil de ${selectedUser?.full_name || selectedUser?.email}.`
+                : `Visualize as informações de ${selectedUser?.full_name || selectedUser?.email}.`}
+            </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-4 py-4">
-             <div className="space-y-1">
-               <span className="text-xs font-semibold text-muted-foreground uppercase">Nome Completo</span>
-               <p className="text-sm">{selectedUser?.full_name}</p>
-             </div>
-             <div className="space-y-1">
-               <span className="text-xs font-semibold text-muted-foreground uppercase">E-mail</span>
-               <p className="text-sm">{selectedUser?.email}</p>
-             </div>
-             <div className="space-y-1">
-               <span className="text-xs font-semibold text-muted-foreground uppercase">Telefone</span>
-               <p className="text-sm">{selectedUser?.phone || "Não informado"}</p>
-             </div>
-             <div className="space-y-1">
-               <span className="text-xs font-semibold text-muted-foreground uppercase">Status</span>
-               <div>{getStatusBadge(selectedUser?.status)}</div>
-             </div>
-             <div className="space-y-1">
-               <span className="text-xs font-semibold text-muted-foreground uppercase">Perfil</span>
-               <p className="text-sm capitalize">{selectedUser?.user_roles?.[0]?.role || "solicitante"}</p>
-             </div>
-             <div className="space-y-1">
-               <span className="text-xs font-semibold text-muted-foreground uppercase">Cadastro em</span>
-               <p className="text-sm">{selectedUser?.created_at ? format(new Date(selectedUser.created_at), "dd/MM/yyyy HH:mm") : "-"}</p>
-             </div>
-          </div>
+
+          {!isEditing ? (
+            <div className="grid grid-cols-2 gap-4 py-4">
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">Nome Completo</span>
+                <p className="text-sm">{selectedUser?.full_name}</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">E-mail</span>
+                <p className="text-sm">{selectedUser?.email}</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">Telefone</span>
+                <p className="text-sm">{selectedUser?.phone || "Não informado"}</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">Cargo</span>
+                <p className="text-sm">{selectedUser?.job_title || "Não informado"}</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">Status</span>
+                <div>{getStatusBadge(selectedUser?.status)}</div>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">Perfil</span>
+                <p className="text-sm capitalize">{selectedUser?.user_roles?.[0]?.role || "solicitante"}</p>
+              </div>
+              <div className="space-y-1">
+                <span className="text-xs font-semibold text-muted-foreground uppercase">Cadastro em</span>
+                <p className="text-sm">{selectedUser?.created_at ? format(new Date(selectedUser.created_at), "dd/MM/yyyy HH:mm") : "-"}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 py-4">
+              <div className="space-y-2 col-span-2">
+                <Label>Nome Completo</Label>
+                <Input
+                  value={editForm.full_name}
+                  onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2 col-span-2">
+                <Label>E-mail</Label>
+                <Input value={selectedUser?.email || ""} disabled />
+                <p className="text-[11px] text-muted-foreground">
+                  O e-mail principal é gerenciado pelo sistema de autenticação e não pode ser alterado aqui.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label>Telefone</Label>
+                <Input
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  placeholder="(00) 00000-0000"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Cargo</Label>
+                <Input
+                  value={editForm.job_title}
+                  onChange={(e) => setEditForm({ ...editForm, job_title: e.target.value })}
+                  placeholder="Ex.: Analista de TI"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select value={editForm.status} onValueChange={(v) => setEditForm({ ...editForm, status: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Ativo</SelectItem>
+                    <SelectItem value="pending">Pendente</SelectItem>
+                    <SelectItem value="blocked">Bloqueado</SelectItem>
+                    <SelectItem value="inactive">Inativo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Perfil</Label>
+                <Select
+                  value={editForm.role}
+                  onValueChange={(v) => setEditForm({ ...editForm, role: v })}
+                  disabled={(selectedUser?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="solicitante">Solicitante</SelectItem>
+                    <SelectItem value="tecnico">Técnico</SelectItem>
+                    <SelectItem value="coordenador">Coordenador</SelectItem>
+                    <SelectItem value="administrador">Administrador</SelectItem>
+                  </SelectContent>
+                </Select>
+                {(selectedUser?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL && (
+                  <p className="text-[11px] text-amber-700">
+                    Este é o administrador raiz do sistema e o perfil não pode ser alterado.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Fechar</Button>
-            <Button onClick={() => { toast.info("Edição direta de dados pessoais ainda será implementada."); }}>
-              <Edit2 className="mr-2 h-4 w-4" /> Editar Dados
-            </Button>
+            {!isEditing ? (
+              <>
+                <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Fechar</Button>
+                <Button
+                  onClick={() => {
+                    if (!selectedUser) return;
+                    setEditForm({
+                      full_name: selectedUser.full_name || "",
+                      phone: selectedUser.phone || "",
+                      job_title: selectedUser.job_title || "",
+                      status: selectedUser.status || "active",
+                      role: selectedUser.user_roles?.[0]?.role || "solicitante",
+                    });
+                    setIsEditing(true);
+                  }}
+                >
+                  <Edit2 className="mr-2 h-4 w-4" /> Editar Dados
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" onClick={() => setIsEditing(false)} disabled={isSavingEdit}>
+                  Cancelar
+                </Button>
+                <Button
+                  disabled={isSavingEdit || !editForm.full_name.trim()}
+                  onClick={async () => {
+                    if (!selectedUser) return;
+                    const isLocked = (selectedUser.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL;
+                    const currentRole = selectedUser.user_roles?.[0]?.role || "solicitante";
+                    if (isLocked && editForm.role !== "administrador") {
+                      toast.error(
+                        `O administrador raiz ${LOCKED_ADMIN_EMAIL} não pode ter o perfil rebaixado.`
+                      );
+                      return;
+                    }
+                    setIsSavingEdit(true);
+                    try {
+                      const { error: profErr } = await supabase
+                        .from("profiles")
+                        .update({
+                          full_name: editForm.full_name.trim(),
+                          phone: editForm.phone.trim() || null,
+                          job_title: editForm.job_title.trim() || null,
+                          status: editForm.status,
+                        })
+                        .eq("id", selectedUser.id);
+                      if (profErr) throw profErr;
+
+                      const effectiveRole = isLocked ? "administrador" : editForm.role;
+                      if (effectiveRole !== currentRole) {
+                        const { error: delErr } = await supabase
+                          .from("user_roles")
+                          .delete()
+                          .eq("user_id", selectedUser.id);
+                        if (delErr) throw delErr;
+                        const { error: insErr } = await supabase
+                          .from("user_roles")
+                          .insert({ user_id: selectedUser.id, role: effectiveRole as any });
+                        if (insErr) throw insErr;
+                      }
+
+                      await supabase.from("user_audit_logs").insert({
+                        user_id: selectedUser.id,
+                        action: "profile_updated",
+                        description: `Dados pessoais atualizados pelo administrador.`,
+                      });
+
+                      toast.success("Dados do usuário atualizados com sucesso.");
+                      setIsEditing(false);
+                      setIsDetailsOpen(false);
+                      refetch();
+                    } catch (err: any) {
+                      toast.error("Erro ao salvar: " + (err.message || "falha desconhecida"));
+                    } finally {
+                      setIsSavingEdit(false);
+                    }
+                  }}
+                >
+                  {isSavingEdit ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  Salvar Alterações
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
 
       {/* Audit Logs Dialog */}
       <Dialog open={isAuditOpen} onOpenChange={setIsAuditOpen}>
