@@ -959,15 +959,22 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             </CardHeader>
             <CardContent>
               {ticket.assigned_to ? (
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={ticket.technician?.avatar_url || ""} />
-                    <AvatarFallback>{ticket.technician?.full_name?.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium">{ticket.technician?.full_name}</p>
-                    <p className="text-xs text-muted-foreground">Técnico Responsável</p>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={ticket.technician?.avatar_url || ""} />
+                      <AvatarFallback>{ticket.technician?.full_name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">{ticket.technician?.full_name}</p>
+                      <p className="text-xs text-muted-foreground">Técnico Responsável</p>
+                    </div>
                   </div>
+                  {isTechnician && ticket.status !== "fechado" && ticket.status !== "resolvido" && ticket.status !== "cancelado" && (
+                    <Button variant="outline" size="sm" className="w-full" onClick={() => setIsAssignDialogOpen(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" /> Reatribuir Técnico
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="text-center py-4 space-y-3">
@@ -975,16 +982,64 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                     <User className="h-6 w-6 text-muted-foreground/50" />
                   </div>
                   <p className="text-sm text-muted-foreground">Aguardando atribuição de técnico</p>
-                  {(user?.job_title === 'tecnico' || user?.job_title === 'administrador') && (
-                    <Button variant="outline" size="sm" className="w-full" onClick={() => startServiceMutation.mutate()}>
-                      Assumir Chamado
-                    </Button>
+                  {isTechnician && (
+                    <div className="space-y-2">
+                      <Button variant="outline" size="sm" className="w-full" onClick={() => startServiceMutation.mutate()}>
+                        Assumir Chamado
+                      </Button>
+                      <Button variant="default" size="sm" className="w-full" onClick={() => setIsAssignDialogOpen(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" /> Atribuir a Outro Técnico
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
+
+          <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Atribuir Chamado a um Técnico</DialogTitle>
+                <DialogDescription>
+                  Selecione o técnico responsável por este chamado. O técnico será notificado por e-mail.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-2">
+                <label className="text-sm font-semibold">Técnico Responsável</label>
+                <Select value={selectedTechnician} onValueChange={setSelectedTechnician}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um técnico..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {technicians?.map((t: any) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.full_name || t.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsAssignDialogOpen(false)}>Cancelar</Button>
+                <Button
+                  disabled={!selectedTechnician || assignTicketMutation.isPending}
+                  onClick={() => {
+                    assignTicketMutation.mutate(selectedTechnician, {
+                      onSuccess: () => {
+                        setIsAssignDialogOpen(false);
+                        setSelectedTechnician("");
+                      },
+                    });
+                  }}
+                >
+                  Confirmar Atribuição
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
+
       </div>
     </div>
   );
