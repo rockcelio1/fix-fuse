@@ -305,6 +305,117 @@ export function UserManagement() {
 
 
 
+  const handleBulkBlock = async () => {
+    if (selectedIds.size === 0) return;
+    // Não bloquear o admin raiz
+    const ids = Array.from(selectedIds).filter((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      return (u?.email || "").toLowerCase() !== LOCKED_ADMIN_EMAIL;
+    });
+    if (ids.length === 0) {
+      toast.error("Nenhum usuário elegível para bloqueio.");
+      return;
+    }
+    const { ok, fail } = await runBulk(ids, "Bloqueando usuários...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ status: "blocked", is_active: false }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid,
+        action: "status_changed",
+        description: "Usuário bloqueado em massa pelo administrador.",
+      });
+    });
+    toast.success(`${ok} usuário(s) bloqueado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkInactivate = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      return (u?.email || "").toLowerCase() !== LOCKED_ADMIN_EMAIL;
+    });
+    if (ids.length === 0) {
+      toast.error("Nenhum usuário elegível para inativação.");
+      return;
+    }
+    const { ok, fail } = await runBulk(ids, "Inativando usuários...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ status: "inactive", is_active: false }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid,
+        action: "status_changed",
+        description: "Usuário inativado em massa pelo administrador.",
+      });
+    });
+    toast.success(`${ok} usuário(s) inativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkForcePasswordChange = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds);
+    const { ok, fail } = await runBulk(ids, "Forçando troca de senha...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ force_password_change: true }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid,
+        action: "force_password_change",
+        description: "Troca de senha forçada em massa pelo administrador.",
+      });
+    });
+    toast.success(`${ok} usuário(s) marcado(s) para troca de senha${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkEdit = async () => {
+    if (selectedIds.size === 0) return;
+    const updates: Record<string, any> = {};
+    if (bulkEditForm.applyJobTitle) updates.job_title = bulkEditForm.job_title.trim() || null;
+    if (bulkEditForm.applyPhone) updates.phone = bulkEditForm.phone.trim() || null;
+    if (bulkEditForm.applyStatus) updates.status = bulkEditForm.status;
+    if (Object.keys(updates).length === 0) {
+      toast.error("Selecione ao menos um campo para aplicar.");
+      return;
+    }
+    const ids = Array.from(selectedIds);
+    const { ok, fail } = await runBulk(ids, "Editando usuários...", async (uid) => {
+      const isLocked = ((users || []).find((u: any) => u.id === uid)?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL;
+      const finalUpdates = { ...updates };
+      // Nunca desativar o admin raiz via edição em massa
+      if (isLocked && (finalUpdates.status === "blocked" || finalUpdates.status === "inactive")) {
+        delete finalUpdates.status;
+      }
+      if (Object.keys(finalUpdates).length === 0) return;
+      const { error } = await supabase.from("profiles").update(finalUpdates).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid,
+        action: "profile_updated",
+        description: `Edição em massa: ${Object.keys(finalUpdates).join(", ")}`,
+      });
+    });
+    toast.success(`${ok} usuário(s) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const loadBulkHistory = async () => {
+    if (selectedIds.size === 0) return;
+    setBulkHistoryLoading(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const { data, error } = await supabase
+        .from("user_audit_logs")
+        .select("*")
+        .in("user_id", ids)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      setBulkHistoryLogs(data || []);
+    } catch (e: any) {
+      toast.error("Falha ao carregar histórico: " + (e.message || ""));
+      setBulkHistoryLogs([]);
+    } finally {
+      setBulkHistoryLoading(false);
+    }
+  };
+
   const handleResetSinglePassword = async (userId: string) => {
     const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123a");
     if (!newPwd) return;
