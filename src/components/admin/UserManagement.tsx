@@ -305,6 +305,8 @@ export function UserManagement() {
     }
     setIsBulkProcessing(true);
     setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Alterando perfis em massa..." });
+    setBulkResultDetails(null);
+    updateUsersCacheForRole(ids, bulkSelectedRole);
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "bulk-update-roles", userIds: ids, role: bulkSelectedRole },
@@ -315,9 +317,11 @@ export function UserManagement() {
       const ok = Number(data.updated || 0);
       const total = Number(data.total || ids.length);
       const fail = total - ok;
+      setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
       setBulkProgress({ active: false, current: total, total, done: true, ok, fail, label: "Alterando perfis em massa..." });
       toast.success(`${ok} perfil(is) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
     } catch (e: any) {
+      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao alterar perfil." }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
       toast.error(e?.message || "Falha ao alterar perfis em massa.");
     } finally {
