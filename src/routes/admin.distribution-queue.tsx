@@ -115,7 +115,7 @@ export default function DistributionQueuePage() {
     try {
       const { error } = await supabase
         .from("tickets")
-        .update({ assigned_to: techId, status: "em_andamento" })
+        .update({ assigned_to: techId, status: "em_atendimento" })
         .eq("id", ticket.id);
       if (error) throw error;
       toast.success(`Chamado ${ticket.ticket_number} atribuído`);
@@ -134,7 +134,7 @@ export default function DistributionQueuePage() {
       if (!u?.user?.id) throw new Error("Sessão inválida");
       const { error } = await supabase
         .from("tickets")
-        .update({ assigned_to: u.user.id, status: "em_andamento" })
+        .update({ assigned_to: u.user.id, status: "em_atendimento" })
         .eq("id", ticket.id);
       if (error) throw error;
       toast.success(`Você assumiu ${ticket.ticket_number}`);
