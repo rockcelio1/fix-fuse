@@ -1539,6 +1539,7 @@ export function UserManagement() {
               </SelectContent>
             </Select>
             <BulkProgressBlock progress={bulkProgress} />
+            <BulkResultDetails results={bulkResultDetails} />
           </div>
           <DialogFooter>
             {!bulkProgress.done ? (
