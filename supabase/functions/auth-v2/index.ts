@@ -214,7 +214,6 @@ serve(async (req) => {
         email,
         code_hash: codeHash,
         expires_at: expiresAt,
-        context: 'password_recovery'
       });
 
       const emailResult = await invokeSendEmail(supabaseClient, buildEmailPayload({
