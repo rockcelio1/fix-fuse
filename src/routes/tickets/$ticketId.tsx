@@ -161,6 +161,50 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     },
   });
 
+  const { data: history } = useQuery({
+    queryKey: ["ticket-history", ticketId!],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ticket_history")
+        .select(`*, actor:profiles!ticket_history_actor_id_fkey (id, full_name, email, avatar_url)`)
+        .eq("ticket_id", ticketId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: technicians } = useQuery({
+    queryKey: ["technicians-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("role", ["tecnico", "administrador"])
+        .eq("is_active", true)
+        .order("full_name");
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  useEffect(() => {
+    if (!ticketId) return;
+    const channel = supabase
+      .channel(`ticket-history-${ticketId}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "ticket_history",
+        filter: `ticket_id=eq.${ticketId}`,
+      }, () => {
+        queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [ticketId, queryClient]);
+
+
   const addCommentMutation = useMutation({
     mutationFn: async (body: string) => {
       if (!user) throw new Error("Usuário não autenticado");
