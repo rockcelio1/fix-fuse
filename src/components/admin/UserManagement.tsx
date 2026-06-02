@@ -885,6 +885,56 @@ export function UserManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Reset Password Dialog */}
+      <Dialog open={isBulkResetPasswordOpen} onOpenChange={setIsBulkResetPasswordOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Resetar Senha em Massa</DialogTitle>
+            <DialogDescription>
+              Defina a nova senha para os {selectedIds.size} usuário(s) selecionado(s).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="bulkPwd">Nova senha</Label>
+              <Input
+                id="bulkPwd"
+                type="text"
+                value={bulkResetPassword}
+                onChange={(e) => setBulkResetPassword(e.target.value)}
+                placeholder="Mínimo de 6 caracteres"
+              />
+              <p className="text-xs text-muted-foreground">
+                Sugestão padrão: <strong>@@@123a</strong>. A senha deve ter no mínimo 6 caracteres.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="forceChange"
+                checked={bulkResetForceChange}
+                onCheckedChange={(c) => setBulkResetForceChange(Boolean(c))}
+              />
+              <Label htmlFor="forceChange" className="text-sm cursor-pointer">
+                Forçar troca de senha no próximo login
+              </Label>
+            </div>
+            <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
+              <Lock className="h-4 w-4 shrink-0" />
+              <p>Esta ação substitui imediatamente a senha de todos os usuários selecionados e registra na auditoria.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBulkResetPasswordOpen(false)} disabled={isBulkProcessing}>
+              Cancelar
+            </Button>
+            <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || bulkResetPassword.length < 6}>
+              {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
+              Resetar {selectedIds.size} Senha(s)
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
