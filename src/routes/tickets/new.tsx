@@ -324,6 +324,62 @@ export default function NewTicketPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(o) => {
+          if (!createTicketMutation.isPending) setConfirmOpen(o);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar envio do chamado?</DialogTitle>
+            <DialogDescription>
+              Revise os dados antes de finalizar. Após enviar, o chamado entrará na fila
+              de atendimento.
+            </DialogDescription>
+          </DialogHeader>
+          {pendingValues && (
+            <div className="space-y-2 text-sm bg-muted/40 rounded-md p-3 max-h-64 overflow-auto">
+              <p><b>Título:</b> {pendingValues.title}</p>
+              <p><b>Solicitante:</b> {pendingValues.full_name} — {pendingValues.job_title}</p>
+              <p><b>Telefone:</b> (27) {pendingValues.phone}</p>
+              <p><b>Patrimônio:</b> {pendingValues.patrimony}</p>
+              <p><b>Unidade:</b> {pendingValues.location_unit === "vale" ? "Vale" : "Sede"}</p>
+              <p><b>Urgência:</b> {pendingValues.urgency} | <b>Impacto:</b> {pendingValues.impact}</p>
+              <p className="whitespace-pre-wrap"><b>Descrição:</b> {pendingValues.problem_description}</p>
+              {attachments.length > 0 && (
+                <p><b>Anexos:</b> {attachments.length} arquivo(s)</p>
+              )}
+            </div>
+          )}
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              disabled={createTicketMutation.isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              Revisar
+            </Button>
+            <Button
+              disabled={createTicketMutation.isPending}
+              onClick={() => {
+                if (pendingValues) {
+                  createTicketMutation.mutate(pendingValues, {
+                    onSettled: () => setConfirmOpen(false),
+                  });
+                }
+              }}
+            >
+              {createTicketMutation.isPending ? (
+                <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+              ) : null}
+              Confirmar e enviar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
