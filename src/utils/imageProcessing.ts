@@ -57,16 +57,18 @@ export async function processAndResizeImage(file: File, maxSizeMB: number = 5): 
 export async function uploadProcessedImage(file: File, bucket: string = 'ticket-attachments'): Promise<string> {
   const processedFile = await processAndResizeImage(file);
   const fileName = `${crypto.randomUUID()}.jpg`;
-  
+
   const { data, error } = await supabase.storage
     .from(bucket)
     .upload(fileName, processedFile);
 
   if (error) throw error;
-  
-  const { data: { publicUrl } } = supabase.storage
+
+  // Bucket privado — gera URL assinada (válida por 7 dias) para acesso seguro.
+  const { data: signed, error: signedError } = await supabase.storage
     .from(bucket)
-    .getPublicUrl(data.path);
-    
-  return publicUrl;
+    .createSignedUrl(data.path, 60 * 60 * 24 * 7);
+
+  if (signedError) throw signedError;
+  return signed.signedUrl;
 }
