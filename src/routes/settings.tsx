@@ -114,7 +114,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <PrefilledProfileCard />
+        <ErrorBoundary><PrefilledProfileCard /></ErrorBoundary>
 
 
         <Card>
