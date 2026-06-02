@@ -50,6 +50,7 @@ const NewAssetPage = safeLazy(() => import("./routes/assets/new"));
 const AssetDetailPage = safeLazy(() => import("./routes/assets/$assetId"));
 const KnowledgeBasePage = safeLazy(() => import("./routes/knowledge/index"));
 const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleId"));
+const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
 
 
 const queryClient = new QueryClient({
