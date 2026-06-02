@@ -115,6 +115,18 @@ export default function NewTicketPage() {
   const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Foca o próximo campo do formulário automaticamente
+  const focusNext = (id: string, delay = 50) => {
+    setTimeout(() => {
+      const el = document.getElementById(id) as HTMLElement | null;
+      if (!el) return;
+      el.focus();
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        try { (el as HTMLInputElement).select?.(); } catch {}
+      }
+    }, delay);
+  };
+
   const handleSaveRequesterProfile = async () => {
     if (!user) return;
     const v = form.getValues();
@@ -141,6 +153,8 @@ export default function NewTicketPage() {
       return;
     }
     toast.success("Dados do solicitante salvos no seu perfil. Serão usados nos próximos chamados.");
+    // Avança automaticamente para o campo Título
+    focusNext("field-title", 100);
   };
 
   const form = useForm<TicketFormValues>({
