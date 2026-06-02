@@ -25,8 +25,16 @@ export function useNotificationSystem() {
       const saved = localStorage.getItem('notification-settings');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object' && 'enabled' in parsed) {
-          return parsed;
+        if (parsed && typeof parsed === 'object') {
+          // Merge com defaults para evitar NaN/undefined em campos novos
+          const merged: NotificationSettings = {
+            soundType: (parsed.soundType as SoundType) || ENFORCED_DEFAULTS.soundType,
+            volume: typeof parsed.volume === 'number' && !Number.isNaN(parsed.volume)
+              ? Math.min(1, Math.max(0, parsed.volume))
+              : ENFORCED_DEFAULTS.volume,
+            enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : ENFORCED_DEFAULTS.enabled,
+          };
+          return merged;
         }
       }
     } catch (err) {

@@ -18,6 +18,7 @@ import { AlertIntervalsCard } from "@/components/admin/AlertIntervalsCard";
 import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 
 export default function SettingsPage() {
@@ -113,7 +114,7 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <PrefilledProfileCard />
+        <ErrorBoundary><PrefilledProfileCard /></ErrorBoundary>
 
 
         <Card>
@@ -168,17 +169,17 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label>Volume</Label>
-                <span className="text-xs font-bold">{Math.round(settings.volume * 100)}%</span>
+                <span className="text-xs font-bold">{Math.round((settings.volume ?? 0.8) * 100)}%</span>
               </div>
               <div className="flex items-center gap-4">
-                {settings.volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                {(settings.volume ?? 0) === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 <Slider
-                  value={[settings.volume * 100]}
+                  value={[Math.round((settings.volume ?? 0.8) * 100)]}
                   max={100}
                   min={notificationLocked ? 60 : 0}
                   step={1}
                   disabled={notificationLocked}
-                  onValueChange={(vals) => updateSettings({ volume: vals[0] / 100 })}
+                  onValueChange={(vals) => updateSettings({ volume: (vals[0] ?? 80) / 100 })}
                   className="flex-1"
                 />
               </div>
@@ -247,7 +248,7 @@ export default function SettingsPage() {
 
         {isAdministrator && (
           <div className="md:col-span-2">
-            <AlertIntervalsCard />
+            <ErrorBoundary><AlertIntervalsCard /></ErrorBoundary>
           </div>
         )}
 
@@ -282,7 +283,7 @@ export default function SettingsPage() {
             <div className="absolute -top-2 left-3 z-10">
               <NewBadge releasedAt={brandingRelease?.released_at} ttlHours={brandingRelease?.ttl_hours ?? 12} />
             </div>
-            <BrandingSettingsCard />
+            <ErrorBoundary><BrandingSettingsCard /></ErrorBoundary>
           </div>
         )}
 
@@ -291,7 +292,7 @@ export default function SettingsPage() {
             <div className="absolute -top-2 left-3 z-10">
               <NewBadge releasedAt={usersRelease?.released_at} ttlHours={usersRelease?.ttl_hours ?? 12} />
             </div>
-            <UsersAdminSection />
+            <ErrorBoundary><UsersAdminSection /></ErrorBoundary>
           </div>
         )}
 
