@@ -664,31 +664,24 @@ export function UserManagement() {
         return;
       }
 
-      const { error: deleteError } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", userId);
-
-      if (deleteError) throw deleteError;
-
-      const { error: insertError } = await supabase
-        .from("user_roles")
-        .insert({ user_id: userId, role: role as any });
-
-      if (insertError) throw insertError;
-
-      await supabase.from("user_audit_logs").insert({
-        user_id: userId,
-        action: "role_changed",
-        description: `Papel alterado para ${role}.`,
+      // Sempre força a alteração via edge function admin (service role),
+      // evitando bloqueios de RLS no client. Funciona inclusive quando
+      // o usuário-alvo não tem registro em user_roles ainda.
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "bulk-update-roles", userIds: [userId], role },
       });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data?.error || "Falha ao atualizar papel.");
+      const r = data?.results?.[0];
+      if (r && r.ok === false) throw new Error(r.error || "Falha ao atualizar papel.");
 
       toast.success("Papel atualizado com sucesso");
       refetch();
     } catch (error: any) {
-      toast.error("Erro ao atualizar papel: " + error.message);
+      toast.error("Erro ao atualizar papel: " + (error?.message || "falha desconhecida"));
     }
   };
+
 
 
   const handleResendCode = async (email: string) => {
