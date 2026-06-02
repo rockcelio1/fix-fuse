@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ShieldCheck, Users, Search, CheckCircle2, XCircle, Lock, Unlock, Trash2 } from "lucide-react";
+import { Loader2, ShieldCheck, Users, Search, CheckCircle2, XCircle, Lock, Unlock, Trash2, ThumbsUp } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import {
   AlertDialog,
   AlertDialogAction,
