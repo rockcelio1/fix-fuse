@@ -270,15 +270,27 @@ export function UserManagement() {
       toast.error("Nenhum usuário elegível para esta alteração.");
       return;
     }
-    const { ok, fail } = await runBulk(ids, "Alterando perfis...", async (uid) => {
+    setIsBulkProcessing(true);
+    setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Alterando perfis em massa..." });
+    try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "bulk-update-roles", userIds: [uid], role: bulkSelectedRole },
+        body: { action: "bulk-update-roles", userIds: ids, role: bulkSelectedRole },
       });
-      if (error || !data?.success || data?.updated < 1) {
-        throw new Error(data?.results?.[0]?.error || data?.error || error?.message || "Falha");
+      if (error || !data?.success) {
+        throw new Error(data?.error || error?.message || "Falha na alteração em massa.");
       }
-    });
-    toast.success(`${ok} perfil(is) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+      const ok = Number(data.updated || 0);
+      const total = Number(data.total || ids.length);
+      const fail = total - ok;
+      setBulkProgress({ active: false, current: total, total, done: true, ok, fail, label: "Alterando perfis em massa..." });
+      toast.success(`${ok} perfil(is) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+    } catch (e: any) {
+      setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
+      toast.error(e?.message || "Falha ao alterar perfis em massa.");
+    } finally {
+      setIsBulkProcessing(false);
+      refetch();
+    }
   };
 
   const handleBulkResetPassword = async () => {
@@ -288,31 +300,54 @@ export function UserManagement() {
       return;
     }
     const ids = Array.from(selectedIds);
-    const { ok, fail } = await runBulk(ids, "Redefinindo senhas...", async (uid) => {
+    setIsBulkProcessing(true);
+    setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Redefinindo senhas em massa..." });
+    try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: {
-          action: "reset-user-password",
-          userId: uid,
+          action: "bulk-reset-password",
+          userIds: ids,
           newPassword: bulkResetPassword,
           forcePasswordChange: bulkResetForceChange,
         },
       });
       if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
-    });
-    toast.success(`${ok} senha(s) redefinida(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+      const ok = Number(data.updated || 0);
+      const total = Number(data.total || ids.length);
+      setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Redefinindo senhas em massa..." });
+      toast.success(`${ok} senha(s) redefinida(s)${total - ok ? `, ${total - ok} falha(s)` : ""}.`);
+    } catch (e: any) {
+      setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
+      toast.error(e?.message || "Falha ao redefinir senhas.");
+    } finally {
+      setIsBulkProcessing(false);
+      refetch();
+    }
   };
 
   const handleBulkConfirmEmail = async () => {
     if (selectedIds.size === 0) return;
     const ids = Array.from(selectedIds);
-    const { ok, fail } = await runBulk(ids, "Confirmando e-mails...", async (uid) => {
+    setIsBulkProcessing(true);
+    setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Confirmando e-mails internamente..." });
+    try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "confirm-user-email", userId: uid },
+        body: { action: "bulk-confirm-email", userIds: ids },
       });
       if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
-    });
-    toast.success(`${ok} e-mail(s) confirmado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+      const ok = Number(data.updated || 0);
+      const total = Number(data.total || ids.length);
+      setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Confirmando e-mails internamente..." });
+      toast.success(`${ok} e-mail(s) confirmado(s) internamente${total - ok ? `, ${total - ok} falha(s)` : ""}. Nenhum e-mail foi enviado.`);
+    } catch (e: any) {
+      setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
+      toast.error(e?.message || "Falha ao confirmar e-mails.");
+    } finally {
+      setIsBulkProcessing(false);
+      refetch();
+    }
   };
+
 
 
 
