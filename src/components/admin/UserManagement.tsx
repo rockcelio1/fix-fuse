@@ -898,17 +898,21 @@ export function UserManagement() {
         </DialogContent>
       </Dialog>
 
+      {/* Bulk progress + done helper */}
+      {(() => null)()}
+
       {/* Bulk Role Dialog */}
-      <Dialog open={isBulkRoleDialogOpen} onOpenChange={setIsBulkRoleDialogOpen}>
+      <Dialog open={isBulkRoleDialogOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkRoleDialogOpen(o); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Alterar Permissão em Massa</DialogTitle>
             <DialogDescription>
-              Selecione o novo perfil para os {selectedIds.size} usuários selecionados.
+              Selecione o novo perfil para os {selectedIds.size} usuário(s) selecionado(s).
+              O administrador raiz <strong>{LOCKED_ADMIN_EMAIL}</strong> nunca é rebaixado.
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            <Select onValueChange={handleBulkUpdateRole}>
+          <div className="py-4 space-y-4">
+            <Select value={bulkSelectedRole} onValueChange={setBulkSelectedRole} disabled={isBulkProcessing || bulkProgress.done}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione o novo perfil..." />
               </SelectTrigger>
@@ -919,15 +923,30 @@ export function UserManagement() {
                 <SelectItem value="administrador">Administrador</SelectItem>
               </SelectContent>
             </Select>
+            <BulkProgressBlock progress={bulkProgress} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsBulkRoleDialogOpen(false)}>Cancelar</Button>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkRoleDialogOpen(false)} disabled={isBulkProcessing}>
+                  Cancelar
+                </Button>
+                <Button onClick={handleBulkUpdateRole} disabled={isBulkProcessing || !bulkSelectedRole}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkRoleDialogOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Bulk Reset Password Dialog */}
-      <Dialog open={isBulkResetPasswordOpen} onOpenChange={setIsBulkResetPasswordOpen}>
+      <Dialog open={isBulkResetPasswordOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkResetPasswordOpen(o); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Resetar Senha em Massa</DialogTitle>
@@ -944,6 +963,7 @@ export function UserManagement() {
                 value={bulkResetPassword}
                 onChange={(e) => setBulkResetPassword(e.target.value)}
                 placeholder="Mínimo de 6 caracteres"
+                disabled={isBulkProcessing || bulkProgress.done}
               />
               <p className="text-xs text-muted-foreground">
                 Sugestão padrão: <strong>@@@123a</strong>. A senha deve ter no mínimo 6 caracteres.
@@ -954,6 +974,7 @@ export function UserManagement() {
                 id="forceChange"
                 checked={bulkResetForceChange}
                 onCheckedChange={(c) => setBulkResetForceChange(Boolean(c))}
+                disabled={isBulkProcessing || bulkProgress.done}
               />
               <Label htmlFor="forceChange" className="text-sm cursor-pointer">
                 Forçar troca de senha no próximo login
@@ -963,18 +984,90 @@ export function UserManagement() {
               <Lock className="h-4 w-4 shrink-0" />
               <p>Esta ação substitui imediatamente a senha de todos os usuários selecionados e registra na auditoria.</p>
             </div>
+            <BulkProgressBlock progress={bulkProgress} />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsBulkResetPasswordOpen(false)} disabled={isBulkProcessing}>
-              Cancelar
-            </Button>
-            <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || bulkResetPassword.length < 6}>
-              {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
-              Resetar {selectedIds.size} Senha(s)
-            </Button>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkResetPasswordOpen(false)} disabled={isBulkProcessing}>
+                  Cancelar
+                </Button>
+                <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || bulkResetPassword.length < 6}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkResetPasswordOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Confirm Email Dialog */}
+      <Dialog open={isBulkConfirmEmailOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkConfirmEmailOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar E-mail em Massa</DialogTitle>
+            <DialogDescription>
+              Confirmar manualmente o e-mail de {selectedIds.size} usuário(s) selecionado(s)?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-green-50 p-3 rounded text-green-800 text-xs flex gap-2">
+              <CheckCircle className="h-4 w-4 shrink-0" />
+              <p>Os usuários poderão fazer login imediatamente após a confirmação.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkConfirmEmailOpen(false)} disabled={isBulkProcessing}>
+                  Cancelar
+                </Button>
+                <Button onClick={handleBulkConfirmEmail} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkConfirmEmailOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function BulkProgressBlock({ progress }: { progress: BulkProgress }) {
+  if (!progress.active && !progress.done) return null;
+  const pct = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
+  return (
+    <div className="space-y-2 rounded-md border bg-muted/40 p-3">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">
+          {progress.done ? "Processo concluído" : progress.label || "Processando..."}
+        </span>
+        <span className="text-muted-foreground">
+          {progress.current}/{progress.total} ({pct}%)
+        </span>
+      </div>
+      <Progress value={pct} />
+      {progress.done && (
+        <div className="flex items-center gap-2 pt-1 text-sm text-green-700">
+          <ThumbsUp className="h-5 w-5" />
+          <span>
+            {progress.ok} sucesso{progress.ok !== 1 ? "s" : ""}
+            {progress.fail > 0 ? `, ${progress.fail} falha(s)` : ""}.
+          </span>
+        </div>
+      )}
     </div>
   );
 }
