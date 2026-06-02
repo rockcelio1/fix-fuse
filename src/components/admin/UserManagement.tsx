@@ -684,10 +684,18 @@ export function UserManagement() {
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {!user.email_confirmed && user.email && (
-                            <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
-                              <Mail className="mr-2 h-4 w-4" /> Reenviar Código
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
+                                <Mail className="mr-2 h-4 w-4" /> Reenviar Código
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleConfirmSingleEmail(user.id)}>
+                                <CheckCircle className="mr-2 h-4 w-4 text-green-600" /> Confirmar E-mail Manualmente
+                              </DropdownMenuItem>
+                            </>
                           )}
+                          <DropdownMenuItem onClick={() => handleResetSinglePassword(user.id)}>
+                            <RefreshCw className="mr-2 h-4 w-4" /> Resetar Senha
+                          </DropdownMenuItem>
                           {user.status !== "active" && (
                             <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "active")}>
                               <CheckCircle className="mr-2 h-4 w-4" /> Ativar Usuário
