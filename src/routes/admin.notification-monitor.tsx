@@ -104,8 +104,16 @@ export default function NotificationMonitorPage() {
           .gte("created_at", since),
         supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).gte("created_at", since),
       ]);
-      setDeliveries((dq.data || []) as Delivery[]);
+      const deliveriesData = (dq.data || []) as Delivery[];
+      setDeliveries(deliveriesData);
       setNotifications((nf.data || []) as Notification[]);
+      const oldestPending = deliveriesData
+        .filter((d) => d.status === "pending" || d.status === "retrying")
+        .reduce<string | null>((acc, d) => {
+          if (!acc) return d.created_at;
+          return new Date(d.created_at) < new Date(acc) ? d.created_at : acc;
+        }, null);
+      setOldestPendingAt(oldestPending);
       setStats({
         pending: sPending.count || 0,
         failed: sFailed.count || 0,
