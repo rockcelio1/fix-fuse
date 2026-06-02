@@ -199,20 +199,13 @@ serve(async (req) => {
         context: 'password_recovery'
       });
 
-      const { error: sendErr } = await supabaseClient.functions.invoke("send-email", {
-        body: buildEmailPayload({
-          to: email,
-          type: "recuperacao_senha",
-          name: profile.full_name,
-          code: otp,
-          related_user_id: profile.id,
-        }),
-      });
-
-      if (sendErr) {
-        console.error("forgot-password send-email error:", sendErr);
-        throw new Error("Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
-      }
+      await invokeSendEmail(supabaseClient, buildEmailPayload({
+        to: email,
+        type: "recuperacao_senha",
+        name: profile.full_name,
+        code: otp,
+        related_user_id: profile.id,
+      }), "Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
 
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
