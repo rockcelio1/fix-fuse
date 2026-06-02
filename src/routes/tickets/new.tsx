@@ -113,6 +113,35 @@ export default function NewTicketPage() {
   const [attachments, setAttachments] = useState<File[]>([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const handleSaveRequesterProfile = async () => {
+    if (!user) return;
+    const v = form.getValues();
+    // Valida campos do solicitante antes de salvar
+    const valid = await form.trigger(["full_name", "job_title", "phone", "patrimony", "location_unit"]);
+    if (!valid) {
+      toast.error("Corrija os campos do solicitante destacados antes de salvar.");
+      return;
+    }
+    setSavingProfile(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        full_name: v.full_name,
+        job_title: v.job_title,
+        phone: v.phone ? `(27) ${v.phone}` : null,
+        patrimony: v.patrimony,
+        location_unit: v.location_unit,
+      } as any)
+      .eq("id", user.id);
+    setSavingProfile(false);
+    if (error) {
+      toast.error("Não foi possível salvar: " + error.message);
+      return;
+    }
+    toast.success("Dados do solicitante salvos no seu perfil. Serão usados nos próximos chamados.");
+  };
 
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
