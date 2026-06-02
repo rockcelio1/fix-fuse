@@ -16,6 +16,7 @@ import { BrandingSettingsCard } from "@/components/admin/BrandingSettingsCard";
 import { UsersAdminSection } from "@/components/admin/UsersAdminSection";
 import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
+import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard";
 
 
 export default function SettingsPage() {
