@@ -53,6 +53,7 @@ const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleI
 const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
 const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution-queue.tsx"));
 const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor.tsx"));
+const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 
 
 const queryClient = new QueryClient({
