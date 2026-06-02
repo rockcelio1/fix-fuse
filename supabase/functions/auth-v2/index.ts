@@ -199,36 +199,22 @@ serve(async (req) => {
         context: 'password_recovery'
       });
 
-      const subject = "Recuperação de senha - FACOM Service Desk";
-      const html = `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-          <p>Olá, ${profile.full_name || 'usuário'}.</p>
-          <p>Recebemos uma solicitação para recuperação de senha.</p>
-          <p>Use o código abaixo para criar uma nova senha:</p>
-          <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
-            ${otp}
-          </div>
-          <p>Este código expira em 15 minutos.</p>
-          <p>Se você não solicitou esta recuperação, ignore esta mensagem.</p>
-          <p style="margin-top: 40px; font-size: 14px; color: #111827; border-top: 1px solid #eee; padding-top: 20px;">
-            Atenciosamente,<br><br>
-            <strong>FACOM F de Almeida Construções LTDA</strong><br>
-            Service Desk / Tecnologia da Informação<br><br>
-            E-mail para contato: cpd@facom.com.br<br>
-            WhatsApp: (27) 99922-0732<br><br>
-            Este é um e-mail automático. Não responda diretamente esta mensagem.
-          </p>
-        </div>
-      `;
-
-      const { error } = await supabaseClient.functions.invoke("send-email", {
-        body: { 
-          to: email, 
-          type: "recuperacao_senha", 
-          message: otp,
-          requester_name: profile.full_name
-        }
+      const { error: sendErr } = await supabaseClient.functions.invoke("send-email", {
+        body: {
+          to: email,
+          subject: "Recuperação de senha - FACOM Service Desk",
+          type: "recuperacao_senha",
+          name: profile.full_name || "usuário",
+          code: otp,
+          context: "password_recovery",
+          related_user_id: profile.id,
+        },
       });
+
+      if (sendErr) {
+        console.error("forgot-password send-email error:", sendErr);
+        throw new Error("Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
+      }
 
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -295,34 +281,15 @@ serve(async (req) => {
 });
 
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
-  const subject = "Código de confirmação - FACOM Service Desk";
-  const html = `
-    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-      <p>Olá, ${fullName}.</p>
-      <p>Seu código de confirmação é:</p>
-      <div style="text-align: center; margin: 30px 0; font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #2563eb;">
-        ${otp}
-      </div>
-      <p>Este código expira em 15 minutos.</p>
-      <p>Se você não solicitou este cadastro, ignore esta mensagem.</p>
-      <p style="margin-top: 40px; font-size: 14px; color: #111827; border-top: 1px solid #eee; padding-top: 20px;">
-        Atenciosamente,<br><br>
-        <strong>FACOM F de Almeida Construções LTDA</strong><br>
-        Service Desk / Tecnologia da Informação<br><br>
-        E-mail para contato: cpd@facom.com.br<br>
-        WhatsApp: (27) 99922-0732<br><br>
-        Este é um e-mail automático. Não responda diretamente esta mensagem.
-      </p>
-    </div>
-  `;
-
   const { error } = await supabaseClient.functions.invoke("send-email", {
-    body: { 
-      to: recipientEmail, 
-      type: "confirmacao_cadastro", 
-      message: otp,
-      requester_name: fullName
-    }
+    body: {
+      to: recipientEmail,
+      subject: "Código de confirmação - FACOM Service Desk",
+      type: "confirmacao_cadastro",
+      name: fullName || "usuário",
+      code: otp,
+      context: "confirmacao_cadastro",
+    },
   });
 
   if (error) {
