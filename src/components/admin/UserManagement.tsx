@@ -586,7 +586,7 @@ export function UserManagement() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsBulkRoleDialogOpen(true)}
+              onClick={() => { resetBulkProgress(); setBulkSelectedRole(""); setIsBulkRoleDialogOpen(true); }}
               className="border-primary text-primary"
               disabled={isBulkProcessing}
             >
