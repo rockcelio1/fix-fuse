@@ -6,6 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const SIGNUP_EMAIL_FALLBACK_MESSAGE =
+  "Sua conta foi criada, mas não conseguimos enviar o e-mail de confirmação agora.";
+const RESEND_EMAIL_FALLBACK_MESSAGE =
+  "Não foi possível reenviar o código agora. Aguarde alguns minutos e tente novamente.";
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -73,9 +78,17 @@ serve(async (req) => {
         expires_at: expiresAt,
       });
 
-      await sendEmail(supabaseClient, email, fullName, otp);
+      const emailResult = await sendEmail(supabaseClient, email, fullName, otp, userId);
 
-      return new Response(JSON.stringify({ success: true, userId }), {
+      return new Response(JSON.stringify({
+        success: true,
+        userId,
+        emailSent: emailResult.success,
+        warning: emailResult.success ? undefined : SIGNUP_EMAIL_FALLBACK_MESSAGE,
+        nextStep: emailResult.success
+          ? "Digite o código recebido no seu e-mail para confirmar a conta."
+          : "Sua conta foi criada. Aguarde alguns minutos e use a opção Reenviar Código na tela de confirmação; se não chegar, acione o administrador.",
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -166,9 +179,14 @@ serve(async (req) => {
         expires_at: expiresAt,
       });
 
-      await sendEmail(supabaseClient, email, profile.full_name, otp);
+      const emailResult = await sendEmail(supabaseClient, email, profile.full_name, otp, profile.id);
 
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify({
+        success: emailResult.success,
+        emailSent: emailResult.success,
+        warning: emailResult.success ? undefined : RESEND_EMAIL_FALLBACK_MESSAGE,
+        error: emailResult.success ? undefined : RESEND_EMAIL_FALLBACK_MESSAGE,
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -196,10 +214,9 @@ serve(async (req) => {
         email,
         code_hash: codeHash,
         expires_at: expiresAt,
-        context: 'password_recovery'
       });
 
-      await invokeSendEmail(supabaseClient, buildEmailPayload({
+      const emailResult = await invokeSendEmail(supabaseClient, buildEmailPayload({
         to: email,
         type: "recuperacao_senha",
         name: profile.full_name,
@@ -207,7 +224,12 @@ serve(async (req) => {
         related_user_id: profile.id,
       }), "Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
 
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify({
+        success: emailResult.success,
+        emailSent: emailResult.success,
+        warning: emailResult.success ? undefined : "Não foi possível enviar o e-mail de recuperação agora. Aguarde alguns minutos e tente novamente.",
+        error: emailResult.success ? undefined : "Não foi possível enviar o e-mail de recuperação agora. Aguarde alguns minutos e tente novamente.",
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -271,30 +293,164 @@ serve(async (req) => {
   }
 });
 
-async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
+async function sendEmail(
+  supabaseClient: any,
+  recipientEmail: string,
+  fullName: string,
+  otp: string,
+  relatedUserId?: string | null,
+) {
   assertValidOtp(otp);
-  const subject = "Código de confirmação - FACOM Service Desk";
-  await invokeSendEmail(supabaseClient, {
+  return await invokeSendEmail(supabaseClient, buildEmailPayload({
     to: recipientEmail,
-    subject,
     type: "confirmacao_cadastro",
     name: fullName || "usuário",
     code: otp,
-    context: "confirmacao_cadastro",
-  }, "Erro ao enviar e-mail de confirmação.");
+    related_user_id: relatedUserId || undefined,
+  }), "Erro ao enviar e-mail de confirmação.");
 }
 
 async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const { error } = await supabaseClient.functions.invoke("send-email", {
-    body,
-    headers: {
-      Authorization: `Bearer ${serviceKey}`,
+  try {
+    const apiKey = Deno.env.get("LOVABLE_API_KEY");
+    if (!apiKey) throw new Error("Serviço de e-mail não configurado.");
+
+    const { sendLovableEmail } = await import("npm:@lovable.dev/email-js");
+    const senderDomain = "notify.chamado.facom.com.br";
+    const html = buildAuthEmailHtml(body);
+    const text = buildAuthEmailText(body);
+
+    await sendLovableEmail({
+      to: String(body.to),
+      from: `FACOM Service Desk <noreply@${senderDomain}>`,
+      sender_domain: senderDomain,
+      subject: String(body.subject),
+      html,
+      text,
+      purpose: "transactional",
+      label: String(body.context || body.type || "auth_email"),
+    }, { apiKey });
+
+    await logEmailDeliverySuccess(supabaseClient, body);
+    return { success: true };
+  } catch (error) {
+    console.error("auth email delivery error:", error);
+    await logEmailDeliveryFailure(supabaseClient, body, errorMessage, error);
+    return { success: false, error: errorMessage };
+  }
+}
+
+function buildAuthEmailHtml(body: Record<string, unknown>) {
+  const name = escapeHtml(String(body.name || "usuário"));
+  const code = escapeHtml(String(body.code || ""));
+  const isRecovery = body.type === "recuperacao_senha";
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1f2937;">
+      <h1 style="margin: 0 0 16px; color: #0f172a;">CHAMADOS FACOM</h1>
+      <p>Olá, ${name}.</p>
+      <p>${isRecovery ? "Use o código abaixo para recuperar sua senha:" : "Use o código abaixo para confirmar seu cadastro:"}</p>
+      <div style="font-size: 32px; letter-spacing: 8px; font-weight: 700; background: #f1f5f9; border-radius: 12px; padding: 18px; text-align: center; margin: 24px 0; color: #0f172a;">${code}</div>
+      <p>Este código expira em 15 minutos. Se você não solicitou este acesso, ignore este e-mail.</p>
+      <p style="margin-top: 32px; font-size: 12px; color: #64748b;">FACOM F de Almeida Construções LTDA</p>
+    </div>
+  `;
+}
+
+function buildAuthEmailText(body: Record<string, unknown>) {
+  const isRecovery = body.type === "recuperacao_senha";
+  return `CHAMADOS FACOM\n\nOlá, ${String(body.name || "usuário")}.\n${isRecovery ? "Use o código abaixo para recuperar sua senha:" : "Use o código abaixo para confirmar seu cadastro:"}\n\n${String(body.code || "")}\n\nEste código expira em 15 minutos.`;
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>'"]/g, (char) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "'": "&#39;",
+      '"': "&quot;",
+    };
+    return entities[char];
+  });
+}
+
+async function logEmailDeliverySuccess(supabaseClient: any, body: Record<string, unknown>) {
+  const recipientEmail = typeof body.to === "string" ? body.to : null;
+  if (!recipientEmail) return;
+  const subject = typeof body.subject === "string" ? body.subject : null;
+  const context = typeof body.context === "string" ? body.context : typeof body.type === "string" ? body.type : "auth_email";
+  const relatedUserId = typeof body.related_user_id === "string" ? body.related_user_id : null;
+
+  const { error } = await supabaseClient.from("email_send_logs").insert({
+    recipient_email: recipientEmail,
+    email_to: recipientEmail,
+    from_email: "noreply@notify.chamado.facom.com.br",
+    subject,
+    template_name: context,
+    context,
+    status: "sent",
+    sent_at: new Date().toISOString(),
+    provider: "lovable_emails",
+    related_user_id: relatedUserId,
+    metadata: { source: "auth-v2" },
+  });
+  if (error) console.error("email success log insert failed:", error);
+}
+
+async function logEmailDeliveryFailure(
+  supabaseClient: any,
+  body: Record<string, unknown>,
+  message: string,
+  details: unknown,
+) {
+  const safeDetails = normalizeErrorDetails(details);
+  const recipientEmail = typeof body.to === "string" ? body.to : null;
+  const subject = typeof body.subject === "string" ? body.subject : null;
+  const context = typeof body.context === "string" ? body.context : typeof body.type === "string" ? body.type : "auth_email";
+  const relatedUserId = typeof body.related_user_id === "string" ? body.related_user_id : null;
+
+  const { error: systemLogError } = await supabaseClient.from("system_logs").insert({
+    module: "auth",
+    event_type: "email_delivery_failed",
+    severity: "error",
+    status: "failed",
+    description: message,
+    user_id: relatedUserId,
+    user_email: recipientEmail,
+    context: {
+      email_type: body.type ?? null,
+      subject,
+      recipient_email: recipientEmail,
+      details: safeDetails,
     },
   });
-  if (error) {
-    console.error("send-email invoke error:", error);
-    throw new Error(errorMessage);
+  if (systemLogError) console.error("system log insert failed:", systemLogError);
+
+  if (recipientEmail) {
+    const { error: emailLogError } = await supabaseClient.from("email_send_logs").insert({
+      recipient_email: recipientEmail,
+      email_to: recipientEmail,
+      subject,
+      template_name: context,
+      context,
+      status: "failed",
+      error_message: message,
+      provider: "lovable_emails",
+      related_user_id: relatedUserId,
+      metadata: { source: "auth-v2", details: safeDetails },
+    });
+    if (emailLogError) console.error("email log insert failed:", emailLogError);
+  }
+}
+
+function normalizeErrorDetails(details: unknown) {
+  if (details instanceof Error) {
+    return { name: details.name, message: details.message, stack: details.stack };
+  }
+  try {
+    return JSON.parse(JSON.stringify(details));
+  } catch (_error) {
+    return { message: String(details) };
   }
 }
 

@@ -1,3 +1,9 @@
 {
-  "importMap": "import_map.json"
+  "importMap": "import_map.json",
+  "nodeModulesDir": "auto",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "npm:react@18.3.1",
+    "types": ["npm:@types/react@18.3.1"]
+  }
 }

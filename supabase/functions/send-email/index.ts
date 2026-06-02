@@ -18,7 +18,15 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders, status: 200 });
   }
 
+  let options: Record<string, any> = {};
+  let supabase: ReturnType<typeof createClient> | null = null;
+
   try {
+    supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
     // Only authenticated staff may invoke the email relay directly.
     // Internal service-role callers (other edge functions) bypass this check.
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -33,7 +41,7 @@ serve(async (req) => {
       }
     }
 
-    const options = await req.json();
+    options = await req.json();
     const { to, type, subject: customSubject, related_user_id, code } = options;
 
     if (!to) {
@@ -70,10 +78,6 @@ serve(async (req) => {
       options.code = normalizedCode;
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
     const config = await getEmailProviderConfig(supabase);
 
     // Template rendering (simplificado para o exemplo)
@@ -98,9 +102,78 @@ serve(async (req) => {
     });
 
   } catch (error: any) {
-    return new Response(JSON.stringify({ success: false, error: error.message }), {
+    console.error("send-email unexpected error:", error);
+    if (!supabase) {
+      supabase = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+      );
+    }
+    await logEmailFunctionFailure(supabase, options, error);
+    return new Response(JSON.stringify({
+      success: false,
+      error: "Não foi possível enviar o e-mail agora. O problema foi registrado e você pode tentar novamente em instantes.",
+      retryable: true,
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500
+      status: 200
     });
   }
 });
+
+async function logEmailFunctionFailure(
+  supabase: ReturnType<typeof createClient>,
+  options: Record<string, any>,
+  error: any,
+) {
+  const recipientEmail = typeof options?.to === "string" ? options.to : null;
+  const relatedUserId = typeof options?.related_user_id === "string" ? options.related_user_id : null;
+  const subject = typeof options?.subject === "string" ? options.subject : null;
+  const context = typeof options?.context === "string" ? options.context : typeof options?.type === "string" ? options.type : "send_email";
+  const errorMessage = error?.message || String(error);
+  const details = normalizeErrorDetails(error);
+
+  const { error: systemLogError } = await supabase.from("system_logs").insert({
+    module: "email",
+    event_type: "send_email_failed",
+    severity: "error",
+    status: "failed",
+    description: errorMessage,
+    user_id: relatedUserId,
+    user_email: recipientEmail,
+    context: {
+      email_type: options?.type ?? null,
+      subject,
+      recipient_email: recipientEmail,
+      details,
+    },
+  });
+  if (systemLogError) console.error("send-email system log insert failed:", systemLogError);
+
+  if (recipientEmail) {
+    const { error: emailLogError } = await supabase.from("email_send_logs").insert({
+      recipient_email: recipientEmail,
+      email_to: recipientEmail,
+      subject,
+      template_name: context,
+      context,
+      status: "failed",
+      error_message: errorMessage,
+      provider: "lovable_emails",
+      related_user_id: relatedUserId,
+      metadata: { source: "send-email", details },
+    });
+    if (emailLogError) console.error("send-email email log insert failed:", emailLogError);
+  }
+}
+
+function normalizeErrorDetails(error: any) {
+  if (error instanceof Error) {
+    return { name: error.name, message: error.message, stack: error.stack };
+  }
+  try {
+    return JSON.parse(JSON.stringify(error));
+  } catch (_error) {
+    return { message: String(error) };
+  }
+}

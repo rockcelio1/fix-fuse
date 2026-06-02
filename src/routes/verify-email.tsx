@@ -6,12 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function VerifyEmailComponent() {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const emailParam = queryParams.get("email");
+  const hasEmailWarning = queryParams.get("emailWarning") === "1";
   
   const [email, setEmail] = useState(emailParam || "");
   const [code, setCode] = useState("");
@@ -99,6 +101,15 @@ export default function VerifyEmailComponent() {
         </CardHeader>
         <form onSubmit={handleVerify}>
           <CardContent className="space-y-4">
+            {hasEmailWarning && (
+              <Alert className="border-destructive/40 bg-destructive/5">
+                <AlertCircle className="h-4 w-4 text-destructive" />
+                <AlertTitle>Cadastro criado, e-mail pendente</AlertTitle>
+                <AlertDescription>
+                  Sua conta foi cadastrada, mas o envio do código falhou. Aguarde alguns minutos e clique em <strong>Reenviar código</strong>. Se ainda não chegar, verifique spam/lixo eletrônico ou acione o administrador.
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
               <Input
