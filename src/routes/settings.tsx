@@ -248,7 +248,7 @@ export default function SettingsPage() {
 
         {isAdministrator && (
           <div className="md:col-span-2">
-            <AlertIntervalsCard />
+            <ErrorBoundary><AlertIntervalsCard /></ErrorBoundary>
           </div>
         )}
 
@@ -283,7 +283,7 @@ export default function SettingsPage() {
             <div className="absolute -top-2 left-3 z-10">
               <NewBadge releasedAt={brandingRelease?.released_at} ttlHours={brandingRelease?.ttl_hours ?? 12} />
             </div>
-            <BrandingSettingsCard />
+            <ErrorBoundary><BrandingSettingsCard /></ErrorBoundary>
           </div>
         )}
 
@@ -292,7 +292,7 @@ export default function SettingsPage() {
             <div className="absolute -top-2 left-3 z-10">
               <NewBadge releasedAt={usersRelease?.released_at} ttlHours={usersRelease?.ttl_hours ?? 12} />
             </div>
-            <UsersAdminSection />
+            <ErrorBoundary><UsersAdminSection /></ErrorBoundary>
           </div>
         )}
 
