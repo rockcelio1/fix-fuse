@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { useAlertIntervals, pickIntervalMinutes } from "@/hooks/use-alert-intervals";
+import { useNotificationProcessing } from "@/hooks/use-notification-processing";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { browserNotifications } from "@/utils/browserNotifications";
@@ -35,6 +36,9 @@ export function NotificationBell() {
   const { settings, updateSettings, playNotificationSound, stopAllSounds, locked } = useNotificationSystem();
   const { intervals } = useAlertIntervals();
   const { user } = useCurrentUser();
+  const { paused: notificationsPaused } = useNotificationProcessing();
+  const pausedRef = useRef(false);
+  useEffect(() => { pausedRef.current = notificationsPaused; if (notificationsPaused) stopAllSounds(); }, [notificationsPaused, stopAllSounds]);
   const [hasNew, setHasNew] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -99,6 +103,8 @@ export function NotificationBell() {
           setUnreadCount(c => c + 1);
           setHasNew(true);
 
+          if (pausedRef.current) return; // processamento pausado pelo admin
+
           // Toca a sirene padrão (contínua para relatórios de erro e chamados críticos)
           playNotificationSound(undefined, isIssue);
 
@@ -122,6 +128,7 @@ export function NotificationBell() {
         (payload) => {
           console.log('Novo chamado crítico detectado:', payload);
           setHasNew(true);
+          if (pausedRef.current) return;
           playNotificationSound(undefined, true);
         }
       )
@@ -131,7 +138,7 @@ export function NotificationBell() {
     // interval (configurable in /settings). Clicking an alert stops it for that item;
     // it re-alerts only if the admin doesn't take action within the interval.
     const reAlertInterval = window.setInterval(async () => {
-      if (!intervals.enabled) return;
+      if (!intervals.enabled || pausedRef.current) return;
       try {
         const { data } = await supabase
           .from('in_app_notifications')

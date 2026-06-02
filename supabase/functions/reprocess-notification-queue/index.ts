@@ -22,6 +22,19 @@ Deno.serve(async (req) => {
   const force = !!body?.force
 
   try {
+    // Respect global pause flag set from the Notification Monitor
+    const { data: pauseRow } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'notification_processing_paused')
+      .maybeSingle()
+    const isPaused = !!(pauseRow?.value as any)?.paused
+    if (isPaused) {
+      return new Response(
+        JSON.stringify({ ok: true, paused: true, processed: 0, succeeded: 0, failed: 0, scanned: 0, message: 'Processamento pausado pelo administrador' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      )
+    }
     // Fetch pending/retrying/failed items ready for retry
     const nowIso = new Date().toISOString()
     let query = supabase

@@ -18,8 +18,12 @@ import {
   Bell,
   RotateCw,
   Activity,
+  Play,
+  Square,
+  PauseCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useNotificationProcessing } from "@/hooks/use-notification-processing";
 
 type Delivery = {
   id: string;
@@ -62,7 +66,9 @@ export default function NotificationMonitorPage() {
   const [loading, setLoading] = useState(true);
   const [realtime, setRealtime] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [reprocessing, setReprocessing] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const [stats, setStats] = useState({ pending: 0, failed: 0, retrying: 0, sent24h: 0, total24h: 0 });
+  const { paused, pausedAt, pausedBy, start, stop } = useNotificationProcessing();
 
   const load = useCallback(async () => {
     try {
@@ -166,21 +172,80 @@ export default function NotificationMonitorPage() {
           </h1>
           <p className="text-muted-foreground mt-1">Saúde, entregas e falhas em tempo real.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Badge variant={realtime === "connected" ? "default" : "destructive"} className="gap-1">
             {realtime === "connected" ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
             {realtime === "connected" ? "Realtime ativo" : realtime === "connecting" ? "Conectando..." : "Polling (15s)"}
           </Badge>
+          {paused ? (
+            <Button
+              variant="default"
+              className="bg-green-600 hover:bg-green-700 text-white"
+              disabled={toggling}
+              onClick={async () => {
+                setToggling(true);
+                try {
+                  await start();
+                  toast.success("Processamento de notificações RETOMADO");
+                } catch (e: any) {
+                  toast.error("Falha ao iniciar", { description: e.message });
+                } finally {
+                  setToggling(false);
+                }
+              }}
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Start (Retomar)
+            </Button>
+          ) : (
+            <Button
+              variant="destructive"
+              disabled={toggling}
+              onClick={async () => {
+                if (!confirm("Parar o processamento de notificações? Nenhum alerta sonoro, visual ou de fila será disparado até pressionar Start novamente.")) return;
+                setToggling(true);
+                try {
+                  await stop();
+                  toast.success("Processamento de notificações PARADO");
+                } catch (e: any) {
+                  toast.error("Falha ao parar", { description: e.message });
+                } finally {
+                  setToggling(false);
+                }
+              }}
+            >
+              <Square className="h-4 w-4 mr-2" />
+              Stop (Parar)
+            </Button>
+          )}
           <Button variant="outline" onClick={load}>
             <RefreshCw className="h-4 w-4 mr-2" />
             Atualizar
           </Button>
-          <Button onClick={reprocessAll} disabled={reprocessing}>
+          <Button onClick={reprocessAll} disabled={reprocessing || paused}>
             {reprocessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RotateCw className="h-4 w-4 mr-2" />}
             Reprocessar fila
           </Button>
         </div>
       </div>
+
+      {paused && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 flex items-start gap-3">
+          <PauseCircle className="h-6 w-6 text-destructive shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-bold text-destructive uppercase text-sm">
+              Processamento de notificações está PARADO
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Enquanto pausado: a fila não é processada, alertas sonoros e re-alertas estão silenciados e nenhuma notificação será disparada para destinatários.
+              {pausedAt && (
+                <> Pausado em {format(new Date(pausedAt), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}{pausedBy ? ` por ${pausedBy}` : ""}.</>
+              )}
+              {" "}Pressione <strong>Start</strong> para retomar.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <StatCard label="Pendentes" value={stats.pending} icon={Clock} color="text-yellow-600" />
