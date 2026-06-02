@@ -553,7 +553,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               <div className="bg-muted/30 p-4 rounded-lg whitespace-pre-wrap text-sm leading-relaxed">
                 {ticket.description}
               </div>
-              
+
+              {isTechnician && (ticket.status === 'em_atendimento' || ticket.status === 'atribuido' || ticket.status === 'triagem') && (
+                <div className="flex justify-end">
+                  <Button
+                    variant="default"
+                    className="bg-green-600 hover:bg-green-700"
+                    onClick={() => setIsCloseDialogOpen(true)}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Fechar Chamado
+                  </Button>
+                </div>
+              )}
+
               {ticket.tried_solutions && (
                 <div className="mt-4">
                   <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
