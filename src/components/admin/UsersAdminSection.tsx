@@ -329,6 +329,96 @@ function MenuPermissionsManager() {
         )}
       </div>
 
+      {/* Ação destrutiva: deletar e-mails duplicados */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3 border rounded-lg bg-destructive/5 border-destructive/30">
+        <div className="text-sm">
+          <div className="font-semibold text-destructive flex items-center gap-2">
+            <Trash2 className="h-4 w-4" /> Limpeza de e-mails duplicados
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Detecta e remove registros duplicados pelo mesmo e-mail, mantendo apenas um por endereço
+            (preferência: conta com login ativo). O administrador raiz é sempre preservado.
+          </div>
+        </div>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" size="sm" disabled={dedupRunning}>
+              {dedupRunning ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Deletar e-mails duplicados
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmar limpeza de duplicados</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta ação irá apagar permanentemente os registros duplicados encontrados pelo mesmo
+                e-mail (incluindo contas de autenticação extras, permissões e papéis vinculados).
+                Apenas um registro por e-mail será mantido. Deseja continuar?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={runDeleteDuplicates}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Sim, deletar duplicados
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+
+      {dedupResult && (
+        <div className="border rounded-md p-3 bg-background">
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="font-semibold text-sm">Resumo da limpeza</h4>
+            <Button size="sm" variant="ghost" onClick={() => setDedupResult(null)}>
+              Limpar
+            </Button>
+          </div>
+          <div className="text-xs text-muted-foreground mb-2">
+            {dedupResult.totalGroups} e-mail(is) duplicado(s) · {dedupResult.totalRemoved} registro(s)
+            removido(s)
+          </div>
+          <div className="max-h-48 overflow-y-auto space-y-1">
+            {dedupResult.results.length === 0 ? (
+              <div className="text-xs text-muted-foreground">Nenhum duplicado encontrado.</div>
+            ) : (
+              dedupResult.results.map((r) => (
+                <div
+                  key={r.email}
+                  className="flex items-center gap-2 text-xs px-2 py-1 rounded bg-muted/30"
+                >
+                  {r.errors.length === 0 ? (
+                    <CheckCircle2 className="h-3 w-3 text-green-600 shrink-0" />
+                  ) : (
+                    <XCircle className="h-3 w-3 text-destructive shrink-0" />
+                  )}
+                  <span className="truncate flex-1">
+                    <strong>{r.email}</strong>{" "}
+                    <span className="text-muted-foreground">
+                      — {r.removed.length} removido(s)
+                    </span>
+                  </span>
+                  {r.errors.length > 0 && (
+                    <span className="text-destructive truncate max-w-[40%]">
+                      {r.errors.join("; ")}
+                    </span>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+
+
       <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4">
         {/* Lista de usuários */}
         <div className="border rounded-lg flex flex-col">
