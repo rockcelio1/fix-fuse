@@ -612,8 +612,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <label className="text-sm font-bold uppercase tracking-wider opacity-70">Ações Realizadas / Procedimentos</label>
-                    <Textarea 
-                      placeholder="Descreva o que foi feito passo a passo..." 
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold uppercase tracking-wider opacity-70">Ações Realizadas / Procedimentos</label>
+                    <Textarea
+                      placeholder="Descreva o que foi feito passo a passo..."
                       value={procedimentos || ticket.atendimento_procedimentos || ""}
                       onChange={(e) => setProcedimentos(e.target.value)}
                       className="min-h-[120px] bg-muted/30"
@@ -621,24 +624,37 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-bold uppercase tracking-wider opacity-70">Solução Definitiva</label>
-                    <Textarea 
-                      placeholder="Qual foi o desfecho final que resolveu o problema?" 
+                    <Textarea
+                      placeholder="Qual foi o desfecho final que resolveu o problema?"
                       value={resolution}
                       onChange={(e) => setResolution(e.target.value)}
                       className="min-h-[100px] border-green-200 focus:border-green-500 bg-green-50/10"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold uppercase tracking-wider text-red-600">
+                      Motivo / Observações do Encerramento <span className="text-red-600">*</span>
+                    </label>
+                    <Textarea
+                      placeholder="Informe o motivo do encerramento e observações finais (obrigatório)..."
+                      value={closureNotes}
+                      onChange={(e) => setClosureNotes(e.target.value)}
+                      className="min-h-[90px] border-red-200 focus:border-red-500 bg-red-50/10"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Campo obrigatório. Será enviado ao solicitante por e-mail e registrado no histórico do chamado.
+                    </p>
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setIsCloseDialogOpen(false)}>Cancelar</Button>
-                  <Button 
+                  <Button
                     className="bg-green-600 hover:bg-green-700"
-                    disabled={!resolution.trim() || !procedimentos.trim() || closeTicketMutation.isPending}
+                    disabled={!resolution.trim() || !procedimentos.trim() || !closureNotes.trim() || closeTicketMutation.isPending}
                     onClick={async () => {
-                      // Primeiro atualizamos os procedimentos
                       await updateProceduresMutation.mutateAsync(procedimentos);
-                      // Depois fechamos o chamado com a resolução
-                      closeTicketMutation.mutate(resolution);
+                      closeTicketMutation.mutate({ resolution, closureNotes });
                       setIsCloseDialogOpen(false);
                     }}
                   >
@@ -650,6 +666,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           )}
         </div>
       </div>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
