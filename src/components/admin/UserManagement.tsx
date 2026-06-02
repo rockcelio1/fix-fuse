@@ -66,6 +66,7 @@ type BulkProgress = {
   fail: number;
   label: string;
 };
+type BulkItemResult = { userId: string; name: string; email: string; ok: boolean; error?: string };
 const initialBulkProgress: BulkProgress = {
   active: false, current: 0, total: 0, done: false, ok: 0, fail: 0, label: "",
 };
@@ -105,6 +106,7 @@ export function UserManagement() {
   const [bulkHistoryLoading, setBulkHistoryLoading] = useState(false);
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<BulkProgress>(initialBulkProgress);
+  const [bulkResultDetails, setBulkResultDetails] = useState<BulkItemResult[] | null>(null);
   
   
   // Selection state
@@ -256,7 +258,38 @@ export function UserManagement() {
     return { ok, fail };
   };
 
-  const resetBulkProgress = () => setBulkProgress(initialBulkProgress);
+  const resetBulkProgress = () => {
+    setBulkProgress(initialBulkProgress);
+    setBulkResultDetails(null);
+  };
+
+  const buildBulkResultDetails = (ids: string[], results: any[] = []): BulkItemResult[] => {
+    const byId = new Map(results.map((r: any) => [String(r.userId), r]));
+    return ids.map((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      const result = byId.get(id);
+      return {
+        userId: id,
+        name: u?.full_name || "(sem nome)",
+        email: u?.email || "",
+        ok: result ? result.ok !== false : true,
+        error: result?.error,
+      };
+    });
+  };
+
+  const updateUsersCacheForRole = (ids: string[], role: string) => {
+    const idSet = new Set(ids);
+    queryClient.setQueryData(["admin_users_full"], (old: any) =>
+      Array.isArray(old)
+        ? old.map((u: any) =>
+            idSet.has(u.id)
+              ? { ...u, role, user_roles: [{ role }] }
+              : u
+          )
+        : old
+    );
+  };
 
   const handleBulkUpdateRole = async () => {
     if (!bulkSelectedRole || selectedIds.size === 0) return;
