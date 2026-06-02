@@ -408,6 +408,8 @@ export default function App() {
                 <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
                 <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
                 <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
+                <Route path="/notificacoes" element={<NotificacoesPage />} />
+                <Route path="/notifications" element={<Navigate to="/notificacoes" replace />} />
                 <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
                 
                 <Route path="/assets" element={<AssetListPage />} />
