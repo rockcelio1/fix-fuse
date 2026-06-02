@@ -85,9 +85,10 @@ export function NotificationBell() {
 
     fetchNotifications();
 
-    // Configurar o canal do Realtime para notificações in-app
+    // Canais únicos por instância para evitar conflito de subscribe em StrictMode
+    const uid = Math.random().toString(36).slice(2);
     const channel = supabase
-      .channel(`in_app_notifications:${user.id}`)
+      .channel(`in_app_notifications:${user.id}:${uid}`)
       .on(
         'postgres_changes',
         { 
@@ -99,18 +100,17 @@ export function NotificationBell() {
         (payload) => {
           console.log('Nova notificação in-app:', payload);
           const isIssue = isIssueReportNotification(payload.new);
-          setNotifications(prev => [payload.new, ...prev]);
+          setNotifications(prev => {
+            if (prev.some(n => n.id === (payload.new as any).id)) return prev;
+            return [payload.new, ...prev];
+          });
           setUnreadCount(c => c + 1);
           setHasNew(true);
 
           if (pausedRef.current) return; // processamento pausado pelo admin
 
-          // Toca a sirene padrão (contínua para relatórios de erro e chamados críticos)
           playNotificationSound(undefined, isIssue);
-
-          // Notificar navegador
           browserNotifications.notify(payload.new.title, payload.new.content);
-
           toast.error(payload.new.title, {
             description: payload.new.content,
             duration: 8000,
@@ -119,16 +119,15 @@ export function NotificationBell() {
       )
       .subscribe();
 
-    // Manter o listener de tickets críticos para admins/técnicos
     const ticketChannel = supabase
-      .channel('public:tickets_critical')
+      .channel(`tickets_critical:${uid}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'tickets' },
         (payload) => {
           console.log('Novo chamado crítico detectado:', payload);
-          setHasNew(true);
           if (pausedRef.current) return;
+          setHasNew(true);
           playNotificationSound(undefined, true);
         }
       )
@@ -368,12 +367,11 @@ export function NotificationBell() {
                         <div 
                           key={notification.id} 
                           onClick={() => {
-                            if (!notification.read_at) {
-                              // Mark as acknowledged (silences the per-item re-alert) and navigates if link exists
-                              markAsRead(notification.id);
-                              lastAlertedRef.current[notification.id] = Date.now();
-                              stopAllSounds();
-                            }
+                            // Ao clicar: marca como lida, remove da central e silencia alertas/realertas
+                            markAsRead(notification.id);
+                            lastAlertedRef.current[notification.id] = Date.now();
+                            stopAllSounds();
+                            setNotifications(prev => prev.filter(n => n.id !== notification.id));
                             if (notification.related_id) {
                               navigate(`/chamados/${notification.related_id}`);
                             }

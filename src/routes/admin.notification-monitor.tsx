@@ -68,7 +68,17 @@ export default function NotificationMonitorPage() {
   const [reprocessing, setReprocessing] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [stats, setStats] = useState({ pending: 0, failed: 0, retrying: 0, sent24h: 0, total24h: 0 });
+  const [oldestPendingAt, setOldestPendingAt] = useState<string | null>(null);
   const { paused, pausedAt, pausedBy, start, stop } = useNotificationProcessing();
+
+  const queueHealth: "idle" | "processing" | "stuck" = (() => {
+    if (stats.pending === 0 && stats.retrying === 0) return "idle";
+    if (oldestPendingAt) {
+      const ageMs = Date.now() - new Date(oldestPendingAt).getTime();
+      if (ageMs > 5 * 60 * 1000) return "stuck";
+    }
+    return "processing";
+  })();
 
   const load = useCallback(async () => {
     try {
@@ -94,8 +104,16 @@ export default function NotificationMonitorPage() {
           .gte("created_at", since),
         supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).gte("created_at", since),
       ]);
-      setDeliveries((dq.data || []) as Delivery[]);
+      const deliveriesData = (dq.data || []) as Delivery[];
+      setDeliveries(deliveriesData);
       setNotifications((nf.data || []) as Notification[]);
+      const oldestPending = deliveriesData
+        .filter((d) => d.status === "pending" || d.status === "retrying")
+        .reduce<string | null>((acc, d) => {
+          if (!acc) return d.created_at;
+          return new Date(d.created_at) < new Date(acc) ? d.created_at : acc;
+        }, null);
+      setOldestPendingAt(oldestPending);
       setStats({
         pending: sPending.count || 0,
         failed: sFailed.count || 0,
@@ -113,7 +131,7 @@ export default function NotificationMonitorPage() {
   useEffect(() => {
     load();
     const ch = supabase
-      .channel("notification-monitor")
+      .channel(`notification-monitor-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load())
       .subscribe((status) => {
@@ -122,7 +140,7 @@ export default function NotificationMonitorPage() {
       });
     const poll = setInterval(load, 15000);
     return () => {
-      supabase.removeChannel(ch);
+      try { supabase.removeChannel(ch); } catch {}
       clearInterval(poll);
     };
   }, [load]);
@@ -176,6 +194,26 @@ export default function NotificationMonitorPage() {
           <Badge variant={realtime === "connected" ? "default" : "destructive"} className="gap-1">
             {realtime === "connected" ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
             {realtime === "connected" ? "Realtime ativo" : realtime === "connecting" ? "Conectando..." : "Polling (15s)"}
+          </Badge>
+          <Badge
+            className={
+              paused
+                ? "bg-destructive/10 text-destructive gap-1"
+                : queueHealth === "stuck"
+                ? "bg-destructive/10 text-destructive gap-1"
+                : queueHealth === "processing"
+                ? "bg-orange-500/10 text-orange-600 gap-1"
+                : "bg-green-500/10 text-green-600 gap-1"
+            }
+          >
+            {paused ? <PauseCircle className="h-3 w-3" /> : queueHealth === "stuck" ? <AlertCircle className="h-3 w-3" /> : queueHealth === "processing" ? <RotateCw className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+            {paused
+              ? "Fila pausada"
+              : queueHealth === "stuck"
+              ? `Fila travada (${stats.pending + stats.retrying})`
+              : queueHealth === "processing"
+              ? `Processando (${stats.pending + stats.retrying})`
+              : "Fila ociosa"}
           </Badge>
           {paused ? (
             <Button
