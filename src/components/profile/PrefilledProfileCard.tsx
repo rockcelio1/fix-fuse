@@ -10,16 +10,16 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
 
 function formatLocalPhone(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 4) return digits;
-  return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  const digits = value.replace(/\D/g, "").slice(0, 9);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
 }
 
 function extractLocalPhone(stored?: string | null) {
   if (!stored) return "";
   const digits = stored.replace(/\D/g, "");
-  // Caso comece com 27 (DDD) e tenha 10 dígitos, pega os últimos 8
-  const local = digits.startsWith("27") && digits.length >= 10 ? digits.slice(2, 10) : digits.slice(-8);
+  // Caso comece com 27 (DDD) e tenha 11 dígitos, pega os últimos 9
+  const local = digits.startsWith("27") && digits.length >= 11 ? digits.slice(2, 11) : digits.slice(-9);
   return formatLocalPhone(local);
 }
 
@@ -66,8 +66,8 @@ export function PrefilledProfileCard() {
         return false;
       }
     }
-    if (form.phone && !/^\d{4}-\d{4}$/.test(form.phone)) {
-      toast.error("Telefone deve estar no padrão xxxx-xxxx (DDD 27 já incluso).");
+    if (form.phone && !/^\d{5}-\d{4}$/.test(form.phone)) {
+      toast.error("Telefone deve estar no padrão xxxxx-xxxx (DDD 27 já incluso).");
       return false;
     }
     if (form.patrimony && !/^\d{6}$/.test(form.patrimony)) {
@@ -162,8 +162,8 @@ export function PrefilledProfileCard() {
                   </span>
                   <input
                     inputMode="numeric"
-                    placeholder="xxxx-xxxx"
-                    maxLength={9}
+                    placeholder="xxxxx-xxxx"
+                    maxLength={10}
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: formatLocalPhone(e.target.value) })}
                     className="flex-1 bg-transparent px-3 py-2 text-sm outline-none"
