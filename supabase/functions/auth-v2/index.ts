@@ -124,7 +124,11 @@ serve(async (req) => {
       return new Response(JSON.stringify({
         success: true,
         userId,
+        reused: reusedExistingUnconfirmed,
         emailSent: emailResult.success,
+        message: reusedExistingUnconfirmed
+          ? "Já havia um cadastro pendente com este e-mail. Reaproveitamos sem duplicar e enviamos um novo código."
+          : "Cadastro realizado com sucesso.",
         warning: emailResult.success ? undefined : SIGNUP_EMAIL_FALLBACK_MESSAGE,
         nextStep: emailResult.success
           ? "Digite o código recebido no seu e-mail para confirmar a conta."
