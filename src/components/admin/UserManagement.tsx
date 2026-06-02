@@ -899,9 +899,103 @@ export function UserManagement() {
             >
               <UserMinus className="mr-2 h-4 w-4" /> Inativar em Massa ({selectedIds.size})
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkActivateOpen(true); }}
+              className="border-emerald-600 text-emerald-700"
+              disabled={isBulkProcessing}
+            >
+              <CheckCircle className="mr-2 h-4 w-4" /> Ativar em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkDeactivateOpen(true); }}
+              className="border-slate-500 text-slate-700"
+              disabled={isBulkProcessing}
+            >
+              <UserMinus className="mr-2 h-4 w-4" /> Desativar em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkDeleteOpen(true); }}
+              className="border-red-600 text-red-700"
+              disabled={isBulkProcessing}
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Excluir em Massa ({selectedIds.size})
+            </Button>
           </>
         )}
       </div>
+
+      {/* Filtros: status, domínio, confirmação e ordenação por e-mail */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="h-9 w-[180px]">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os status</SelectItem>
+            <SelectItem value="active">Ativo</SelectItem>
+            <SelectItem value="pending">Pendente</SelectItem>
+            <SelectItem value="blocked">Bloqueado</SelectItem>
+            <SelectItem value="inactive">Inativo</SelectItem>
+            <SelectItem value="not_exported">Não Exportado</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterConfirmed} onValueChange={setFilterConfirmed}>
+          <SelectTrigger className="h-9 w-[200px]">
+            <SelectValue placeholder="Tipo de e-mail" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os e-mails</SelectItem>
+            <SelectItem value="confirmed">E-mail confirmado</SelectItem>
+            <SelectItem value="unconfirmed">E-mail pendente</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterDomain} onValueChange={setFilterDomain}>
+          <SelectTrigger className="h-9 w-[220px]">
+            <SelectValue placeholder="Domínio" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os domínios</SelectItem>
+            {availableDomains.map((d) => (
+              <SelectItem key={d} value={d}>@{d}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={emailSortOrder} onValueChange={setEmailSortOrder}>
+          <SelectTrigger className="h-9 w-[200px]">
+            <SelectValue placeholder="Ordenar e-mails" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Sem ordenação</SelectItem>
+            <SelectItem value="az">E-mail A → Z</SelectItem>
+            <SelectItem value="za">E-mail Z → A</SelectItem>
+          </SelectContent>
+        </Select>
+        {(filterStatus !== "all" || filterDomain !== "all" || filterConfirmed !== "all" || emailSortOrder !== "none") && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setFilterStatus("all");
+              setFilterDomain("all");
+              setFilterConfirmed("all");
+              setEmailSortOrder("none");
+            }}
+          >
+            Limpar filtros
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground ml-auto">
+          {filteredUsers?.length || 0} resultado(s)
+        </span>
+      </div>
+
+
 
       <div className="rounded-md border overflow-x-auto">
         <Table>
