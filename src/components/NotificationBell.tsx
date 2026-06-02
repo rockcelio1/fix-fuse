@@ -31,7 +31,7 @@ import { Alert } from "@/components/ui/alert";
 
 export function NotificationBell() {
   const navigate = useNavigate();
-  const { settings, updateSettings, playNotificationSound, stopAllSounds } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, stopAllSounds, locked } = useNotificationSystem();
   const { user } = useCurrentUser();
   const [hasNew, setHasNew] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -409,17 +409,28 @@ export function NotificationBell() {
                   <h3 className="font-black text-[10px] uppercase tracking-widest flex items-center gap-2">
                     <Siren className="h-4 w-4" /> Alertas Críticos
                   </h3>
-                  <Switch 
-                    checked={settings.enabled} 
-                    onCheckedChange={(checked) => updateSettings({ enabled: checked })} 
+                  <Switch
+                    checked={settings.enabled}
+                    disabled={locked}
+                    onCheckedChange={(checked) => updateSettings({ enabled: checked })}
                   />
                 </div>
+
+                {locked && (
+                  <Alert className="bg-destructive/10 border-destructive/30 p-3 rounded-xl">
+                    <Siren className="h-4 w-4 text-destructive" />
+                    <p className="text-[10px] font-bold text-destructive leading-relaxed">
+                      Os alertas críticos e a sirene são obrigatórios pela política do sistema e não podem ser desativados.
+                    </p>
+                  </Alert>
+                )}
 
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label className="text-[10px] font-bold uppercase tracking-widest opacity-60">Tipo de Sirene</Label>
-                    <Select 
-                      value={settings.soundType} 
+                    <Select
+                      value={settings.soundType}
+                      disabled={locked}
                       onValueChange={(val: any) => {
                         updateSettings({ soundType: val });
                         setTimeout(() => playNotificationSound(val), 100);
@@ -432,7 +443,9 @@ export function NotificationBell() {
                         <SelectItem value="police" className="font-bold text-xs uppercase">🚨 Sirene Policial</SelectItem>
                         <SelectItem value="ambulance" className="font-bold text-xs uppercase">🚑 Emergência</SelectItem>
                         <SelectItem value="notification" className="font-bold text-xs uppercase">🔔 Sino Suave</SelectItem>
-                        <SelectItem value="none" className="font-bold text-xs uppercase">🔇 Mudo</SelectItem>
+                        {!locked && (
+                          <SelectItem value="none" className="font-bold text-xs uppercase">🔇 Mudo</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -444,10 +457,12 @@ export function NotificationBell() {
                     </div>
                     <div className="flex items-center gap-4">
                       {settings.volume === 0 ? <VolumeX className="h-4 w-4 opacity-40" /> : <Volume2 className="h-4 w-4 opacity-40" />}
-                      <Slider 
-                        value={[settings.volume * 100]} 
-                        max={100} 
-                        step={1} 
+                      <Slider
+                        value={[settings.volume * 100]}
+                        max={100}
+                        min={locked ? 60 : 0}
+                        step={1}
+                        disabled={locked}
                         onValueChange={(vals) => updateSettings({ volume: vals[0] / 100 })}
                         className="flex-1"
                       />

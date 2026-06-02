@@ -21,7 +21,8 @@ import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard"
 
 export default function SettingsPage() {
   const { user, role } = useCurrentUser();
-  const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, locked: notificationLocked } = useNotificationSystem();
+  const isAdministrator = role === 'administrador';
   const navigate = useNavigate();
   const brandingRelease = useFeatureRelease("settings.branding");
   const usersRelease = useFeatureRelease("settings.users");
@@ -125,21 +126,28 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {notificationLocked && (
+              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+                🚨 Os alertas críticos e a sirene são obrigatórios por política do sistema e não podem ser desativados pelo seu perfil.
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label>Alertas Ativados</Label>
                 <p className="text-xs text-muted-foreground">Ativar ou desativar sons de notificação.</p>
               </div>
-              <Switch 
-                checked={settings.enabled} 
-                onCheckedChange={(checked) => updateSettings({ enabled: checked })} 
+              <Switch
+                checked={settings.enabled}
+                disabled={notificationLocked}
+                onCheckedChange={(checked) => updateSettings({ enabled: checked })}
               />
             </div>
 
             <div className="space-y-2">
               <Label>Tipo de Som</Label>
-              <Select 
-                value={settings.soundType} 
+              <Select
+                value={settings.soundType}
+                disabled={notificationLocked}
                 onValueChange={(val: any) => updateSettings({ soundType: val })}
               >
                 <SelectTrigger>
@@ -149,7 +157,9 @@ export default function SettingsPage() {
                   <SelectItem value="police">🚨 Polícia (Alta Prioridade)</SelectItem>
                   <SelectItem value="ambulance">🚑 Ambulância (Urgente)</SelectItem>
                   <SelectItem value="notification">🔔 Sino Padrão</SelectItem>
-                  <SelectItem value="none">🔇 Silencioso</SelectItem>
+                  {!notificationLocked && (
+                    <SelectItem value="none">🔇 Silencioso</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -161,18 +171,20 @@ export default function SettingsPage() {
               </div>
               <div className="flex items-center gap-4">
                 {settings.volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                <Slider 
-                  value={[settings.volume * 100]} 
-                  max={100} 
-                  step={1} 
+                <Slider
+                  value={[settings.volume * 100]}
+                  max={100}
+                  min={notificationLocked ? 60 : 0}
+                  step={1}
+                  disabled={notificationLocked}
                   onValueChange={(vals) => updateSettings({ volume: vals[0] / 100 })}
                   className="flex-1"
                 />
               </div>
             </div>
 
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="w-full"
               onClick={() => playNotificationSound()}
             >
@@ -210,17 +222,19 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-2">
                       <Mail className="h-3 w-3 text-muted-foreground" />
                       <Label className="text-[10px] uppercase font-black opacity-60">E-mail</Label>
-                      <Switch 
-                        checked={pref.email_enabled} 
-                        onCheckedChange={(val) => togglePreference(pref.id, 'email_enabled', val)} 
+                      <Switch
+                        checked={pref.email_enabled}
+                        disabled={!isAdministrator}
+                        onCheckedChange={(val) => togglePreference(pref.id, 'email_enabled', val)}
                       />
                     </div>
                     <div className="flex items-center gap-2">
                       <Monitor className="h-3 w-3 text-muted-foreground" />
                       <Label className="text-[10px] uppercase font-black opacity-60">In-app</Label>
-                      <Switch 
-                        checked={pref.in_app_enabled} 
-                        onCheckedChange={(val) => togglePreference(pref.id, 'in_app_enabled', val)} 
+                      <Switch
+                        checked={pref.in_app_enabled}
+                        disabled={!isAdministrator}
+                        onCheckedChange={(val) => togglePreference(pref.id, 'in_app_enabled', val)}
                       />
                     </div>
                   </div>

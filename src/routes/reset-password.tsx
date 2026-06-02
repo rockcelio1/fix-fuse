@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, ShieldAlert } from "lucide-react";
 
 export default function ResetPasswordPage() {
   const location = useLocation();
@@ -19,26 +19,86 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
+  const [forced, setForced] = useState(false);
   const navigate = useNavigate();
 
-  const handleReset = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Detecta se o usuário está autenticado e se a troca é forçada
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!mounted) return;
+      if (data.user) {
+        setSessionUserId(data.user.id);
+        if (data.user.email && !email) setEmail(data.user.email);
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("force_password_change")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        if (profile?.force_password_change) setForced(true);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const validate = () => {
     if (newPassword !== confirmPassword) {
       toast.error("As senhas não coincidem.");
-      return;
+      return false;
     }
     if (newPassword.length < 8) {
       toast.error("A senha deve ter no mínimo 8 caracteres.");
-      return;
+      return false;
     }
+    return true;
+  };
 
+  const handleAuthenticatedChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+
+      if (sessionUserId) {
+        await supabase
+          .from("profiles")
+          .update({ force_password_change: false, updated_at: new Date().toISOString() })
+          .eq("id", sessionUserId);
+
+        await supabase.from("user_audit_logs").insert({
+          user_id: sessionUserId,
+          action: "password_changed",
+          description: forced
+            ? "Troca de senha obrigatória concluída."
+            : "Senha alterada pelo próprio usuário.",
+        });
+      }
+
+      toast.success("Senha alterada com sucesso!");
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao alterar a senha.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCodeReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "reset-password", email, code, newPassword },
       });
 
-      if (error || !data.success) throw new Error(data?.error || "Código inválido ou erro ao alterar senha.");
+      if (error || !data?.success) throw new Error(data?.error || "Código inválido ou erro ao alterar senha.");
 
       toast.success("Senha alterada com sucesso!");
       navigate("/login");
@@ -49,38 +109,62 @@ export default function ResetPasswordPage() {
     }
   };
 
+  // Bloqueia o botão voltar quando a troca é obrigatória
+  useEffect(() => {
+    if (!forced) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [forced]);
+
+  const isAuthenticated = !!sessionUserId;
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Nova Senha</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            {forced && <ShieldAlert className="h-5 w-5 text-destructive" />}
+            {forced ? "Troca de Senha Obrigatória" : "Nova Senha"}
+          </CardTitle>
           <CardDescription>
-            Informe o código recebido e sua nova senha.
+            {forced
+              ? "Por motivos de segurança, é necessário definir uma nova senha antes de continuar."
+              : isAuthenticated
+                ? "Defina sua nova senha."
+                : "Informe o código recebido e sua nova senha."}
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleReset}>
+        <form onSubmit={isAuthenticated ? handleAuthenticatedChange : handleCodeReset}>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="code">Código de 6 dígitos</Label>
-              <Input
-                id="code"
-                type="text"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                required
-              />
-            </div>
+            {!isAuthenticated && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="email">E-mail</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="code">Código de 6 dígitos</Label>
+                  <Input
+                    id="code"
+                    type="text"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                    required
+                  />
+                </div>
+              </>
+            )}
             <div className="space-y-2">
               <Label htmlFor="password">Nova Senha</Label>
               <div className="relative">
@@ -111,10 +195,15 @@ export default function ResetPasswordPage() {
               />
             </div>
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex flex-col gap-2">
             <Button className="w-full" type="submit" disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Alterar Senha"}
             </Button>
+            {forced && (
+              <p className="text-[10px] text-center text-muted-foreground">
+                Você não conseguirá acessar o sistema enquanto não definir uma nova senha.
+              </p>
+            )}
           </CardFooter>
         </form>
       </Card>
