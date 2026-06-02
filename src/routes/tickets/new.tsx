@@ -781,9 +781,16 @@ export default function NewTicketPage() {
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Categoria <span className="text-destructive">*</span>
                             </FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                            <Select
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                // Avança para subcategoria assim que carregar
+                                focusNext("field-subcategory-trigger", 250);
+                              }}
+                              value={field.value}
+                            >
                               <FormControl>
-                                <SelectTrigger className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger id="field-category-trigger" className={cn(fieldState.invalid && errorRing)}>
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
