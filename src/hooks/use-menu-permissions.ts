@@ -166,3 +166,49 @@ export function useUserMenuPermissions(targetUserId: string | null) {
 
   return { rows, loading, isAllowed, refresh };
 }
+
+export const SYSTEM_ROLES: { value: string; label: string }[] = [
+  { value: "administrador", label: "Administrador" },
+  { value: "coordenador", label: "Coordenador" },
+  { value: "tecnico", label: "Técnico" },
+  { value: "solicitante", label: "Solicitante" },
+];
+
+interface RoleMenuRow { role: string; menu_key: string; allowed: boolean; }
+
+/** Lê e gerencia permissões de menu por perfil (usado pelo admin). */
+export function useRoleMenuPermissions() {
+  const [rows, setRows] = useState<RoleMenuRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const refresh = async () => {
+    setLoading(true);
+    const { data, error } = await (supabase as any)
+      .from("role_menu_permissions")
+      .select("role, menu_key, allowed");
+    if (!error) setRows((data as RoleMenuRow[]) ?? []);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    refresh();
+    const ch = supabase
+      .channel("rmp-admin")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "role_menu_permissions" },
+        () => refresh()
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+
+  const isAllowed = (role: string, menu: MenuItemDefinition): boolean => {
+    const row = rows.find((r) => r.role === role && r.menu_key === menu.key);
+    if (row) return row.allowed;
+    if (role === "administrador") return true;
+    return !menu.adminOnly;
+  };
+
+  return { rows, loading, isAllowed, refresh };
+}
