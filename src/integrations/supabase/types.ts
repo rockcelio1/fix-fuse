@@ -1028,6 +1028,13 @@ export type Database = {
             referencedRelation: "participants"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "internal_group_members_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participants_directory"
+            referencedColumns: ["id"]
+          },
         ]
       }
       internal_groups: {
@@ -2569,6 +2576,51 @@ export type Database = {
           status?: string | null
           subject?: string | null
           template_name?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      participants_directory: {
+        Row: {
+          created_at: string | null
+          department: string | null
+          email: string | null
+          full_name: string | null
+          id: string | null
+          internal_role: string | null
+          is_active_microsoft: boolean | null
+          is_active_system: boolean | null
+          job_title: string | null
+          location: string | null
+          origin: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          department?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string | null
+          internal_role?: string | null
+          is_active_microsoft?: boolean | null
+          is_active_system?: boolean | null
+          job_title?: string | null
+          location?: string | null
+          origin?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          department?: string | null
+          email?: string | null
+          full_name?: string | null
+          id?: string | null
+          internal_role?: string | null
+          is_active_microsoft?: boolean | null
+          is_active_system?: boolean | null
+          job_title?: string | null
+          location?: string | null
+          origin?: string | null
           updated_at?: string | null
         }
         Relationships: []
