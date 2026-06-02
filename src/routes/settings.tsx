@@ -222,17 +222,19 @@ export default function SettingsPage() {
                     <div className="flex items-center gap-2">
                       <Mail className="h-3 w-3 text-muted-foreground" />
                       <Label className="text-[10px] uppercase font-black opacity-60">E-mail</Label>
-                      <Switch 
-                        checked={pref.email_enabled} 
-                        onCheckedChange={(val) => togglePreference(pref.id, 'email_enabled', val)} 
+                      <Switch
+                        checked={pref.email_enabled}
+                        disabled={!isAdministrator}
+                        onCheckedChange={(val) => togglePreference(pref.id, 'email_enabled', val)}
                       />
                     </div>
                     <div className="flex items-center gap-2">
                       <Monitor className="h-3 w-3 text-muted-foreground" />
                       <Label className="text-[10px] uppercase font-black opacity-60">In-app</Label>
-                      <Switch 
-                        checked={pref.in_app_enabled} 
-                        onCheckedChange={(val) => togglePreference(pref.id, 'in_app_enabled', val)} 
+                      <Switch
+                        checked={pref.in_app_enabled}
+                        disabled={!isAdministrator}
+                        onCheckedChange={(val) => togglePreference(pref.id, 'in_app_enabled', val)}
                       />
                     </div>
                   </div>
