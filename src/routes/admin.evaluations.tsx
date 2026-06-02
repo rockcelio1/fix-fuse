@@ -65,8 +65,14 @@ export default function EvaluationsDashboard() {
     <div className="space-y-8 p-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">Dashboard de Avaliações</h1>
-          <p className="text-muted-foreground italic">Acompanhe o nível de satisfação dos usuários</p>
+          <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">
+            {canSeeAll ? "Dashboard de Avaliações" : "Minhas Avaliações"}
+          </h1>
+          <p className="text-muted-foreground italic">
+            {canSeeAll
+              ? "Acompanhe o nível de satisfação dos usuários"
+              : "Acompanhe as avaliações que você registrou nos seus chamados"}
+          </p>
         </div>
       </div>
 
