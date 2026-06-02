@@ -1533,7 +1533,10 @@ export type Database = {
           is_technical: boolean | null
           job_title: string | null
           last_login_at: string | null
+          last_ticket_titles: string[]
+          location_unit: string | null
           microsoft_user_id: string | null
+          patrimony: string | null
           phone: string | null
           provider: string | null
           role: string | null
@@ -1555,7 +1558,10 @@ export type Database = {
           is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
+          last_ticket_titles?: string[]
+          location_unit?: string | null
           microsoft_user_id?: string | null
+          patrimony?: string | null
           phone?: string | null
           provider?: string | null
           role?: string | null
@@ -1577,7 +1583,10 @@ export type Database = {
           is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
+          last_ticket_titles?: string[]
+          location_unit?: string | null
           microsoft_user_id?: string | null
+          patrimony?: string | null
           phone?: string | null
           provider?: string | null
           role?: string | null
