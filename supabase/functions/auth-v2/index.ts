@@ -333,6 +333,63 @@ async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown
   return { success: true };
 }
 
+async function logEmailDeliveryFailure(
+  supabaseClient: any,
+  body: Record<string, unknown>,
+  message: string,
+  details: unknown,
+) {
+  const safeDetails = normalizeErrorDetails(details);
+  const recipientEmail = typeof body.to === "string" ? body.to : null;
+  const subject = typeof body.subject === "string" ? body.subject : null;
+  const context = typeof body.context === "string" ? body.context : typeof body.type === "string" ? body.type : "auth_email";
+  const relatedUserId = typeof body.related_user_id === "string" ? body.related_user_id : null;
+
+  const { error: systemLogError } = await supabaseClient.from("system_logs").insert({
+    module: "auth",
+    event_type: "email_delivery_failed",
+    severity: "error",
+    status: "failed",
+    description: message,
+    user_id: relatedUserId,
+    user_email: recipientEmail,
+    context: {
+      email_type: body.type ?? null,
+      subject,
+      recipient_email: recipientEmail,
+      details: safeDetails,
+    },
+  });
+  if (systemLogError) console.error("system log insert failed:", systemLogError);
+
+  if (recipientEmail) {
+    const { error: emailLogError } = await supabaseClient.from("email_send_logs").insert({
+      recipient_email: recipientEmail,
+      email_to: recipientEmail,
+      subject,
+      template_name: context,
+      context,
+      status: "failed",
+      error_message: message,
+      provider: "lovable_emails",
+      related_user_id: relatedUserId,
+      metadata: { source: "auth-v2", details: safeDetails },
+    });
+    if (emailLogError) console.error("email log insert failed:", emailLogError);
+  }
+}
+
+function normalizeErrorDetails(details: unknown) {
+  if (details instanceof Error) {
+    return { name: details.name, message: details.message, stack: details.stack };
+  }
+  try {
+    return JSON.parse(JSON.stringify(details));
+  } catch (_error) {
+    return { message: String(details) };
+  }
+}
+
 export function assertValidOtp(otp: unknown): asserts otp is string {
   if (typeof otp !== "string" || !/^\d{4,8}$/.test(otp.trim())) {
     throw new Error("Código de confirmação inválido — não pode ser enviado vazio.");
