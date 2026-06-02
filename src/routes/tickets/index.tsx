@@ -360,11 +360,19 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTickets?.map((ticket) => (
-                    <TableRow 
-                      key={ticket.id} 
-                      className="cursor-pointer hover:bg-muted/50 transition-colors group"
+                  {filteredTickets?.map((ticket) => {
+                    const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
+                    const closedLabel = ticket.status === 'fechado'
+                      ? 'Chamado FECHADO'
+                      : ticket.status === 'resolvido'
+                      ? 'Chamado RESOLVIDO — aguardando avaliação'
+                      : 'Chamado CANCELADO';
+                    return (
+                    <TableRow
+                      key={ticket.id}
+                      className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
                       onClick={() => navigate(`/chamados/${ticket.id}`)}
+                      title={isClosed ? closedLabel : undefined}
                     >
                       <TableCell className="font-mono text-xs font-bold">
                         {ticket.ticket_number}
@@ -372,6 +380,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       <TableCell>
                         <div className="font-medium truncate max-w-[200px] lg:max-w-md">
                           {ticket.title}
+                          {isClosed && (
+                            <span className="ml-2 inline-block text-[10px] font-bold uppercase text-muted-foreground border border-muted-foreground/30 rounded px-1.5 py-0.5 align-middle">
+                              {ticket.status === 'fechado' ? 'Fechado' : ticket.status === 'resolvido' ? 'Resolvido' : 'Cancelado'}
+                            </span>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -390,6 +403,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       <TableCell className="text-muted-foreground text-sm">
                         {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
                       </TableCell>
+
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <div className="hidden lg:flex items-center gap-1">
@@ -489,7 +503,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  );
+                  })}
+
                 </TableBody>
               </Table>
             </div>

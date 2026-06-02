@@ -39,12 +39,14 @@ import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star } from "lucide-react";
+import { RefreshCw, Star, UserPlus } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
+
 
 export default function TicketDetailsPage() {
 
@@ -158,6 +160,50 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       return data;
     },
   });
+
+  const { data: history } = useQuery({
+    queryKey: ["ticket-history", ticketId!],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ticket_history")
+        .select(`*, actor:profiles!ticket_history_actor_id_fkey (id, full_name, email, avatar_url)`)
+        .eq("ticket_id", ticketId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: technicians } = useQuery({
+    queryKey: ["technicians-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("role", ["tecnico", "administrador"])
+        .eq("is_active", true)
+        .order("full_name");
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  useEffect(() => {
+    if (!ticketId) return;
+    const channel = supabase
+      .channel(`ticket-history-${ticketId}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "ticket_history",
+        filter: `ticket_id=eq.${ticketId}`,
+      }, () => {
+        queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [ticketId, queryClient]);
+
 
   const addCommentMutation = useMutation({
     mutationFn: async (body: string) => {
@@ -310,54 +356,115 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
   const closeTicketMutation = useMutation({
-    mutationFn: async (resolution: string) => {
+    mutationFn: async (payload: { resolution: string; closureNotes: string }) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const { resolution, closureNotes } = payload;
+
       const { error } = await supabase
         .from("tickets")
-        .update({ 
+        .update({
           status: "resolvido",
           solution: resolution,
           resolved_at: new Date().toISOString()
         })
-        .eq("id", ticketId!)
+        .eq("id", ticketId!);
       if (error) throw error;
+
+      // Registrar auditoria de fechamento no histórico
+      const { error: histErr } = await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "chamado_fechado",
+        actor_id: user.id,
+        details: {
+          message: `Chamado encerrado por ${user.full_name || user.email}`,
+          closure_notes: closureNotes,
+          solution: resolution,
+          closed_by: { id: user.id, name: user.full_name, email: user.email },
+          closed_at: new Date().toISOString(),
+        },
+      });
+      if (histErr) console.warn("[ticket] histórico de fechamento falhou:", histErr);
+
+      return { resolution, closureNotes };
     },
-    onSuccess: () => {
+    onSuccess: ({ resolution, closureNotes }) => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       toast.success("Chamado fechado com sucesso!");
-      
-      // Notificar navegador
+
       browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
-      
-      // Notificar o usuário sobre a necessidade de avaliação
+
       if (ticket) {
         supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Chamado Resolvido - Avaliação Necessária",
           body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
           link: `/chamados/${ticket.id}`
-
         }).then();
 
-        // Enviar e-mail via Edge Function
+        // Enviar e-mail para o solicitante com status final e observações
         emailService.sendEmail({
           to: ticket.requester?.email,
           type: "chamado_resolvido",
           ticket_number: ticket.ticket_number,
           ticket_title: ticket.title,
-          solution: resolution,
+          solution: `${resolution}\n\nObservações de encerramento:\n${closureNotes}`,
           related_ticket_id: ticket.id,
           related_user_id: ticket.requester?.id,
           requester_name: ticket.requester?.full_name
         }).then();
-        
-        // Enviar e-mail de fechamento/resolução (notificação de fechamento já existe no switch do Edge Function como default ou similar)
-        // O Edge Function atual envia subject diferente dependendo do type.
       }
     },
     onError: (error: any) => {
       toast.error("Erro ao fechar chamado: " + error.message);
     },
   });
+
+  const assignTicketMutation = useMutation({
+    mutationFn: async (technicianId: string) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const tech = technicians?.find((t: any) => t.id === technicianId);
+      const { error } = await supabase
+        .from("tickets")
+        .update({
+          assigned_to: technicianId,
+          status: ticket?.status === "novo" || ticket?.status === "triagem" ? "atribuido" : ticket?.status,
+        })
+        .eq("id", ticketId!);
+      if (error) throw error;
+
+      await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "tecnico_atribuido",
+        actor_id: user.id,
+        details: {
+          message: `Chamado atribuído a ${tech?.full_name || tech?.email || technicianId}`,
+          technician: tech || { id: technicianId },
+          assigned_by: { id: user.id, name: user.full_name },
+        },
+      });
+
+      if (tech?.email) {
+        emailService.sendEmail({
+          to: tech.email,
+          type: "ticket_assigned",
+          ticket_number: ticket?.ticket_number,
+          ticket_title: ticket?.title,
+          related_ticket_id: ticket?.id,
+          related_user_id: technicianId,
+          tech_name: tech.full_name,
+        }).then();
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      toast.success("Chamado atribuído com sucesso!");
+    },
+    onError: (err: any) => toast.error("Erro ao atribuir: " + err.message),
+  });
+
+
 
   const reopenTicketMutation = useMutation({
     mutationFn: async () => {
@@ -412,9 +519,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
   const [resolution, setResolution] = useState("");
+  const [closureNotes, setClosureNotes] = useState("");
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [selectedTechnician, setSelectedTechnician] = useState<string>("");
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
+
 
   if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
   if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
@@ -501,8 +612,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <label className="text-sm font-bold uppercase tracking-wider opacity-70">Ações Realizadas / Procedimentos</label>
-                    <Textarea 
-                      placeholder="Descreva o que foi feito passo a passo..." 
+
+                    <Textarea
+                      placeholder="Descreva o que foi feito passo a passo..."
                       value={procedimentos || ticket.atendimento_procedimentos || ""}
                       onChange={(e) => setProcedimentos(e.target.value)}
                       className="min-h-[120px] bg-muted/30"
@@ -510,24 +622,37 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-bold uppercase tracking-wider opacity-70">Solução Definitiva</label>
-                    <Textarea 
-                      placeholder="Qual foi o desfecho final que resolveu o problema?" 
+                    <Textarea
+                      placeholder="Qual foi o desfecho final que resolveu o problema?"
                       value={resolution}
                       onChange={(e) => setResolution(e.target.value)}
                       className="min-h-[100px] border-green-200 focus:border-green-500 bg-green-50/10"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold uppercase tracking-wider text-red-600">
+                      Motivo / Observações do Encerramento <span className="text-red-600">*</span>
+                    </label>
+                    <Textarea
+                      placeholder="Informe o motivo do encerramento e observações finais (obrigatório)..."
+                      value={closureNotes}
+                      onChange={(e) => setClosureNotes(e.target.value)}
+                      className="min-h-[90px] border-red-200 focus:border-red-500 bg-red-50/10"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Campo obrigatório. Será enviado ao solicitante por e-mail e registrado no histórico do chamado.
+                    </p>
+                  </div>
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setIsCloseDialogOpen(false)}>Cancelar</Button>
-                  <Button 
+                  <Button
                     className="bg-green-600 hover:bg-green-700"
-                    disabled={!resolution.trim() || !procedimentos.trim() || closeTicketMutation.isPending}
+                    disabled={!resolution.trim() || !procedimentos.trim() || !closureNotes.trim() || closeTicketMutation.isPending}
                     onClick={async () => {
-                      // Primeiro atualizamos os procedimentos
                       await updateProceduresMutation.mutateAsync(procedimentos);
-                      // Depois fechamos o chamado com a resolução
-                      closeTicketMutation.mutate(resolution);
+                      closeTicketMutation.mutate({ resolution, closureNotes });
                       setIsCloseDialogOpen(false);
                     }}
                   >
@@ -539,6 +664,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           )}
         </div>
       </div>
+
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
@@ -677,12 +803,67 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             <TabsContent value="history" className="mt-4">
               <Card>
                 <CardContent className="pt-6">
-                  <p className="text-center py-8 text-muted-foreground italic">
-                    Funcionalidade de histórico completo em desenvolvimento...
-                  </p>
+                  {!history || history.length === 0 ? (
+                    <p className="text-center py-8 text-muted-foreground italic">
+                      Nenhum registro de histórico para este chamado ainda.
+                    </p>
+                  ) : (
+                    <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
+                      {history.map((h: any) => {
+                        const actionLabels: Record<string, { label: string; color: string }> = {
+                          chamado_fechado: { label: "Chamado Fechado", color: "bg-green-100 text-green-700 border-green-300" },
+                          tecnico_atribuido: { label: "Técnico Atribuído", color: "bg-indigo-100 text-indigo-700 border-indigo-300" },
+                          atendimento_iniciado: { label: "Atendimento Iniciado", color: "bg-orange-100 text-orange-700 border-orange-300" },
+                          comentario: { label: "Comentário", color: "bg-blue-100 text-blue-700 border-blue-300" },
+                          comentario_falhou: { label: "Falha em Comentário", color: "bg-red-100 text-red-700 border-red-300" },
+                          notificacao_enviada: { label: "Notificação Enviada", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+                          notificacao_falhou: { label: "Falha em Notificação", color: "bg-red-100 text-red-700 border-red-300" },
+                          notificacao_ignorada: { label: "Notificação Ignorada", color: "bg-yellow-100 text-yellow-700 border-yellow-300" },
+                          resolvido: { label: "Resolvido", color: "bg-green-100 text-green-700 border-green-300" },
+                          created: { label: "Chamado Aberto", color: "bg-purple-100 text-purple-700 border-purple-300" },
+                        };
+                        const meta = actionLabels[h.action] || { label: h.action, color: "bg-muted text-foreground border-border" };
+                        const details = h.details;
+                        const message = typeof details === "string" ? details : details?.message;
+                        return (
+                          <div key={h.id} className="border rounded-lg p-3 bg-card hover:bg-muted/30 transition-colors">
+                            <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
+                              <Badge variant="outline" className={meta.color}>
+                                {meta.label}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {format(new Date(h.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                              <User className="h-3 w-3" />
+                              <span>{h.actor?.full_name || h.actor?.email || "Sistema"}</span>
+                            </div>
+                            {message && (
+                              <p className="text-sm mt-1">{message}</p>
+                            )}
+                            {details && typeof details === "object" && (details.closure_notes || details.solution || details.recipient_email) && (
+                              <div className="mt-2 space-y-1 text-xs bg-muted/40 rounded p-2">
+                                {details.closure_notes && (
+                                  <div><span className="font-semibold">Observações:</span> {details.closure_notes}</div>
+                                )}
+                                {details.solution && (
+                                  <div><span className="font-semibold">Solução:</span> {details.solution}</div>
+                                )}
+                                {details.recipient_email && (
+                                  <div><span className="font-semibold">Destinatário:</span> {details.recipient_email}</div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
+
           </Tabs>
         </div>
 
@@ -778,15 +959,22 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             </CardHeader>
             <CardContent>
               {ticket.assigned_to ? (
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={ticket.technician?.avatar_url || ""} />
-                    <AvatarFallback>{ticket.technician?.full_name?.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium">{ticket.technician?.full_name}</p>
-                    <p className="text-xs text-muted-foreground">Técnico Responsável</p>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={ticket.technician?.avatar_url || ""} />
+                      <AvatarFallback>{ticket.technician?.full_name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">{ticket.technician?.full_name}</p>
+                      <p className="text-xs text-muted-foreground">Técnico Responsável</p>
+                    </div>
                   </div>
+                  {isTechnician && ticket.status !== "fechado" && ticket.status !== "resolvido" && ticket.status !== "cancelado" && (
+                    <Button variant="outline" size="sm" className="w-full" onClick={() => setIsAssignDialogOpen(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" /> Reatribuir Técnico
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="text-center py-4 space-y-3">
@@ -794,16 +982,64 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                     <User className="h-6 w-6 text-muted-foreground/50" />
                   </div>
                   <p className="text-sm text-muted-foreground">Aguardando atribuição de técnico</p>
-                  {(user?.job_title === 'tecnico' || user?.job_title === 'administrador') && (
-                    <Button variant="outline" size="sm" className="w-full" onClick={() => startServiceMutation.mutate()}>
-                      Assumir Chamado
-                    </Button>
+                  {isTechnician && (
+                    <div className="space-y-2">
+                      <Button variant="outline" size="sm" className="w-full" onClick={() => startServiceMutation.mutate()}>
+                        Assumir Chamado
+                      </Button>
+                      <Button variant="default" size="sm" className="w-full" onClick={() => setIsAssignDialogOpen(true)}>
+                        <UserPlus className="mr-2 h-4 w-4" /> Atribuir a Outro Técnico
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
+
+          <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Atribuir Chamado a um Técnico</DialogTitle>
+                <DialogDescription>
+                  Selecione o técnico responsável por este chamado. O técnico será notificado por e-mail.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-2">
+                <label className="text-sm font-semibold">Técnico Responsável</label>
+                <Select value={selectedTechnician} onValueChange={setSelectedTechnician}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um técnico..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {technicians?.map((t: any) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.full_name || t.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsAssignDialogOpen(false)}>Cancelar</Button>
+                <Button
+                  disabled={!selectedTechnician || assignTicketMutation.isPending}
+                  onClick={() => {
+                    assignTicketMutation.mutate(selectedTechnician, {
+                      onSuccess: () => {
+                        setIsAssignDialogOpen(false);
+                        setSelectedTechnician("");
+                      },
+                    });
+                  }}
+                >
+                  Confirmar Atribuição
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
+
       </div>
     </div>
   );
