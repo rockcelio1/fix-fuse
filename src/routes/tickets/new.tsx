@@ -1,42 +1,38 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { emailService } from "@/utils/emailService";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { 
-  Form, 
-  FormControl, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
   FormMessage,
-  FormDescription
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Send, Info, User, Bot, Sparkles, AlertCircle, RefreshCw, Users } from "lucide-react";
+import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { browserNotifications } from "@/utils/browserNotifications";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
-import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFormDraft } from "@/hooks/use-persistence";
-import { 
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -45,32 +41,68 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
 
 const threeWordsValidator = (val: string) => {
   if (!val) return false;
-  const words = val.trim().split(/\s+/).filter(word => word.length > 0);
+  const words = val.trim().split(/\s+/).filter((w) => w.length > 0);
   return words.length >= 3;
 };
 
 const ticketSchema = z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
-  problem_description: z.string().refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o problema ou sugestão"),
-  problem_cause: z.string().refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o que causa o problema"),
-  desired_solution: z.string().refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre como gostaria que fosse"),
-  category_id: z.string({ required_error: "Selecione uma categoria" }),
-  subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }),
+  problem_description: z
+    .string()
+    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o problema"),
+  problem_cause: z
+    .string()
+    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o que causa o problema"),
+  desired_solution: z
+    .string()
+    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre como gostaria que fosse"),
+  category_id: z.string({ required_error: "Selecione uma categoria" }).min(1, "Selecione uma categoria"),
+  subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }).min(1, "Selecione uma subcategoria"),
   urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
   location: z.string().optional(),
-  tried_solutions: z.string().optional(),
-  requester_type: z.enum(["self", "other"]),
-  full_name: z.string().min(3, "Nome completo é obrigatório"),
-  job_title: z.string().min(2, "Função/Cargo é obrigatória"),
-  phone: z.string().min(8, "Telefone/Ramal é obrigatório"),
-  requester_email: z.string().email("E-mail inválido").optional().or(z.literal("")),
+  full_name: z
+    .string()
+    .trim()
+    .min(3, "Informe o nome completo (nome e sobrenome)")
+    .refine(
+      (v) => v.trim().split(/\s+/).filter((w) => w.length >= 2).length >= 2,
+      "Informe pelo menos nome e sobrenome",
+    ),
+  job_title: z.string().trim().min(2, "Informe o cargo exercido"),
+  phone: z
+    .string()
+    .regex(/^\d{4}-\d{4}$/, "Telefone deve estar no padrão xxxx-xxxx (DDD 27 já incluso)"),
+  patrimony: z
+    .string()
+    .regex(
+      /^\d{6}$/,
+      "São necessários 6 algarismos do número do patrimônio, incluindo os zeros",
+    ),
+  location_unit: z.enum(["vale", "sede"], { required_error: "Selecione onde você está alocado: Vale ou Sede" }),
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
+
+// Formata o telefone no padrão xxxx-xxxx automaticamente
+function formatLocalPhone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+}
+
+// Mantém somente dígitos, máx. 6
+function formatPatrimony(value: string) {
+  return value.replace(/\D/g, "").slice(0, 6);
+}
+
+// Classe que pisca em vermelho quando há erro
+const errorRing =
+  "border-destructive ring-2 ring-destructive/50 animate-pulse focus-visible:ring-destructive";
 
 export default function NewTicketPage() {
   const navigate = useNavigate();
@@ -78,13 +110,16 @@ export default function NewTicketPage() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [showAIPrompt, setShowAIPrompt] = useState(true);
-  const [pendingEvaluation, setPendingEvaluation] = useState<any>(null);
-  const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>("new_ticket", {});
+  const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>(
+    "new_ticket",
+    {},
+  );
   const [showDraftDialog, setShowDraftDialog] = useState(false);
-  const [viewTicketId, setViewTicketId] = useState<string | null>(null);
+  const [recentTitles, setRecentTitles] = useState<string[]>([]);
 
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
+    mode: "onChange",
     defaultValues: {
       title: "",
       problem_description: "",
@@ -93,60 +128,53 @@ export default function NewTicketPage() {
       urgency: "media",
       impact: "medio",
       location: "",
-      tried_solutions: "",
-      requester_type: "self",
       full_name: "",
       job_title: "",
       phone: "",
-      requester_email: "",
+      patrimony: "",
+      location_unit: undefined as any,
     },
   });
 
-  const { data: viewTicketData } = useQuery({
-    queryKey: ["ticket_preview", viewTicketId],
-    queryFn: async () => {
-      if (!viewTicketId) return null;
-      const { data, error } = await supabase
-        .from("tickets")
-        .select(`
-          *,
-          category:ticket_categories(name),
-          subcategory:ticket_subcategories(name)
-        `)
-        .eq("id", viewTicketId)
-        .single();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!viewTicketId,
-  });
+  const { formState } = form;
+  const errors = formState.errors;
 
-  const checkPendingEvaluation = async () => {
+  // Carrega perfil persistido (cargo, telefone, patrimônio, unidade e últimos títulos)
+  useEffect(() => {
     if (!user) return;
-    const { data } = await supabase
-      .from("tickets")
-      .select("id, ticket_number, title")
-      .eq("user_id", user.id)
-      .in("status", ["resolvido", "fechado"])
-      .order("created_at", { ascending: false });
+    (async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name, job_title, phone, patrimony, location_unit, last_ticket_titles")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!data) return;
+      const p: any = data;
+      setRecentTitles(Array.isArray(p.last_ticket_titles) ? p.last_ticket_titles : []);
+      const cur = form.getValues();
+      form.reset({
+        ...cur,
+        full_name: cur.full_name || p.full_name || "",
+        job_title: cur.job_title || p.job_title || "",
+        phone: cur.phone || (p.phone ? formatLocalPhone(p.phone) : ""),
+        patrimony: cur.patrimony || p.patrimony || "",
+        location_unit: (cur.location_unit || (p.location_unit as any) || undefined) as any,
+      });
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
-    if (data && data.length > 0) {
-      for (const ticket of data) {
-        const { data: evalData } = await supabase
-          .from("ticket_evaluations")
-          .select("id")
-          .eq("ticket_id", ticket.id)
-          .maybeSingle();
-        if (!evalData) {
-          setPendingEvaluation(ticket);
-          return;
-        }
-      }
+  useEffect(() => {
+    if (draft && Object.keys(draft).length > 0 && !showForm) {
+      setShowDraftDialog(true);
     }
-    setPendingEvaluation(null);
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  useEffect(() => { checkPendingEvaluation(); }, [user]);
+  useEffect(() => {
+    const sub = form.watch((v) => saveDraft(v as Partial<TicketFormValues>));
+    return () => sub.unsubscribe();
+  }, [form, saveDraft]);
 
   const handleRestoreDraft = () => {
     if (draft) {
@@ -156,28 +184,6 @@ export default function NewTicketPage() {
     }
     setShowDraftDialog(false);
   };
-
-  useEffect(() => {
-    if (draft && Object.keys(draft).length > 0 && !showForm) {
-      setShowDraftDialog(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    const subscription = form.watch((value) => saveDraft(value as Partial<TicketFormValues>));
-    return () => subscription.unsubscribe();
-  }, [form.watch, saveDraft]);
-
-  useEffect(() => {
-    if (user && !draft) {
-      form.reset({
-        ...form.getValues(),
-        full_name: user.full_name || "",
-        job_title: user.job_title || "",
-        phone: user.phone || "",
-      });
-    }
-  }, [user, form, draft]);
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -211,56 +217,69 @@ export default function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      const fullDescription = `
-RELATO DO PROBLEMA:
-${values.problem_description}
-
-CAUSA:
-${values.problem_cause}
-
-DESEJO:
-${values.desired_solution}
-`;
+      const phoneFull = `(27) ${values.phone}`;
+      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nCAUSA:\n${values.problem_cause}\n\nDESEJO:\n${values.desired_solution}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
       const { data, error } = await supabase.rpc("create_ticket_with_notification", {
         p_title: values.title,
-        p_description: fullDescription,
+        p_description: description,
         p_category_id: values.category_id,
         p_subcategory_id: values.subcategory_id,
         p_urgency: values.urgency,
         p_impact: values.impact,
         p_user_id: user.id,
-        p_location: values.location,
-        p_tried_solutions: values.tried_solutions,
+        p_location: values.location || (values.location_unit === "vale" ? "Vale" : "Sede"),
+        p_tried_solutions: undefined,
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
-        p_requester_phone: values.phone
+        p_requester_phone: phoneFull,
       });
-
       if (error) throw error;
+
+      // Atualiza perfil com dados persistentes e últimos títulos
+      const nextTitles = [
+        values.title,
+        ...recentTitles.filter((t) => t.toLowerCase() !== values.title.toLowerCase()),
+      ].slice(0, 10);
+
+      await supabase
+        .from("profiles")
+        .update({
+          full_name: values.full_name,
+          job_title: values.job_title,
+          phone: phoneFull,
+          patrimony: values.patrimony,
+          location_unit: values.location_unit,
+          last_ticket_titles: nextTitles,
+        } as any)
+        .eq("id", user.id);
+
       return data;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       toast.success("Chamado aberto com sucesso!");
-      
-      // Invalidação imediata de queries relacionadas
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      
       discardDraft();
       navigate("/chamados");
     },
-    onError: (error: any) => toast.error("Erro ao abrir chamado: " + error.message),
+    onError: (e: any) => toast.error("Erro ao abrir chamado: " + e.message),
   });
+
+  const onInvalid = () => {
+    const firstMsg = Object.values(errors)[0]?.message as string | undefined;
+    toast.error(firstMsg || "Verifique os campos destacados em vermelho.");
+  };
 
   const handleAIApproval = (data: { title: string; description: string }) => {
     form.setValue("title", data.title);
-    // When coming from AI, we'll put the description in the first field and let user split it
     form.setValue("problem_description", data.description);
     setShowForm(true);
     toast.info("Formulário liberado. Por favor, preencha os detalhes.");
   };
+
+  const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
@@ -271,37 +290,54 @@ ${values.desired_solution}
             <DialogDescription>Deseja continuar de onde parou?</DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex gap-2">
-            <Button variant="outline" onClick={() => { discardDraft(); setShowDraftDialog(false); }}>Descartar</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                discardDraft();
+                setShowDraftDialog(false);
+              }}
+            >
+              Descartar
+            </Button>
             <Button onClick={handleRestoreDraft}>Continuar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         className="flex items-center justify-between"
       >
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10" onClick={() => navigate("/chamados")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full hover:bg-primary/10"
+            onClick={() => navigate("/chamados")}
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight facom-text-shimmer">Novo Chamado</h1>
-            <p className="text-muted-foreground font-medium uppercase text-xs tracking-widest mt-1 opacity-70">Central de Serviços FACOM</p>
+            <h1 className="text-3xl font-extrabold tracking-tight facom-text-shimmer">
+              Novo Chamado
+            </h1>
+            <p className="text-muted-foreground font-medium uppercase text-xs tracking-widest mt-1 opacity-70">
+              Central de Serviços FACOM
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           {showForm && (
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="rounded-xl border-primary/20 bg-primary/5 hover:bg-primary/10 font-bold w-fit px-4 whitespace-nowrap"
               onClick={() => {
                 setShowForm(false);
                 setShowAIPrompt(false);
               }}
             >
-              <Bot className="w-4 h-4 mr-2 shrink-0" /> 
+              <Bot className="w-4 h-4 mr-2 shrink-0" />
               <span>Assistente Virtual</span>
             </Button>
           )}
@@ -310,27 +346,39 @@ ${values.desired_solution}
 
       <AnimatePresence mode="wait">
         {showAIPrompt ? (
-          <motion.div key="ai-prompt" className="flex flex-col items-center justify-center space-y-8 py-12">
-            <div className="bg-primary/10 p-6 rounded-full"><Bot className="h-16 w-16 text-primary animate-bounce" /></div>
+          <motion.div
+            key="ai-prompt"
+            className="flex flex-col items-center justify-center space-y-8 py-12"
+          >
+            <div className="bg-primary/10 p-6 rounded-full">
+              <Bot className="h-16 w-16 text-primary animate-bounce" />
+            </div>
             <div className="text-center space-y-4 max-w-lg">
-              <h2 className="text-2xl font-black uppercase tracking-tight">Converse com a IA antes de abrir o chamado</h2>
-              <p className="text-muted-foreground font-medium italic">Nosso assistente pode resolver seu problema instantaneamente.</p>
+              <h2 className="text-2xl font-black uppercase tracking-tight">
+                Converse com a IA antes de abrir o chamado
+              </h2>
+              <p className="text-muted-foreground font-medium italic">
+                Nosso assistente pode resolver seu problema instantaneamente.
+              </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg items-center">
-              <Button 
-                variant="default" 
-                size="lg" 
+              <Button
+                variant="default"
+                size="lg"
                 className="flex-1 h-auto py-6 font-black uppercase tracking-widest bg-primary shadow-lg text-xl border-none"
                 onClick={() => setShowAIPrompt(false)}
               >
                 <Bot className="mr-3 h-8 w-8" />
                 <span>ASSISTENTE VIRTUAL</span>
               </Button>
-              <Button 
-                variant="outline" 
-                size="lg" 
+              <Button
+                variant="outline"
+                size="lg"
                 className="flex-1 h-auto py-6 font-bold uppercase tracking-widest border-primary/20"
-                onClick={() => { setShowAIPrompt(false); setShowForm(true); }}
+                onClick={() => {
+                  setShowAIPrompt(false);
+                  setShowForm(true);
+                }}
               >
                 Abrir chamado direto
               </Button>
@@ -338,9 +386,11 @@ ${values.desired_solution}
           </motion.div>
         ) : !showForm ? (
           <motion.div key="ai-step" className="space-y-6">
-             <Alert className="bg-primary/5 border-primary/20 glass-card">
+            <Alert className="bg-primary/5 border-primary/20 glass-card">
               <Sparkles className="h-5 w-5 text-primary" />
-              <AlertTitle className="text-primary font-bold">Fluxo Inteligente de Atendimento</AlertTitle>
+              <AlertTitle className="text-primary font-bold">
+                Fluxo Inteligente de Atendimento
+              </AlertTitle>
               <AlertDescription className="text-sm font-medium opacity-80">
                 Para garantir a melhor solução, converse primeiro com nosso Assistente Técnico.
               </AlertDescription>
@@ -350,93 +400,293 @@ ${values.desired_solution}
         ) : (
           <motion.div key="form-step">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit((v) => createTicketMutation.mutate(v))} className="space-y-8">
+              <form
+                onSubmit={form.handleSubmit(
+                  (v) => createTicketMutation.mutate(v),
+                  onInvalid,
+                )}
+                className="space-y-8"
+              >
+                {/* SOLICITANTE */}
                 <Card className="glass-card overflow-hidden border-none shadow-xl">
                   <div className="h-2 bg-gradient-to-r from-facom-orange via-facom-yellow to-facom-blue" />
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-3 text-xl font-bold"><Users className="h-6 w-6 text-primary" /> Solicitante</CardTitle>
+                    <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                      <Users className="h-6 w-6 text-primary" /> Solicitante
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <FormField control={form.control} name="full_name" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">Nome Completo</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                      <FormField control={form.control} name="job_title" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">Cargo</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                      <FormField control={form.control} name="phone" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">Telefone</FormLabel>
-                          <FormControl><Input {...field} /></FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="full_name"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              Nome Completo <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="Ex: Maria Silva"
+                                className={cn(fieldState.invalid && errorRing)}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-[10px] uppercase opacity-60">
+                              Informe nome e sobrenome.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="job_title"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              Cargo Exercido <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                placeholder="Ex: Analista Administrativo"
+                                className={cn(fieldState.invalid && errorRing)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              Telefone <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <div
+                                className={cn(
+                                  "flex items-center rounded-md border border-input bg-transparent shadow-sm focus-within:ring-1 focus-within:ring-ring overflow-hidden",
+                                  fieldState.invalid &&
+                                    "border-destructive ring-2 ring-destructive/50 animate-pulse",
+                                )}
+                              >
+                                <span className="px-3 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
+                                  (27)
+                                </span>
+                                <input
+                                  inputMode="numeric"
+                                  placeholder="xxxx-xxxx"
+                                  maxLength={9}
+                                  value={field.value}
+                                  onChange={(e) => field.onChange(formatLocalPhone(e.target.value))}
+                                  onBlur={field.onBlur}
+                                  className="flex-1 bg-transparent px-3 py-2 text-base md:text-sm outline-none"
+                                />
+                              </div>
+                            </FormControl>
+                            <FormDescription className="text-[10px] uppercase opacity-60">
+                              O DDD (27) já está preenchido. Digite no padrão xxxx-xxxx.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="patrimony"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              Patrimônio FACOM <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                inputMode="numeric"
+                                placeholder="Ex: 001234"
+                                maxLength={6}
+                                onChange={(e) => field.onChange(formatPatrimony(e.target.value))}
+                                className={cn(
+                                  "tracking-widest font-mono",
+                                  fieldState.invalid && errorRing,
+                                )}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-[10px] uppercase opacity-60">
+                              São necessários 6 algarismos do número, incluindo os zeros.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="location_unit"
+                      render={({ field, fieldState }) => (
+                        <FormItem
+                          className={cn(
+                            "rounded-md p-3 border",
+                            fieldState.invalid
+                              ? "border-destructive ring-2 ring-destructive/40 animate-pulse"
+                              : "border-input",
+                          )}
+                        >
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">
+                            Onde você está alocado?{" "}
+                            <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              value={field.value}
+                              onValueChange={field.onChange}
+                              className="flex gap-6 mt-2"
+                            >
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <RadioGroupItem value="vale" id="loc-vale" />
+                                <span className="font-medium">Vale</span>
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <RadioGroupItem value="sede" id="loc-sede" />
+                                <span className="font-medium">Sede</span>
+                              </label>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </CardContent>
                 </Card>
 
+                {/* DETALHES */}
                 <Card className="glass-card border-none shadow-xl">
                   <CardHeader>
-                    <CardTitle className="text-xl font-bold flex items-center gap-3"><AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência</CardTitle>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3">
+                      <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <FormField control={form.control} name="title" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold uppercase opacity-70">Título / Assunto</FormLabel>
-                        <FormControl><Input {...field} placeholder="Ex: Sem acesso ao sistema" /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field, fieldState }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">
+                            Título / Assunto <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder="Ex: Sem acesso ao sistema"
+                              list={recentTitles.length ? titleSuggestionsId : undefined}
+                              className={cn(fieldState.invalid && errorRing)}
+                            />
+                          </FormControl>
+                          {recentTitles.length > 0 && (
+                            <datalist id={titleSuggestionsId}>
+                              {recentTitles.map((t) => (
+                                <option key={t} value={t} />
+                              ))}
+                            </datalist>
+                          )}
+                          {recentTitles.length > 0 && (
+                            <FormDescription className="text-[10px] uppercase opacity-60">
+                              Sugestões dos seus {recentTitles.length} últimos títulos disponíveis.
+                            </FormDescription>
+                          )}
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                       <FormField control={form.control} name="category_id" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">Categoria</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                              {categories?.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
-                      <FormField control={form.control} name="subcategory_id" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">Subcategoria</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!selectedCategory}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                              {subcategories?.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )} />
+                      <FormField
+                        control={form.control}
+                        name="category_id"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              Categoria <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger className={cn(fieldState.invalid && errorRing)}>
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {categories?.map((c) => (
+                                  <SelectItem key={c.id} value={c.id}>
+                                    {c.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="subcategory_id"
+                        render={({ field, fieldState }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              Subcategoria <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              disabled={!selectedCategory}
+                            >
+                              <FormControl>
+                                <SelectTrigger className={cn(fieldState.invalid && errorRing)}>
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {subcategories?.map((s) => (
+                                  <SelectItem key={s.id} value={s.id}>
+                                    {s.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
 
                     <FormField
                       control={form.control}
                       name="problem_description"
-                      render={({ field }) => (
+                      render={({ field, fieldState }) => (
                         <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">Relate o problema ou sugestão</FormLabel>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">
+                            Relate o problema ou sugestão
+                          </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
                             Mínimo de 3 palavras para um relato detalhado.
                           </FormDescription>
                           <FormControl>
-                            <Textarea 
-                              {...field} 
+                            <Textarea
+                              {...field}
                               placeholder="Descreva aqui o que está acontecendo..."
-                              className="min-h-[100px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none"
+                              className={cn(
+                                "min-h-[100px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
+                                fieldState.invalid && errorRing,
+                              )}
                             />
                           </FormControl>
                           <FormMessage />
@@ -447,17 +697,22 @@ ${values.desired_solution}
                     <FormField
                       control={form.control}
                       name="problem_cause"
-                      render={({ field }) => (
+                      render={({ field, fieldState }) => (
                         <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">O que causa o problema?</FormLabel>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">
+                            O que causa o problema?
+                          </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
                             Mínimo de 3 palavras explicando a causa.
                           </FormDescription>
                           <FormControl>
-                            <Textarea 
-                              {...field} 
+                            <Textarea
+                              {...field}
                               placeholder="Explique o que você acha que está causando isso..."
-                              className="min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none"
+                              className={cn(
+                                "min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
+                                fieldState.invalid && errorRing,
+                              )}
                             />
                           </FormControl>
                           <FormMessage />
@@ -468,55 +723,24 @@ ${values.desired_solution}
                     <FormField
                       control={form.control}
                       name="desired_solution"
-                      render={({ field }) => (
+                      render={({ field, fieldState }) => (
                         <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">Como gostaria que fosse?</FormLabel>
+                          <FormLabel className="text-xs font-bold uppercase text-primary">
+                            Como gostaria que fosse?
+                          </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
                             Mínimo de 3 palavras sobre a solução desejada.
                           </FormDescription>
                           <FormControl>
-                            <Textarea 
-                              {...field} 
+                            <Textarea
+                              {...field}
                               placeholder="Descreva a solução ou o comportamento esperado..."
-                              className="min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none"
+                              className={cn(
+                                "min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
+                                fieldState.invalid && errorRing,
+                              )}
                             />
                           </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="problem_cause"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">O que causa o problema</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              {...field} 
-                              className="min-h-[100px]" 
-                              placeholder="O que você acha que desencadeia isso? (mínimo 3 palavras)" 
-                            />
-                          </FormControl>
-                          <FormDescription className="text-[10px] font-bold">Obrigatório informar pelo menos 3 palavras.</FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="desired_solution"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">Como gostaria que fosse</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              {...field} 
-                              className="min-h-[100px]" 
-                              placeholder="Qual o resultado esperado? (mínimo 3 palavras)" 
-                            />
-                          </FormControl>
-                          <FormDescription className="text-[10px] font-bold">Obrigatório informar pelo menos 3 palavras.</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -525,38 +749,60 @@ ${values.desired_solution}
                 </Card>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                   <Card className="glass-card p-6">
-                    <FormField control={form.control} name="urgency" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold uppercase opacity-70">Urgência</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                          <SelectContent>
-                            <SelectItem value="baixa">Baixa</SelectItem>
-                            <SelectItem value="media">Média</SelectItem>
-                            <SelectItem value="alta">Alta</SelectItem>
-                            <SelectItem value="critica">Crítica</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormItem>
-                    )} />
+                  <Card className="glass-card p-6">
+                    <FormField
+                      control={form.control}
+                      name="urgency"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">
+                            Urgência
+                          </FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="baixa">Baixa</SelectItem>
+                              <SelectItem value="media">Média</SelectItem>
+                              <SelectItem value="alta">Alta</SelectItem>
+                              <SelectItem value="critica">Crítica</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
                   </Card>
                   <Card className="glass-card p-6">
-                     <FormField control={form.control} name="location" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold uppercase opacity-70">Localização</FormLabel>
-                        <FormControl><Input {...field} placeholder="Ex: Sala 101" /></FormControl>
-                      </FormItem>
-                    )} />
+                    <FormField
+                      control={form.control}
+                      name="location"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70">
+                            Localização (sala / setor)
+                          </FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Ex: Sala 101" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
                   </Card>
                 </div>
 
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={createTicketMutation.isPending}
                   className="w-full h-16 btn-3d-ai text-xl font-black"
                 >
-                  {createTicketMutation.isPending ? <RefreshCw className="animate-spin" /> : "ENVIAR CHAMADO"}
+                  {createTicketMutation.isPending ? (
+                    <RefreshCw className="animate-spin" />
+                  ) : (
+                    "ENVIAR CHAMADO"
+                  )}
                 </Button>
               </form>
             </Form>
