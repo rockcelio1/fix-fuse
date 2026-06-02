@@ -281,18 +281,57 @@ function MenuPermissionsManager() {
   const runDeleteDuplicates = async () => {
     setDedupRunning(true);
     setDedupResult(null);
+    setDedupSuccess(false);
+    setDedupProgress(5);
+    setDedupStatus("Iniciando verificação...");
+
+    // Progresso simulado enquanto a edge function processa
+    const progressTimer = setInterval(() => {
+      setDedupProgress((p) => (p < 90 ? p + Math.max(1, Math.round((90 - p) / 10)) : p));
+    }, 400);
+    const statusSteps = [
+      "Carregando contas de autenticação...",
+      "Carregando perfis e participantes...",
+      "Agrupando e-mails duplicados...",
+      "Removendo registros redundantes...",
+      "Finalizando limpeza...",
+    ];
+    let stepIdx = 0;
+    const statusTimer = setInterval(() => {
+      setDedupStatus(statusSteps[Math.min(stepIdx, statusSteps.length - 1)]);
+      stepIdx += 1;
+    }, 900);
+
     try {
-      const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "delete-duplicate-emails" },
+      // Chamada direta via fetch garantindo o token de autenticação do admin
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error("Sessão expirada. Faça login novamente.");
+
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/auth-v2`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ action: "delete-duplicate-emails" }),
       });
-      if (error || !data?.success) {
-        throw new Error(data?.error || error?.message || "Falha ao deletar e-mails duplicados.");
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.success) {
+        throw new Error(data?.error || `Falha ao deletar e-mails duplicados (HTTP ${resp.status}).`);
       }
+
+      setDedupProgress(100);
+      setDedupStatus("Concluído com sucesso!");
       setDedupResult({
         totalGroups: data.totalGroups || 0,
         totalRemoved: data.totalRemoved || 0,
         results: data.results || [],
       });
+      setDedupSuccess(true);
       if ((data.totalRemoved || 0) === 0) {
         toast.success("Nenhum e-mail duplicado encontrado.");
       } else {
@@ -301,9 +340,14 @@ function MenuPermissionsManager() {
         );
       }
       await loadAll();
+      // Esconde o "joinha" depois de 2.5s
+      setTimeout(() => setDedupSuccess(false), 2500);
     } catch (e: any) {
+      setDedupStatus(e?.message || "Falha ao deletar e-mails duplicados.");
       toast.error(e?.message || "Falha ao deletar e-mails duplicados.");
     } finally {
+      clearInterval(progressTimer);
+      clearInterval(statusTimer);
       setDedupRunning(false);
     }
   };
