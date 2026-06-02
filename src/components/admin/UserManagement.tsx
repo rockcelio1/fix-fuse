@@ -182,6 +182,11 @@ export function UserManagement() {
   };
 
   const handleDeleteUser = async (userId: string) => {
+    const target = (users || []).find((u: any) => u.id === userId);
+    if ((target?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) {
+      toast.error(`O administrador raiz ${LOCKED_ADMIN_EMAIL} não pode ser excluído.`);
+      return;
+    }
     if (!confirm("Tem certeza que deseja excluir permanentemente este usuário?")) return;
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
@@ -194,6 +199,7 @@ export function UserManagement() {
       toast.error(error.message);
     }
   };
+
 
   // Executa uma ação em massa chamando o backend uma vez por usuário,
   // atualizando barra de progresso em tempo real.
