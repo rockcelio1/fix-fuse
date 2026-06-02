@@ -24,6 +24,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
+import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
 
 // Lazy load components with error handling for chunk load failures
 const LoginComponent = safeLazy(() => import("./routes/login"));
