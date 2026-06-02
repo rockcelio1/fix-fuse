@@ -29,6 +29,11 @@ export default function EmailLogsPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState("all");
+  const [filterTemplate, setFilterTemplate] = useState("all");
+  const [filterDomain, setFilterDomain] = useState("all");
+  const [sortOrder, setSortOrder] = useState<"recent" | "az" | "za">("recent");
+  const [availableTemplates, setAvailableTemplates] = useState<string[]>([]);
+  const [availableDomains, setAvailableDomains] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
@@ -84,21 +89,54 @@ export default function EmailLogsPage() {
     try {
       let query = supabase
         .from("email_send_logs")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("*");
+
+      if (sortOrder === "recent") {
+        query = query.order("created_at", { ascending: false });
+      } else {
+        query = query.order("recipient_email", { ascending: sortOrder === "az" });
+      }
 
       if (filterStatus !== "all") {
         query = query.eq("status", filterStatus);
+      }
+
+      if (filterTemplate !== "all") {
+        query = query.eq("template_name", filterTemplate);
+      }
+
+      if (filterDomain !== "all") {
+        query = query.or(`recipient_email.ilike.%@${filterDomain},email_to.ilike.%@${filterDomain}`);
       }
 
       if (searchTerm) {
         query = query.ilike("email_to", `%${searchTerm}%`);
       }
 
-      const { data, error } = await query.limit(100);
+      const { data, error } = await query.limit(200);
 
       if (error) throw error;
-      setLogs(data || []);
+      const rows = data || [];
+      setLogs(rows);
+
+      // Compute distinct templates and domains from full result set (for filter dropdowns)
+      const tmpls = Array.from(
+        new Set(rows.map((r: any) => r.template_name).filter(Boolean))
+      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
+      const doms = Array.from(
+        new Set(
+          rows
+            .map((r: any) => (r.recipient_email || r.email_to || "").split("@")[1])
+            .filter(Boolean)
+        )
+      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
+      // Merge with previously discovered values so list doesn't shrink while filtering
+      setAvailableTemplates((prev) =>
+        Array.from(new Set([...(prev || []), ...tmpls])).sort((a, b) => a.localeCompare(b))
+      );
+      setAvailableDomains((prev) =>
+        Array.from(new Set([...(prev || []), ...doms])).sort((a, b) => a.localeCompare(b))
+      );
     } catch (error: any) {
       console.error("Erro ao buscar logs:", error);
       toast.error("Erro ao carregar os logs de e-mail.");
@@ -133,7 +171,7 @@ export default function EmailLogsPage() {
     };
 
     checkAdmin();
-  }, [filterStatus]);
+  }, [filterStatus, filterTemplate, filterDomain, sortOrder]);
 
   const handleResend = async (log: any) => {
 
@@ -260,8 +298,8 @@ export default function EmailLogsPage() {
           <Card className="glass-card border-primary/10">
 
         <CardHeader>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
+          <div className="flex flex-col md:flex-row md:flex-wrap gap-4">
+            <div className="relative flex-1 min-w-[220px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar por destinatário..."
@@ -272,7 +310,7 @@ export default function EmailLogsPage() {
               />
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[170px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -281,6 +319,38 @@ export default function EmailLogsPage() {
                 <SelectItem value="queued">Na fila</SelectItem>
                 <SelectItem value="failed">Falhas</SelectItem>
                 <SelectItem value="dlq">DLQ (Erro Crítico)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={filterTemplate} onValueChange={setFilterTemplate}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Tipo de e-mail" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Tipos</SelectItem>
+                {availableTemplates.map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterDomain} onValueChange={setFilterDomain}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Domínio" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Domínios</SelectItem>
+                {availableDomains.map((d) => (
+                  <SelectItem key={d} value={d}>@{d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recent">Mais recentes</SelectItem>
+                <SelectItem value="az">Destinatário (A → Z)</SelectItem>
+                <SelectItem value="za">Destinatário (Z → A)</SelectItem>
               </SelectContent>
             </Select>
           </div>
