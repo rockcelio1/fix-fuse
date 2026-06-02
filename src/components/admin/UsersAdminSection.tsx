@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ShieldCheck, Users, Search, CheckCircle2, XCircle, Lock, Unlock, Trash2 } from "lucide-react";
+import { Loader2, ShieldCheck, Users, Search, CheckCircle2, XCircle, Lock, Unlock, Trash2, ThumbsUp } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,6 +94,9 @@ function MenuPermissionsManager() {
 
   // Deduplicação de e-mails
   const [dedupRunning, setDedupRunning] = useState(false);
+  const [dedupProgress, setDedupProgress] = useState(0);
+  const [dedupStatus, setDedupStatus] = useState<string>("");
+  const [dedupSuccess, setDedupSuccess] = useState(false);
   const [dedupResult, setDedupResult] = useState<
     | {
         totalGroups: number;
@@ -277,18 +281,57 @@ function MenuPermissionsManager() {
   const runDeleteDuplicates = async () => {
     setDedupRunning(true);
     setDedupResult(null);
+    setDedupSuccess(false);
+    setDedupProgress(5);
+    setDedupStatus("Iniciando verificação...");
+
+    // Progresso simulado enquanto a edge function processa
+    const progressTimer = setInterval(() => {
+      setDedupProgress((p) => (p < 90 ? p + Math.max(1, Math.round((90 - p) / 10)) : p));
+    }, 400);
+    const statusSteps = [
+      "Carregando contas de autenticação...",
+      "Carregando perfis e participantes...",
+      "Agrupando e-mails duplicados...",
+      "Removendo registros redundantes...",
+      "Finalizando limpeza...",
+    ];
+    let stepIdx = 0;
+    const statusTimer = setInterval(() => {
+      setDedupStatus(statusSteps[Math.min(stepIdx, statusSteps.length - 1)]);
+      stepIdx += 1;
+    }, 900);
+
     try {
-      const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "delete-duplicate-emails" },
+      // Chamada direta via fetch garantindo o token de autenticação do admin
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error("Sessão expirada. Faça login novamente.");
+
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/auth-v2`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ action: "delete-duplicate-emails" }),
       });
-      if (error || !data?.success) {
-        throw new Error(data?.error || error?.message || "Falha ao deletar e-mails duplicados.");
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.success) {
+        throw new Error(data?.error || `Falha ao deletar e-mails duplicados (HTTP ${resp.status}).`);
       }
+
+      setDedupProgress(100);
+      setDedupStatus("Concluído com sucesso!");
       setDedupResult({
         totalGroups: data.totalGroups || 0,
         totalRemoved: data.totalRemoved || 0,
         results: data.results || [],
       });
+      setDedupSuccess(true);
       if ((data.totalRemoved || 0) === 0) {
         toast.success("Nenhum e-mail duplicado encontrado.");
       } else {
@@ -297,9 +340,14 @@ function MenuPermissionsManager() {
         );
       }
       await loadAll();
+      // Esconde o "joinha" depois de 2.5s
+      setTimeout(() => setDedupSuccess(false), 2500);
     } catch (e: any) {
+      setDedupStatus(e?.message || "Falha ao deletar e-mails duplicados.");
       toast.error(e?.message || "Falha ao deletar e-mails duplicados.");
     } finally {
+      clearInterval(progressTimer);
+      clearInterval(statusTimer);
       setDedupRunning(false);
     }
   };
@@ -372,6 +420,40 @@ function MenuPermissionsManager() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
+
+      {(dedupRunning || (dedupProgress > 0 && dedupProgress < 100)) && (
+        <div className="border rounded-md p-3 bg-background space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-foreground flex items-center gap-2">
+              <Loader2 className="h-3 w-3 animate-spin text-primary" />
+              {dedupStatus || "Processando..."}
+            </span>
+            <span className="text-muted-foreground tabular-nums">{dedupProgress}%</span>
+          </div>
+          <Progress value={dedupProgress} className="h-2" />
+        </div>
+      )}
+
+      {dedupSuccess && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setDedupSuccess(false)}
+        >
+          <div className="flex flex-col items-center gap-4 p-8 rounded-2xl bg-card border shadow-2xl animate-in zoom-in-50">
+            <div className="h-24 w-24 rounded-full bg-green-500/15 flex items-center justify-center">
+              <ThumbsUp className="h-14 w-14 text-green-600" />
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-semibold">Processo concluído!</div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Limpeza de e-mails duplicados finalizada com sucesso.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+
 
       {dedupResult && (
         <div className="border rounded-md p-3 bg-background">
