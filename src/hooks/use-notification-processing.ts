@@ -35,7 +35,7 @@ export function useNotificationProcessing() {
   useEffect(() => {
     load();
     const ch = supabase
-      .channel("notif-processing-cfg")
+      .channel(`notif-processing-cfg-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "app_settings", filter: `key=eq.${KEY}` },
