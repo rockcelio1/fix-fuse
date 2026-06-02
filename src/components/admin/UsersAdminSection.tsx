@@ -725,5 +725,115 @@ function MenuPermissionsManager() {
   );
 }
 
+function RolePermissionsManager() {
+  const { isAllowed, refresh, loading } = useRoleMenuPermissions();
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+
+  const togglePerm = async (role: string, menuKey: string, next: boolean) => {
+    const k = `${role}:${menuKey}`;
+    setSavingKey(k);
+    try {
+      const { data: authData } = await supabase.auth.getUser();
+      const actorId = authData?.user?.id ?? null;
+      const { error } = await (supabase as any)
+        .from("role_menu_permissions")
+        .upsert(
+          {
+            role,
+            menu_key: menuKey,
+            allowed: next,
+            updated_by: actorId,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "role,menu_key" }
+        );
+      if (error) throw error;
+      toast.success(
+        `Perfil "${role}" ${next ? "liberado" : "bloqueado"} para o menu "${menuKey}".`
+      );
+      refresh();
+    } catch (e: any) {
+      toast.error(e?.message || "Falha ao atualizar permissão do perfil.");
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-border bg-muted/30 p-4">
+        <h3 className="text-sm font-bold flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-primary" />
+          Permissões padrão por perfil de usuário
+        </h3>
+        <p className="text-xs text-muted-foreground mt-1">
+          Defina, para cada perfil, quais menus do sistema ficam visíveis por padrão. Usuários
+          herdam essas permissões automaticamente; ajustes individuais feitos na aba
+          "Permissões por menu" sempre têm prioridade.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="py-10 text-center">
+          <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary opacity-60" />
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50">
+              <tr>
+                <th className="text-left font-bold px-3 py-2 sticky left-0 bg-muted/50">Menu</th>
+                {SYSTEM_ROLES.map((r) => (
+                  <th key={r.value} className="text-center font-bold px-3 py-2 whitespace-nowrap">
+                    {r.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {SYSTEM_MENUS.map((menu) => (
+                <tr key={menu.key} className="border-t border-border">
+                  <td className="px-3 py-2 sticky left-0 bg-background font-medium">
+                    {menu.label}
+                    {menu.adminOnly && (
+                      <span className="ml-2 text-[10px] uppercase font-black text-muted-foreground">
+                        admin-only
+                      </span>
+                    )}
+                  </td>
+                  {SYSTEM_ROLES.map((r) => {
+                    const allowed = isAllowed(r.value, menu);
+                    const k = `${r.value}:${menu.key}`;
+                    const isSaving = savingKey === k;
+                    const isAdminRole = r.value === "administrador";
+                    return (
+                      <td key={r.value} className="text-center px-3 py-2">
+                        <div className="flex items-center justify-center gap-2">
+                          <Switch
+                            checked={allowed}
+                            disabled={isSaving || isAdminRole}
+                            onCheckedChange={(val) => togglePerm(r.value, menu.key, val)}
+                          />
+                          {isSaving && <Loader2 className="h-3 w-3 animate-spin" />}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground italic">
+        O perfil <strong>Administrador</strong> sempre tem acesso a todos os menus e não pode ser
+        bloqueado por este painel.
+      </p>
+    </div>
+  );
+}
+
 export default UsersAdminSection;
+
 
