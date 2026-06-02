@@ -36,6 +36,9 @@ export function NotificationBell() {
   const { settings, updateSettings, playNotificationSound, stopAllSounds, locked } = useNotificationSystem();
   const { intervals } = useAlertIntervals();
   const { user } = useCurrentUser();
+  const { paused: notificationsPaused } = useNotificationProcessing();
+  const pausedRef = useRef(false);
+  useEffect(() => { pausedRef.current = notificationsPaused; if (notificationsPaused) stopAllSounds(); }, [notificationsPaused, stopAllSounds]);
   const [hasNew, setHasNew] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
