@@ -1604,6 +1604,30 @@ export type Database = {
           },
         ]
       }
+      role_menu_permissions: {
+        Row: {
+          allowed: boolean
+          menu_key: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          allowed?: boolean
+          menu_key: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          allowed?: boolean
+          menu_key?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       sso_settings: {
         Row: {
           acs_url: string
