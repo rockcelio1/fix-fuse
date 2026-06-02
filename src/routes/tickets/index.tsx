@@ -407,16 +407,17 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-2">
                           <div className="hidden lg:flex items-center gap-1">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                              onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
-
-                              title="Alterar"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
+                            {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
+                                title="Alterar chamado"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
                             {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                               <Button 
                                 variant="ghost" 
