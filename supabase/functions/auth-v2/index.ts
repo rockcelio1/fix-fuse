@@ -11,6 +11,17 @@ const SIGNUP_EMAIL_FALLBACK_MESSAGE =
 const RESEND_EMAIL_FALLBACK_MESSAGE =
   "Não foi possível reenviar o código agora. Aguarde alguns minutos e tente novamente.";
 
+// Administrador raiz do sistema — não pode ser rebaixado nem excluído.
+const LOCKED_ADMIN_EMAIL = "cpd@facom.com.br";
+async function isLockedAdmin(client: any, userId: string): Promise<boolean> {
+  try {
+    const { data } = await client.auth.admin.getUserById(userId);
+    return (data?.user?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL;
+  } catch {
+    return false;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
