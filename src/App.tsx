@@ -250,6 +250,7 @@ function Layout() {
             </SidebarContent>
             <SidebarFooter className="p-4 border-t border-primary/5">
               <SidebarMenu>
+                <IssueReportButton variant="sidebar" />
                 <SidebarMenuItem>
                   <SidebarMenuButton 
                     tooltip="Configurações" 
@@ -263,6 +264,7 @@ function Layout() {
                     <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+
                 <SidebarMenuItem>
                   <SidebarMenuButton 
                     tooltip="Sair" 
