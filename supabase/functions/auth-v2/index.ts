@@ -73,9 +73,17 @@ serve(async (req) => {
         expires_at: expiresAt,
       });
 
-      await sendEmail(supabaseClient, email, fullName, otp);
+      const emailResult = await sendEmail(supabaseClient, email, fullName, otp, userId);
 
-      return new Response(JSON.stringify({ success: true, userId }), {
+      return new Response(JSON.stringify({
+        success: true,
+        userId,
+        emailSent: emailResult.success,
+        warning: emailResult.success ? undefined : SIGNUP_EMAIL_FALLBACK_MESSAGE,
+        nextStep: emailResult.success
+          ? "Digite o código recebido no seu e-mail para confirmar a conta."
+          : "Sua conta foi criada. Aguarde alguns minutos e use a opção Reenviar Código na tela de confirmação; se não chegar, acione o administrador.",
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -166,9 +174,14 @@ serve(async (req) => {
         expires_at: expiresAt,
       });
 
-      await sendEmail(supabaseClient, email, profile.full_name, otp);
+      const emailResult = await sendEmail(supabaseClient, email, profile.full_name, otp, profile.id);
 
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify({
+        success: emailResult.success,
+        emailSent: emailResult.success,
+        warning: emailResult.success ? undefined : RESEND_EMAIL_FALLBACK_MESSAGE,
+        error: emailResult.success ? undefined : RESEND_EMAIL_FALLBACK_MESSAGE,
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -199,7 +212,7 @@ serve(async (req) => {
         context: 'password_recovery'
       });
 
-      await invokeSendEmail(supabaseClient, buildEmailPayload({
+      const emailResult = await invokeSendEmail(supabaseClient, buildEmailPayload({
         to: email,
         type: "recuperacao_senha",
         name: profile.full_name,
@@ -207,7 +220,12 @@ serve(async (req) => {
         related_user_id: profile.id,
       }), "Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
 
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify({
+        success: emailResult.success,
+        emailSent: emailResult.success,
+        warning: emailResult.success ? undefined : "Não foi possível enviar o e-mail de recuperação agora. Aguarde alguns minutos e tente novamente.",
+        error: emailResult.success ? undefined : "Não foi possível enviar o e-mail de recuperação agora. Aguarde alguns minutos e tente novamente.",
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
