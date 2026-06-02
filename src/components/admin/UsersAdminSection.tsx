@@ -421,6 +421,40 @@ function MenuPermissionsManager() {
         </AlertDialog>
       </div>
 
+      {(dedupRunning || (dedupProgress > 0 && dedupProgress < 100)) && (
+        <div className="border rounded-md p-3 bg-background space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-foreground flex items-center gap-2">
+              <Loader2 className="h-3 w-3 animate-spin text-primary" />
+              {dedupStatus || "Processando..."}
+            </span>
+            <span className="text-muted-foreground tabular-nums">{dedupProgress}%</span>
+          </div>
+          <Progress value={dedupProgress} className="h-2" />
+        </div>
+      )}
+
+      {dedupSuccess && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setDedupSuccess(false)}
+        >
+          <div className="flex flex-col items-center gap-4 p-8 rounded-2xl bg-card border shadow-2xl animate-in zoom-in-50">
+            <div className="h-24 w-24 rounded-full bg-green-500/15 flex items-center justify-center">
+              <ThumbsUp className="h-14 w-14 text-green-600" />
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-semibold">Processo concluído!</div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Limpeza de e-mails duplicados finalizada com sucesso.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+
       {dedupResult && (
         <div className="border rounded-md p-3 bg-background">
           <div className="flex items-center justify-between mb-2">
