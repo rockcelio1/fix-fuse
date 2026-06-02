@@ -22,6 +22,8 @@ export default function SettingsPage() {
   const { user, role } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound } = useNotificationSystem();
   const navigate = useNavigate();
+  const brandingRelease = useFeatureRelease("settings.branding");
+  const usersRelease = useFeatureRelease("settings.users");
   const [preferences, setPreferences] = useState<any[]>([]);
   const [loadingPrefs, setLoadingPrefs] = useState(true);
 
