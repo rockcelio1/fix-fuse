@@ -249,6 +249,31 @@ export default function NewTicketPage() {
         } as any)
         .eq("id", user.id);
 
+      // Upload de anexos (até 5 MB cada) no bucket privado ticket-attachments
+      const ticketId = (data as any)?.id as string | undefined;
+      if (ticketId && attachments.length) {
+        for (const file of attachments) {
+          if (file.size > 5 * 1024 * 1024) continue;
+          const safeName = file.name.replace(/[^\w.\-]+/g, "_");
+          const path = `${ticketId}/${crypto.randomUUID()}-${safeName}`;
+          const { error: upErr } = await supabase.storage
+            .from("ticket-attachments")
+            .upload(path, file, { contentType: file.type || "application/octet-stream" });
+          if (upErr) {
+            console.error("[attachment] upload falhou", upErr);
+            continue;
+          }
+          await supabase.from("ticket_attachments").insert({
+            ticket_id: ticketId,
+            uploader_id: user.id,
+            storage_path: path,
+            file_name: file.name,
+            file_size: file.size,
+            mime_type: file.type || null,
+          } as any);
+        }
+      }
+
       return data;
     },
     onSuccess: () => {
