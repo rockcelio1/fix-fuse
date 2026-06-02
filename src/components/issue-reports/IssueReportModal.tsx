@@ -128,7 +128,7 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
         report_type: reportType,
         title: title.trim(),
         description: description.trim(),
-        priority,
+        priority: priority as "baixa" | "media" | "alta" | "critica",
         status: "novo" as const,
         current_route: location.pathname,
         current_url: window.location.href,
