@@ -340,13 +340,14 @@ export default function EditTicketPage() {
                 <Button 
                   type="submit" 
                   className="flex-1"
-                  disabled={updateTicketMutation.isPending}
+                  disabled={updateTicketMutation.isPending || isLocked}
                 >
                   <Save className="mr-2 h-4 w-4" /> Salvar Alterações
                 </Button>
               </div>
             </CardContent>
           </Card>
+          </fieldset>
         </form>
       </Form>
     </div>
