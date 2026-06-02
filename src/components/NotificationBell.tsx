@@ -103,6 +103,8 @@ export function NotificationBell() {
           setUnreadCount(c => c + 1);
           setHasNew(true);
 
+          if (pausedRef.current) return; // processamento pausado pelo admin
+
           // Toca a sirene padrão (contínua para relatórios de erro e chamados críticos)
           playNotificationSound(undefined, isIssue);
 
