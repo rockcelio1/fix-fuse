@@ -519,9 +519,13 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
   const [resolution, setResolution] = useState("");
+  const [closureNotes, setClosureNotes] = useState("");
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [selectedTechnician, setSelectedTechnician] = useState<string>("");
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
+
 
   if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
   if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
