@@ -6,6 +6,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const SIGNUP_EMAIL_FALLBACK_MESSAGE =
+  "Sua conta foi criada, mas não conseguimos enviar o e-mail de confirmação agora.";
+const RESEND_EMAIL_FALLBACK_MESSAGE =
+  "Não foi possível reenviar o código agora. Aguarde alguns minutos e tente novamente.";
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -289,22 +294,26 @@ serve(async (req) => {
   }
 });
 
-async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
+async function sendEmail(
+  supabaseClient: any,
+  recipientEmail: string,
+  fullName: string,
+  otp: string,
+  relatedUserId?: string | null,
+) {
   assertValidOtp(otp);
-  const subject = "Código de confirmação - FACOM Service Desk";
-  await invokeSendEmail(supabaseClient, {
+  return await invokeSendEmail(supabaseClient, buildEmailPayload({
     to: recipientEmail,
-    subject,
     type: "confirmacao_cadastro",
     name: fullName || "usuário",
     code: otp,
-    context: "confirmacao_cadastro",
-  }, "Erro ao enviar e-mail de confirmação.");
+    related_user_id: relatedUserId || undefined,
+  }), "Erro ao enviar e-mail de confirmação.");
 }
 
 async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const { error } = await supabaseClient.functions.invoke("send-email", {
+  const { data, error } = await supabaseClient.functions.invoke("send-email", {
     body,
     headers: {
       Authorization: `Bearer ${serviceKey}`,
@@ -312,8 +321,16 @@ async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown
   });
   if (error) {
     console.error("send-email invoke error:", error);
-    throw new Error(errorMessage);
+    await logEmailDeliveryFailure(supabaseClient, body, errorMessage, error);
+    return { success: false, error: errorMessage };
   }
+  if (data?.success === false) {
+    const message = typeof data.error === "string" && data.error.trim() ? data.error : errorMessage;
+    console.error("send-email returned failure:", data);
+    await logEmailDeliveryFailure(supabaseClient, body, message, data);
+    return { success: false, error: message };
+  }
+  return { success: true };
 }
 
 export function assertValidOtp(otp: unknown): asserts otp is string {
