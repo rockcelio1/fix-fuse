@@ -298,8 +298,8 @@ export default function EmailLogsPage() {
           <Card className="glass-card border-primary/10">
 
         <CardHeader>
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
+          <div className="flex flex-col md:flex-row md:flex-wrap gap-4">
+            <div className="relative flex-1 min-w-[220px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar por destinatário..."
@@ -310,7 +310,7 @@ export default function EmailLogsPage() {
               />
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[170px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -319,6 +319,38 @@ export default function EmailLogsPage() {
                 <SelectItem value="queued">Na fila</SelectItem>
                 <SelectItem value="failed">Falhas</SelectItem>
                 <SelectItem value="dlq">DLQ (Erro Crítico)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={filterTemplate} onValueChange={setFilterTemplate}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Tipo de e-mail" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Tipos</SelectItem>
+                {availableTemplates.map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterDomain} onValueChange={setFilterDomain}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Domínio" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Domínios</SelectItem>
+                {availableDomains.map((d) => (
+                  <SelectItem key={d} value={d}>@{d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recent">Mais recentes</SelectItem>
+                <SelectItem value="az">Destinatário (A → Z)</SelectItem>
+                <SelectItem value="za">Destinatário (Z → A)</SelectItem>
               </SelectContent>
             </Select>
           </div>
