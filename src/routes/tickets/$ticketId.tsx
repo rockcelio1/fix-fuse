@@ -356,21 +356,83 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
   const closeTicketMutation = useMutation({
-    mutationFn: async (payload: { resolution: string; closureNotes: string }) => {
+    mutationFn: async (payload: {
+      resolution: string;
+      closureNotes: string;
+      techOpinion: string;
+      publishToKb: boolean;
+      kbCategoryId: string | null;
+      kbTitle: string;
+      kbTags: string;
+    }) => {
       if (!user) throw new Error("Usuário não autenticado");
-      const { resolution, closureNotes } = payload;
+      const { resolution, closureNotes, techOpinion, publishToKb, kbCategoryId, kbTitle, kbTags } = payload;
+
+      let kbArticleId: string | null = null;
+
+      // Optional: publish to knowledge base FIRST so we can link the ticket to it
+      if (publishToKb) {
+        const tagList = kbTags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        // Always include ticket_number and category for indexing of similar future problems
+        if (ticket?.ticket_number) tagList.push(ticket.ticket_number);
+        if (ticket?.category?.name) tagList.push(ticket.category.name);
+
+        const articleContent = [
+          `# ${kbTitle || ticket?.title || "Solução"}`,
+          "",
+          `**Origem:** Chamado ${ticket?.ticket_number || ""}`,
+          ticket?.category?.name ? `**Categoria:** ${ticket.category.name}` : "",
+          "",
+          "## Problema relatado",
+          ticket?.description || "",
+          "",
+          "## Procedimentos executados",
+          procedimentos || ticket?.atendimento_procedimentos || "",
+          "",
+          "## Solução aplicada",
+          resolution,
+          "",
+          "## Parecer técnico",
+          techOpinion,
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        const { data: kb, error: kbErr } = await supabase
+          .from("knowledge_articles")
+          .insert({
+            title: kbTitle || ticket?.title || `Solução do chamado ${ticket?.ticket_number || ""}`,
+            content: articleContent,
+            category_id: kbCategoryId || null,
+            tags: Array.from(new Set(tagList)),
+            is_published: true,
+            status: "published",
+            author_id: user.id,
+            source_ticket_id: ticket?.id,
+            source_ticket_number: ticket?.ticket_number,
+          } as any)
+          .select("id")
+          .single();
+        if (kbErr) throw kbErr;
+        kbArticleId = kb?.id || null;
+      }
 
       const { error } = await supabase
         .from("tickets")
         .update({
           status: "resolvido",
           solution: resolution,
-          resolved_at: new Date().toISOString()
-        })
+          tech_opinion: techOpinion,
+          published_to_kb: publishToKb,
+          kb_article_id: kbArticleId,
+          resolved_at: new Date().toISOString(),
+        } as any)
         .eq("id", ticketId!);
       if (error) throw error;
 
-      // Registrar auditoria de fechamento no histórico
       const { error: histErr } = await supabase.from("ticket_history").insert({
         ticket_id: ticketId!,
         action: "chamado_fechado",
@@ -379,18 +441,26 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           message: `Chamado encerrado por ${user.full_name || user.email}`,
           closure_notes: closureNotes,
           solution: resolution,
+          tech_opinion: techOpinion,
+          published_to_kb: publishToKb,
+          kb_article_id: kbArticleId,
           closed_by: { id: user.id, name: user.full_name, email: user.email },
           closed_at: new Date().toISOString(),
         },
       });
       if (histErr) console.warn("[ticket] histórico de fechamento falhou:", histErr);
 
-      return { resolution, closureNotes };
+      return { resolution, closureNotes, kbArticleId };
     },
-    onSuccess: ({ resolution, closureNotes }) => {
+    onSuccess: ({ resolution, closureNotes, kbArticleId }) => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
-      toast.success("Chamado fechado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["knowledge_articles"] });
+      toast.success(
+        kbArticleId
+          ? "Chamado fechado e publicado na Base de Conhecimento!"
+          : "Chamado fechado com sucesso!",
+      );
 
       browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
 
@@ -402,7 +472,6 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           link: `/chamados/${ticket.id}`
         }).then();
 
-        // Enviar e-mail para o solicitante com status final e observações
         emailService.sendEmail({
           to: ticket.requester?.email,
           type: "chamado_resolvido",
