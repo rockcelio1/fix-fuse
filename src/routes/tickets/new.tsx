@@ -43,17 +43,17 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
-const threeWordsValidator = (val: string) => {
+const tenWordsValidator = (val: string) => {
   if (!val) return false;
   const words = val.trim().split(/\s+/).filter((w) => w.length > 0);
-  return words.length >= 3;
+  return words.length >= 10;
 };
 
 const ticketSchema = z.object({
   title: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
   problem_description: z
     .string()
-    .refine(threeWordsValidator, "Informe pelo menos 3 palavras sobre o problema"),
+    .refine(tenWordsValidator, "Informe pelo menos 10 palavras descrevendo o problema"),
   category_id: z.string({ required_error: "Selecione uma categoria" }).min(1, "Selecione uma categoria"),
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }).min(1, "Selecione uma subcategoria"),
   urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
