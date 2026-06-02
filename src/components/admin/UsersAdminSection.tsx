@@ -62,6 +62,10 @@ export function UsersAdminSection() {
               <ShieldCheck className="h-4 w-4 mr-2" />
               Permissões por menu
             </TabsTrigger>
+            <TabsTrigger value="role-permissions">
+              <ShieldCheck className="h-4 w-4 mr-2" />
+              Permissões por perfil
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="manage">
@@ -70,6 +74,10 @@ export function UsersAdminSection() {
 
           <TabsContent value="permissions">
             <MenuPermissionsManager />
+          </TabsContent>
+
+          <TabsContent value="role-permissions">
+            <RolePermissionsManager />
           </TabsContent>
         </Tabs>
       </CardContent>
