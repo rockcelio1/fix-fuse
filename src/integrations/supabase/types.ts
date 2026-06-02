@@ -1096,6 +1096,8 @@ export type Database = {
           is_public: boolean
           is_published: boolean
           not_helpful_count: number
+          source_ticket_id: string | null
+          source_ticket_number: string | null
           status: string | null
           tags: string[]
           title: string
@@ -1112,6 +1114,8 @@ export type Database = {
           is_public?: boolean
           is_published?: boolean
           not_helpful_count?: number
+          source_ticket_id?: string | null
+          source_ticket_number?: string | null
           status?: string | null
           tags?: string[]
           title: string
@@ -1128,6 +1132,8 @@ export type Database = {
           is_public?: boolean
           is_published?: boolean
           not_helpful_count?: number
+          source_ticket_id?: string | null
+          source_ticket_number?: string | null
           status?: string | null
           tags?: string[]
           title?: string
@@ -2463,10 +2469,12 @@ export type Database = {
           id: string
           impact: Database["public"]["Enums"]["ticket_impact"]
           is_draft: boolean
+          kb_article_id: string | null
           location: string | null
           on_behalf_of_id: string | null
           opened_by_id: string | null
           priority: Database["public"]["Enums"]["ticket_priority"]
+          published_to_kb: boolean
           rating: number | null
           rating_comment: string | null
           requester_full_name: string | null
@@ -2478,6 +2486,7 @@ export type Database = {
           solution: string | null
           status: Database["public"]["Enums"]["ticket_status"]
           subcategory_id: string | null
+          tech_opinion: string | null
           ticket_number: string
           time_spent_minutes: number
           title: string
@@ -2501,10 +2510,12 @@ export type Database = {
           id?: string
           impact?: Database["public"]["Enums"]["ticket_impact"]
           is_draft?: boolean
+          kb_article_id?: string | null
           location?: string | null
           on_behalf_of_id?: string | null
           opened_by_id?: string | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
+          published_to_kb?: boolean
           rating?: number | null
           rating_comment?: string | null
           requester_full_name?: string | null
@@ -2516,6 +2527,7 @@ export type Database = {
           solution?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subcategory_id?: string | null
+          tech_opinion?: string | null
           ticket_number: string
           time_spent_minutes?: number
           title: string
@@ -2539,10 +2551,12 @@ export type Database = {
           id?: string
           impact?: Database["public"]["Enums"]["ticket_impact"]
           is_draft?: boolean
+          kb_article_id?: string | null
           location?: string | null
           on_behalf_of_id?: string | null
           opened_by_id?: string | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
+          published_to_kb?: boolean
           rating?: number | null
           rating_comment?: string | null
           requester_full_name?: string | null
@@ -2554,6 +2568,7 @@ export type Database = {
           solution?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subcategory_id?: string | null
+          tech_opinion?: string | null
           ticket_number?: string
           time_spent_minutes?: number
           title?: string

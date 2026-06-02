@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
+import { useAlertIntervals, pickIntervalMinutes } from "@/hooks/use-alert-intervals";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { browserNotifications } from "@/utils/browserNotifications";
@@ -32,11 +33,15 @@ import { Alert } from "@/components/ui/alert";
 export function NotificationBell() {
   const navigate = useNavigate();
   const { settings, updateSettings, playNotificationSound, stopAllSounds, locked } = useNotificationSystem();
+  const { intervals } = useAlertIntervals();
   const { user } = useCurrentUser();
   const [hasNew, setHasNew] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  // Per-notification re-alert state (id -> last alert timestamp)
+  const lastAlertedRef = useRef<Record<string, number>>({});
+  const [pulsingId, setPulsingId] = useState<string | null>(null);
 
   const fetchNotifications = async () => {
     if (!user?.id) return;
@@ -122,50 +127,55 @@ export function NotificationBell() {
       )
       .subscribe();
 
-    // Re-alerta sonoro periódico enquanto houver pendências não lidas.
-    // - 10 em 10 min para relatórios de erro
-    // - 20 em 20 min para chamados não atendidos
-    const issueInterval = window.setInterval(async () => {
+    // Per-item re-alert: each unread notification re-alerts after its configured
+    // interval (configurable in /settings). Clicking an alert stops it for that item;
+    // it re-alerts only if the admin doesn't take action within the interval.
+    const reAlertInterval = window.setInterval(async () => {
+      if (!intervals.enabled) return;
       try {
         const { data } = await supabase
           .from('in_app_notifications')
-          .select('id,title,content,category,type,read_at')
+          .select('id,title,content,type_id,read_at,created_at')
           .eq('user_id', user.id)
           .is('read_at', null)
+          .order('created_at', { ascending: false })
           .limit(50);
-        if ((data || []).some(isIssueReportNotification)) {
-          setHasNew(true);
-          playNotificationSound(undefined, true);
-        }
-      } catch (err) {
-        console.error('Falha no re-alerta de relatórios:', err);
-      }
-    }, 10 * 60 * 1000);
 
-    const ticketInterval = window.setInterval(async () => {
-      try {
-        const { data } = await supabase
-          .from('in_app_notifications')
-          .select('id,title,content,category,type,read_at')
-          .eq('user_id', user.id)
-          .is('read_at', null)
-          .limit(50);
-        if ((data || []).some(isTicketNotification)) {
-          setHasNew(true);
-          playNotificationSound(undefined, true);
+        const now = Date.now();
+        let triggered = false;
+        for (const n of data || []) {
+          const minutes = pickIntervalMinutes(n, intervals);
+          const baseline = lastAlertedRef.current[n.id] || new Date(n.created_at || Date.now()).getTime();
+          if (now - baseline >= minutes * 60 * 1000) {
+            lastAlertedRef.current[n.id] = now;
+            triggered = true;
+            setPulsingId(n.id);
+            setHasNew(true);
+            playNotificationSound(undefined, true);
+            toast.error(`🔁 Re-alerta: ${n.title}`, {
+              description: `Sem providência há ${minutes} min. ${n.content || ''}`.slice(0, 200),
+              duration: 10000,
+            });
+            // Reset pulse marker after a short window so other items can pulse next
+            window.setTimeout(() => setPulsingId((cur) => (cur === n.id ? null : cur)), 4000);
+            break; // re-alert one at a time
+          }
+        }
+        if (triggered) {
+          // refresh list so UI reflects ordering / state
+          fetchNotifications();
         }
       } catch (err) {
-        console.error('Falha no re-alerta de chamados:', err);
+        console.error('Falha no re-alerta por item:', err);
       }
-    }, 20 * 60 * 1000);
+    }, 30 * 1000); // check every 30s
 
     return () => {
       supabase.removeChannel(channel);
       supabase.removeChannel(ticketChannel);
-      window.clearInterval(issueInterval);
-      window.clearInterval(ticketInterval);
+      window.clearInterval(reAlertInterval);
     };
-  }, [user?.id, playNotificationSound]);
+  }, [user?.id, playNotificationSound, intervals]);
 
 
   const markAsRead = async (id: string) => {
@@ -345,49 +355,63 @@ export function NotificationBell() {
                   </div>
                 ) : (
                   <div className="divide-y divide-primary/5">
-                    {notifications.map((notification) => (
-                      <div 
-                        key={notification.id} 
-                        className={`p-6 transition-colors group relative ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'}`}
-                      >
-                        <div className="flex items-start gap-4">
-                          <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!notification.read_at ? 'bg-red-600 animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.5)]' : 'bg-primary/20'}`} />
-                          <div className="flex-1 space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <h4 className={`text-xs font-black uppercase tracking-tight leading-none ${!notification.read_at ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                {notification.title}
-                              </h4>
-                              <span className="text-[9px] font-bold text-muted-foreground opacity-50 whitespace-nowrap">
-                                {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
-                              </span>
-                            </div>
-                            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                              {notification.content}
-                            </p>
-                            <div className="pt-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                              {!notification.read_at && (
+                    {notifications.map((notification) => {
+                      const isPulsing = pulsingId === notification.id;
+                      return (
+                        <div 
+                          key={notification.id} 
+                          onClick={() => {
+                            if (!notification.read_at) {
+                              // Mark as acknowledged (silences the per-item re-alert) and navigates if link exists
+                              markAsRead(notification.id);
+                              lastAlertedRef.current[notification.id] = Date.now();
+                              stopAllSounds();
+                            }
+                            if (notification.related_id) {
+                              navigate(`/chamados/${notification.related_id}`);
+                            }
+                          }}
+                          className={`p-6 transition-colors group relative cursor-pointer ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'} ${isPulsing ? 'ring-2 ring-destructive animate-pulse bg-destructive/10' : ''}`}
+                        >
+                          <div className="flex items-start gap-4">
+                            <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!notification.read_at ? 'bg-red-600 animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.5)]' : 'bg-primary/20'}`} />
+                            <div className="flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <h4 className={`text-xs font-black uppercase tracking-tight leading-none ${!notification.read_at ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                  {notification.title}
+                                </h4>
+                                <span className="text-[9px] font-bold text-muted-foreground opacity-50 whitespace-nowrap">
+                                  {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
+                                </span>
+                              </div>
+                              <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                                {notification.content}
+                              </p>
+                              <div className="pt-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {!notification.read_at && (
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost" 
+                                    onClick={(e) => { e.stopPropagation(); markAsRead(notification.id); }}
+                                    className="h-7 px-3 text-[9px] font-black uppercase tracking-widest hover:bg-primary/10"
+                                  >
+                                    <Check className="h-3 w-3 mr-1" /> Lido
+                                  </Button>
+                                )}
                                 <Button 
                                   size="sm" 
                                   variant="ghost" 
-                                  onClick={() => markAsRead(notification.id)}
-                                  className="h-7 px-3 text-[9px] font-black uppercase tracking-widest hover:bg-primary/10"
+                                  onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                 >
-                                  <Check className="h-3 w-3 mr-1" /> Lido
+                                  <Trash2 className="h-3 w-3" />
                                 </Button>
-                              )}
-                              <Button 
-                                size="sm" 
-                                variant="ghost" 
-                                onClick={() => deleteNotification(notification.id)}
-                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </ScrollArea>
