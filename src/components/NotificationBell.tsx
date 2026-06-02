@@ -236,32 +236,30 @@ export function NotificationBell() {
         <PopoverTrigger asChild>
           <div className="relative group">
             <motion.div
-              animate={hasNew ? { 
+              animate={(hasNew || unreadCount > 0) ? {
                 rotate: [0, -25, 25, -25, 25, 0],
-                scale: [1, 1.3, 1.3, 1.3, 1.3, 1]
+                scale: [1, 1.25, 1.25, 1.25, 1.25, 1]
               } : {}}
-              transition={{ 
-                duration: 0.4, 
-                repeat: hasNew ? Infinity : 0,
+              transition={{
+                duration: 0.4,
+                repeat: (hasNew || unreadCount > 0) ? Infinity : 0,
                 repeatDelay: 0.5
               }}
             >
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className={`relative h-11 w-11 rounded-xl transition-all ${hasNew || unreadCount > 0 ? 'bg-red-600 text-white shadow-[0_0_30px_rgba(220,38,38,1)] border-2 border-white' : 'bg-primary/5 hover:bg-primary/10'}`}
-                onClick={() => {
-                  if (hasNew) handleClear();
-                }}
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`relative h-16 w-16 rounded-2xl transition-all ${hasNew || unreadCount > 0 ? 'bg-red-600 text-white shadow-[0_0_40px_rgba(220,38,38,1)] border-2 border-white' : 'bg-primary/5 hover:bg-primary/10'}`}
+                aria-label="Central de alertas"
               >
-                <Bell className={`h-6 w-6 ${hasNew ? 'animate-pulse' : ''}`} />
+                <Bell className={`h-9 w-9 ${(hasNew || unreadCount > 0) ? 'animate-pulse' : ''}`} />
                 <AnimatePresence>
                   {(hasNew || unreadCount > 0) && (
-                    <motion.span 
+                    <motion.span
                       initial={{ scale: 0 }}
                       animate={{ scale: 1.5 }}
                       exit={{ scale: 0 }}
-                      className="absolute -top-1 -right-1 h-5 w-5 bg-white text-red-600 text-[10px] font-black flex items-center justify-center rounded-full border-2 border-red-600 shadow-lg" 
+                      className="absolute -top-1 -right-1 h-6 w-6 bg-white text-red-600 text-[11px] font-black flex items-center justify-center rounded-full border-2 border-red-600 shadow-lg"
                     >
                       {unreadCount > 0 ? unreadCount : '!'}
                     </motion.span>
@@ -269,6 +267,7 @@ export function NotificationBell() {
                 </AnimatePresence>
               </Button>
             </motion.div>
+
             
             <AnimatePresence>
               {hasNew && (
