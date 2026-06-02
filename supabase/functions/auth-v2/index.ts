@@ -200,15 +200,13 @@ serve(async (req) => {
       });
 
       const { error: sendErr } = await supabaseClient.functions.invoke("send-email", {
-        body: {
+        body: buildEmailPayload({
           to: email,
-          subject: "Recuperação de senha - FACOM Service Desk",
           type: "recuperacao_senha",
-          name: profile.full_name || "usuário",
+          name: profile.full_name,
           code: otp,
-          context: "password_recovery",
           related_user_id: profile.id,
-        },
+        }),
       });
 
       if (sendErr) {
@@ -281,10 +279,12 @@ serve(async (req) => {
 });
 
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
+  assertValidOtp(otp);
+  const subject = "Código de confirmação - FACOM Service Desk";
   const { error } = await supabaseClient.functions.invoke("send-email", {
     body: {
       to: recipientEmail,
-      subject: "Código de confirmação - FACOM Service Desk",
+      subject,
       type: "confirmacao_cadastro",
       name: fullName || "usuário",
       code: otp,
@@ -296,4 +296,35 @@ async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: 
     console.error("Error in sendEmail:", error);
     throw new Error("Erro ao enviar e-mail de confirmação.");
   }
+}
+
+export function assertValidOtp(otp: unknown): asserts otp is string {
+  if (typeof otp !== "string" || !/^\d{4,8}$/.test(otp.trim())) {
+    throw new Error("Código de confirmação inválido — não pode ser enviado vazio.");
+  }
+}
+
+export function buildEmailPayload(params: {
+  to: string;
+  type: "confirmacao_cadastro" | "recuperacao_senha";
+  name?: string | null;
+  code: string;
+  related_user_id?: string;
+}) {
+  assertValidOtp(params.code);
+  const subjects: Record<string, string> = {
+    confirmacao_cadastro: "Código de confirmação - FACOM Service Desk",
+    recuperacao_senha: "Recuperação de senha - FACOM Service Desk",
+  };
+  const subject = subjects[params.type];
+  if (!subject) throw new Error("Tipo de e-mail desconhecido.");
+  return {
+    to: params.to,
+    subject,
+    type: params.type,
+    name: params.name || "usuário",
+    code: params.code.trim(),
+    context: params.type,
+    ...(params.related_user_id ? { related_user_id: params.related_user_id } : {}),
+  };
 }
