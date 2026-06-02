@@ -422,7 +422,10 @@ export default function NewTicketPage() {
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(
-                  (v) => createTicketMutation.mutate(v),
+                  (v) => {
+                    setPendingValues(v);
+                    setConfirmOpen(true);
+                  },
                   onInvalid,
                 )}
                 className="space-y-8"
