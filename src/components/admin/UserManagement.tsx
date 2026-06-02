@@ -109,7 +109,18 @@ export function UserManagement() {
   
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  
+
+  // Filters (email type / domain / sort)
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterDomain, setFilterDomain] = useState<string>("all");
+  const [filterConfirmed, setFilterConfirmed] = useState<string>("all");
+  const [emailSortOrder, setEmailSortOrder] = useState<string>("none");
+
+  // Bulk activate / deactivate / delete dialogs
+  const [isBulkActivateOpen, setIsBulkActivateOpen] = useState(false);
+  const [isBulkDeactivateOpen, setIsBulkDeactivateOpen] = useState(false);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
   // Sorting state
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   
@@ -395,6 +406,56 @@ export function UserManagement() {
     toast.success(`${ok} usuário(s) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
 
+  const handleBulkActivate = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => !(users || []).find((u: any) => u.id === id)?.is_participant_only);
+    const { ok, fail } = await runBulk(ids, "Ativando usuários...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ status: "active", is_active: true }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid, action: "status_changed", description: "Ativado em massa.",
+      });
+    });
+    toast.success(`${ok} usuário(s) ativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkDeactivate = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      if (!u || u.is_participant_only) return false;
+      if ((u.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) return false;
+      return true;
+    });
+    const { ok, fail } = await runBulk(ids, "Desativando usuários...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ status: "inactive", is_active: false }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid, action: "status_changed", description: "Desativado em massa.",
+      });
+    });
+    toast.success(`${ok} usuário(s) desativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      if (!u || u.is_participant_only) return false;
+      if ((u.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) return false;
+      return true;
+    });
+    const { ok, fail } = await runBulk(ids, "Excluindo usuários...", async (uid) => {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "delete-user", userId: uid },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha ao excluir.");
+    });
+    setSelectedIds(new Set());
+    toast.success(`${ok} usuário(s) excluído(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+
   const loadBulkHistory = async () => {
     if (selectedIds.size === 0) return;
     setBulkHistoryLoading(true);
@@ -644,9 +705,19 @@ export function UserManagement() {
     }
   };
 
+  const availableDomains = useMemo(() => {
+    const set = new Set<string>();
+    (users || []).forEach((u: any) => {
+      const email = (u.email || "").toLowerCase();
+      const at = email.indexOf("@");
+      if (at >= 0) set.add(email.slice(at + 1));
+    });
+    return Array.from(set).sort();
+  }, [users]);
+
   const filteredUsers = useMemo(() => {
     let result = users || [];
-    
+
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
       result = result.filter(user => {
@@ -656,7 +727,28 @@ export function UserManagement() {
       });
     }
 
-    if (sortConfig) {
+    if (filterStatus !== "all") {
+      result = result.filter((u: any) => (u.status || "") === filterStatus);
+    }
+
+    if (filterDomain !== "all") {
+      result = result.filter((u: any) => (u.email || "").toLowerCase().endsWith("@" + filterDomain));
+    }
+
+    if (filterConfirmed !== "all") {
+      const want = filterConfirmed === "confirmed";
+      result = result.filter((u: any) => !!u.email_confirmed === want);
+    }
+
+    if (emailSortOrder !== "none") {
+      result = [...result].sort((a: any, b: any) => {
+        const ea = (a.email || "").toLowerCase();
+        const eb = (b.email || "").toLowerCase();
+        if (ea < eb) return emailSortOrder === "az" ? -1 : 1;
+        if (ea > eb) return emailSortOrder === "az" ? 1 : -1;
+        return 0;
+      });
+    } else if (sortConfig) {
       result = [...result].sort((a, b) => {
         const valA = a[sortConfig.key] || "";
         const valB = b[sortConfig.key] || "";
@@ -667,7 +759,8 @@ export function UserManagement() {
     }
 
     return result;
-  }, [users, searchTerm, sortConfig]);
+  }, [users, searchTerm, sortConfig, filterStatus, filterDomain, filterConfirmed, emailSortOrder]);
+
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -806,9 +899,103 @@ export function UserManagement() {
             >
               <UserMinus className="mr-2 h-4 w-4" /> Inativar em Massa ({selectedIds.size})
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkActivateOpen(true); }}
+              className="border-emerald-600 text-emerald-700"
+              disabled={isBulkProcessing}
+            >
+              <CheckCircle className="mr-2 h-4 w-4" /> Ativar em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkDeactivateOpen(true); }}
+              className="border-slate-500 text-slate-700"
+              disabled={isBulkProcessing}
+            >
+              <UserMinus className="mr-2 h-4 w-4" /> Desativar em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { resetBulkProgress(); setIsBulkDeleteOpen(true); }}
+              className="border-red-600 text-red-700"
+              disabled={isBulkProcessing}
+            >
+              <Trash2 className="mr-2 h-4 w-4" /> Excluir em Massa ({selectedIds.size})
+            </Button>
           </>
         )}
       </div>
+
+      {/* Filtros: status, domínio, confirmação e ordenação por e-mail */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="h-9 w-[180px]">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os status</SelectItem>
+            <SelectItem value="active">Ativo</SelectItem>
+            <SelectItem value="pending">Pendente</SelectItem>
+            <SelectItem value="blocked">Bloqueado</SelectItem>
+            <SelectItem value="inactive">Inativo</SelectItem>
+            <SelectItem value="not_exported">Não Exportado</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterConfirmed} onValueChange={setFilterConfirmed}>
+          <SelectTrigger className="h-9 w-[200px]">
+            <SelectValue placeholder="Tipo de e-mail" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os e-mails</SelectItem>
+            <SelectItem value="confirmed">E-mail confirmado</SelectItem>
+            <SelectItem value="unconfirmed">E-mail pendente</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterDomain} onValueChange={setFilterDomain}>
+          <SelectTrigger className="h-9 w-[220px]">
+            <SelectValue placeholder="Domínio" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os domínios</SelectItem>
+            {availableDomains.map((d) => (
+              <SelectItem key={d} value={d}>@{d}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={emailSortOrder} onValueChange={setEmailSortOrder}>
+          <SelectTrigger className="h-9 w-[200px]">
+            <SelectValue placeholder="Ordenar e-mails" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Sem ordenação</SelectItem>
+            <SelectItem value="az">E-mail A → Z</SelectItem>
+            <SelectItem value="za">E-mail Z → A</SelectItem>
+          </SelectContent>
+        </Select>
+        {(filterStatus !== "all" || filterDomain !== "all" || filterConfirmed !== "all" || emailSortOrder !== "none") && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setFilterStatus("all");
+              setFilterDomain("all");
+              setFilterConfirmed("all");
+              setEmailSortOrder("none");
+            }}
+          >
+            Limpar filtros
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground ml-auto">
+          {filteredUsers?.length || 0} resultado(s)
+        </span>
+      </div>
+
+
 
       <div className="rounded-md border overflow-x-auto">
         <Table>
@@ -1632,6 +1819,108 @@ export function UserManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsBulkHistoryOpen(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Activate Dialog */}
+      <Dialog open={isBulkActivateOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkActivateOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ativar Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Ativar {selectedIds.size} usuário(s) selecionado(s)? Eles voltarão a ter acesso ao sistema.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-emerald-50 p-3 rounded text-emerald-800 text-xs flex gap-2">
+              <CheckCircle className="h-4 w-4 shrink-0" />
+              <p>O status será definido como "Ativo" e o acesso será liberado.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkActivateOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkActivate} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkActivateOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Deactivate Dialog */}
+      <Dialog open={isBulkDeactivateOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkDeactivateOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Desativar Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Desativar {selectedIds.size} usuário(s)? Eles perderão acesso até serem reativados. O administrador raiz nunca é desativado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-slate-50 p-3 rounded text-slate-800 text-xs flex gap-2">
+              <UserMinus className="h-4 w-4 shrink-0" />
+              <p>O status será definido como "Inativo" e o acesso será bloqueado.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkDeactivateOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkDeactivate} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkDeactivateOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Delete Dialog */}
+      <Dialog open={isBulkDeleteOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkDeleteOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Excluir permanentemente {selectedIds.size} usuário(s)? Esta ação não pode ser desfeita. O administrador raiz nunca é excluído.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-red-50 p-3 rounded text-red-800 text-xs flex gap-2">
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <p>Os e-mails selecionados serão removidos do sistema de autenticação e da base de usuários.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkDeleteOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button variant="destructive" onClick={handleBulkDelete} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                  OK — Excluir
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkDeleteOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
