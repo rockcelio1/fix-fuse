@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Star } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
@@ -17,16 +18,26 @@ export default function EvaluationsDashboard() {
   const [evaluations, setEvaluations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { user, role } = useCurrentUser();
+
+  // Admin/coordenador/técnico veem todas as avaliações. Demais usuários só veem as próprias.
+  const canSeeAll = role === "administrador" || role === "coordenador" || role === "tecnico";
 
   useEffect(() => {
     async function fetchData() {
+      if (!user?.id) return;
       setLoading(true);
       try {
-        const { data, error } = await supabase
+        let query = supabase
           .from("ticket_evaluations")
           .select(`*, tickets(title, ticket_number), profiles:user_id(full_name)`)
           .order("created_at", { ascending: false });
-        
+
+        if (!canSeeAll) {
+          query = query.eq("user_id", user.id);
+        }
+
+        const { data, error } = await query;
         if (error) throw error;
         setEvaluations(data || []);
       } catch (err) {
@@ -36,7 +47,7 @@ export default function EvaluationsDashboard() {
       }
     }
     fetchData();
-  }, []);
+  }, [user?.id, canSeeAll]);
 
   const chartData = starLevels.map(level => ({
     name: level.label,
@@ -54,8 +65,14 @@ export default function EvaluationsDashboard() {
     <div className="space-y-8 p-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">Dashboard de Avaliações</h1>
-          <p className="text-muted-foreground italic">Acompanhe o nível de satisfação dos usuários</p>
+          <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">
+            {canSeeAll ? "Dashboard de Avaliações" : "Minhas Avaliações"}
+          </h1>
+          <p className="text-muted-foreground italic">
+            {canSeeAll
+              ? "Acompanhe o nível de satisfação dos usuários"
+              : "Acompanhe as avaliações que você registrou nos seus chamados"}
+          </p>
         </div>
       </div>
 
