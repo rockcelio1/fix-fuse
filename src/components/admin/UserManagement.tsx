@@ -1822,6 +1822,108 @@ export function UserManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Activate Dialog */}
+      <Dialog open={isBulkActivateOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkActivateOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ativar Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Ativar {selectedIds.size} usuário(s) selecionado(s)? Eles voltarão a ter acesso ao sistema.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-emerald-50 p-3 rounded text-emerald-800 text-xs flex gap-2">
+              <CheckCircle className="h-4 w-4 shrink-0" />
+              <p>O status será definido como "Ativo" e o acesso será liberado.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkActivateOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkActivate} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkActivateOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Deactivate Dialog */}
+      <Dialog open={isBulkDeactivateOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkDeactivateOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Desativar Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Desativar {selectedIds.size} usuário(s)? Eles perderão acesso até serem reativados. O administrador raiz nunca é desativado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-slate-50 p-3 rounded text-slate-800 text-xs flex gap-2">
+              <UserMinus className="h-4 w-4 shrink-0" />
+              <p>O status será definido como "Inativo" e o acesso será bloqueado.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkDeactivateOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkDeactivate} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkDeactivateOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Delete Dialog */}
+      <Dialog open={isBulkDeleteOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkDeleteOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Excluir permanentemente {selectedIds.size} usuário(s)? Esta ação não pode ser desfeita. O administrador raiz nunca é excluído.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-red-50 p-3 rounded text-red-800 text-xs flex gap-2">
+              <Trash2 className="h-4 w-4 shrink-0" />
+              <p>Os e-mails selecionados serão removidos do sistema de autenticação e da base de usuários.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkDeleteOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button variant="destructive" onClick={handleBulkDelete} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                  OK — Excluir
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkDeleteOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
