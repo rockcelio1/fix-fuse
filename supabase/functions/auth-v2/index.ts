@@ -1,5 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import * as React from "npm:react@18.3.1";
+import { renderAsync } from "npm:@react-email/components@0.0.22";
+import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
+import { getEmailProviderConfig, sendViaApi, sendViaSmtp } from "../_shared/email-helper.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -311,25 +315,34 @@ async function sendEmail(
 }
 
 async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const { data, error } = await supabaseClient.functions.invoke("send-email", {
-    body,
-    headers: {
-      Authorization: `Bearer ${serviceKey}`,
-    },
-  });
-  if (error) {
-    console.error("send-email invoke error:", error);
+  try {
+    const config = await getEmailProviderConfig(supabaseClient);
+    const templateProps = { ...body, siteName: config.from_name };
+    const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
+    const text = await renderAsync(React.createElement(TransactionalEmail, templateProps), { plainText: true });
+
+    let data: any;
+    if (config.provider === "lovable") {
+      const { sendEmail: directSend } = await import("../_shared/smtp-helper.ts");
+      data = await directSend({ ...body, html, text, supabaseClient });
+    } else if (config.provider === "smtp") {
+      data = await sendViaSmtp({ ...body, html, text }, config);
+    } else {
+      data = await sendViaApi({ ...body, html, text }, config);
+    }
+
+    if (data?.success === false) {
+      const message = typeof data.error === "string" && data.error.trim() ? data.error : errorMessage;
+      console.error("auth email delivery returned failure:", data);
+      await logEmailDeliveryFailure(supabaseClient, body, message, data);
+      return { success: false, error: message };
+    }
+    return { success: true };
+  } catch (error) {
+    console.error("auth email delivery error:", error);
     await logEmailDeliveryFailure(supabaseClient, body, errorMessage, error);
     return { success: false, error: errorMessage };
   }
-  if (data?.success === false) {
-    const message = typeof data.error === "string" && data.error.trim() ? data.error : errorMessage;
-    console.error("send-email returned failure:", data);
-    await logEmailDeliveryFailure(supabaseClient, body, message, data);
-    return { success: false, error: message };
-  }
-  return { success: true };
 }
 
 async function logEmailDeliveryFailure(
