@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useNotificationProcessing } from "@/hooks/use-notification-processing";
-import { format as fmt } from "date-fns";
 
 type Delivery = {
   id: string;
