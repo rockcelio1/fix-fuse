@@ -705,9 +705,19 @@ export function UserManagement() {
     }
   };
 
+  const availableDomains = useMemo(() => {
+    const set = new Set<string>();
+    (users || []).forEach((u: any) => {
+      const email = (u.email || "").toLowerCase();
+      const at = email.indexOf("@");
+      if (at >= 0) set.add(email.slice(at + 1));
+    });
+    return Array.from(set).sort();
+  }, [users]);
+
   const filteredUsers = useMemo(() => {
     let result = users || [];
-    
+
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
       result = result.filter(user => {
@@ -717,7 +727,28 @@ export function UserManagement() {
       });
     }
 
-    if (sortConfig) {
+    if (filterStatus !== "all") {
+      result = result.filter((u: any) => (u.status || "") === filterStatus);
+    }
+
+    if (filterDomain !== "all") {
+      result = result.filter((u: any) => (u.email || "").toLowerCase().endsWith("@" + filterDomain));
+    }
+
+    if (filterConfirmed !== "all") {
+      const want = filterConfirmed === "confirmed";
+      result = result.filter((u: any) => !!u.email_confirmed === want);
+    }
+
+    if (emailSortOrder !== "none") {
+      result = [...result].sort((a: any, b: any) => {
+        const ea = (a.email || "").toLowerCase();
+        const eb = (b.email || "").toLowerCase();
+        if (ea < eb) return emailSortOrder === "az" ? -1 : 1;
+        if (ea > eb) return emailSortOrder === "az" ? 1 : -1;
+        return 0;
+      });
+    } else if (sortConfig) {
       result = [...result].sort((a, b) => {
         const valA = a[sortConfig.key] || "";
         const valB = b[sortConfig.key] || "";
@@ -728,7 +759,8 @@ export function UserManagement() {
     }
 
     return result;
-  }, [users, searchTerm, sortConfig]);
+  }, [users, searchTerm, sortConfig, filterStatus, filterDomain, filterConfirmed, emailSortOrder]);
+
 
   const getStatusBadge = (status: string) => {
     switch (status) {
