@@ -21,6 +21,9 @@ import { HelpAssistant } from "@/components/HelpAssistant";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { NewBadge } from "@/components/NewBadge";
+import { useFeatureRelease } from "@/hooks/use-feature-releases";
+import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
 
 // Lazy load components with error handling for chunk load failures
 const LoginComponent = safeLazy(() => import("./routes/login"));
