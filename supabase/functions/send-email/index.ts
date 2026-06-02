@@ -120,3 +120,60 @@ serve(async (req) => {
     });
   }
 });
+
+async function logEmailFunctionFailure(
+  supabase: ReturnType<typeof createClient>,
+  options: Record<string, any>,
+  error: any,
+) {
+  const recipientEmail = typeof options?.to === "string" ? options.to : null;
+  const relatedUserId = typeof options?.related_user_id === "string" ? options.related_user_id : null;
+  const subject = typeof options?.subject === "string" ? options.subject : null;
+  const context = typeof options?.context === "string" ? options.context : typeof options?.type === "string" ? options.type : "send_email";
+  const errorMessage = error?.message || String(error);
+  const details = normalizeErrorDetails(error);
+
+  const { error: systemLogError } = await supabase.from("system_logs").insert({
+    module: "email",
+    event_type: "send_email_failed",
+    severity: "error",
+    status: "failed",
+    description: errorMessage,
+    user_id: relatedUserId,
+    user_email: recipientEmail,
+    context: {
+      email_type: options?.type ?? null,
+      subject,
+      recipient_email: recipientEmail,
+      details,
+    },
+  });
+  if (systemLogError) console.error("send-email system log insert failed:", systemLogError);
+
+  if (recipientEmail) {
+    const { error: emailLogError } = await supabase.from("email_send_logs").insert({
+      recipient_email: recipientEmail,
+      email_to: recipientEmail,
+      subject,
+      template_name: context,
+      context,
+      status: "failed",
+      error_message: errorMessage,
+      provider: "lovable_emails",
+      related_user_id: relatedUserId,
+      metadata: { source: "send-email", details },
+    });
+    if (emailLogError) console.error("send-email email log insert failed:", emailLogError);
+  }
+}
+
+function normalizeErrorDetails(error: any) {
+  if (error instanceof Error) {
+    return { name: error.name, message: error.message, stack: error.stack };
+  }
+  try {
+    return JSON.parse(JSON.stringify(error));
+  } catch (_error) {
+    return { message: String(error) };
+  }
+}
