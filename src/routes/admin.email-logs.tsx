@@ -89,21 +89,54 @@ export default function EmailLogsPage() {
     try {
       let query = supabase
         .from("email_send_logs")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("*");
+
+      if (sortOrder === "recent") {
+        query = query.order("created_at", { ascending: false });
+      } else {
+        query = query.order("recipient_email", { ascending: sortOrder === "az" });
+      }
 
       if (filterStatus !== "all") {
         query = query.eq("status", filterStatus);
+      }
+
+      if (filterTemplate !== "all") {
+        query = query.eq("template_name", filterTemplate);
+      }
+
+      if (filterDomain !== "all") {
+        query = query.or(`recipient_email.ilike.%@${filterDomain},email_to.ilike.%@${filterDomain}`);
       }
 
       if (searchTerm) {
         query = query.ilike("email_to", `%${searchTerm}%`);
       }
 
-      const { data, error } = await query.limit(100);
+      const { data, error } = await query.limit(200);
 
       if (error) throw error;
-      setLogs(data || []);
+      const rows = data || [];
+      setLogs(rows);
+
+      // Compute distinct templates and domains from full result set (for filter dropdowns)
+      const tmpls = Array.from(
+        new Set(rows.map((r: any) => r.template_name).filter(Boolean))
+      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
+      const doms = Array.from(
+        new Set(
+          rows
+            .map((r: any) => (r.recipient_email || r.email_to || "").split("@")[1])
+            .filter(Boolean)
+        )
+      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
+      // Merge with previously discovered values so list doesn't shrink while filtering
+      setAvailableTemplates((prev) =>
+        Array.from(new Set([...(prev || []), ...tmpls])).sort((a, b) => a.localeCompare(b))
+      );
+      setAvailableDomains((prev) =>
+        Array.from(new Set([...(prev || []), ...doms])).sort((a, b) => a.localeCompare(b))
+      );
     } catch (error: any) {
       console.error("Erro ao buscar logs:", error);
       toast.error("Erro ao carregar os logs de e-mail.");
