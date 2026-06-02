@@ -12,8 +12,7 @@ import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-import facomLogoAsset from "@/assets/logo-chamados-facom.png.asset.json";
-const facomLogo = facomLogoAsset.url;
+import { useBranding } from "@/hooks/use-branding";
 
 export default function LoginComponent() {
   const [email, setEmail] = useState("");
