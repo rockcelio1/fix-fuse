@@ -355,49 +355,63 @@ export function NotificationBell() {
                   </div>
                 ) : (
                   <div className="divide-y divide-primary/5">
-                    {notifications.map((notification) => (
-                      <div 
-                        key={notification.id} 
-                        className={`p-6 transition-colors group relative ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'}`}
-                      >
-                        <div className="flex items-start gap-4">
-                          <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!notification.read_at ? 'bg-red-600 animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.5)]' : 'bg-primary/20'}`} />
-                          <div className="flex-1 space-y-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <h4 className={`text-xs font-black uppercase tracking-tight leading-none ${!notification.read_at ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                {notification.title}
-                              </h4>
-                              <span className="text-[9px] font-bold text-muted-foreground opacity-50 whitespace-nowrap">
-                                {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
-                              </span>
-                            </div>
-                            <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
-                              {notification.content}
-                            </p>
-                            <div className="pt-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                              {!notification.read_at && (
+                    {notifications.map((notification) => {
+                      const isPulsing = pulsingId === notification.id;
+                      return (
+                        <div 
+                          key={notification.id} 
+                          onClick={() => {
+                            if (!notification.read_at) {
+                              // Mark as acknowledged (silences the per-item re-alert) and navigates if link exists
+                              markAsRead(notification.id);
+                              lastAlertedRef.current[notification.id] = Date.now();
+                              stopAllSounds();
+                            }
+                            if (notification.related_id) {
+                              navigate(`/chamados/${notification.related_id}`);
+                            }
+                          }}
+                          className={`p-6 transition-colors group relative cursor-pointer ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'} ${isPulsing ? 'ring-2 ring-destructive animate-pulse bg-destructive/10' : ''}`}
+                        >
+                          <div className="flex items-start gap-4">
+                            <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!notification.read_at ? 'bg-red-600 animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.5)]' : 'bg-primary/20'}`} />
+                            <div className="flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <h4 className={`text-xs font-black uppercase tracking-tight leading-none ${!notification.read_at ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                  {notification.title}
+                                </h4>
+                                <span className="text-[9px] font-bold text-muted-foreground opacity-50 whitespace-nowrap">
+                                  {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
+                                </span>
+                              </div>
+                              <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                                {notification.content}
+                              </p>
+                              <div className="pt-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {!notification.read_at && (
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost" 
+                                    onClick={(e) => { e.stopPropagation(); markAsRead(notification.id); }}
+                                    className="h-7 px-3 text-[9px] font-black uppercase tracking-widest hover:bg-primary/10"
+                                  >
+                                    <Check className="h-3 w-3 mr-1" /> Lido
+                                  </Button>
+                                )}
                                 <Button 
                                   size="sm" 
                                   variant="ghost" 
-                                  onClick={() => markAsRead(notification.id)}
-                                  className="h-7 px-3 text-[9px] font-black uppercase tracking-widest hover:bg-primary/10"
+                                  onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                 >
-                                  <Check className="h-3 w-3 mr-1" /> Lido
+                                  <Trash2 className="h-3 w-3" />
                                 </Button>
-                              )}
-                              <Button 
-                                size="sm" 
-                                variant="ghost" 
-                                onClick={() => deleteNotification(notification.id)}
-                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </ScrollArea>
