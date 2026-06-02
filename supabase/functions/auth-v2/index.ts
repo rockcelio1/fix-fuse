@@ -1,9 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import * as React from "npm:react@18.3.1";
-import { renderAsync } from "npm:@react-email/components@0.0.22";
-import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
-import { getEmailProviderConfig, sendViaApi, sendViaSmtp } from "../_shared/email-helper.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -316,19 +312,90 @@ async function sendEmail(
 
 async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
   try {
-    const config = await getEmailProviderConfig(supabaseClient);
-    const templateProps = { ...body, siteName: config.from_name };
-    const html = await renderAsync(React.createElement(TransactionalEmail, templateProps));
-    const text = await renderAsync(React.createElement(TransactionalEmail, templateProps), { plainText: true });
+    const apiKey = Deno.env.get("LOVABLE_API_KEY");
+    if (!apiKey) throw new Error("Serviço de e-mail não configurado.");
 
-    let data: any;
-    if (config.provider === "lovable") {
-      const { sendEmail: directSend } = await import("../_shared/smtp-helper.ts");
-      data = await directSend({ ...body, html, text, supabaseClient });
-    } else if (config.provider === "smtp") {
-      data = await sendViaSmtp({ ...body, html, text }, config);
-    } else {
-      data = await sendViaApi({ ...body, html, text }, config);
+    const { sendLovableEmail } = await import("npm:@lovable.dev/email-js");
+    const senderDomain = "notify.chamado.facom.com.br";
+    const html = buildAuthEmailHtml(body);
+    const text = buildAuthEmailText(body);
+
+    await sendLovableEmail({
+      to: String(body.to),
+      from: `FACOM Service Desk <noreply@${senderDomain}>`,
+      sender_domain: senderDomain,
+      subject: String(body.subject),
+      html,
+      text,
+      purpose: "transactional",
+      label: String(body.context || body.type || "auth_email"),
+    }, { apiKey });
+
+    await logEmailDeliverySuccess(supabaseClient, body);
+    return { success: true };
+  } catch (error) {
+    console.error("auth email delivery error:", error);
+    await logEmailDeliveryFailure(supabaseClient, body, errorMessage, error);
+    return { success: false, error: errorMessage };
+  }
+}
+
+function buildAuthEmailHtml(body: Record<string, unknown>) {
+  const name = escapeHtml(String(body.name || "usuário"));
+  const code = escapeHtml(String(body.code || ""));
+  const isRecovery = body.type === "recuperacao_senha";
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1f2937;">
+      <h1 style="margin: 0 0 16px; color: #0f172a;">CHAMADOS FACOM</h1>
+      <p>Olá, ${name}.</p>
+      <p>${isRecovery ? "Use o código abaixo para recuperar sua senha:" : "Use o código abaixo para confirmar seu cadastro:"}</p>
+      <div style="font-size: 32px; letter-spacing: 8px; font-weight: 700; background: #f1f5f9; border-radius: 12px; padding: 18px; text-align: center; margin: 24px 0; color: #0f172a;">${code}</div>
+      <p>Este código expira em 15 minutos. Se você não solicitou este acesso, ignore este e-mail.</p>
+      <p style="margin-top: 32px; font-size: 12px; color: #64748b;">FACOM F de Almeida Construções LTDA</p>
+    </div>
+  `;
+}
+
+function buildAuthEmailText(body: Record<string, unknown>) {
+  const isRecovery = body.type === "recuperacao_senha";
+  return `CHAMADOS FACOM\n\nOlá, ${String(body.name || "usuário")}.\n${isRecovery ? "Use o código abaixo para recuperar sua senha:" : "Use o código abaixo para confirmar seu cadastro:"}\n\n${String(body.code || "")}\n\nEste código expira em 15 minutos.`;
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>'"]/g, (char) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "'": "&#39;",
+      '"': "&quot;",
+    };
+    return entities[char];
+  });
+}
+
+async function logEmailDeliverySuccess(supabaseClient: any, body: Record<string, unknown>) {
+  const recipientEmail = typeof body.to === "string" ? body.to : null;
+  if (!recipientEmail) return;
+  const subject = typeof body.subject === "string" ? body.subject : null;
+  const context = typeof body.context === "string" ? body.context : typeof body.type === "string" ? body.type : "auth_email";
+  const relatedUserId = typeof body.related_user_id === "string" ? body.related_user_id : null;
+
+  const { error } = await supabaseClient.from("email_send_logs").insert({
+    recipient_email: recipientEmail,
+    email_to: recipientEmail,
+    from_email: "noreply@notify.chamado.facom.com.br",
+    subject,
+    template_name: context,
+    context,
+    status: "sent",
+    sent_at: new Date().toISOString(),
+    provider: "lovable_emails",
+    related_user_id: relatedUserId,
+    metadata: { source: "auth-v2" },
+  });
+  if (error) console.error("email success log insert failed:", error);
+}
     }
 
     if (data?.success === false) {
