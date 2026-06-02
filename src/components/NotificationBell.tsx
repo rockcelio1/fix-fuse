@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
+import { useAlertIntervals, pickIntervalMinutes } from "@/hooks/use-alert-intervals";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { browserNotifications } from "@/utils/browserNotifications";
@@ -32,11 +33,15 @@ import { Alert } from "@/components/ui/alert";
 export function NotificationBell() {
   const navigate = useNavigate();
   const { settings, updateSettings, playNotificationSound, stopAllSounds, locked } = useNotificationSystem();
+  const { intervals } = useAlertIntervals();
   const { user } = useCurrentUser();
   const [hasNew, setHasNew] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  // Per-notification re-alert state (id -> last alert timestamp)
+  const lastAlertedRef = useRef<Record<string, number>>({});
+  const [pulsingId, setPulsingId] = useState<string | null>(null);
 
   const fetchNotifications = async () => {
     if (!user?.id) return;
