@@ -17,7 +17,7 @@ export interface MenuItemDefinition {
 export const SYSTEM_MENUS: MenuItemDefinition[] = [
   { key: "dashboard", label: "Dashboard" },
   { key: "chamados", label: "Chamados" },
-  { key: "avaliacoes", label: "Avaliações", adminOnly: true },
+  { key: "avaliacoes", label: "Avaliações" },
   { key: "email", label: "E-mail", adminOnly: true },
   { key: "saude_backup", label: "Saúde & Backup", adminOnly: true },
   { key: "consistencia", label: "Consistência", adminOnly: true },
