@@ -115,6 +115,18 @@ export default function NewTicketPage() {
   const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Foca o próximo campo do formulário automaticamente
+  const focusNext = (id: string, delay = 50) => {
+    setTimeout(() => {
+      const el = document.getElementById(id) as HTMLElement | null;
+      if (!el) return;
+      el.focus();
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        try { (el as HTMLInputElement).select?.(); } catch {}
+      }
+    }, delay);
+  };
+
   const handleSaveRequesterProfile = async () => {
     if (!user) return;
     const v = form.getValues();
@@ -141,6 +153,8 @@ export default function NewTicketPage() {
       return;
     }
     toast.success("Dados do solicitante salvos no seu perfil. Serão usados nos próximos chamados.");
+    // Avança automaticamente para o campo Título
+    focusNext("field-title", 100);
   };
 
   const form = useForm<TicketFormValues>({
@@ -589,11 +603,18 @@ export default function NewTicketPage() {
                                   (27)
                                 </span>
                                 <input
+                                  id="field-phone"
                                   inputMode="numeric"
                                   placeholder="xxxxx-xxxx"
                                   maxLength={10}
                                   value={field.value}
-                                  onChange={(e) => field.onChange(formatLocalPhone(e.target.value))}
+                                  onChange={(e) => {
+                                    const v = formatLocalPhone(e.target.value);
+                                    field.onChange(v);
+                                    if (/^\d{5}-\d{4}$/.test(v)) {
+                                      focusNext("field-patrimony");
+                                    }
+                                  }}
                                   onBlur={field.onBlur}
                                   className="flex-1 bg-transparent px-3 py-2 text-base md:text-sm outline-none"
                                 />
@@ -618,10 +639,17 @@ export default function NewTicketPage() {
                             <FormControl>
                               <Input
                                 {...field}
+                                id="field-patrimony"
                                 inputMode="numeric"
                                 placeholder="Ex: 001234"
                                 maxLength={6}
-                                onChange={(e) => field.onChange(formatPatrimony(e.target.value))}
+                                onChange={(e) => {
+                                  const v = formatPatrimony(e.target.value);
+                                  field.onChange(v);
+                                  if (/^\d{6}$/.test(v)) {
+                                    focusNext("loc-vale");
+                                  }
+                                }}
                                 className={cn(
                                   "tracking-widest font-mono",
                                   fieldState.invalid && errorRing,
@@ -656,7 +684,12 @@ export default function NewTicketPage() {
                           <FormControl>
                             <RadioGroup
                               value={field.value}
-                              onValueChange={field.onChange}
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                if (v === "vale" || v === "sede") {
+                                  focusNext("btn-save-requester", 80);
+                                }
+                              }}
                               className="flex gap-6 mt-2"
                             >
                               <label className="flex items-center gap-2 cursor-pointer">
@@ -679,6 +712,7 @@ export default function NewTicketPage() {
                         Salve esses dados no seu perfil para que sejam pré-preenchidos automaticamente nos próximos chamados.
                       </p>
                       <Button
+                        id="btn-save-requester"
                         type="button"
                         variant="outline"
                         size="sm"
@@ -715,6 +749,7 @@ export default function NewTicketPage() {
                           <FormControl>
                             <Input
                               {...field}
+                              id="field-title"
                               placeholder="Ex: Sem acesso ao sistema"
                               list={recentTitles.length ? titleSuggestionsId : undefined}
                               className={cn(fieldState.invalid && errorRing)}
@@ -746,9 +781,16 @@ export default function NewTicketPage() {
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Categoria <span className="text-destructive">*</span>
                             </FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                            <Select
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                // Avança para subcategoria assim que carregar
+                                focusNext("field-subcategory-trigger", 250);
+                              }}
+                              value={field.value}
+                            >
                               <FormControl>
-                                <SelectTrigger className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger id="field-category-trigger" className={cn(fieldState.invalid && errorRing)}>
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
@@ -773,12 +815,15 @@ export default function NewTicketPage() {
                               Subcategoria <span className="text-destructive">*</span>
                             </FormLabel>
                             <Select
-                              onValueChange={field.onChange}
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                focusNext("field-problem-description", 200);
+                              }}
                               value={field.value}
                               disabled={!selectedCategory}
                             >
                               <FormControl>
-                                <SelectTrigger className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger id="field-subcategory-trigger" className={cn(fieldState.invalid && errorRing)}>
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
@@ -810,6 +855,7 @@ export default function NewTicketPage() {
                           <FormControl>
                             <Textarea
                               {...field}
+                              id="field-problem-description"
                               placeholder="Descreva aqui o que está acontecendo..."
                               className={cn(
                                 "min-h-[100px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",

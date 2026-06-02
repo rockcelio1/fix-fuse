@@ -2400,6 +2400,9 @@ export type Database = {
           priority: Database["public"]["Enums"]["ticket_priority"]
           rating: number | null
           rating_comment: string | null
+          requester_full_name: string | null
+          requester_job_title: string | null
+          requester_phone: string | null
           resolution_due_at: string | null
           resolved_at: string | null
           response_due_at: string | null
@@ -2435,6 +2438,9 @@ export type Database = {
           priority?: Database["public"]["Enums"]["ticket_priority"]
           rating?: number | null
           rating_comment?: string | null
+          requester_full_name?: string | null
+          requester_job_title?: string | null
+          requester_phone?: string | null
           resolution_due_at?: string | null
           resolved_at?: string | null
           response_due_at?: string | null
@@ -2470,6 +2476,9 @@ export type Database = {
           priority?: Database["public"]["Enums"]["ticket_priority"]
           rating?: number | null
           rating_comment?: string | null
+          requester_full_name?: string | null
+          requester_job_title?: string | null
+          requester_phone?: string | null
           resolution_due_at?: string | null
           resolved_at?: string | null
           response_due_at?: string | null
