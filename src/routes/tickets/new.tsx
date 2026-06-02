@@ -639,10 +639,17 @@ export default function NewTicketPage() {
                             <FormControl>
                               <Input
                                 {...field}
+                                id="field-patrimony"
                                 inputMode="numeric"
                                 placeholder="Ex: 001234"
                                 maxLength={6}
-                                onChange={(e) => field.onChange(formatPatrimony(e.target.value))}
+                                onChange={(e) => {
+                                  const v = formatPatrimony(e.target.value);
+                                  field.onChange(v);
+                                  if (/^\d{6}$/.test(v)) {
+                                    focusNext("loc-vale");
+                                  }
+                                }}
                                 className={cn(
                                   "tracking-widest font-mono",
                                   fieldState.invalid && errorRing,
