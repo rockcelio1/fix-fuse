@@ -325,7 +325,201 @@ serve(async (req) => {
       });
     }
 
-    // Default response for unhandled actions
+    // ---------- ADMIN ACTIONS ----------
+    // Todas as ações administrativas exigem que o chamador esteja autenticado
+    // e tenha o papel "administrador".
+    const adminActions = new Set([
+      "create-user",
+      "delete-user",
+      "bulk-update-roles",
+      "bulk-reset-password",
+      "reset-user-password",
+      "bulk-confirm-email",
+      "confirm-user-email",
+      "export-participants",
+    ]);
+
+    if (adminActions.has(action)) {
+      const authHeader = req.headers.get("Authorization") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      if (!token) {
+        return new Response(JSON.stringify({ success: false, error: "Não autenticado." }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: userData, error: userErr } = await supabaseClient.auth.getUser(token);
+      const callerId = userData?.user?.id;
+      if (userErr || !callerId) {
+        return new Response(JSON.stringify({ success: false, error: "Sessão inválida." }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: isAdminData } = await supabaseClient.rpc("is_admin", { _user_id: callerId });
+      if (!isAdminData) {
+        return new Response(JSON.stringify({ success: false, error: "Acesso restrito a administradores." }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (action === "create-user") {
+        const { email: nEmail, password: nPass, fullName: nName, role: nRole } = body;
+        const normalized = String(nEmail || "").trim().toLowerCase();
+        if (!normalized || !nPass) {
+          return jsonResp({ success: false, error: "E-mail e senha são obrigatórios." });
+        }
+        // Não duplicar
+        const { data: list } = await supabaseClient.auth.admin.listUsers();
+        const existing = list?.users?.find((u: any) => u.email?.toLowerCase() === normalized);
+        if (existing) {
+          return jsonResp({ success: false, code: "email_already_registered", error: "Já existe um usuário com este e-mail." });
+        }
+        const { data: created, error: cErr } = await supabaseClient.auth.admin.createUser({
+          email: normalized,
+          password: nPass,
+          email_confirm: true,
+          user_metadata: { full_name: nName, role: nRole },
+        });
+        if (cErr) throw cErr;
+        const uid = created.user!.id;
+        await supabaseClient.from("profiles").update({
+          full_name: nName,
+          status: "active",
+          email_confirmed: true,
+          email_confirmed_at: new Date().toISOString(),
+          force_password_change: true,
+          role: nRole,
+        }).eq("id", uid);
+        await supabaseClient.from("user_roles").delete().eq("user_id", uid);
+        await supabaseClient.from("user_roles").insert({ user_id: uid, role: nRole });
+        await supabaseClient.from("user_audit_logs").insert({
+          user_id: uid, action: "user_created", description: `Usuário criado pelo admin com papel ${nRole}.`,
+        });
+        return jsonResp({ success: true, userId: uid });
+      }
+
+      if (action === "delete-user") {
+        const { userId } = body;
+        if (!userId) return jsonResp({ success: false, error: "userId obrigatório." });
+        const { error: dErr } = await supabaseClient.auth.admin.deleteUser(userId);
+        if (dErr) throw dErr;
+        await supabaseClient.from("profiles").delete().eq("id", userId);
+        await supabaseClient.from("user_roles").delete().eq("user_id", userId);
+        return jsonResp({ success: true });
+      }
+
+      if (action === "bulk-update-roles") {
+        const { userIds, role: bRole } = body;
+        if (!Array.isArray(userIds) || userIds.length === 0 || !bRole) {
+          return jsonResp({ success: false, error: "Lista de usuários e papel são obrigatórios." });
+        }
+        const results: any[] = [];
+        for (const uid of userIds) {
+          try {
+            await supabaseClient.from("user_roles").delete().eq("user_id", uid);
+            const { error } = await supabaseClient.from("user_roles").insert({ user_id: uid, role: bRole });
+            if (error) throw error;
+            await supabaseClient.from("profiles").update({ role: bRole }).eq("id", uid);
+            await supabaseClient.from("user_audit_logs").insert({
+              user_id: uid, action: "role_changed", description: `Papel alterado em massa para ${bRole}.`,
+            });
+            results.push({ userId: uid, ok: true });
+          } catch (e: any) {
+            results.push({ userId: uid, ok: false, error: e.message });
+          }
+        }
+        const ok = results.filter(r => r.ok).length;
+        return jsonResp({ success: true, updated: ok, total: results.length, results });
+      }
+
+      if (action === "bulk-reset-password" || action === "reset-user-password") {
+        const ids: string[] = action === "reset-user-password"
+          ? [body.userId].filter(Boolean)
+          : (Array.isArray(body.userIds) ? body.userIds : []);
+        const newPassword: string = (body.newPassword && String(body.newPassword).length >= 6)
+          ? String(body.newPassword)
+          : "@@@123a";
+        const forceChange = body.forcePasswordChange !== false;
+        if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
+
+        const results: any[] = [];
+        for (const uid of ids) {
+          try {
+            const { error } = await supabaseClient.auth.admin.updateUserById(uid, { password: newPassword });
+            if (error) throw error;
+            await supabaseClient.from("profiles").update({ force_password_change: forceChange }).eq("id", uid);
+            await supabaseClient.from("user_audit_logs").insert({
+              user_id: uid, action: "password_reset_admin",
+              description: `Senha redefinida pelo administrador${forceChange ? " (troca obrigatória no próximo login)" : ""}.`,
+            });
+            results.push({ userId: uid, ok: true });
+          } catch (e: any) {
+            results.push({ userId: uid, ok: false, error: e.message });
+          }
+        }
+        const ok = results.filter(r => r.ok).length;
+        return jsonResp({ success: true, updated: ok, total: results.length, results });
+      }
+
+      if (action === "bulk-confirm-email" || action === "confirm-user-email") {
+        const ids: string[] = action === "confirm-user-email"
+          ? [body.userId].filter(Boolean)
+          : (Array.isArray(body.userIds) ? body.userIds : []);
+        if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
+
+        const results: any[] = [];
+        for (const uid of ids) {
+          try {
+            const { error } = await supabaseClient.auth.admin.updateUserById(uid, { email_confirm: true });
+            if (error) throw error;
+            await supabaseClient.from("profiles").update({
+              email_confirmed: true,
+              email_confirmed_at: new Date().toISOString(),
+              status: "active",
+            }).eq("id", uid);
+            await supabaseClient.from("user_audit_logs").insert({
+              user_id: uid, action: "email_confirmed_admin",
+              description: "E-mail confirmado pelo administrador.",
+            });
+            results.push({ userId: uid, ok: true });
+          } catch (e: any) {
+            results.push({ userId: uid, ok: false, error: e.message });
+          }
+        }
+        const ok = results.filter(r => r.ok).length;
+        return jsonResp({ success: true, updated: ok, total: results.length, results });
+      }
+
+      if (action === "export-participants") {
+        const { data: participants } = await supabaseClient.from("participants").select("*");
+        const { data: list } = await supabaseClient.auth.admin.listUsers();
+        const existingEmails = new Set((list?.users || []).map((u: any) => u.email?.toLowerCase()).filter(Boolean));
+        let imported = 0, skipped = 0;
+        const errors: any[] = [];
+        for (const p of participants || []) {
+          const em = (p.email || "").trim().toLowerCase();
+          if (!em || existingEmails.has(em)) { skipped++; continue; }
+          try {
+            const { data: created, error } = await supabaseClient.auth.admin.createUser({
+              email: em, password: "@@@123a", email_confirm: true,
+              user_metadata: { full_name: p.full_name, phone: p.phone },
+            });
+            if (error) throw error;
+            const uid = created.user!.id;
+            await supabaseClient.from("profiles").update({
+              full_name: p.full_name, phone: p.phone,
+              status: "active", email_confirmed: true, email_confirmed_at: new Date().toISOString(),
+              force_password_change: true, role: p.internal_role || "solicitante",
+            }).eq("id", uid);
+            await supabaseClient.from("user_roles").insert({ user_id: uid, role: (p.internal_role || "solicitante") as any });
+            imported++;
+          } catch (e: any) {
+            errors.push({ email: em, error: e.message });
+          }
+        }
+        return jsonResp({ success: true, summary: { imported, skipped, errors } });
+      }
+    }
+
     return new Response(JSON.stringify({ success: false, error: "Ação inválida." }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
@@ -337,6 +531,13 @@ serve(async (req) => {
     });
   }
 });
+
+function jsonResp(payload: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 async function sendEmail(
   supabaseClient: any,

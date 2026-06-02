@@ -62,6 +62,11 @@ export function UserManagement() {
   const [isExporting, setIsExporting] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
+  const [isBulkResetPasswordOpen, setIsBulkResetPasswordOpen] = useState(false);
+  const [bulkResetPassword, setBulkResetPassword] = useState("@@@123a");
+  const [bulkResetForceChange, setBulkResetForceChange] = useState(true);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  
   
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -188,6 +193,85 @@ export function UserManagement() {
       toast.error(error.message);
     }
   };
+  const handleBulkResetPassword = async () => {
+    if (selectedIds.size === 0) return;
+    if (bulkResetPassword.length < 6) {
+      toast.error("A senha deve ter ao menos 6 caracteres.");
+      return;
+    }
+    setIsBulkProcessing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: {
+          action: "bulk-reset-password",
+          userIds: Array.from(selectedIds),
+          newPassword: bulkResetPassword,
+          forcePasswordChange: bulkResetForceChange,
+        },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senhas.");
+      toast.success(`${data.updated}/${data.total} senhas redefinidas com sucesso.`);
+      setIsBulkResetPasswordOpen(false);
+      setSelectedIds(new Set());
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkConfirmEmail = async () => {
+    if (selectedIds.size === 0) return;
+    if (!confirm(`Confirmar o e-mail de ${selectedIds.size} usuário(s)?`)) return;
+    setIsBulkProcessing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "bulk-confirm-email", userIds: Array.from(selectedIds) },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao confirmar e-mails.");
+      toast.success(`${data.updated}/${data.total} e-mails confirmados com sucesso.`);
+      setSelectedIds(new Set());
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleResetSinglePassword = async (userId: string) => {
+    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123a");
+    if (!newPwd) return;
+    if (newPwd.length < 6) {
+      toast.error("A senha deve ter ao menos 6 caracteres.");
+      return;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "reset-user-password", userId, newPassword: newPwd, forcePasswordChange: true },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
+      toast.success("Senha redefinida. O usuário deverá trocá-la no próximo login.");
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
+  const handleConfirmSingleEmail = async (userId: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "confirm-user-email", userId },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao confirmar e-mail.");
+      toast.success("E-mail confirmado com sucesso.");
+      refetch();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  };
+
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ["admin_users_full"],
@@ -458,14 +542,35 @@ export function UserManagement() {
         </Button>
 
         {selectedIds.size > 0 && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setIsBulkRoleDialogOpen(true)}
-            className="border-primary text-primary"
-          >
-            <ShieldCheck className="mr-2 h-4 w-4" /> Permissão em Massa ({selectedIds.size})
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsBulkRoleDialogOpen(true)}
+              className="border-primary text-primary"
+              disabled={isBulkProcessing}
+            >
+              <ShieldCheck className="mr-2 h-4 w-4" /> Alterar Perfil em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsBulkResetPasswordOpen(true)}
+              className="border-amber-500 text-amber-700"
+              disabled={isBulkProcessing}
+            >
+              <Lock className="mr-2 h-4 w-4" /> Resetar Senha em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleBulkConfirmEmail}
+              className="border-green-600 text-green-700"
+              disabled={isBulkProcessing}
+            >
+              <CheckCircle className="mr-2 h-4 w-4" /> Confirmar E-mail em Massa ({selectedIds.size})
+            </Button>
+          </>
         )}
       </div>
 
@@ -579,10 +684,18 @@ export function UserManagement() {
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           {!user.email_confirmed && user.email && (
-                            <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
-                              <Mail className="mr-2 h-4 w-4" /> Reenviar Código
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem onClick={() => handleResendCode(user.email)}>
+                                <Mail className="mr-2 h-4 w-4" /> Reenviar Código
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleConfirmSingleEmail(user.id)}>
+                                <CheckCircle className="mr-2 h-4 w-4 text-green-600" /> Confirmar E-mail Manualmente
+                              </DropdownMenuItem>
+                            </>
                           )}
+                          <DropdownMenuItem onClick={() => handleResetSinglePassword(user.id)}>
+                            <RefreshCw className="mr-2 h-4 w-4" /> Resetar Senha
+                          </DropdownMenuItem>
                           {user.status !== "active" && (
                             <DropdownMenuItem onClick={() => handleUpdateStatus(user.id, "active")}>
                               <CheckCircle className="mr-2 h-4 w-4" /> Ativar Usuário
@@ -769,6 +882,56 @@ export function UserManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsBulkRoleDialogOpen(false)}>Cancelar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Reset Password Dialog */}
+      <Dialog open={isBulkResetPasswordOpen} onOpenChange={setIsBulkResetPasswordOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Resetar Senha em Massa</DialogTitle>
+            <DialogDescription>
+              Defina a nova senha para os {selectedIds.size} usuário(s) selecionado(s).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="bulkPwd">Nova senha</Label>
+              <Input
+                id="bulkPwd"
+                type="text"
+                value={bulkResetPassword}
+                onChange={(e) => setBulkResetPassword(e.target.value)}
+                placeholder="Mínimo de 6 caracteres"
+              />
+              <p className="text-xs text-muted-foreground">
+                Sugestão padrão: <strong>@@@123a</strong>. A senha deve ter no mínimo 6 caracteres.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="forceChange"
+                checked={bulkResetForceChange}
+                onCheckedChange={(c) => setBulkResetForceChange(Boolean(c))}
+              />
+              <Label htmlFor="forceChange" className="text-sm cursor-pointer">
+                Forçar troca de senha no próximo login
+              </Label>
+            </div>
+            <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
+              <Lock className="h-4 w-4 shrink-0" />
+              <p>Esta ação substitui imediatamente a senha de todos os usuários selecionados e registra na auditoria.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBulkResetPasswordOpen(false)} disabled={isBulkProcessing}>
+              Cancelar
+            </Button>
+            <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || bulkResetPassword.length < 6}>
+              {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Lock className="mr-2 h-4 w-4" />}
+              Resetar {selectedIds.size} Senha(s)
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
