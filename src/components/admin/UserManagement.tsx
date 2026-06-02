@@ -406,6 +406,56 @@ export function UserManagement() {
     toast.success(`${ok} usuário(s) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
 
+  const handleBulkActivate = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => !(users || []).find((u: any) => u.id === id)?.is_participant_only);
+    const { ok, fail } = await runBulk(ids, "Ativando usuários...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ status: "active", is_active: true }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid, action: "status_changed", description: "Ativado em massa.",
+      });
+    });
+    toast.success(`${ok} usuário(s) ativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkDeactivate = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      if (!u || u.is_participant_only) return false;
+      if ((u.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) return false;
+      return true;
+    });
+    const { ok, fail } = await runBulk(ids, "Desativando usuários...", async (uid) => {
+      const { error } = await supabase.from("profiles").update({ status: "inactive", is_active: false }).eq("id", uid);
+      if (error) throw error;
+      await supabase.from("user_audit_logs").insert({
+        user_id: uid, action: "status_changed", description: "Desativado em massa.",
+      });
+    });
+    toast.success(`${ok} usuário(s) desativado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    const ids = Array.from(selectedIds).filter((id) => {
+      const u = (users || []).find((x: any) => x.id === id);
+      if (!u || u.is_participant_only) return false;
+      if ((u.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) return false;
+      return true;
+    });
+    const { ok, fail } = await runBulk(ids, "Excluindo usuários...", async (uid) => {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "delete-user", userId: uid },
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha ao excluir.");
+    });
+    setSelectedIds(new Set());
+    toast.success(`${ok} usuário(s) excluído(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
+
   const loadBulkHistory = async () => {
     if (selectedIds.size === 0) return;
     setBulkHistoryLoading(true);
