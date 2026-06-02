@@ -429,6 +429,11 @@ serve(async (req) => {
         const results: any[] = [];
         for (const uid of userIds) {
           try {
+            // Protege o administrador raiz: nunca rebaixar para perfil menor.
+            if (bRole !== "administrador" && (await isLockedAdmin(supabaseClient, uid))) {
+              results.push({ userId: uid, ok: false, error: "Administrador raiz não pode ser rebaixado." });
+              continue;
+            }
             await supabaseClient.from("user_roles").delete().eq("user_id", uid);
             const { error } = await supabaseClient.from("user_roles").insert({ user_id: uid, role: bRole });
             if (error) throw error;
