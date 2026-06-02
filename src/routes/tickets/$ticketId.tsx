@@ -39,12 +39,14 @@ import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star } from "lucide-react";
+import { RefreshCw, Star, UserPlus } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
+
 
 export default function TicketDetailsPage() {
 
