@@ -28,6 +28,7 @@ import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import DOMPurify from "dompurify";
 import { ArticleEditor } from "@/components/knowledge/ArticleEditor";
 import { CommentSection } from "@/components/knowledge/CommentSection";
 import { Input } from "@/components/ui/input";
@@ -339,7 +340,7 @@ export default function KnowledgeArticlePage() {
                   className="prose prose-slate dark:prose-invert max-w-none 
                     prose-headings:font-bold prose-a:text-primary prose-img:rounded-xl prose-img:shadow-md
                     prose-table:border prose-th:bg-muted/50 prose-td:border prose-td:p-2"
-                  dangerouslySetInnerHTML={{ __html: article.content }} 
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(article.content || "", { USE_PROFILES: { html: true } }) }} 
                 />
               </CardContent>
               {article.tags && article.tags.length > 0 && (
