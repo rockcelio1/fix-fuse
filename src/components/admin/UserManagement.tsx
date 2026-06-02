@@ -542,14 +542,35 @@ export function UserManagement() {
         </Button>
 
         {selectedIds.size > 0 && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setIsBulkRoleDialogOpen(true)}
-            className="border-primary text-primary"
-          >
-            <ShieldCheck className="mr-2 h-4 w-4" /> Permissão em Massa ({selectedIds.size})
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsBulkRoleDialogOpen(true)}
+              className="border-primary text-primary"
+              disabled={isBulkProcessing}
+            >
+              <ShieldCheck className="mr-2 h-4 w-4" /> Alterar Perfil em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsBulkResetPasswordOpen(true)}
+              className="border-amber-500 text-amber-700"
+              disabled={isBulkProcessing}
+            >
+              <Lock className="mr-2 h-4 w-4" /> Resetar Senha em Massa ({selectedIds.size})
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleBulkConfirmEmail}
+              className="border-green-600 text-green-700"
+              disabled={isBulkProcessing}
+            >
+              <CheckCircle className="mr-2 h-4 w-4" /> Confirmar E-mail em Massa ({selectedIds.size})
+            </Button>
+          </>
         )}
       </div>
 
