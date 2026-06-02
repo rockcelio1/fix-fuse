@@ -210,7 +210,7 @@ export default function NewTicketPage() {
       if (!user) throw new Error("Usuário não autenticado");
 
       const phoneFull = `(27) ${values.phone}`;
-      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nCAUSA:\n${values.problem_cause}\n\nDESEJO:\n${values.desired_solution}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
+      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
       const { data, error } = await supabase.rpc("create_ticket_with_notification", {
         p_title: values.title,
