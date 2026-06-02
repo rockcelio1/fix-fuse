@@ -845,6 +845,30 @@ export type Database = {
         }
         Relationships: []
       }
+      feature_releases: {
+        Row: {
+          created_by: string | null
+          key: string
+          label: string | null
+          released_at: string
+          ttl_hours: number
+        }
+        Insert: {
+          created_by?: string | null
+          key: string
+          label?: string | null
+          released_at?: string
+          ttl_hours?: number
+        }
+        Update: {
+          created_by?: string | null
+          key?: string
+          label?: string | null
+          released_at?: string
+          ttl_hours?: number
+        }
+        Relationships: []
+      }
       help_articles: {
         Row: {
           active: boolean | null
@@ -2386,6 +2410,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_menu_permissions: {
+        Row: {
+          allowed: boolean
+          id: string
+          menu_key: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          allowed?: boolean
+          id?: string
+          menu_key: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          allowed?: boolean
+          id?: string
+          menu_key?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       user_notification_preferences: {
         Row: {
