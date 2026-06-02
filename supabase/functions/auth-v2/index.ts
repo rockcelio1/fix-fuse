@@ -281,20 +281,27 @@ serve(async (req) => {
 async function sendEmail(supabaseClient: any, recipientEmail: string, fullName: string, otp: string) {
   assertValidOtp(otp);
   const subject = "Código de confirmação - FACOM Service Desk";
+  await invokeSendEmail(supabaseClient, {
+    to: recipientEmail,
+    subject,
+    type: "confirmacao_cadastro",
+    name: fullName || "usuário",
+    code: otp,
+    context: "confirmacao_cadastro",
+  }, "Erro ao enviar e-mail de confirmação.");
+}
+
+async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const { error } = await supabaseClient.functions.invoke("send-email", {
-    body: {
-      to: recipientEmail,
-      subject,
-      type: "confirmacao_cadastro",
-      name: fullName || "usuário",
-      code: otp,
-      context: "confirmacao_cadastro",
+    body,
+    headers: {
+      Authorization: `Bearer ${serviceKey}`,
     },
   });
-
   if (error) {
-    console.error("Error in sendEmail:", error);
-    throw new Error("Erro ao enviar e-mail de confirmação.");
+    console.error("send-email invoke error:", error);
+    throw new Error(errorMessage);
   }
 }
 
