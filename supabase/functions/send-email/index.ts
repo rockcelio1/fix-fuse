@@ -34,13 +34,40 @@ serve(async (req) => {
     }
 
     const options = await req.json();
-    const { to, type, subject: customSubject, related_user_id } = options;
+    const { to, type, subject: customSubject, related_user_id, code } = options;
 
     if (!to) {
       return new Response(JSON.stringify({ success: false, error: "Destinatário não informado" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 400
       });
+    }
+
+    if (!customSubject || typeof customSubject !== "string" || !customSubject.trim()) {
+      return new Response(JSON.stringify({ success: false, error: "Assunto do e-mail não informado." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400,
+      });
+    }
+
+    // Tipos que exigem código de confirmação no template — nunca podem ir vazios.
+    const OTP_TYPES = new Set([
+      "confirmacao_cadastro",
+      "recuperacao_senha",
+      "codigo_confirmacao",
+    ]);
+    if (type && OTP_TYPES.has(type)) {
+      const normalizedCode = typeof code === "string" ? code.trim() : "";
+      if (!normalizedCode || !/^\d{4,8}$/.test(normalizedCode)) {
+        return new Response(JSON.stringify({
+          success: false,
+          error: "Código de confirmação ausente ou inválido para este tipo de e-mail.",
+        }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400,
+        });
+      }
+      options.code = normalizedCode;
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
