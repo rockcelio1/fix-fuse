@@ -46,7 +46,8 @@ import {
   Plus,
   Trash2,
   ShieldCheck,
-  UserPlus
+  UserPlus,
+  ThumbsUp
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
