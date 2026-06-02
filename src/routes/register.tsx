@@ -55,18 +55,36 @@ export default function RegisterComponent() {
         },
       });
 
-      if (error || !data.success) throw new Error(data?.error || "Erro ao criar conta.");
+      if (error) throw new Error(error.message || "Erro ao criar conta.");
 
+      if (!data?.success) {
+        if (data?.code === "email_already_registered") {
+          toast.error(data.error || "Este e-mail já está cadastrado.", {
+            action: { label: "Entrar", onClick: () => navigate("/login") },
+            duration: 10000,
+          });
+          return;
+        }
+        throw new Error(data?.error || "Erro ao criar conta.");
+      }
+
+      // Conta criada (ou cadastro pendente reaproveitado, sem duplicar)
       if (data.emailSent === false) {
-        toast.warning(
-          data.warning || "Cadastro realizado, mas o e-mail de confirmação não pôde ser enviado agora. Na próxima tela, aguarde alguns minutos e clique em Reenviar Código.",
-          { duration: 12000 }
-        );
+        toast.success("Cadastro realizado com sucesso!", {
+          description:
+            data.warning ||
+            "Não conseguimos enviar o e-mail de confirmação agora. Na próxima tela, aguarde alguns minutos e clique em Reenviar Código.",
+          duration: 12000,
+        });
         navigate(`/verify-email?email=${encodeURIComponent(email)}&emailWarning=1`);
         return;
       }
 
-      toast.success("Cadastro realizado com sucesso! Enviamos um código para confirmar seu e-mail.");
+      toast.success(
+        data.reused
+          ? "Já havia um cadastro pendente. Reenviamos um novo código para o seu e-mail."
+          : "Cadastro realizado com sucesso! Enviamos um código para confirmar seu e-mail."
+      );
       navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
       toast.error(error.message || "Erro ao criar conta.");
