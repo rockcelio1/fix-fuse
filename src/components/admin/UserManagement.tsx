@@ -195,70 +195,90 @@ export function UserManagement() {
     }
   };
 
-  const handleBulkUpdateRole = async (role: string) => {
-    try {
-      const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { 
-          action: "bulk-update-roles", 
-          userIds: Array.from(selectedIds),
-          role 
-        },
-      });
-      if (error || !data.success) throw new Error(data?.error || "Erro ao atualizar permissões.");
-      toast.success("Permissões atualizadas com sucesso!");
-      setIsBulkRoleDialogOpen(false);
-      setSelectedIds(new Set());
-      refetch();
-    } catch (error: any) {
-      toast.error(error.message);
+  // Executa uma ação em massa chamando o backend uma vez por usuário,
+  // atualizando barra de progresso em tempo real.
+  const runBulk = async (
+    ids: string[],
+    label: string,
+    perUser: (userId: string) => Promise<void>
+  ) => {
+    setIsBulkProcessing(true);
+    setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label });
+    let ok = 0, fail = 0;
+    for (const id of ids) {
+      try {
+        await perUser(id);
+        ok++;
+      } catch {
+        fail++;
+      }
+      setBulkProgress((p) => ({ ...p, current: p.current + 1, ok, fail }));
     }
+    setBulkProgress((p) => ({ ...p, done: true, active: false }));
+    setIsBulkProcessing(false);
+    refetch();
+    return { ok, fail };
   };
+
+  const resetBulkProgress = () => setBulkProgress(initialBulkProgress);
+
+  const handleBulkUpdateRole = async () => {
+    if (!bulkSelectedRole || selectedIds.size === 0) return;
+    // Filtra o admin raiz quando o novo papel for diferente de administrador.
+    const ids = Array.from(selectedIds).filter((id) => {
+      if (bulkSelectedRole === "administrador") return true;
+      const u = (users || []).find((x: any) => x.id === id);
+      return (u?.email || "").toLowerCase() !== LOCKED_ADMIN_EMAIL;
+    });
+    if (ids.length === 0) {
+      toast.error("Nenhum usuário elegível para esta alteração.");
+      return;
+    }
+    const { ok, fail } = await runBulk(ids, "Alterando perfis...", async (uid) => {
+      const { data, error } = await supabase.functions.invoke("auth-v2", {
+        body: { action: "bulk-update-roles", userIds: [uid], role: bulkSelectedRole },
+      });
+      if (error || !data?.success || data?.updated < 1) {
+        throw new Error(data?.results?.[0]?.error || data?.error || error?.message || "Falha");
+      }
+    });
+    toast.success(`${ok} perfil(is) atualizado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
+  };
+
   const handleBulkResetPassword = async () => {
     if (selectedIds.size === 0) return;
     if (bulkResetPassword.length < 6) {
       toast.error("A senha deve ter ao menos 6 caracteres.");
       return;
     }
-    setIsBulkProcessing(true);
-    try {
+    const ids = Array.from(selectedIds);
+    const { ok, fail } = await runBulk(ids, "Redefinindo senhas...", async (uid) => {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: {
-          action: "bulk-reset-password",
-          userIds: Array.from(selectedIds),
+          action: "reset-user-password",
+          userId: uid,
           newPassword: bulkResetPassword,
           forcePasswordChange: bulkResetForceChange,
         },
       });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senhas.");
-      toast.success(`${data.updated}/${data.total} senhas redefinidas com sucesso.`);
-      setIsBulkResetPasswordOpen(false);
-      setSelectedIds(new Set());
-      refetch();
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setIsBulkProcessing(false);
-    }
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
+    });
+    toast.success(`${ok} senha(s) redefinida(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
 
   const handleBulkConfirmEmail = async () => {
     if (selectedIds.size === 0) return;
-    if (!confirm(`Confirmar o e-mail de ${selectedIds.size} usuário(s)?`)) return;
-    setIsBulkProcessing(true);
-    try {
+    const ids = Array.from(selectedIds);
+    const { ok, fail } = await runBulk(ids, "Confirmando e-mails...", async (uid) => {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "bulk-confirm-email", userIds: Array.from(selectedIds) },
+        body: { action: "confirm-user-email", userId: uid },
       });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao confirmar e-mails.");
-      toast.success(`${data.updated}/${data.total} e-mails confirmados com sucesso.`);
-      setSelectedIds(new Set());
-      refetch();
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setIsBulkProcessing(false);
-    }
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
+    });
+    toast.success(`${ok} e-mail(s) confirmado(s)${fail ? `, ${fail} falha(s)` : ""}.`);
   };
+
+
 
   const handleResetSinglePassword = async (userId: string) => {
     const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123a");
