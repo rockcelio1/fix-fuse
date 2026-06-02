@@ -149,6 +149,14 @@ export const TransactionalEmail = ({
       <Preview>{previewText}</Preview>
       <Body style={main}>
         <Container style={container}>
+          <Section style={logoSection}>
+            <Img
+              src={BRAND_LOGO_URL}
+              alt="CHAMADOS FACOM"
+              width="180"
+              style={logoImg}
+            />
+          </Section>
           {content}
           <Signature />
         </Container>
@@ -162,3 +170,5 @@ export default TransactionalEmail
 const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif' }
 const container = { padding: '20px', maxWidth: '600px' }
 const text = { fontSize: '16px', color: '#333', lineHeight: '1.5', margin: '0 0 10px' }
+const logoSection = { textAlign: 'center' as const, padding: '16px 0 24px 0' }
+const logoImg = { display: 'block', margin: '0 auto', width: '180px', height: 'auto', border: '0' }
