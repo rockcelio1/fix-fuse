@@ -75,7 +75,11 @@ export function UserManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ full_name: "", phone: "", job_title: "", status: "active", role: "solicitante" });
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
+
   const [isExporting, setIsExporting] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
