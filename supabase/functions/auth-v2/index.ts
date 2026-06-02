@@ -396,21 +396,6 @@ async function logEmailDeliverySuccess(supabaseClient: any, body: Record<string,
   });
   if (error) console.error("email success log insert failed:", error);
 }
-    }
-
-    if (data?.success === false) {
-      const message = typeof data.error === "string" && data.error.trim() ? data.error : errorMessage;
-      console.error("auth email delivery returned failure:", data);
-      await logEmailDeliveryFailure(supabaseClient, body, message, data);
-      return { success: false, error: message };
-    }
-    return { success: true };
-  } catch (error) {
-    console.error("auth email delivery error:", error);
-    await logEmailDeliveryFailure(supabaseClient, body, errorMessage, error);
-    return { success: false, error: errorMessage };
-  }
-}
 
 async function logEmailDeliveryFailure(
   supabaseClient: any,
