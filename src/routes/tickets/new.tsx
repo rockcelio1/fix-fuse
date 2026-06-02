@@ -673,6 +673,26 @@ export default function NewTicketPage() {
                         </FormItem>
                       )}
                     />
+
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t">
+                      <p className="text-xs text-muted-foreground">
+                        Salve esses dados no seu perfil para que sejam pré-preenchidos automaticamente nos próximos chamados.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSaveRequesterProfile}
+                        disabled={savingProfile}
+                      >
+                        {savingProfile ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4 mr-2" />
+                        )}
+                        Salvar dados do solicitante
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
 
