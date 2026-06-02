@@ -1402,6 +1402,239 @@ export function UserManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Edit Dialog */}
+      <Dialog open={isBulkEditOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkEditOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Marque os campos que deseja aplicar para os {selectedIds.size} usuário(s) selecionado(s).
+              Apenas os campos marcados serão atualizados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2 border rounded p-3">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="applyJob"
+                  checked={bulkEditForm.applyJobTitle}
+                  onCheckedChange={(c) => setBulkEditForm({ ...bulkEditForm, applyJobTitle: Boolean(c) })}
+                  disabled={isBulkProcessing || bulkProgress.done}
+                />
+                <Label htmlFor="applyJob" className="cursor-pointer">Cargo</Label>
+              </div>
+              <Input
+                value={bulkEditForm.job_title}
+                onChange={(e) => setBulkEditForm({ ...bulkEditForm, job_title: e.target.value })}
+                placeholder="Ex.: Analista de TI"
+                disabled={!bulkEditForm.applyJobTitle || isBulkProcessing || bulkProgress.done}
+              />
+            </div>
+            <div className="space-y-2 border rounded p-3">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="applyPhone"
+                  checked={bulkEditForm.applyPhone}
+                  onCheckedChange={(c) => setBulkEditForm({ ...bulkEditForm, applyPhone: Boolean(c) })}
+                  disabled={isBulkProcessing || bulkProgress.done}
+                />
+                <Label htmlFor="applyPhone" className="cursor-pointer">Telefone</Label>
+              </div>
+              <Input
+                value={bulkEditForm.phone}
+                onChange={(e) => setBulkEditForm({ ...bulkEditForm, phone: e.target.value })}
+                placeholder="(00) 00000-0000"
+                disabled={!bulkEditForm.applyPhone || isBulkProcessing || bulkProgress.done}
+              />
+            </div>
+            <div className="space-y-2 border rounded p-3">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="applyStatus"
+                  checked={bulkEditForm.applyStatus}
+                  onCheckedChange={(c) => setBulkEditForm({ ...bulkEditForm, applyStatus: Boolean(c) })}
+                  disabled={isBulkProcessing || bulkProgress.done}
+                />
+                <Label htmlFor="applyStatus" className="cursor-pointer">Status</Label>
+              </div>
+              <Select
+                value={bulkEditForm.status}
+                onValueChange={(v) => setBulkEditForm({ ...bulkEditForm, status: v })}
+                disabled={!bulkEditForm.applyStatus || isBulkProcessing || bulkProgress.done}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Ativo</SelectItem>
+                  <SelectItem value="pending">Pendente</SelectItem>
+                  <SelectItem value="blocked">Bloqueado</SelectItem>
+                  <SelectItem value="inactive">Inativo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkEditOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkEdit} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkEditOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Block Dialog */}
+      <Dialog open={isBulkBlockOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkBlockOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Bloquear Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Bloquear o acesso de {selectedIds.size} usuário(s)? O administrador raiz <strong>{LOCKED_ADMIN_EMAIL}</strong> nunca é bloqueado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-red-50 p-3 rounded text-red-800 text-xs flex gap-2">
+              <Ban className="h-4 w-4 shrink-0" />
+              <p>Usuários bloqueados não conseguirão acessar o sistema até serem reativados.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkBlockOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button variant="destructive" onClick={handleBulkBlock} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkBlockOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Inactivate Dialog */}
+      <Dialog open={isBulkInactivateOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkInactivateOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Inativar Usuários em Massa</DialogTitle>
+            <DialogDescription>
+              Marcar como inativos {selectedIds.size} usuário(s)? O administrador raiz nunca é inativado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-gray-50 p-3 rounded text-gray-800 text-xs flex gap-2">
+              <UserMinus className="h-4 w-4 shrink-0" />
+              <p>Usuários inativos permanecem no sistema mas não podem acessar.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkInactivateOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkInactivate} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkInactivateOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Force Password Change Dialog */}
+      <Dialog open={isBulkForcePwdOpen} onOpenChange={(o) => { if (!isBulkProcessing) setIsBulkForcePwdOpen(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Forçar Troca de Senha em Massa</DialogTitle>
+            <DialogDescription>
+              Os {selectedIds.size} usuário(s) selecionado(s) serão obrigados a definir uma nova senha no próximo login.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="bg-purple-50 p-3 rounded text-purple-800 text-xs flex gap-2">
+              <Lock className="h-4 w-4 shrink-0" />
+              <p>A senha atual continua válida apenas para o próximo login, onde será solicitada uma nova senha.</p>
+            </div>
+            <BulkProgressBlock progress={bulkProgress} />
+          </div>
+          <DialogFooter>
+            {!bulkProgress.done ? (
+              <>
+                <Button variant="outline" onClick={() => setIsBulkForcePwdOpen(false)} disabled={isBulkProcessing}>Cancelar</Button>
+                <Button onClick={handleBulkForcePasswordChange} disabled={isBulkProcessing}>
+                  {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
+                  OK — Aplicar
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => { setIsBulkForcePwdOpen(false); setSelectedIds(new Set()); resetBulkProgress(); }}>
+                <ThumbsUp className="mr-2 h-4 w-4" /> Concluído
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk History Dialog */}
+      <Dialog open={isBulkHistoryOpen} onOpenChange={setIsBulkHistoryOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Histórico dos Usuários Selecionados</DialogTitle>
+            <DialogDescription>
+              Últimas ações registradas para os {selectedIds.size} usuário(s) selecionado(s).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            {bulkHistoryLoading ? (
+              <p className="text-center text-muted-foreground py-4">Carregando histórico...</p>
+            ) : bulkHistoryLogs.length === 0 ? (
+              <p className="text-center text-muted-foreground py-4">Nenhuma ação registrada para os selecionados.</p>
+            ) : (
+              bulkHistoryLogs.map((log: any) => {
+                const u = (users || []).find((x: any) => x.id === log.user_id);
+                return (
+                  <div key={log.id} className="p-3 rounded-lg border bg-muted/30">
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-semibold text-sm">
+                        {u?.full_name || u?.email || log.user_id}
+                        <span className="ml-2 text-xs text-muted-foreground capitalize font-normal">
+                          {String(log.action || "").replace(/_/g, " ")}
+                        </span>
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {format(new Date(log.created_at), "dd/MM/yy HH:mm:ss")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{log.description}</p>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsBulkHistoryOpen(false)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
