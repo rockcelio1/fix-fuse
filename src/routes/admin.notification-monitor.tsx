@@ -113,7 +113,7 @@ export default function NotificationMonitorPage() {
   useEffect(() => {
     load();
     const ch = supabase
-      .channel("notification-monitor")
+      .channel(`notification-monitor-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load())
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load())
       .subscribe((status) => {
@@ -122,7 +122,7 @@ export default function NotificationMonitorPage() {
       });
     const poll = setInterval(load, 15000);
     return () => {
-      supabase.removeChannel(ch);
+      try { supabase.removeChannel(ch); } catch {}
       clearInterval(poll);
     };
   }, [load]);
