@@ -749,6 +749,7 @@ export default function NewTicketPage() {
                           <FormControl>
                             <Input
                               {...field}
+                              id="field-title"
                               placeholder="Ex: Sem acesso ao sistema"
                               list={recentTitles.length ? titleSuggestionsId : undefined}
                               className={cn(fieldState.invalid && errorRing)}
