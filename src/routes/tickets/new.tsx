@@ -815,12 +815,15 @@ export default function NewTicketPage() {
                               Subcategoria <span className="text-destructive">*</span>
                             </FormLabel>
                             <Select
-                              onValueChange={field.onChange}
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                focusNext("field-problem-description", 200);
+                              }}
                               value={field.value}
                               disabled={!selectedCategory}
                             >
                               <FormControl>
-                                <SelectTrigger className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger id="field-subcategory-trigger" className={cn(fieldState.invalid && errorRing)}>
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
