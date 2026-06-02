@@ -99,7 +99,6 @@ export function NotificationBell() {
         },
         (payload) => {
           console.log('Nova notificação in-app:', payload);
-          const isIssue = isIssueReportNotification(payload.new);
           setNotifications(prev => {
             if (prev.some(n => n.id === (payload.new as any).id)) return prev;
             return [payload.new, ...prev];
@@ -109,11 +108,13 @@ export function NotificationBell() {
 
           if (pausedRef.current) return; // processamento pausado pelo admin
 
-          playNotificationSound(undefined, isIssue);
+          // Toca a sirene do sistema de forma contínua para TODOS os alertas
+          // (não apenas críticos). Só para quando o admin abre/limpa a notificação.
+          playNotificationSound(undefined, true);
           browserNotifications.notify(payload.new.title, payload.new.content);
           toast.error(payload.new.title, {
             description: payload.new.content,
-            duration: 8000,
+            duration: 10000,
           });
         }
       )
