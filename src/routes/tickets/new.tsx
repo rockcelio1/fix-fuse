@@ -686,59 +686,71 @@ export default function NewTicketPage() {
                       )}
                     />
 
-                    <FormField
-                      control={form.control}
-                      name="problem_cause"
-                      render={({ field, fieldState }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">
-                            O que causa o problema?
-                          </FormLabel>
-                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 3 palavras explicando a causa.
-                          </FormDescription>
-                          <FormControl>
-                            <Textarea
-                              {...field}
-                              placeholder="Explique o que você acha que está causando isso..."
-                              className={cn(
-                                "min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
-                                fieldState.invalid && errorRing,
-                              )}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="desired_solution"
-                      render={({ field, fieldState }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase text-primary">
-                            Como gostaria que fosse?
-                          </FormLabel>
-                          <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 3 palavras sobre a solução desejada.
-                          </FormDescription>
-                          <FormControl>
-                            <Textarea
-                              {...field}
-                              placeholder="Descreva a solução ou o comportamento esperado..."
-                              className={cn(
-                                "min-h-[80px] bg-background/50 border-primary/10 focus:border-primary/30 transition-all rounded-xl resize-none",
-                                fieldState.invalid && errorRing,
-                              )}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                   </CardContent>
                 </Card>
+
+                {/* ANEXOS */}
+                <Card className="glass-card border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3">
+                      <Paperclip className="h-6 w-6 text-primary" /> Anexos (opcional)
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <label
+                      htmlFor="attachments-input"
+                      className="flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 transition px-4 py-6 text-sm font-medium"
+                    >
+                      <Paperclip className="h-4 w-4" />
+                      Clique para anexar arquivos (até 5 MB cada)
+                    </label>
+                    <input
+                      id="attachments-input"
+                      type="file"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        const tooBig = files.filter((f) => f.size > 5 * 1024 * 1024);
+                        if (tooBig.length) {
+                          toast.error(
+                            `Arquivo(s) acima de 5 MB ignorado(s): ${tooBig.map((f) => f.name).join(", ")}`,
+                          );
+                        }
+                        const ok = files.filter((f) => f.size <= 5 * 1024 * 1024);
+                        setAttachments((prev) => [...prev, ...ok]);
+                        e.target.value = "";
+                      }}
+                    />
+                    {attachments.length > 0 && (
+                      <ul className="space-y-2">
+                        {attachments.map((f, idx) => (
+                          <li
+                            key={`${f.name}-${idx}`}
+                            className="flex items-center justify-between gap-3 rounded-md border bg-background/60 px-3 py-2 text-sm"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText className="h-4 w-4 shrink-0 text-primary" />
+                              <span className="truncate">{f.name}</span>
+                              <span className="text-[10px] uppercase opacity-60 shrink-0">
+                                {(f.size / 1024).toFixed(0)} KB
+                              </span>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() =>
+                                setAttachments((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                            >
+                              <XIcon className="h-4 w-4" />
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <Card className="glass-card p-6">
