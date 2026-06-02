@@ -91,6 +91,19 @@ function MenuPermissionsManager() {
     { userId: string; name: string; email: string; ok: boolean; error?: string }[] | null
   >(null);
 
+  // Deduplicação de e-mails
+  const [dedupRunning, setDedupRunning] = useState(false);
+  const [dedupResult, setDedupResult] = useState<
+    | {
+        totalGroups: number;
+        totalRemoved: number;
+        results: { email: string; kept: string; removed: string[]; errors: string[] }[];
+      }
+    | null
+  >(null);
+
+
+
   const { isAllowed, refresh } = useUserMenuPermissions(selectedUserId);
 
   const loadAll = async () => {
