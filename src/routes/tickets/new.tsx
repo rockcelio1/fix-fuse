@@ -712,6 +712,7 @@ export default function NewTicketPage() {
                         Salve esses dados no seu perfil para que sejam pré-preenchidos automaticamente nos próximos chamados.
                       </p>
                       <Button
+                        id="btn-save-requester"
                         type="button"
                         variant="outline"
                         size="sm"
