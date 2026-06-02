@@ -1751,6 +1751,175 @@ export type Database = {
         }
         Relationships: []
       }
+      system_issue_report_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          file_url: string | null
+          id: string
+          mime_type: string | null
+          report_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          mime_type?: string | null
+          report_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          mime_type?: string | null
+          report_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_issue_report_attachments_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "system_issue_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_issue_report_history: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          event_type: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          report_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_type: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          report_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          event_type?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_issue_report_history_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "system_issue_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_issue_reports: {
+        Row: {
+          app_version: string | null
+          assigned_admin_id: string | null
+          browser: string | null
+          created_at: string
+          current_route: string | null
+          current_url: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string
+          device: string | null
+          id: string
+          operating_system: string | null
+          priority: Database["public"]["Enums"]["issue_report_priority"]
+          report_type: string
+          reporter_email: string | null
+          reporter_name: string | null
+          reporter_role: string | null
+          reporter_user_id: string | null
+          resolution_notes: string | null
+          resolved_at: string | null
+          screen_name: string | null
+          screen_resolution: string | null
+          status: Database["public"]["Enums"]["issue_report_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          app_version?: string | null
+          assigned_admin_id?: string | null
+          browser?: string | null
+          created_at?: string
+          current_route?: string | null
+          current_url?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description: string
+          device?: string | null
+          id?: string
+          operating_system?: string | null
+          priority?: Database["public"]["Enums"]["issue_report_priority"]
+          report_type: string
+          reporter_email?: string | null
+          reporter_name?: string | null
+          reporter_role?: string | null
+          reporter_user_id?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          screen_name?: string | null
+          screen_resolution?: string | null
+          status?: Database["public"]["Enums"]["issue_report_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          app_version?: string | null
+          assigned_admin_id?: string | null
+          browser?: string | null
+          created_at?: string
+          current_route?: string | null
+          current_url?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string
+          device?: string | null
+          id?: string
+          operating_system?: string | null
+          priority?: Database["public"]["Enums"]["issue_report_priority"]
+          report_type?: string
+          reporter_email?: string | null
+          reporter_name?: string | null
+          reporter_role?: string | null
+          reporter_user_id?: string | null
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          screen_name?: string | null
+          screen_resolution?: string | null
+          status?: Database["public"]["Enums"]["issue_report_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       system_logs: {
         Row: {
           context: Json | null
@@ -2782,6 +2951,14 @@ export type Database = {
     Enums: {
       app_role: "solicitante" | "tecnico" | "coordenador" | "administrador"
       asset_status: "em_uso" | "em_estoque" | "manutencao" | "descartado"
+      issue_report_priority: "baixa" | "media" | "alta" | "critica"
+      issue_report_status:
+        | "novo"
+        | "em_analise"
+        | "aguardando_informacao"
+        | "corrigido"
+        | "rejeitado"
+        | "arquivado"
       ticket_impact: "baixo" | "medio" | "alto"
       ticket_priority: "baixa" | "media" | "alta" | "critica"
       ticket_priority_type: "baixa" | "media" | "alta" | "critica"
@@ -2935,6 +3112,15 @@ export const Constants = {
     Enums: {
       app_role: ["solicitante", "tecnico", "coordenador", "administrador"],
       asset_status: ["em_uso", "em_estoque", "manutencao", "descartado"],
+      issue_report_priority: ["baixa", "media", "alta", "critica"],
+      issue_report_status: [
+        "novo",
+        "em_analise",
+        "aguardando_informacao",
+        "corrigido",
+        "rejeitado",
+        "arquivado",
+      ],
       ticket_impact: ["baixo", "medio", "alto"],
       ticket_priority: ["baixa", "media", "alta", "critica"],
       ticket_priority_type: ["baixa", "media", "alta", "critica"],
