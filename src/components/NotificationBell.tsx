@@ -59,6 +59,18 @@ export function NotificationBell() {
     }
   };
 
+  // Heurística simples para identificar a categoria de uma notificação
+  // sem depender de coluna específica no banco de dados.
+  const isIssueReportNotification = (n: any) => {
+    const haystack = `${n?.title || ''} ${n?.content || ''} ${n?.category || ''} ${n?.type || ''}`.toLowerCase();
+    return haystack.includes('relat') || haystack.includes('issue') || haystack.includes('erro');
+  };
+
+  const isTicketNotification = (n: any) => {
+    const haystack = `${n?.title || ''} ${n?.content || ''} ${n?.category || ''} ${n?.type || ''}`.toLowerCase();
+    return haystack.includes('chamado') || haystack.includes('ticket');
+  };
+
   useEffect(() => {
     if (!user?.id) return;
 
@@ -77,19 +89,20 @@ export function NotificationBell() {
         },
         (payload) => {
           console.log('Nova notificação in-app:', payload);
+          const isIssue = isIssueReportNotification(payload.new);
           setNotifications(prev => [payload.new, ...prev]);
           setUnreadCount(c => c + 1);
           setHasNew(true);
-          
-          // Tocar som de notificação
-          playNotificationSound();
-          
+
+          // Toca a sirene padrão (contínua para relatórios de erro e chamados críticos)
+          playNotificationSound(undefined, isIssue);
+
           // Notificar navegador
           browserNotifications.notify(payload.new.title, payload.new.content);
-          
-          toast.info(payload.new.title, {
+
+          toast.error(payload.new.title, {
             description: payload.new.content,
-            duration: 5000,
+            duration: 8000,
           });
         }
       )
@@ -102,7 +115,6 @@ export function NotificationBell() {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'tickets' },
         (payload) => {
-          // Só alerta se for técnico ou admin (opcional, mas mantendo a lógica anterior)
           console.log('Novo chamado crítico detectado:', payload);
           setHasNew(true);
           playNotificationSound(undefined, true);
@@ -110,11 +122,51 @@ export function NotificationBell() {
       )
       .subscribe();
 
+    // Re-alerta sonoro periódico enquanto houver pendências não lidas.
+    // - 10 em 10 min para relatórios de erro
+    // - 20 em 20 min para chamados não atendidos
+    const issueInterval = window.setInterval(async () => {
+      try {
+        const { data } = await supabase
+          .from('in_app_notifications')
+          .select('id,title,content,category,type,read_at')
+          .eq('user_id', user.id)
+          .is('read_at', null)
+          .limit(50);
+        if ((data || []).some(isIssueReportNotification)) {
+          setHasNew(true);
+          playNotificationSound(undefined, true);
+        }
+      } catch (err) {
+        console.error('Falha no re-alerta de relatórios:', err);
+      }
+    }, 10 * 60 * 1000);
+
+    const ticketInterval = window.setInterval(async () => {
+      try {
+        const { data } = await supabase
+          .from('in_app_notifications')
+          .select('id,title,content,category,type,read_at')
+          .eq('user_id', user.id)
+          .is('read_at', null)
+          .limit(50);
+        if ((data || []).some(isTicketNotification)) {
+          setHasNew(true);
+          playNotificationSound(undefined, true);
+        }
+      } catch (err) {
+        console.error('Falha no re-alerta de chamados:', err);
+      }
+    }, 20 * 60 * 1000);
+
     return () => {
       supabase.removeChannel(channel);
       supabase.removeChannel(ticketChannel);
+      window.clearInterval(issueInterval);
+      window.clearInterval(ticketInterval);
     };
   }, [user?.id, playNotificationSound]);
+
 
   const markAsRead = async (id: string) => {
     try {
