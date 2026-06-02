@@ -571,21 +571,86 @@ serve(async (req) => {
           : (Array.isArray(body.userIds) ? body.userIds : []);
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
 
+        // Pré-carrega todos os usuários do auth para identificar quem ainda não tem conta
+        const authUsersById = new Map<string, any>();
+        const authUsersByEmail = new Map<string, any>();
+        try {
+          let page = 1;
+          while (true) {
+            const { data: list } = await supabaseClient.auth.admin.listUsers({ page, perPage: 1000 });
+            const usersPage = list?.users || [];
+            usersPage.forEach((u: any) => {
+              authUsersById.set(u.id, u);
+              if (u.email) authUsersByEmail.set(u.email.toLowerCase(), u);
+            });
+            if (usersPage.length < 1000) break;
+            page++;
+          }
+        } catch (_) { /* segue mesmo se listagem falhar */ }
+
         const results: any[] = [];
         for (const uid of ids) {
           try {
-            const { error } = await supabaseClient.auth.admin.updateUserById(uid, { email_confirm: true });
-            if (error) throw error;
+            // Busca o perfil para obter e-mail/nome (necessário caso seja participante sem conta)
+            const { data: profile } = await supabaseClient
+              .from("profiles")
+              .select("id,email,full_name,phone,role")
+              .eq("id", uid)
+              .maybeSingle();
+
+            const profileEmail = (profile?.email || "").trim().toLowerCase();
+            let authUser = authUsersById.get(uid)
+              || (profileEmail ? authUsersByEmail.get(profileEmail) : null);
+            let finalUserId = authUser?.id || uid;
+
+            if (authUser) {
+              // Usuário já existe no auth: apenas marca como confirmado
+              const { error } = await supabaseClient.auth.admin.updateUserById(authUser.id, { email_confirm: true });
+              if (error) throw error;
+            } else {
+              // Não existe no auth: cria conta confirmada com senha padrão (sem envio de e-mail)
+              if (!profileEmail) {
+                throw new Error("Perfil sem e-mail cadastrado.");
+              }
+              const { data: created, error: cErr } = await supabaseClient.auth.admin.createUser({
+                email: profileEmail,
+                password: "@@@123a",
+                email_confirm: true,
+                user_metadata: {
+                  full_name: profile?.full_name,
+                  phone: profile?.phone,
+                },
+              });
+              if (cErr) throw cErr;
+              finalUserId = created.user!.id;
+
+              // Garante papel coerente em user_roles
+              const desiredRole = (profile?.role || "solicitante") as any;
+              await supabaseClient.from("user_roles").delete().eq("user_id", finalUserId);
+              await supabaseClient.from("user_roles").insert({ user_id: finalUserId, role: desiredRole });
+
+              // Se o id do perfil é diferente do novo id do auth, migra o perfil
+              if (finalUserId !== uid) {
+                await supabaseClient.from("profiles").delete().eq("id", finalUserId).neq("id", uid);
+                await supabaseClient.from("profiles").update({ id: finalUserId }).eq("id", uid);
+              }
+            }
+
             await supabaseClient.from("profiles").update({
               email_confirmed: true,
               email_confirmed_at: new Date().toISOString(),
               status: "active",
-            }).eq("id", uid);
+              force_password_change: authUser ? undefined : true,
+            }).eq("id", finalUserId);
+
             await supabaseClient.from("user_audit_logs").insert({
-              user_id: uid, action: "email_confirmed_admin",
-              description: "E-mail confirmado pelo administrador.",
+              user_id: finalUserId,
+              action: "email_confirmed_admin",
+              description: authUser
+                ? "E-mail confirmado pelo administrador (sem envio de e-mail)."
+                : "Conta criada e e-mail confirmado pelo administrador (sem envio de e-mail).",
             });
-            results.push({ userId: uid, ok: true });
+            results.push({ userId: finalUserId, ok: true });
           } catch (e: any) {
             results.push({ userId: uid, ok: false, error: e.message });
           }
