@@ -604,7 +604,7 @@ export function UserManagement() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleBulkConfirmEmail}
+              onClick={() => { resetBulkProgress(); setIsBulkConfirmEmailOpen(true); }}
               className="border-green-600 text-green-700"
               disabled={isBulkProcessing}
             >
