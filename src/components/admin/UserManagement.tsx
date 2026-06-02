@@ -384,7 +384,7 @@ export function UserManagement() {
         delete finalUpdates.status;
       }
       if (Object.keys(finalUpdates).length === 0) return;
-      const { error } = await supabase.from("profiles").update(finalUpdates).eq("id", uid);
+      const { error } = await supabase.from("profiles").update(finalUpdates as any).eq("id", uid);
       if (error) throw error;
       await supabase.from("user_audit_logs").insert({
         user_id: uid,
