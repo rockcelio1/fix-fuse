@@ -23,6 +23,7 @@ export default function LoginComponent() {
   const [ssoLoading, setSsoLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { logoUrl, appName } = useBranding();
 
   const errorParam = searchParams.get("error");
 
