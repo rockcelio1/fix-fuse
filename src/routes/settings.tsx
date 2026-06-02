@@ -168,17 +168,17 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label>Volume</Label>
-                <span className="text-xs font-bold">{Math.round(settings.volume * 100)}%</span>
+                <span className="text-xs font-bold">{Math.round((settings.volume ?? 0.8) * 100)}%</span>
               </div>
               <div className="flex items-center gap-4">
-                {settings.volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                {(settings.volume ?? 0) === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                 <Slider
-                  value={[settings.volume * 100]}
+                  value={[Math.round((settings.volume ?? 0.8) * 100)]}
                   max={100}
                   min={notificationLocked ? 60 : 0}
                   step={1}
                   disabled={notificationLocked}
-                  onValueChange={(vals) => updateSettings({ volume: vals[0] / 100 })}
+                  onValueChange={(vals) => updateSettings({ volume: (vals[0] ?? 80) / 100 })}
                   className="flex-1"
                 />
               </div>
