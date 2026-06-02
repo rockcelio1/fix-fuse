@@ -27,39 +27,80 @@ serve(async (req) => {
 
     if (action === "register") {
       let userId: string | null = null;
+      let reusedExistingUnconfirmed = false;
 
-      const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: false,
-        user_metadata: { full_name: fullName, phone, role },
-      });
+      // Pré-verificação: nunca duplicar. Verifica se o e-mail já existe antes de tentar criar.
+      const normalizedEmail = (email ?? "").trim().toLowerCase();
+      if (!normalizedEmail) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Informe um e-mail válido." }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
 
-      if (authError) {
-        const isExisting = (authError as any).code === "email_exists" ||
-          /already.*registered|already been registered/i.test(authError.message);
+      const { data: preList } = await supabaseClient.auth.admin.listUsers();
+      const preExisting = preList?.users?.find(
+        (u: any) => u.email?.toLowerCase() === normalizedEmail
+      );
 
-        if (!isExisting) throw authError;
-
-        const { data: list } = await supabaseClient.auth.admin.listUsers();
-        const existing = list?.users?.find((u: any) => u.email?.toLowerCase() === email.toLowerCase());
-
-        if (!existing) throw authError;
-
-        if (existing.email_confirmed_at) {
+      if (preExisting) {
+        if (preExisting.email_confirmed_at) {
           return new Response(
-            JSON.stringify({ success: false, error: "Este e-mail já está cadastrado. Faça login ou recupere sua senha." }),
+            JSON.stringify({
+              success: false,
+              code: "email_already_registered",
+              error: "Este e-mail já está cadastrado. Faça login ou recupere sua senha.",
+            }),
             { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
           );
         }
-
-        await supabaseClient.auth.admin.updateUserById(existing.id, {
+        // Existe mas não confirmou. Não duplicamos: apenas atualizamos os dados do cadastro
+        // pendente e reenviamos um novo código de verificação.
+        await supabaseClient.auth.admin.updateUserById(preExisting.id, {
           password,
-          user_metadata: { full_name: fullName, phone },
+          user_metadata: { full_name: fullName, phone, role },
         });
-        userId = existing.id;
+        userId = preExisting.id;
+        reusedExistingUnconfirmed = true;
       } else {
-        userId = authUser.user.id;
+        const { data: authUser, error: authError } = await supabaseClient.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: false,
+          user_metadata: { full_name: fullName, phone, role },
+        });
+
+        if (authError) {
+          // Corrida: outro processo criou em paralelo. Recupera e reaproveita sem duplicar.
+          const isExisting = (authError as any).code === "email_exists" ||
+            /already.*registered|already been registered/i.test(authError.message);
+          if (!isExisting) throw authError;
+
+          const { data: list } = await supabaseClient.auth.admin.listUsers();
+          const existing = list?.users?.find(
+            (u: any) => u.email?.toLowerCase() === normalizedEmail
+          );
+          if (!existing) throw authError;
+
+          if (existing.email_confirmed_at) {
+            return new Response(
+              JSON.stringify({
+                success: false,
+                code: "email_already_registered",
+                error: "Este e-mail já está cadastrado. Faça login ou recupere sua senha.",
+              }),
+              { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+            );
+          }
+          await supabaseClient.auth.admin.updateUserById(existing.id, {
+            password,
+            user_metadata: { full_name: fullName, phone, role },
+          });
+          userId = existing.id;
+          reusedExistingUnconfirmed = true;
+        } else {
+          userId = authUser.user.id;
+        }
       }
 
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
