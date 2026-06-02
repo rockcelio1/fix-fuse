@@ -367,12 +367,11 @@ export function NotificationBell() {
                         <div 
                           key={notification.id} 
                           onClick={() => {
-                            if (!notification.read_at) {
-                              // Mark as acknowledged (silences the per-item re-alert) and navigates if link exists
-                              markAsRead(notification.id);
-                              lastAlertedRef.current[notification.id] = Date.now();
-                              stopAllSounds();
-                            }
+                            // Ao clicar: marca como lida, remove da central e silencia alertas/realertas
+                            markAsRead(notification.id);
+                            lastAlertedRef.current[notification.id] = Date.now();
+                            stopAllSounds();
+                            setNotifications(prev => prev.filter(n => n.id !== notification.id));
                             if (notification.related_id) {
                               navigate(`/chamados/${notification.related_id}`);
                             }
