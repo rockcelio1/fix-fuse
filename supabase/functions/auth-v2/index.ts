@@ -342,6 +342,7 @@ serve(async (req) => {
     const adminActions = new Set([
       "create-user",
       "delete-user",
+      "delete-duplicate-emails",
       "bulk-update-roles",
       "bulk-update-menu-permissions",
       "bulk-reset-password",
