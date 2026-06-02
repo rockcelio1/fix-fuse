@@ -13,6 +13,9 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { BrandingSettingsCard } from "@/components/admin/BrandingSettingsCard";
+import { UsersAdminSection } from "@/components/admin/UsersAdminSection";
+import { NewBadge } from "@/components/NewBadge";
+import { useFeatureRelease } from "@/hooks/use-feature-releases";
 
 
 export default function SettingsPage() {
