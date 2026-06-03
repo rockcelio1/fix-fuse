@@ -40,14 +40,14 @@ export function useAlertIntervals() {
 
   useEffect(() => {
     load();
-    const ch = supabase
-      .channel("alert-intervals-cfg")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "app_settings", filter: "key=eq.notification_alert_intervals" },
-        () => load(),
-      )
-      .subscribe();
+    // Canal único por instância para evitar "cannot add postgres_changes callbacks after subscribe()"
+    const channelName = `alert-intervals-cfg-${Math.random().toString(36).slice(2, 10)}`;
+    const ch = supabase.channel(channelName);
+    ch.on(
+      "postgres_changes" as any,
+      { event: "*", schema: "public", table: "app_settings", filter: "key=eq.notification_alert_intervals" },
+      () => load(),
+    ).subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
