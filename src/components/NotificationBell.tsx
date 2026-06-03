@@ -170,6 +170,10 @@ export function NotificationBell() {
             triggered = true;
             setPulsingId(n.id);
             setHasNew(true);
+            setLastNotification({ 
+              title: `RE-ALERTA: ${n.title}`, 
+              content: `Sem providência há ${minutes} min. ${n.content || ''}`.slice(0, 200) 
+            });
             playNotificationSound(undefined, true);
             // O usuário solicitou apenas uma notificação na tela.
             // Removemos o toast da sonner para evitar duplicidade.
