@@ -239,15 +239,35 @@
 }
 
 @keyframes border-pulse-strong {
-  0% { border-color: var(--facom-orange); box-shadow: 0 0 15px var(--facom-orange), inset 0 0 10px var(--facom-orange); border-width: 4px; }
-  33% { border-color: var(--facom-yellow); box-shadow: 0 0 25px var(--facom-yellow), inset 0 0 15px var(--facom-yellow); border-width: 6px; }
-  66% { border-color: var(--facom-blue); box-shadow: 0 0 15px var(--facom-blue), inset 0 0 10px var(--facom-blue); border-width: 4px; }
-  100% { border-color: var(--facom-orange); box-shadow: 0 0 15px var(--facom-orange), inset 0 0 10px var(--facom-orange); border-width: 4px; }
+  0% { border-color: var(--facom-orange); box-shadow: 0 0 15px var(--facom-orange), inset 0 0 10px var(--facom-orange); border-width: 6px; }
+  33% { border-color: var(--facom-yellow); box-shadow: 0 0 25px var(--facom-yellow), inset 0 0 15px var(--facom-yellow); border-width: 8px; }
+  66% { border-color: var(--facom-blue); box-shadow: 0 0 15px var(--facom-blue), inset 0 0 10px var(--facom-blue); border-width: 6px; }
+  100% { border-color: var(--facom-orange); box-shadow: 0 0 15px var(--facom-orange), inset 0 0 10px var(--facom-orange); border-width: 6px; }
 }
 
 .animate-border-pulse-strong {
-  animation: border-pulse-strong 1.5s linear infinite;
+  animation: border-pulse-strong 1s linear infinite;
 }
+
+@keyframes toast-blink-border {
+  0%, 100% { border-color: var(--facom-orange); box-shadow: 0 0 20px var(--facom-orange); }
+  33% { border-color: var(--facom-yellow); box-shadow: 0 0 30px var(--facom-yellow); }
+  66% { border-color: var(--facom-blue); box-shadow: 0 0 20px var(--facom-blue); }
+}
+
+.toast-system-attention {
+  border-width: 6px !important;
+  border-style: solid !important;
+  border-color: var(--facom-orange) !important;
+  animation: toast-blink-border 0.5s step-end infinite !important;
+  padding: 1.25rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 0 40px rgba(0,0,0,0.2) !important;
+}
+
+
+
 
 @keyframes flash-text {
   0%, 100% { opacity: 1; filter: brightness(1.2); }

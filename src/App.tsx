@@ -354,7 +354,7 @@ function Layout() {
           <HelpAssistant />
 
         </div>
-        <Toaster closeButton position="top-right" expand={false} richColors />
+        <Toaster closeButton position="top-center" expand={false} richColors duration={5000} />
       </SidebarProvider>
       </div>
     </ErrorBoundary>
