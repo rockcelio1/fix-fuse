@@ -115,11 +115,11 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <div className=\"md:col-span-2 space-y-6\">
+        <div className="md:col-span-2 space-y-6">
           <ErrorBoundary><PrefilledProfileCard /></ErrorBoundary>
           
           {isAdmin && (
-            <div className=\"relative\">
+            <div className="relative">
               <ErrorBoundary><AIPromptCard /></ErrorBoundary>
             </div>
           )}
