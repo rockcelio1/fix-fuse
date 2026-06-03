@@ -489,6 +489,53 @@ export default function NotificationMonitorPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="archived">
+          <Card>
+            <CardHeader>
+              <CardTitle>Histórico arquivado</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Registros antigos destinados a outros e-mails, mantidos apenas para auditoria.
+                Não disparam som, sino ou reprocessamento.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Destinatário original</TableHead>
+                      <TableHead>Arquivado em</TableHead>
+                      <TableHead>Motivo</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {archived.map((d) => (
+                      <TableRow key={d.id}>
+                        <TableCell className="text-sm">{labelType(d.notification_type)}</TableCell>
+                        <TableCell className="text-sm">{d.recipient_email}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {format(new Date(d.updated_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                        </TableCell>
+                        <TableCell className="max-w-[420px] truncate text-xs text-muted-foreground">
+                          {d.last_error || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {archived.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                          Nenhum registro arquivado.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );
