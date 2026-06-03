@@ -453,7 +453,7 @@ export default function NotificationMonitorPage() {
                         <TableCell className="text-xs">
                           {format(new Date(n.created_at), "dd/MM HH:mm:ss", { locale: ptBR })}
                         </TableCell>
-                        <TableCell className="text-sm">{n.type || "—"}</TableCell>
+                        <TableCell className="text-sm">{labelType(n.type || "—")}</TableCell>
                         <TableCell className="text-sm">{n.recipient_email || n.recipient_role || "—"}</TableCell>
                         <TableCell>
                           <Badge
