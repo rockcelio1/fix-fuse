@@ -114,7 +114,8 @@ serve(async (req) => {
         }
       }
 
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpArr = new Uint32Array(1); crypto.getRandomValues(otpArr);
+      const otp = String(100000 + (otpArr[0] % 900000)).padStart(6, "0");
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const encoder = new TextEncoder();
@@ -219,7 +220,8 @@ serve(async (req) => {
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
 
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpArr = new Uint32Array(1); crypto.getRandomValues(otpArr);
+      const otp = String(100000 + (otpArr[0] % 900000)).padStart(6, "0");
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const encoder = new TextEncoder();
@@ -256,7 +258,8 @@ serve(async (req) => {
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
 
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otpArr = new Uint32Array(1); crypto.getRandomValues(otpArr);
+      const otp = String(100000 + (otpArr[0] % 900000)).padStart(6, "0");
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const encoder = new TextEncoder();

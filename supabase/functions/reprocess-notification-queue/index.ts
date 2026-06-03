@@ -1,5 +1,6 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { requireCronAuth } from '../_shared/cron-auth.ts'
 
 const BATCH_SIZE = 50
 const BACKOFF_MINUTES = [1, 5, 15, 60, 240] // exponential
@@ -8,6 +9,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
+
+  const denied = await requireCronAuth(req, corsHeaders)
+  if (denied) return denied
+
+
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
