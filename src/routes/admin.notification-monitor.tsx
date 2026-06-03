@@ -393,7 +393,7 @@ export default function NotificationMonitorPage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-sm">
-                              {d.attempts}/{d.max_attempts}
+                              {d.attempts} de {d.max_attempts}
                             </TableCell>
                             <TableCell className="text-xs text-muted-foreground">
                               {format(new Date(d.updated_at), "dd/MM HH:mm:ss", { locale: ptBR })}
