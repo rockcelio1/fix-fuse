@@ -43,7 +43,7 @@ export default function DashboardComponent() {
   const isMutating = useIsMutating();
   const processingCount = isFetching + isMutating;
   const duration = processingCount === 0 ? 8 : Math.max(0.4, 4 / (1 + processingCount));
-
+  const [showFlash, setShowFlash] = useState(false);
 
 const container = {
   hidden: { opacity: 0 },
@@ -75,11 +75,78 @@ const item = {
   });
   const [loading, setLoading] = useState(true);
 
+  const fetchData = async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
+      
+      let ticketsQuery = supabase
+        .from("tickets")
+        .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
+        .order("created_at", { ascending: false });
+        
+      let evaluationsQuery = supabase
+        .from("ticket_evaluations")
+        .select("rating, user_id");
+
+      if (!isStaff) {
+        ticketsQuery = ticketsQuery.eq("user_id", user.id);
+        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
+      }
+
+      const [ticketsRes, evalsRes] = await Promise.all([
+        ticketsQuery,
+        evaluationsQuery
+      ]);
+      
+      if (ticketsRes.error) {
+        console.error("Error fetching tickets:", ticketsRes.error);
+      } else if (ticketsRes.data) {
+        const tickets = ticketsRes.data;
+        const evals = evalsRes.data || [];
+        
+        const total = tickets.length;
+        const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
+        const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
+        const late = 0; 
+        
+        let avgRating = 0;
+        if (evals.length > 0) {
+          avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
+        }
+
+        setStats({ 
+          total, 
+          open, 
+          closed, 
+          late, 
+          evaluations: evals.length,
+          averageRating: Number(avgRating.toFixed(1))
+        });
+        setAllTickets(tickets);
+        setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
+        setEvaluations(evals);
+      }
+    } catch (err) {
+      console.error("Catch error in dashboard:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    // Configurar Realtime Fallback (Polling de segurança)
-    const pollingInterval = setInterval(() => {
+    // Configurar Atualização Automática (5 em 5 minutos)
+    const updateInterval = setInterval(() => {
       fetchData();
-    }, 30000); // 30 segundos
+    }, 5 * 60 * 1000);
+
+    // Configurar Flash (1 em 1 minuto)
+    const flashInterval = setInterval(() => {
+      setShowFlash(true);
+      setTimeout(() => setShowFlash(false), 3000); // 3 segundos de animação
+    }, 60 * 1000);
 
     // Inscrição Realtime para atualizações imediatas
     const channel = supabase
@@ -89,75 +156,13 @@ const item = {
       })
       .subscribe();
 
-    async function fetchData() {
-      if (!user) return;
-      
-      try {
-        setLoading(true);
-        const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
-        
-        let ticketsQuery = supabase
-          .from("tickets")
-          .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
-          .order("created_at", { ascending: false });
-          
-        let evaluationsQuery = supabase
-          .from("ticket_evaluations")
-          .select("rating, user_id");
-
-        // Admin/staff veem todos os chamados em tempo real; solicitantes veem apenas os seus
-        if (!isStaff) {
-          ticketsQuery = ticketsQuery.eq("user_id", user.id);
-          evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
-        }
-
-        const [ticketsRes, evalsRes] = await Promise.all([
-          ticketsQuery,
-          evaluationsQuery
-        ]);
-        
-        if (ticketsRes.error) {
-          console.error("Error fetching tickets:", ticketsRes.error);
-        } else if (ticketsRes.data) {
-          const tickets = ticketsRes.data;
-          const evals = evalsRes.data || [];
-          
-          const total = tickets.length;
-          const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
-          const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
-          const late = 0; 
-          
-          let avgRating = 0;
-          if (evals.length > 0) {
-            avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
-          }
-
-          setStats({ 
-            total, 
-            open, 
-            closed, 
-            late, 
-            evaluations: evals.length,
-            averageRating: Number(avgRating.toFixed(1))
-          });
-          setAllTickets(tickets);
-          setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
-          setEvaluations(evals);
-        }
-      } catch (err) {
-        console.error("Catch error in dashboard:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    
     if (user) {
       fetchData();
     }
 
     return () => {
-      // Limpeza
-      clearInterval(pollingInterval);
+      clearInterval(updateInterval);
+      clearInterval(flashInterval);
       supabase.removeChannel(channel);
     };
   }, [user, role]);
