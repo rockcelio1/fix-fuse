@@ -143,11 +143,11 @@ const item = {
       fetchData();
     }, 5 * 60 * 1000);
 
-    // Configurar Flash (1 em 1 minuto)
+    // Configurar Flash (40 em 40 segundos)
     const flashInterval = setInterval(() => {
       setShowFlash(true);
       setTimeout(() => setShowFlash(false), 3000); // 3 segundos de animação
-    }, 60 * 1000);
+    }, 40 * 1000);
 
     // Inscrição Realtime para atualizações imediatas
     const channel = supabase
