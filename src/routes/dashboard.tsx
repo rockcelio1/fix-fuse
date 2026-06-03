@@ -496,9 +496,10 @@ const item = {
                       </AreaChart>
                     </ResponsiveContainer>
 
-                    {/* Flash neon — dispara a cada 40s (controlado por showFlash) para não cansar a vista */}
+                    {/* Flash neon — dispara a cada 41s (controlado por showFlash) */}
                     {showFlash && (
                       <>
+                        {/* Flash sequencial 1: Varredura horizontal */}
                         <motion.div
                           className="absolute inset-0 pointer-events-none z-20 mix-blend-screen"
                           style={{
@@ -507,8 +508,16 @@ const item = {
                           }}
                           initial={{ backgroundPosition: '200% 0%' }}
                           animate={{ backgroundPosition: '-100% 0%' }}
-                          transition={{ duration: 2.5, ease: 'linear' }}
+                          transition={{ duration: 2, ease: 'easeInOut' }}
                         />
+                        {/* Flash sequencial 2: Pulso de borda */}
+                        <motion.div
+                          className="absolute inset-0 pointer-events-none z-30 rounded-xl border-4 border-primary/50 shadow-[inset_0_0_50px_rgba(59,130,246,0.5)]"
+                          initial={{ opacity: 0, scale: 1.02 }}
+                          animate={{ opacity: [0, 1, 0], scale: [1.02, 1, 1.02] }}
+                          transition={{ duration: 1.5, delay: 1, repeat: 1 }}
+                        />
+                        {/* Flash sequencial 3: Brilho interno rápido */}
                         <motion.div
                           className="absolute inset-0 pointer-events-none z-20 mix-blend-screen opacity-70"
                           style={{
@@ -517,7 +526,7 @@ const item = {
                           }}
                           initial={{ backgroundPosition: '-100% 0%' }}
                           animate={{ backgroundPosition: '200% 0%' }}
-                          transition={{ duration: 3, ease: 'linear' }}
+                          transition={{ duration: 2.5, ease: 'linear', delay: 0.5 }}
                         />
                       </>
                     )}
