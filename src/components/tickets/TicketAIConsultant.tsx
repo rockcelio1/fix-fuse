@@ -213,7 +213,7 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }]);
       setIsApproved(true);
       setTimeout(() => {
-        if (onApproval) onApproval({ title: "Problema Técnico", description: "Falha na IA." });
+        if (onApproval) onApproval({ title: "Abertura de Chamado Direta", description: "" });
       }, 1500);
     } finally {
       setIsLoading(false);
