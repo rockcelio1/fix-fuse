@@ -471,8 +471,10 @@ const item = {
                           fill="url(#areaGradient)" 
                           strokeWidth={8}
                           style={{ filter: 'url(#neon-glow) drop-shadow(0 0 8px rgba(59,130,246,0.9))' }}
-                          animationBegin={0}
-                          animationDuration={2000}
+                          animationBegin={400}
+                          animationDuration={2200}
+                          animationEasing="ease-out"
+                          isAnimationActive={true}
                           dot={{ r: 6, fill: 'var(--color-primary)', strokeWidth: 3, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
                           activeDot={{ r: 12, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', style: { filter: 'drop-shadow(0 0 10px rgba(59,130,246,1))' } }}
                         />
