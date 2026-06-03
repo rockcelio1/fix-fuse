@@ -79,6 +79,9 @@ export function UserManagement() {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({ full_name: "", phone: "", job_title: "", status: "active", role: "solicitante" });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [newPasswordManual, setNewPasswordManual] = useState("@@@123a");
+  const [forceChangeManual, setForceChangeManual] = useState(true);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
 
   const [isExporting, setIsExporting] = useState(false);
@@ -1183,7 +1186,13 @@ export function UserManagement() {
                               </DropdownMenuItem>
                             </>
                           )}
-                          <DropdownMenuItem onClick={() => handleResetSinglePassword(user.id)}>
+                          <DropdownMenuItem onClick={() => {
+                            setSelectedUser(user);
+                            setNewPasswordManual("@@@123a");
+                            setForceChangeManual(true);
+                            setIsResettingPassword(true);
+                            setIsDetailsOpen(true);
+                          }}>
                             <RefreshCw className="mr-2 h-4 w-4" /> Resetar Senha
                           </DropdownMenuItem>
                           {user.status !== "active" && (
@@ -1232,21 +1241,51 @@ export function UserManagement() {
       <Dialog
         open={isDetailsOpen}
         onOpenChange={(o) => {
-          if (!o) setIsEditing(false);
+          if (!o) {
+            setIsEditing(false);
+            setIsResettingPassword(false);
+          }
           setIsDetailsOpen(o);
         }}
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{isEditing ? "Editar Usuário" : "Detalhes do Usuário"}</DialogTitle>
+            <DialogTitle>
+              {isEditing ? "Editar Usuário" : isResettingPassword ? "Redefinir Senha" : "Detalhes do Usuário"}
+            </DialogTitle>
             <DialogDescription>
               {isEditing
                 ? `Atualize os dados pessoais e o perfil de ${selectedUser?.full_name || selectedUser?.email}.`
-                : `Visualize as informações de ${selectedUser?.full_name || selectedUser?.email}.`}
+                : isResettingPassword
+                  ? `Defina uma nova senha para ${selectedUser?.full_name || selectedUser?.email}.`
+                  : `Visualize as informações de ${selectedUser?.full_name || selectedUser?.email}.`}
             </DialogDescription>
           </DialogHeader>
 
-          {!isEditing ? (
+          {isResettingPassword ? (
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="manual-new-password">Nova Senha</Label>
+                <Input
+                  id="manual-new-password"
+                  type="text"
+                  value={newPasswordManual}
+                  onChange={(e) => setNewPasswordManual(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="manual-force-change"
+                  checked={forceChangeManual}
+                  onCheckedChange={(checked) => setForceChangeManual(checked as boolean)}
+                />
+                <Label htmlFor="manual-force-change" className="cursor-pointer">
+                  Exigir que o usuário altere a senha no próximo login
+                </Label>
+              </div>
+            </div>
+          ) : !isEditing ? (
             <div className="grid grid-cols-2 gap-4 py-4">
               <div className="space-y-1">
                 <span className="text-xs font-semibold text-muted-foreground uppercase">Nome Completo</span>
@@ -1346,7 +1385,40 @@ export function UserManagement() {
           )}
 
           <DialogFooter>
-            {!isEditing ? (
+            {isResettingPassword ? (
+              <>
+                <Button variant="outline" onClick={() => { setIsResettingPassword(false); setIsDetailsOpen(false); }}>
+                  Cancelar
+                </Button>
+                <Button 
+                  onClick={async () => {
+                    if (newPasswordManual.length < 6) {
+                      toast.error("A senha deve ter ao menos 6 caracteres.");
+                      return;
+                    }
+                    try {
+                      const { data, error } = await supabase.functions.invoke("auth-v2", {
+                        body: { 
+                          action: "reset-user-password", 
+                          userId: selectedUser.id, 
+                          newPassword: newPasswordManual, 
+                          forcePasswordChange: forceChangeManual 
+                        },
+                      });
+                      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
+                      toast.success("Senha redefinida com sucesso.");
+                      setIsResettingPassword(false);
+                      setIsDetailsOpen(false);
+                      refetch();
+                    } catch (e: any) {
+                      toast.error(e.message);
+                    }
+                  }}
+                >
+                  Confirmar Redefinição
+                </Button>
+              </>
+            ) : !isEditing ? (
               <>
                 <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Fechar</Button>
                 <Button
@@ -1397,7 +1469,6 @@ export function UserManagement() {
 
                       const effectiveRole = isLocked ? "administrador" : editForm.role;
                       if (effectiveRole !== currentRole) {
-                        // Força a alteração via edge function admin (bypass RLS)
                         const { data: rData, error: rErr } = await supabase.functions.invoke("auth-v2", {
                           body: { action: "bulk-update-roles", userIds: [selectedUser.id], role: effectiveRole },
                         });
@@ -1406,7 +1477,6 @@ export function UserManagement() {
                         const rr = rData?.results?.[0];
                         if (rr && rr.ok === false) throw new Error(rr.error || "Falha ao atualizar papel.");
                       }
-
 
                       await supabase.from("user_audit_logs").insert({
                         user_id: selectedUser.id,
