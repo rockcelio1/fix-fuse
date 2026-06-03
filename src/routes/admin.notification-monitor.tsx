@@ -104,10 +104,7 @@ export default function NotificationMonitorPage() {
   const load = useCallback(async () => {
     try {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const baseQueue = () =>
-        supabase
-          .from("notification_delivery_queue")
-          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL);
+      
       const [dq, dqArchived, nf, sPending, sFailed, sRetry, sSent, sTotal] = await Promise.all([
         supabase
           .from("notification_delivery_queue")
