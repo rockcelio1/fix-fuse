@@ -249,11 +249,31 @@ const item = {
             </Button>
           </HelpTooltip>
           <HelpTooltip elementKey="new-ticket-btn">
-            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold group relative overflow-hidden" onClick={() => navigate("/chamados/novo")}>
-              <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-              <JarvisIcon size={18} className="mr-2" />
-              <span className="relative z-10">NOVO CHAMADO</span>
-            </Button>
+            <div className="relative group/ai">
+              {/* Balão de fala da IA */}
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                animate={{ opacity: 0, y: 6, scale: 0.9 }}
+                whileHover={{ opacity: 1, y: 0, scale: 1 }}
+                className="pointer-events-none absolute -top-20 right-0 z-30 opacity-0 group-hover/ai:opacity-100 group-hover/ai:translate-y-0 translate-y-2 transition-all duration-300"
+              >
+                <div className="relative rounded-2xl border-2 border-primary/40 bg-background/95 backdrop-blur-md px-4 py-2 shadow-[0_10px_30px_rgba(59,130,246,0.35)] min-w-[220px]">
+                  <p className="text-xs font-bold text-primary leading-tight">Olá! Sou a IA FACOM</p>
+                  <p className="text-[11px] text-muted-foreground leading-snug">No que posso te ajudar?</p>
+                  <span className="absolute -bottom-2 right-6 w-3 h-3 rotate-45 bg-background border-r-2 border-b-2 border-primary/40" />
+                </div>
+              </motion.div>
+              <motion.div
+                whileHover={{ rotate: [0, -6, 6, -6, 6, 0], transition: { duration: 0.6, repeat: Infinity } }}
+                className="inline-block"
+              >
+                <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold group relative overflow-hidden" onClick={() => navigate("/chamados/novo")}>
+                  <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+                  <JarvisIcon size={18} className="mr-2" />
+                  <span className="relative z-10">NOVO CHAMADO</span>
+                </Button>
+              </motion.div>
+            </div>
           </HelpTooltip>
 
         </div>
