@@ -250,15 +250,20 @@
 }
 
 @keyframes toast-blink-border {
-  0%, 100% { border-color: var(--facom-orange); }
-  33% { border-color: var(--facom-yellow); }
-  66% { border-color: var(--facom-blue); }
+  0%, 100% { border-color: var(--facom-orange); box-shadow: 0 0 20px var(--facom-orange); }
+  33% { border-color: var(--facom-yellow); box-shadow: 0 0 30px var(--facom-yellow); }
+  66% { border-color: var(--facom-blue); box-shadow: 0 0 20px var(--facom-blue); }
 }
 
 .toast-system-attention {
   border-width: 6px !important;
-  animation: toast-blink-border 1.5s step-end infinite;
+  border-style: solid !important;
+  animation: toast-blink-border 0.8s step-end infinite !important;
+  padding: 1rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
 }
+
 
 
 @keyframes flash-text {
