@@ -52,18 +52,39 @@ type Notification = {
   event_key: string | null;
 };
 
+const ADMIN_NOTIFICATION_EMAIL = "cpd@facom.com.br";
+
+const TYPE_LABELS: Record<string, string> = {
+  ticket_created: "Novo chamado aberto",
+  system_issue_report_created: "Relato de problema enviado",
+  ticket_updated: "Chamado atualizado",
+  ticket_comment_added: "Nova resposta no chamado",
+  ticket_assigned: "Chamado atribuído",
+  ticket_resolved: "Chamado resolvido",
+  ticket_reopened: "Chamado reaberto",
+  ticket_priority_changed: "Prioridade alterada",
+  ticket_sla_warning: "Aviso de SLA",
+  ticket_sla_breached: "SLA violado",
+  notification_delivery_failed: "Falha de entrega",
+  system_alert: "Alerta do sistema",
+};
+const labelType = (t: string) => TYPE_LABELS[t] ?? t;
+
 const STATUS_BADGE: Record<string, { cls: string; icon: any; label: string }> = {
   pending: { cls: "bg-yellow-500/10 text-yellow-600", icon: Clock, label: "Pendente" },
   sent: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2, label: "Enviado" },
   delivered: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2, label: "Entregue" },
   failed: { cls: "bg-destructive/10 text-destructive", icon: AlertCircle, label: "Falhou" },
   retrying: { cls: "bg-orange-500/10 text-orange-600", icon: RotateCw, label: "Retentando" },
+  archived: { cls: "bg-muted text-muted-foreground", icon: Clock, label: "Arquivado" },
 };
 
 export default function NotificationMonitorPage() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [archived, setArchived] = useState<Delivery[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [realtime, setRealtime] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [reprocessing, setReprocessing] = useState(false);
   const [toggling, setToggling] = useState(false);
@@ -83,29 +104,48 @@ export default function NotificationMonitorPage() {
   const load = useCallback(async () => {
     try {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const [dq, nf, sPending, sFailed, sRetry, sSent, sTotal] = await Promise.all([
+      
+      const [dq, dqArchived, nf, sPending, sFailed, sRetry, sSent, sTotal] = await Promise.all([
         supabase
           .from("notification_delivery_queue")
           .select("*")
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
+          .neq("status", "archived")
           .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("notification_delivery_queue")
+          .select("*")
+          .eq("status", "archived")
+          .order("updated_at", { ascending: false })
           .limit(200),
         supabase
           .from("notifications")
           .select("id,title,body,recipient_email,recipient_role,priority,type,is_read,created_at,event_key")
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
           .order("created_at", { ascending: false })
           .limit(200),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "pending"),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "failed"),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "retrying"),
         supabase
-          .from("notification_delivery_queue")
-          .select("*", { count: "exact", head: true })
-          .in("status", ["sent", "delivered"])
-          .gte("created_at", since),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).gte("created_at", since),
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL).eq("status", "pending"),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL).eq("status", "failed"),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL).eq("status", "retrying"),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
+          .in("status", ["sent", "delivered"]).gte("created_at", since),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
+          .neq("status", "archived").gte("created_at", since),
       ]);
       const deliveriesData = (dq.data || []) as Delivery[];
       setDeliveries(deliveriesData);
+      setArchived((dqArchived.data || []) as Delivery[]);
       setNotifications((nf.data || []) as Notification[]);
       const oldestPending = deliveriesData
         .filter((d) => d.status === "pending" || d.status === "retrying")
@@ -123,26 +163,40 @@ export default function NotificationMonitorPage() {
       });
     } catch (e: any) {
       toast.error("Erro ao carregar monitor", { description: e.message });
+      throw e;
     } finally {
       setLoading(false);
     }
   }, []);
 
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await load();
+      toast.success("Dados atualizados.");
+    } catch {
+      toast.error("Não foi possível atualizar os dados.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [load]);
+
   useEffect(() => {
-    load();
+    load().catch(() => {});
     const ch = supabase
       .channel(`notification-monitor-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load().catch(() => {}))
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load().catch(() => {}))
       .subscribe((status) => {
         if (status === "SUBSCRIBED") setRealtime("connected");
         else if (status === "CHANNEL_ERROR" || status === "CLOSED" || status === "TIMED_OUT") setRealtime("disconnected");
       });
-    const poll = setInterval(load, 15000);
+    const poll = setInterval(() => load().catch(() => {}), realtime === "connected" ? 60000 : 15000);
     return () => {
       try { supabase.removeChannel(ch); } catch {}
       clearInterval(poll);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   const retryItem = async (id: string) => {
@@ -256,9 +310,9 @@ export default function NotificationMonitorPage() {
               Stop (Parar)
             </Button>
           )}
-          <Button variant="outline" onClick={load}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Atualizar
+          <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
+            {refreshing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            {refreshing ? "Atualizando..." : "Atualizar"}
           </Button>
           <Button onClick={reprocessAll} disabled={reprocessing || paused}>
             {reprocessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RotateCw className="h-4 w-4 mr-2" />}
@@ -297,6 +351,7 @@ export default function NotificationMonitorPage() {
         <TabsList>
           <TabsTrigger value="queue">Fila de entrega ({deliveries.length})</TabsTrigger>
           <TabsTrigger value="notifications">Notificações ({notifications.length})</TabsTrigger>
+          <TabsTrigger value="archived">Histórico arquivado ({archived.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="queue">
@@ -329,7 +384,7 @@ export default function NotificationMonitorPage() {
                         const Icon = s.icon;
                         return (
                           <TableRow key={d.id}>
-                            <TableCell className="text-sm">{d.notification_type}</TableCell>
+                            <TableCell className="text-sm">{labelType(d.notification_type)}</TableCell>
                             <TableCell className="text-sm">{d.recipient_email}</TableCell>
                             <TableCell>
                               <Badge className={s.cls}>
@@ -338,7 +393,7 @@ export default function NotificationMonitorPage() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-sm">
-                              {d.attempts}/{d.max_attempts}
+                              {d.attempts} de {d.max_attempts}
                             </TableCell>
                             <TableCell className="text-xs text-muted-foreground">
                               {format(new Date(d.updated_at), "dd/MM HH:mm:ss", { locale: ptBR })}
@@ -398,7 +453,7 @@ export default function NotificationMonitorPage() {
                         <TableCell className="text-xs">
                           {format(new Date(n.created_at), "dd/MM HH:mm:ss", { locale: ptBR })}
                         </TableCell>
-                        <TableCell className="text-sm">{n.type || "—"}</TableCell>
+                        <TableCell className="text-sm">{labelType(n.type || "—")}</TableCell>
                         <TableCell className="text-sm">{n.recipient_email || n.recipient_role || "—"}</TableCell>
                         <TableCell>
                           <Badge
@@ -425,6 +480,53 @@ export default function NotificationMonitorPage() {
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                           Sem notificações recentes.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="archived">
+          <Card>
+            <CardHeader>
+              <CardTitle>Histórico arquivado</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Registros antigos destinados a outros e-mails, mantidos apenas para auditoria.
+                Não disparam som, sino ou reprocessamento.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Destinatário original</TableHead>
+                      <TableHead>Arquivado em</TableHead>
+                      <TableHead>Motivo</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {archived.map((d) => (
+                      <TableRow key={d.id}>
+                        <TableCell className="text-sm">{labelType(d.notification_type)}</TableCell>
+                        <TableCell className="text-sm">{d.recipient_email}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {format(new Date(d.updated_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                        </TableCell>
+                        <TableCell className="max-w-[420px] truncate text-xs text-muted-foreground">
+                          {d.last_error || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {archived.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                          Nenhum registro arquivado.
                         </TableCell>
                       </TableRow>
                     )}
