@@ -413,12 +413,13 @@ const item = {
                             </feMerge>
                           </filter>
 
-                          {/* Neon Glow Filter */}
+                          {/* Neon Glow Filter with 3D depth */}
                           <filter id="neon-glow" x="-50%" y="-50%" width="200%" height="200%">
-                            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                            <feGaussianBlur stdDeviation="2" result="coloredBlur" />
                             <feGaussianBlur stdDeviation="6" result="coloredBlur2" />
+                            <feOffset in="coloredBlur2" dx="2" dy="2" result="offsetBlur" />
                             <feMerge>
-                              <feMergeNode in="coloredBlur2" />
+                              <feMergeNode in="offsetBlur" />
                               <feMergeNode in="coloredBlur" />
                               <feMergeNode in="SourceGraphic" />
                             </feMerge>
