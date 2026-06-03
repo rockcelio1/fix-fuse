@@ -327,21 +327,21 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className=\"space-y-4\">
-              <div className=\"space-y-2\">
-                <Label htmlFor=\"new-password\">Nova Senha</Label>
-                <div className=\"flex gap-2\">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="new-password">Nova Senha</Label>
+                <div className="flex gap-2">
                   <Input 
-                    id=\"new-password\" 
-                    type=\"password\" 
-                    placeholder=\"Sua nova senha segura\"
-                    className=\"flex-1\"
+                    id="new-password" 
+                    type="password" 
+                    placeholder="Sua nova senha segura"
+                    className="flex-1"
                     onChange={(e) => {
                       const val = e.target.value;
                       const hasMinLength = val.length >= 6;
                       const hasUpper = /[A-Z]/.test(val);
                       const hasNumber = /[0-9]/.test(val);
-                      const hasSpecial = /[!@#$%^&*(),.?\":{}|<>]/.test(val);
+                      const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(val);
                       
                       const updateCriterion = (id: string, met: boolean) => {
                         const el = document.getElementById(id);
@@ -357,7 +357,7 @@ export default function SettingsPage() {
                     }}
                   />
                   <Button 
-                    size=\"sm\"
+                    size="sm"
                     onClick={async () => {
                       const input = document.getElementById('new-password') as HTMLInputElement;
                       const newPassword = input?.value;
@@ -365,18 +365,18 @@ export default function SettingsPage() {
                       const hasMinLength = (newPassword?.length || 0) >= 6;
                       const hasUpper = /[A-Z]/.test(newPassword || '');
                       const hasNumber = /[0-9]/.test(newPassword || '');
-                      const hasSpecial = /[!@#$%^&*(),.?\":{}|<>]/.test(newPassword || '');
+                      const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(newPassword || '');
 
                       if (!hasMinLength || !hasUpper || !hasNumber || !hasSpecial) {
-                        toast.error(\"A senha não atende a todos os critérios de segurança.\");
+                        toast.error("A senha não atende a todos os critérios de segurança.");
                         return;
                       }
 
                       const { error } = await supabase.auth.updateUser({ password: newPassword });
                       if (error) toast.error(error.message);
                       else {
-                        toast.success(\"Senha alterada com sucesso!\");
-                        input.value = \"\";
+                        toast.success("Senha alterada com sucesso!");
+                        input.value = "";
                         ['crit-length', 'crit-upper', 'crit-number', 'crit-special'].forEach(id => {
                           const el = document.getElementById(id);
                           if (el) el.className = 'text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50';
@@ -389,18 +389,18 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className=\"grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-lg border border-border/50 shadow-inner\">
-                <div id=\"crit-length\" className=\"text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all\">
-                  <Shield className=\"h-3 w-3\" /> Mínimo 6 caracteres
+              <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-lg border border-border/50 shadow-inner">
+                <div id="crit-length" className="text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all">
+                  <Shield className="h-3 w-3" /> Mínimo 6 caracteres
                 </div>
-                <div id=\"crit-upper\" className=\"text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all\">
-                  <Shield className=\"h-3 w-3\" /> Uma letra maiúscula
+                <div id="crit-upper" className="text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all">
+                  <Shield className="h-3 w-3" /> Uma letra maiúscula
                 </div>
-                <div id=\"crit-number\" className=\"text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all\">
-                  <Shield className=\"h-3 w-3\" /> Pelo menos um número
+                <div id="crit-number" className="text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all">
+                  <Shield className="h-3 w-3" /> Pelo menos um número
                 </div>
-                <div id=\"crit-special\" className=\"text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all\">
-                  <Shield className=\"h-3 w-3\" /> Um caractere especial
+                <div id="crit-special" className="text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all">
+                  <Shield className="h-3 w-3" /> Um caractere especial
                 </div>
               </div>
             </div>
