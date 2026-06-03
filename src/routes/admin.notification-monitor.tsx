@@ -384,7 +384,7 @@ export default function NotificationMonitorPage() {
                         const Icon = s.icon;
                         return (
                           <TableRow key={d.id}>
-                            <TableCell className="text-sm">{d.notification_type}</TableCell>
+                            <TableCell className="text-sm">{labelType(d.notification_type)}</TableCell>
                             <TableCell className="text-sm">{d.recipient_email}</TableCell>
                             <TableCell>
                               <Badge className={s.cls}>
