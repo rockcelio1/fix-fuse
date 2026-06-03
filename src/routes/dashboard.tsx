@@ -317,31 +317,94 @@ const item = {
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-30">Processando métricas...</p>
                   </div>
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%">
+                  <div className="h-full w-full relative group">
+                    <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none z-0" />
+                    
+                    {/* Mirror/Reflection Effect Container */}
+                    <div className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden opacity-20 pointer-events-none z-0 scale-y-[-0.5] translate-y-[75%] blur-[2px]">
+                       <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={data}>
+                          <Bar dataKey="chamados" fill="var(--color-primary)" radius={[0, 0, 10, 10]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
 
-                  <AreaChart data={data}>
-                    <defs>
-                      <linearGradient id="colorChamados" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.4}/>
-                        <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 600}} />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)', background: 'rgba(255,255,255,0.9)' }}
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart 
+                        data={data} 
+                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                        className="relative z-10"
+                      >
+                        <defs>
+                          <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={1} />
+                            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0.7} />
+                          </linearGradient>
+                          <filter id="3d-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
+                            <feOffset dx="4" dy="4" result="offsetblur" />
+                            <feComponentTransfer>
+                              <feFuncA type="linear" slope="0.5" />
+                            </feComponentTransfer>
+                            <feMerge>
+                              <feMergeNode />
+                              <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                          </filter>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                        <XAxis 
+                          dataKey="name" 
+                          axisLine={false} 
+                          tickLine={false} 
+                          tick={{fontSize: 12, fontWeight: 800, fill: 'var(--color-primary)'}} 
+                        />
+                        <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 800}} />
+                        <Tooltip 
+                          cursor={{fill: 'rgba(var(--color-primary-rgb), 0.05)'}}
+                          contentStyle={{ 
+                            borderRadius: '16px', 
+                            border: '2px solid var(--color-primary)', 
+                            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', 
+                            background: 'rgba(255,255,255,0.95)',
+                            backdropFilter: 'blur(8px)',
+                            fontWeight: 'bold'
+                          }}
+                        />
+                        
+                        <Bar 
+                          dataKey="chamados" 
+                          fill="url(#barGradient)" 
+                          radius={[8, 8, 0, 0]}
+                          style={{ filter: 'url(#3d-shadow)' }}
+                          animationBegin={0}
+                          animationDuration={1500}
+                          animationEasing="ease-out"
+                        >
+                          {data.map((entry, index) => (
+                            <Cell key={`cell-${index}`} className="hover:brightness-125 transition-all cursor-pointer" />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+
+                    {/* Realistic Flash Animation Overlay */}
+                    <motion.div 
+                      className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                      initial={{ x: '-100%' }}
+                      animate={{ x: '100%' }}
+                      transition={{ 
+                        repeat: Infinity, 
+                        duration: 3, 
+                        ease: "linear",
+                        repeatDelay: 2
+                      }}
+                      style={{ skewX: -20 }}
                     />
-                    <Area 
-                      type="monotone" 
-                      dataKey="chamados" 
-                      stroke="var(--color-primary)" 
-                      strokeWidth={4} 
-                      fillOpacity={1} 
-                      fill="url(#colorChamados)" 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+
+                    {/* 3D Relief Effect with SVG Vectors */}
+                    <div className="absolute -bottom-2 left-0 right-0 h-4 bg-primary/10 blur-xl z-0 rounded-full mx-8" />
+                  </div>
                 )}
               </div>
             </CardContent>
