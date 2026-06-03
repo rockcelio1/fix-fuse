@@ -337,7 +337,12 @@ export default function NewTicketPage() {
 
   const handleAIApproval = (data: { title: string; description: string }) => {
     form.setValue("title", data.title);
-    form.setValue("problem_description", data.description);
+    // Removemos prefixos repetitivos ou mensagens de erro da IA antes de preencher o formulário
+    const cleanDescription = data.description
+      .replace(/^RELATO DO PROBLEMA:\n/i, "")
+      .replace(/^Falha na IA\.$/i, "");
+    
+    form.setValue("problem_description", cleanDescription);
     setShowForm(true);
     toast.info("Formulário liberado. Por favor, preencha os detalhes.");
   };
