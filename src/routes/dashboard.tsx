@@ -37,6 +37,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
+import { JarvisIcon } from "@/components/JarvisIcon";
 
 export default function DashboardComponent() {
   const isFetching = useIsFetching();
