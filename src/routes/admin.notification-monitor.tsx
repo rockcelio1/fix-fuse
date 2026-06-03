@@ -310,9 +310,9 @@ export default function NotificationMonitorPage() {
               Stop (Parar)
             </Button>
           )}
-          <Button variant="outline" onClick={load}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Atualizar
+          <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
+            {refreshing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            {refreshing ? "Atualizando..." : "Atualizar"}
           </Button>
           <Button onClick={reprocessAll} disabled={reprocessing || paused}>
             {reprocessing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RotateCw className="h-4 w-4 mr-2" />}
