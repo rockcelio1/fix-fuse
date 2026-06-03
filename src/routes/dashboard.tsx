@@ -345,7 +345,29 @@ const item = {
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-30">Processando métricas...</p>
                   </div>
                 ) : (
-                  <div className="h-full w-full relative group">
+                  <motion.div
+                    key={`chart-${data.length}-${data.map(d => d.chamados).join('-')}`}
+                    initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-full w-full relative group"
+                    style={{ clipPath: 'inset(0 0 0 0)' }}
+                  >
+                    {/* Cortina de revelação que varre o gráfico da esquerda para a direita */}
+                    <motion.div
+                      initial={{ scaleX: 1 }}
+                      animate={{ scaleX: 0 }}
+                      transition={{ duration: 2.2, ease: [0.65, 0, 0.35, 1], delay: 0.1 }}
+                      style={{ transformOrigin: 'right center' }}
+                      className="absolute inset-0 z-30 pointer-events-none bg-gradient-to-r from-transparent via-primary/10 to-background"
+                    />
+                    {/* Linha vertical de scanner acompanhando a construção */}
+                    <motion.div
+                      initial={{ left: '0%', opacity: 0 }}
+                      animate={{ left: '100%', opacity: [0, 1, 1, 0] }}
+                      transition={{ duration: 2.4, ease: 'easeInOut', delay: 0.1 }}
+                      className="absolute top-0 bottom-0 w-[3px] z-30 pointer-events-none bg-primary shadow-[0_0_30px_8px_rgba(59,130,246,0.8)]"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none z-0" />
                     
                     {/* Mirror/Reflection Effect Container */}
