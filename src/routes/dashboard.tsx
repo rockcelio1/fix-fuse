@@ -143,11 +143,11 @@ const item = {
       fetchData();
     }, 5 * 60 * 1000);
 
-    // Configurar Flash (40 em 40 segundos)
+    // Configurar Flash (41 em 41 segundos)
     const flashInterval = setInterval(() => {
       setShowFlash(true);
-      setTimeout(() => setShowFlash(false), 3000); // 3 segundos de animação
-    }, 40 * 1000);
+      setTimeout(() => setShowFlash(false), 4000); // 4 segundos de animação
+    }, 41 * 1000);
 
     // Inscrição Realtime para atualizações imediatas
     const channel = supabase
@@ -324,7 +324,7 @@ const item = {
           className="lg:col-span-8"
         >
           <Card 
-            className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)] transition-all duration-500"
+            className={`glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full cursor-pointer transition-all duration-700 relative ${showFlash ? 'ring-2 ring-primary/40 shadow-[0_0_40px_rgba(59,130,246,0.4)]' : 'hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)]'}`}
             onClick={() => navigate("/chamados")}
           >
             <CardHeader className="flex flex-row items-center justify-between relative overflow-hidden">
@@ -413,12 +413,13 @@ const item = {
                             </feMerge>
                           </filter>
 
-                          {/* Neon Glow Filter */}
+                          {/* Neon Glow Filter with 3D depth */}
                           <filter id="neon-glow" x="-50%" y="-50%" width="200%" height="200%">
-                            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                            <feGaussianBlur stdDeviation="2" result="coloredBlur" />
                             <feGaussianBlur stdDeviation="6" result="coloredBlur2" />
+                            <feOffset in="coloredBlur2" dx="2" dy="2" result="offsetBlur" />
                             <feMerge>
-                              <feMergeNode in="coloredBlur2" />
+                              <feMergeNode in="offsetBlur" />
                               <feMergeNode in="coloredBlur" />
                               <feMergeNode in="SourceGraphic" />
                             </feMerge>
@@ -469,21 +470,37 @@ const item = {
                           dataKey="chamados" 
                           stroke="var(--color-primary)" 
                           fill="url(#areaGradient)" 
-                          strokeWidth={8}
-                          style={{ filter: 'url(#neon-glow) drop-shadow(0 0 8px rgba(59,130,246,0.9))' }}
+                          strokeWidth={12}
+                          style={{ 
+                            filter: 'url(#neon-glow) drop-shadow(0 0 12px rgba(59,130,246,0.9))',
+                            strokeLinecap: 'round',
+                            strokeLinejoin: 'round'
+                          }}
                           animationBegin={400}
                           animationDuration={2200}
                           animationEasing="ease-out"
                           isAnimationActive={true}
-                          dot={{ r: 6, fill: 'var(--color-primary)', strokeWidth: 3, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
-                          activeDot={{ r: 12, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', style: { filter: 'drop-shadow(0 0 10px rgba(59,130,246,1))' } }}
+                          dot={{ r: 8, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
+                          activeDot={{ r: 14, fill: 'var(--color-primary)', strokeWidth: 5, stroke: '#fff', style: { filter: 'drop-shadow(0 0 15px rgba(59,130,246,1))' } }}
+                        />
+                        {/* Camada adicional para efeito 3D Neon */}
+                        <Area 
+                          type="monotone" 
+                          dataKey="chamados" 
+                          stroke="rgba(255,255,255,0.4)" 
+                          fill="none" 
+                          strokeWidth={2}
+                          style={{ filter: 'blur(1px)' }}
+                          isAnimationActive={true}
+                          animationDuration={2200}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
 
-                    {/* Flash neon — dispara a cada 40s (controlado por showFlash) para não cansar a vista */}
+                    {/* Flash neon — dispara a cada 41s (controlado por showFlash) */}
                     {showFlash && (
                       <>
+                        {/* Flash sequencial 1: Varredura horizontal */}
                         <motion.div
                           className="absolute inset-0 pointer-events-none z-20 mix-blend-screen"
                           style={{
@@ -492,8 +509,16 @@ const item = {
                           }}
                           initial={{ backgroundPosition: '200% 0%' }}
                           animate={{ backgroundPosition: '-100% 0%' }}
-                          transition={{ duration: 2.5, ease: 'linear' }}
+                          transition={{ duration: 2, ease: 'easeInOut' }}
                         />
+                        {/* Flash sequencial 2: Pulso de borda */}
+                        <motion.div
+                          className="absolute inset-0 pointer-events-none z-30 rounded-xl border-4 border-primary/50 shadow-[inset_0_0_50px_rgba(59,130,246,0.5)]"
+                          initial={{ opacity: 0, scale: 1.02 }}
+                          animate={{ opacity: [0, 1, 0], scale: [1.02, 1, 1.02] }}
+                          transition={{ duration: 1.5, delay: 1, repeat: 1 }}
+                        />
+                        {/* Flash sequencial 3: Brilho interno rápido */}
                         <motion.div
                           className="absolute inset-0 pointer-events-none z-20 mix-blend-screen opacity-70"
                           style={{
@@ -502,7 +527,7 @@ const item = {
                           }}
                           initial={{ backgroundPosition: '-100% 0%' }}
                           animate={{ backgroundPosition: '200% 0%' }}
-                          transition={{ duration: 3, ease: 'linear' }}
+                          transition={{ duration: 2.5, ease: 'linear', delay: 0.5 }}
                         />
                       </>
                     )}
@@ -593,10 +618,10 @@ const item = {
 
                   {/* Flash Overlay for Pie */}
                   <motion.div 
-                    className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/30 to-transparent w-[200%] h-full"
+                    className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
                     initial={{ x: '-100%' }}
                     animate={showFlash ? { x: '100%' } : { x: '-100%' }}
-                    transition={{ duration: 1.5, ease: "easeInOut", delay: 0.4 }}
+                    transition={{ duration: 1.2, ease: "easeInOut", delay: 0.8 }}
                     style={{ skewX: -30 }}
                   />
                 </div>
@@ -682,10 +707,10 @@ const item = {
 
                 {/* Flash Overlay for Evaluations */}
                 <motion.div 
-                  className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                  className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/50 to-transparent w-[200%] h-full"
                   initial={{ x: '-100%' }}
                   animate={showFlash ? { x: '100%' } : { x: '-100%' }}
-                  transition={{ duration: 1.5, ease: "easeInOut", delay: 0.2 }}
+                  transition={{ duration: 1.2, ease: "easeInOut", delay: 1.6 }}
                   style={{ skewX: -30 }}
                 />
               </div>
