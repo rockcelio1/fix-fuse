@@ -445,27 +445,74 @@ const item = {
               <CardDescription>Distribuição dos seus chamados.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[250px] relative">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={8}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+                <div className="h-[250px] relative group">
+                  {/* Mirrored Reflection for Pie */}
+                  <div className="absolute bottom-[-100px] left-0 right-0 h-[200px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[5px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={pieData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={5}
+                          dataKey="value"
+                          stroke="none"
+                        >
+                          {pieData.map((entry, index) => (
+                            <Cell key={`cell-mirror-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart className="relative z-10">
+                      <defs>
+                        <filter id="pie-relief" x="-20%" y="-20%" width="140%" height="140%">
+                          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
+                          <feSpecularLighting in="blur" surfaceScale="8" specularConstant="0.9" specularExponent="40" lightingColor="#ffffff" result="specOut">
+                            <fePointLight x="-5000" y="-10000" z="20000" />
+                          </SpecularLighting>
+                          <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
+                          <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
+                        </filter>
+                      </defs>
+                      <Pie
+                        data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={65}
+                        outerRadius={95}
+                        paddingAngle={10}
+                        dataKey="value"
+                        stroke="rgba(255,255,255,0.2)"
+                        strokeWidth={2}
+                        style={{ filter: 'url(#pie-relief)' }}
+                        animationBegin={0}
+                        animationDuration={1800}
+                      >
+                        {pieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} className="hover:opacity-80 transition-all cursor-pointer" />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Flash Overlay for Pie */}
+                  <motion.div 
+                    className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/30 to-transparent w-[200%] h-full"
+                    initial={{ x: '-100%' }}
+                    animate={showFlash ? { x: '100%' } : { x: '-100%' }}
+                    transition={{ duration: 1.5, ease: "easeInOut", delay: 0.4 }}
+                    style={{ skewX: -30 }}
+                  />
+                </div>
               <div className="mt-6 grid grid-cols-1 gap-2">
                 {pieData.map((entry, index) => (
                   <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20 shadow-sm">
