@@ -351,6 +351,7 @@ export default function NotificationMonitorPage() {
         <TabsList>
           <TabsTrigger value="queue">Fila de entrega ({deliveries.length})</TabsTrigger>
           <TabsTrigger value="notifications">Notificações ({notifications.length})</TabsTrigger>
+          <TabsTrigger value="archived">Histórico arquivado ({archived.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="queue">
