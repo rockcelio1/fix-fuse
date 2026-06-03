@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { useAlertIntervals, pickIntervalMinutes } from "@/hooks/use-alert-intervals";
 import { useNotificationProcessing } from "@/hooks/use-notification-processing";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
+import { notificationsService } from "@/services/notifications.service";
+import { handleError } from "@/lib/errors";
 import { browserNotifications } from "@/utils/browserNotifications";
 import { 
   Popover, 
@@ -50,22 +52,15 @@ export function NotificationBell() {
   const fetchNotifications = async () => {
     if (!user?.id) return;
     setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('in_app_notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      setNotifications(data || []);
-      setUnreadCount(data?.filter(n => !n.read_at).length || 0);
-    } catch (error) {
-      console.error("Erro ao buscar notificações:", error);
-    } finally {
+    const res = await notificationsService.listInbox(user.id, 20);
+    if (!res.ok) {
+      handleError(new Error(res.error.message), { context: "notifications.listInbox", silent: true });
       setLoading(false);
+      return;
     }
+    setNotifications(res.data || []);
+    setUnreadCount((res.data || []).filter((n: any) => !n.read_at).length);
+    setLoading(false);
   };
 
   // Heurística simples para identificar a categoria de uma notificação
@@ -187,47 +182,32 @@ export function NotificationBell() {
 
   const markAsRead = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('in_app_notifications')
-        .update({ read_at: new Date().toISOString() })
-        .eq('id', id);
-
-      if (error) throw error;
-      
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read_at: new Date().toISOString() } : n));
-      setUnreadCount(c => {
+      await notificationsService.markAsRead(id);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: new Date().toISOString() } : n)));
+      setUnreadCount((c) => {
         const next = Math.max(0, c - 1);
-        // O sino só para de balançar e a sirene só silencia quando TODOS os alertas
-        // pendentes forem abertos pelo usuário.
+        // Só silencia quando TODOS os alertas pendentes forem abertos.
         if (next === 0) {
           setHasNew(false);
           stopAllSounds();
         }
         return next;
       });
-
-    } catch (error) {
-      console.error("Erro ao marcar como lida:", error);
+    } catch (err) {
+      handleError(err, { context: "notifications.markAsRead" });
     }
   };
 
   const markAllAsRead = async () => {
     if (!user?.id) return;
     try {
-      const { error } = await supabase
-        .from('in_app_notifications')
-        .update({ read_at: new Date().toISOString() })
-        .eq('user_id', user.id)
-        .is('read_at', null);
-
-      if (error) throw error;
-      
-      setNotifications(prev => prev.map(n => ({ ...n, read_at: new Date().toISOString() })));
+      await notificationsService.markAllRead(user.id);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read_at: new Date().toISOString() })));
       setUnreadCount(0);
       setHasNew(false);
       stopAllSounds();
-    } catch (error) {
-      console.error("Erro ao marcar todas como lidas:", error);
+    } catch (err) {
+      handleError(err, { context: "notifications.markAllRead" });
     }
   };
 
