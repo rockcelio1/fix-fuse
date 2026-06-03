@@ -496,20 +496,64 @@ const item = {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <div className="h-[300px] relative group">
+                <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none" />
+                
+                {/* Mirrored Reflection for Evaluations */}
+                <div className="absolute bottom-[-150px] left-0 right-0 h-[300px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[4px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={evaluationData}>
+                      <Bar dataKey="value" radius={[0, 0, 10, 10]} barSize={60}>
+                        {evaluationData.map((entry, index) => (
+                          <Cell key={`cell-mirror-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={evaluationData}>
+                  <BarChart data={evaluationData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }} className="relative z-10">
+                    <defs>
+                      <filter id="eval-relief" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur" />
+                        <feOffset in="blur" dx="3" dy="3" result="offset" />
+                        <feSpecularLighting in="blur" surfaceScale="10" specularConstant="0.75" specularExponent="35" lightingColor="#ffffff" result="specOut">
+                          <fePointLight x="-5000" y="-10000" z="20000" />
+                        </feSpecularLighting>
+                        <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
+                        <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
+                      </filter>
+                    </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
                     <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
-                    <Tooltip cursor={{fill: 'rgba(0,0,0,0.02)'}} />
-                    <Bar dataKey="value" radius={[10, 10, 0, 0]} barSize={60}>
+                    <Tooltip 
+                      cursor={{fill: 'rgba(0,0,0,0.02)'}}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
+                    />
+                    <Bar 
+                      dataKey="value" 
+                      radius={[12, 12, 4, 4]} 
+                      barSize={60}
+                      style={{ filter: 'url(#eval-relief)' }}
+                      animationDuration={1500}
+                    >
                       {evaluationData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
+                        <Cell key={`cell-${index}`} fill={entry.color} className="hover:brightness-110 transition-all" />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+
+                {/* Flash Overlay for Evaluations */}
+                <motion.div 
+                  className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                  initial={{ x: '-100%' }}
+                  animate={showFlash ? { x: '100%' } : { x: '-100%' }}
+                  transition={{ duration: 1.5, ease: "easeInOut", delay: 0.2 }}
+                  style={{ skewX: -30 }}
+                />
               </div>
             </CardContent>
           </Card>
