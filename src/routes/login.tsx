@@ -300,6 +300,29 @@ export default function LoginComponent() {
             <Button className="w-full" type="submit" disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Entrar"}
             </Button>
+
+            <div className="text-sm text-center text-muted-foreground flex items-center justify-center gap-2 pt-2">
+              Ainda não tem uma conta?{" "}
+              <Button 
+                variant="link" 
+                className="p-0 h-auto font-bold text-lg" 
+                onClick={() => navigate("/register")}
+              >
+                <motion.span
+                  animate={{ 
+                    opacity: [1, 0.5, 1],
+                    scale: [1, 1.05, 1]
+                  }}
+                  transition={{ 
+                    repeat: Infinity, 
+                    duration: 1.2, 
+                    ease: "easeInOut" 
+                  }}
+                >
+                  Cadastre-se
+                </motion.span>
+              </Button>
+            </div>
           </form>
 
           <div className="relative py-4">
@@ -329,63 +352,24 @@ export default function LoginComponent() {
           <div className="grid grid-cols-2 gap-2 pt-2">
             <Button 
               variant="ghost" 
-              className="text-xs hover:bg-primary/5" 
+              className="text-xs hover:bg-primary/5 opacity-50 cursor-not-allowed" 
               onClick={handleResendCode}
-              disabled={resendingCode}
+              disabled={true}
             >
               {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
               Reenviar Código
             </Button>
             <Button 
               variant="ghost" 
-              className="text-xs hover:bg-primary/5" 
+              className="text-xs hover:bg-primary/5 opacity-50 cursor-not-allowed" 
               onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
+              disabled={true}
             >
               Informar Código
             </Button>
           </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
-          <div className="text-sm text-center text-muted-foreground flex items-center justify-center gap-2">
-            Ainda não tem uma conta?{" "}
-            <Button 
-              variant="link" 
-              className="p-0 h-auto font-bold text-lg" 
-              onClick={() => navigate("/register")}
-            >
-              <motion.span
-                animate={{ 
-                  opacity: [1, 0.5, 1],
-                  scale: [1, 1.05, 1]
-                }}
-                transition={{ 
-                  repeat: Infinity, 
-                  duration: 1.2, 
-                  ease: "easeInOut" 
-                }}
-              >
-                Cadastre-se
-              </motion.span>
-            </Button>
-            <motion.div
-              animate={{ x: [0, -20, 0] }}
-              transition={{ repeat: Infinity, duration: 1.2, ease: "easeInOut" }}
-              className="text-primary ml-1"
-            >
-              <svg 
-                width="48" 
-                height="48" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="currentColor" 
-                strokeWidth="8" 
-                strokeLinecap="round" 
-                strokeLinejoin="round"
-              >
-                <path d="M19 12H5M5 12L12 19M5 12L12 5" />
-              </svg>
-            </motion.div>
-          </div>
           <div className="pt-4 border-t w-full">
             <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest font-bold">
               Autenticação FACOM Service Desk
