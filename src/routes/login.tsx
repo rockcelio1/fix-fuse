@@ -335,38 +335,52 @@ export default function LoginComponent() {
           </div>
 
           <div className="space-y-3">
-            <Button 
-              variant="outline" 
-              className="w-full h-12 border-primary/20 opacity-50 grayscale cursor-not-allowed transition-all font-bold" 
-              disabled={true}
-            >
-              <Shield className="mr-2 h-5 w-5 text-muted-foreground" />
-              Entrar com conta FACOM
-            </Button>
+            <div className="relative">
+              <Button 
+                variant="outline" 
+                className="w-full h-12 border-primary/20 opacity-50 grayscale cursor-not-allowed transition-all font-bold" 
+                disabled={true}
+              >
+                <Shield className="mr-2 h-5 w-5 text-muted-foreground" />
+                Entrar com conta FACOM
+              </Button>
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-primary text-primary-foreground px-2 py-0.5 text-[10px] font-bold rounded rotate-[-5deg] shadow-lg pointer-events-none">
+                EM BREVE
+              </div>
+            </div>
             <p className="text-[10px] text-center text-muted-foreground">
               Use sua conta corporativa @facom.com.br para acessar via login único.
             </p>
-
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-2">
-            <Button 
-              variant="ghost" 
-              className="text-xs hover:bg-primary/5 opacity-50 cursor-not-allowed" 
-              onClick={handleResendCode}
-              disabled={true}
-            >
-              {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
-              Reenviar Código
-            </Button>
-            <Button 
-              variant="ghost" 
-              className="text-xs hover:bg-primary/5 opacity-50 cursor-not-allowed" 
-              onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
-              disabled={true}
-            >
-              Informar Código
-            </Button>
+            <div className="relative">
+              <Button 
+                variant="ghost" 
+                className="text-xs w-full hover:bg-primary/5 opacity-50 cursor-not-allowed" 
+                onClick={handleResendCode}
+                disabled={true}
+              >
+                {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
+                Reenviar Código
+              </Button>
+              <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-1.5 py-0.5 text-[8px] font-bold rounded shadow-sm pointer-events-none whitespace-nowrap">
+                EM BREVE
+              </div>
+            </div>
+            <div className="relative">
+              <Button 
+                variant="ghost" 
+                className="text-xs w-full hover:bg-primary/5 opacity-50 cursor-not-allowed" 
+                onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
+                disabled={true}
+              >
+                Informar Código
+              </Button>
+              <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-1.5 py-0.5 text-[8px] font-bold rounded shadow-sm pointer-events-none whitespace-nowrap">
+                EM BREVE
+              </div>
+            </div>
           </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
