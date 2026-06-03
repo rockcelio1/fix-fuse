@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { 
   Popover, 
   PopoverContent, 
@@ -23,6 +23,8 @@ import { HelpTutorial } from "./HelpTutorial";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 
+const STORAGE_KEY = "ia-assistant-position";
+
 export function HelpAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"menu" | "search" | "manual">("menu");
@@ -31,6 +33,61 @@ export function HelpAssistant() {
   const [isSearching, setIsSearching] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const navigate = useNavigate();
+
+  // Drag state
+  const [position, setPosition] = useState<{ x: number; y: number }>(() => {
+    if (typeof window === "undefined") return { x: 32, y: 32 };
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return { x: window.innerWidth - 128, y: window.innerHeight - 128 };
+  });
+  const dragRef = useRef<{ dragging: boolean; offX: number; offY: number; moved: boolean }>({
+    dragging: false, offX: 0, offY: 0, moved: false,
+  });
+  const buttonSize = 96;
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent | TouchEvent) => {
+      if (!dragRef.current.dragging) return;
+      const point = "touches" in e ? e.touches[0] : (e as MouseEvent);
+      const x = point.clientX - dragRef.current.offX;
+      const y = point.clientY - dragRef.current.offY;
+      const maxX = window.innerWidth - buttonSize;
+      const maxY = window.innerHeight - buttonSize;
+      const clamped = {
+        x: Math.max(0, Math.min(x, maxX)),
+        y: Math.max(0, Math.min(y, maxY)),
+      };
+      dragRef.current.moved = true;
+      setPosition(clamped);
+    };
+    const onUp = () => {
+      if (dragRef.current.dragging) {
+        dragRef.current.dragging = false;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(position)); } catch {}
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("touchend", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onUp);
+    };
+  }, [position]);
+
+  const handlePointerDown = (e: React.MouseEvent | React.TouchEvent) => {
+    const point = "touches" in e ? e.touches[0] : e;
+    dragRef.current.dragging = true;
+    dragRef.current.moved = false;
+    dragRef.current.offX = point.clientX - position.x;
+    dragRef.current.offY = point.clientY - position.y;
+  };
 
   React.useEffect(() => {
     const delayDebounceFn = setTimeout(async () => {
@@ -54,86 +111,110 @@ export function HelpAssistant() {
   }, [searchQuery]);
 
   const menuItems = [
-    { 
-      id: "start", 
-      title: "Comece por aqui", 
-      icon: BookOpen, 
-      color: "text-blue-500",
-      action: () => {
-        setIsTutorialOpen(true);
-        setIsOpen(false);
-      }
-    },
-    { 
-      id: "opening", 
-      title: "Como abrir um chamado", 
-      icon: PlayCircle, 
-      color: "text-green-500",
-      action: () => {
-        navigate({ to: "/tickets/new" });
-        setIsOpen(false);
-      }
-    },
-    { 
-      id: "tracking", 
-      title: "Como acompanhar meus chamados", 
-      icon: MessageSquare, 
-      color: "text-orange-500",
-      action: () => {
-        navigate({ to: "/tickets" });
-        setIsOpen(false);
-      }
-    },
-    { 
-      id: "ia", 
-      title: "Como usar o atendimento com IA", 
-      icon: Bot, 
-      color: "text-purple-500",
-      action: () => {
-        navigate({ to: "/tickets/new" });
-        setIsOpen(false);
-      }
-    },
-    { 
-      id: "kb", 
-      title: "Como consultar a base de conhecimento", 
-      icon: Search, 
-      color: "text-pink-500",
-      action: () => {
-        navigate({ to: "/knowledge" });
-        setIsOpen(false);
-      }
-    },
-    { id: "tutorial", title: "Tutorial Animado", icon: PlayCircle, color: "text-primary", action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
-    { 
-      id: "manual", 
-      title: "Manual Completo", 
-      icon: Book, 
-      color: "text-indigo-500",
-      action: () => {
-        navigate({ to: "/knowledge" });
-        setIsOpen(false);
-      }
-    },
+    { id: "start", title: "Comece por aqui", icon: BookOpen, color: "text-blue-500",
+      action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
+    { id: "opening", title: "Como abrir um chamado", icon: PlayCircle, color: "text-green-500",
+      action: () => { navigate({ to: "/tickets/new" }); setIsOpen(false); } },
+    { id: "tracking", title: "Como acompanhar meus chamados", icon: MessageSquare, color: "text-orange-500",
+      action: () => { navigate({ to: "/tickets" }); setIsOpen(false); } },
+    { id: "ia", title: "Como usar o atendimento com IA", icon: Bot, color: "text-purple-500",
+      action: () => { navigate({ to: "/tickets/new" }); setIsOpen(false); } },
+    { id: "kb", title: "Como consultar a base de conhecimento", icon: Search, color: "text-pink-500",
+      action: () => { navigate({ to: "/knowledge" }); setIsOpen(false); } },
+    { id: "tutorial", title: "Tutorial Animado", icon: PlayCircle, color: "text-primary",
+      action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
+    { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500",
+      action: () => { navigate({ to: "/knowledge" }); setIsOpen(false); } },
   ];
 
   return (
-    <div className="fixed bottom-8 right-8 z-[50]">
+    <div
+      className="fixed z-[50] select-none"
+      style={{
+        left: position.x,
+        top: position.y,
+        touchAction: "none",
+      }}
+    >
       <HelpTutorial open={isTutorialOpen} onOpenChange={setIsTutorialOpen} />
       
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover open={isOpen} onOpenChange={(v) => { if (!dragRef.current.moved) setIsOpen(v); }}>
         <PopoverTrigger asChild>
-          <div className="assistant-rotating-border cursor-pointer">
-            <Button 
-              className="h-24 w-24 rounded-full shadow-2xl btn-3d bg-primary hover:bg-primary/90 p-0 flex flex-col items-center justify-center gap-1 border-none"
-              onClick={() => setIsOpen(true)}
-              title="Falar com Assistente Virtual"
+          <div
+            className="relative cursor-grab active:cursor-grabbing"
+            onMouseDown={handlePointerDown}
+            onTouchStart={handlePointerDown}
+            onClick={(e) => {
+              if (dragRef.current.moved) {
+                e.preventDefault();
+                e.stopPropagation();
+                dragRef.current.moved = false;
+              }
+            }}
+            style={{ width: buttonSize, height: buttonSize }}
+          >
+            {/* Jarvis outer rotating ring */}
+            <motion.div
+              className="absolute inset-0 rounded-full"
+              style={{
+                background: "conic-gradient(from 0deg, hsl(var(--primary)), #60a5fa, #22d3ee, hsl(var(--primary)))",
+                filter: "blur(2px)",
+                opacity: 0.9,
+              }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+            />
+            {/* Pulsing glow halo */}
+            <motion.div
+              className="absolute -inset-3 rounded-full pointer-events-none"
+              style={{
+                background: "radial-gradient(circle, rgba(59,130,246,0.5) 0%, rgba(34,211,238,0.2) 50%, transparent 70%)",
+                filter: "blur(8px)",
+              }}
+              animate={{ scale: [1, 1.15, 1], opacity: [0.6, 1, 0.6] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+            />
+            {/* Inner core button (3D) */}
+            <Button
+              className="absolute inset-[6px] rounded-full p-0 flex flex-col items-center justify-center gap-1 border-none text-primary-foreground"
+              style={{
+                background: "radial-gradient(circle at 30% 25%, #5fa9ff 0%, hsl(var(--primary)) 45%, #0a1f3d 100%)",
+                boxShadow: `
+                  inset 0 4px 10px rgba(255,255,255,0.4),
+                  inset 0 -8px 14px rgba(0,0,0,0.5),
+                  0 8px 24px rgba(59,130,246,0.55),
+                  0 0 30px rgba(34,211,238,0.35)
+                `,
+              }}
+              title="Falar com Assistente Virtual (arraste para mover)"
             >
-              <Bot className="h-10 w-10 animate-float" />
-              <div className="flex flex-col items-center leading-tight">
-                <span className="text-xl font-black uppercase tracking-tighter">IA</span>
-              </div>
+              <motion.div
+                animate={{ y: [0, -3, 0] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <Bot className="h-8 w-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]" />
+              </motion.div>
+              <span
+                className="text-lg font-black uppercase tracking-tighter"
+                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6), 0 0 8px rgba(125,211,252,0.7)" }}
+              >
+                IA
+              </span>
             </Button>
+            {/* Scanning highlight */}
+            <motion.div
+              className="absolute inset-[6px] rounded-full pointer-events-none overflow-hidden"
+              style={{ mixBlendMode: "screen" }}
+            >
+              <motion.div
+                className="absolute inset-0"
+                style={{
+                  background: "linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%)",
+                }}
+                animate={{ x: ["-100%", "100%"] }}
+                transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", repeatDelay: 1.2 }}
+              />
+            </motion.div>
           </div>
         </PopoverTrigger>
 
