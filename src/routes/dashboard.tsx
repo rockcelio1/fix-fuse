@@ -391,6 +391,17 @@ const item = {
                             </feMerge>
                           </filter>
 
+                          {/* Neon Glow Filter */}
+                          <filter id="neon-glow" x="-50%" y="-50%" width="200%" height="200%">
+                            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                            <feGaussianBlur stdDeviation="6" result="coloredBlur2" />
+                            <feMerge>
+                              <feMergeNode in="coloredBlur2" />
+                              <feMergeNode in="coloredBlur" />
+                              <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                          </filter>
+
                           <filter id="mirror-shadow" x="-20%" y="-20%" width="140%" height="140%">
                             <feDropShadow dx="0" dy="10" stdDeviation="15" floodOpacity="0.3" />
                           </filter>
@@ -406,13 +417,28 @@ const item = {
                         <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 800}} />
                         <Tooltip 
                           cursor={{stroke: 'var(--color-primary)', strokeWidth: 2, strokeDasharray: '5 5'}}
-                          contentStyle={{ 
-                            borderRadius: '16px', 
-                            border: '2px solid var(--color-primary)', 
-                            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', 
-                            background: 'rgba(255,255,255,0.95)',
-                            backdropFilter: 'blur(8px)',
-                            fontWeight: 'bold'
+                          content={({ active, payload, label }) => {
+                            if (!active || !payload?.length) return null;
+                            return (
+                              <motion.div
+                                initial={{ opacity: 0, y: 10, scale: 0.85 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                                className="rounded-2xl border-2 border-primary bg-background/95 backdrop-blur-md px-4 py-3 shadow-[0_25px_50px_-12px_rgba(59,130,246,0.5)]"
+                                style={{ boxShadow: '0 0 20px rgba(59,130,246,0.6), 0 25px 50px -12px rgba(0,0,0,0.25)' }}
+                              >
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">{label}</p>
+                                <motion.p
+                                  initial={{ scale: 0.5 }}
+                                  animate={{ scale: 1 }}
+                                  transition={{ delay: 0.05, type: "spring", stiffness: 400 }}
+                                  className="text-2xl font-extrabold text-foreground"
+                                >
+                                  {payload[0].value}
+                                  <span className="text-xs font-medium text-muted-foreground ml-1">chamados</span>
+                                </motion.p>
+                              </motion.div>
+                            );
                           }}
                         />
                         
@@ -421,26 +447,34 @@ const item = {
                           dataKey="chamados" 
                           stroke="var(--color-primary)" 
                           fill="url(#areaGradient)" 
-                          strokeWidth={5}
-                          style={{ filter: 'url(#realistic-relief)' }}
+                          strokeWidth={8}
+                          style={{ filter: 'url(#neon-glow) drop-shadow(0 0 8px rgba(59,130,246,0.9))' }}
                           animationBegin={0}
                           animationDuration={2000}
                           dot={{ r: 6, fill: 'var(--color-primary)', strokeWidth: 3, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
-                          activeDot={{ r: 10, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff' }}
+                          activeDot={{ r: 12, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', style: { filter: 'drop-shadow(0 0 10px rgba(59,130,246,1))' } }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
 
-                    {/* Realistic Flash Animation Overlay */}
-                    <motion.div 
-                      className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/60 to-transparent w-[200%] h-full"
-                      initial={{ x: '-100%' }}
-                      animate={showFlash ? { x: '100%' } : { x: '-100%' }}
-                      transition={{ 
-                        duration: 1.5, 
-                        ease: "easeInOut"
+                    {/* Flash neon percorrendo de um lado a outro continuamente */}
+                    <motion.div
+                      className="absolute inset-0 pointer-events-none z-20 mix-blend-screen"
+                      style={{
+                        background: 'linear-gradient(90deg, transparent 0%, transparent 40%, rgba(125,211,252,0.9) 50%, rgba(255,255,255,1) 52%, rgba(125,211,252,0.9) 54%, transparent 65%, transparent 100%)',
+                        backgroundSize: '200% 100%',
                       }}
-                      style={{ skewX: -30 }}
+                      animate={{ backgroundPosition: ['200% 0%', '-100% 0%'] }}
+                      transition={{ duration: 2.5, repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
+                    />
+                    <motion.div
+                      className="absolute inset-0 pointer-events-none z-20 mix-blend-screen opacity-70"
+                      style={{
+                        background: 'linear-gradient(90deg, transparent 0%, transparent 40%, rgba(59,130,246,0.8) 50%, transparent 60%, transparent 100%)',
+                        backgroundSize: '200% 100%',
+                      }}
+                      animate={{ backgroundPosition: ['-100% 0%', '200% 0%'] }}
+                      transition={{ duration: 3.2, repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
                     />
 
                     {/* 3D Relief Effect Ground Shadow */}
