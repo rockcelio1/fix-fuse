@@ -326,37 +326,53 @@ const item = {
                     <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none z-0" />
                     
                     {/* Mirror/Reflection Effect Container */}
-                    <div className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden opacity-20 pointer-events-none z-0 scale-y-[-0.5] translate-y-[75%] blur-[2px]">
+                    <div className="absolute bottom-[-150px] left-0 right-0 h-[300px] overflow-hidden opacity-20 pointer-events-none z-0 scale-y-[-1] blur-[3px]">
                        <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={data}>
-                          <Bar dataKey="chamados" fill="var(--color-primary)" radius={[0, 0, 10, 10]} />
-                        </BarChart>
+                        <AreaChart data={data} margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
+                          <Area 
+                            type="monotone" 
+                            dataKey="chamados" 
+                            stroke="var(--color-primary)" 
+                            fill="var(--color-primary)" 
+                            fillOpacity={0.3} 
+                            strokeWidth={2}
+                          />
+                        </AreaChart>
                       </ResponsiveContainer>
                     </div>
 
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart 
+                      <AreaChart 
                         data={data} 
                         margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         className="relative z-10"
                       >
                         <defs>
-                          <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={1} />
-                            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0.7} />
+                          <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.6} />
+                            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
                           </linearGradient>
-                          <filter id="3d-shadow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
-                            <feOffset dx="4" dy="4" result="offsetblur" />
-                            <feComponentTransfer>
-                              <feFuncA type="linear" slope="0.5" />
-                            </feComponentTransfer>
+                          
+                          {/* Realistic High Relief Filter (Alto Relevo) */}
+                          <filter id="realistic-relief" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
+                            <feOffset in="blur" dx="2" dy="2" result="offset" />
+                            <feSpecularLighting in="blur" surfaceScale="5" specularConstant="0.8" specularExponent="20" lightingColor="#ffffff" result="specOut">
+                              <fePointLight x="-5000" y="-10000" z="20000" />
+                            </feSpecularLighting>
+                            <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
+                            <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
                             <feMerge>
-                              <feMergeNode />
-                              <feMergeNode in="SourceGraphic" />
+                              <feMergeNode in="offset" />
+                              <feMergeNode in="litPaint" />
                             </feMerge>
                           </filter>
+
+                          <filter id="mirror-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="10" stdDeviation="15" floodOpacity="0.3" />
+                          </filter>
                         </defs>
+                        
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                         <XAxis 
                           dataKey="name" 
@@ -366,7 +382,7 @@ const item = {
                         />
                         <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 800}} />
                         <Tooltip 
-                          cursor={{fill: 'rgba(var(--color-primary-rgb), 0.05)'}}
+                          cursor={{stroke: 'var(--color-primary)', strokeWidth: 2, strokeDasharray: '5 5'}}
                           contentStyle={{ 
                             borderRadius: '16px', 
                             border: '2px solid var(--color-primary)', 
@@ -377,38 +393,35 @@ const item = {
                           }}
                         />
                         
-                        <Bar 
+                        <Area 
+                          type="monotone" 
                           dataKey="chamados" 
-                          fill="url(#barGradient)" 
-                          radius={[8, 8, 0, 0]}
-                          style={{ filter: 'url(#3d-shadow)' }}
+                          stroke="var(--color-primary)" 
+                          fill="url(#areaGradient)" 
+                          strokeWidth={5}
+                          style={{ filter: 'url(#realistic-relief)' }}
                           animationBegin={0}
-                          animationDuration={1500}
-                          animationEasing="ease-out"
-                        >
-                          {data.map((entry, index) => (
-                            <Cell key={`cell-${index}`} className="hover:brightness-125 transition-all cursor-pointer" />
-                          ))}
-                        </Bar>
-                      </BarChart>
+                          animationDuration={2000}
+                          dot={{ r: 6, fill: 'var(--color-primary)', strokeWidth: 3, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
+                          activeDot={{ r: 10, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff' }}
+                        />
+                      </AreaChart>
                     </ResponsiveContainer>
 
                     {/* Realistic Flash Animation Overlay */}
                     <motion.div 
-                      className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                      className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/60 to-transparent w-[200%] h-full"
                       initial={{ x: '-100%' }}
-                      animate={{ x: '100%' }}
+                      animate={showFlash ? { x: '100%' } : { x: '-100%' }}
                       transition={{ 
-                        repeat: Infinity, 
-                        duration: 3, 
-                        ease: "linear",
-                        repeatDelay: 2
+                        duration: 1.5, 
+                        ease: "easeInOut"
                       }}
-                      style={{ skewX: -20 }}
+                      style={{ skewX: -30 }}
                     />
 
-                    {/* 3D Relief Effect with SVG Vectors */}
-                    <div className="absolute -bottom-2 left-0 right-0 h-4 bg-primary/10 blur-xl z-0 rounded-full mx-8" />
+                    {/* 3D Relief Effect Ground Shadow */}
+                    <div className="absolute -bottom-4 left-0 right-0 h-6 bg-primary/20 blur-2xl z-0 rounded-full mx-12 scale-x-110" />
                   </div>
                 )}
               </div>
