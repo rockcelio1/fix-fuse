@@ -52,12 +52,31 @@ type Notification = {
   event_key: string | null;
 };
 
+const ADMIN_NOTIFICATION_EMAIL = "cpd@facom.com.br";
+
+const TYPE_LABELS: Record<string, string> = {
+  ticket_created: "Novo chamado aberto",
+  system_issue_report_created: "Relato de problema enviado",
+  ticket_updated: "Chamado atualizado",
+  ticket_comment_added: "Nova resposta no chamado",
+  ticket_assigned: "Chamado atribuído",
+  ticket_resolved: "Chamado resolvido",
+  ticket_reopened: "Chamado reaberto",
+  ticket_priority_changed: "Prioridade alterada",
+  ticket_sla_warning: "Aviso de SLA",
+  ticket_sla_breached: "SLA violado",
+  notification_delivery_failed: "Falha de entrega",
+  system_alert: "Alerta do sistema",
+};
+const labelType = (t: string) => TYPE_LABELS[t] ?? t;
+
 const STATUS_BADGE: Record<string, { cls: string; icon: any; label: string }> = {
   pending: { cls: "bg-yellow-500/10 text-yellow-600", icon: Clock, label: "Pendente" },
   sent: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2, label: "Enviado" },
   delivered: { cls: "bg-green-500/10 text-green-600", icon: CheckCircle2, label: "Entregue" },
   failed: { cls: "bg-destructive/10 text-destructive", icon: AlertCircle, label: "Falhou" },
   retrying: { cls: "bg-orange-500/10 text-orange-600", icon: RotateCw, label: "Retentando" },
+  archived: { cls: "bg-muted text-muted-foreground", icon: Clock, label: "Arquivado" },
 };
 
 export default function NotificationMonitorPage() {
