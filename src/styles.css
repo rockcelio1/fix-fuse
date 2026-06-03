@@ -258,11 +258,14 @@
 .toast-system-attention {
   border-width: 6px !important;
   border-style: solid !important;
-  animation: toast-blink-border 0.8s step-end infinite !important;
-  padding: 1rem !important;
+  border-color: var(--facom-orange) !important;
+  animation: toast-blink-border 0.5s step-end infinite !important;
+  padding: 1.25rem !important;
   font-weight: 800 !important;
   text-transform: uppercase !important;
+  box-shadow: 0 0 40px rgba(0,0,0,0.2) !important;
 }
+
 
 
 
