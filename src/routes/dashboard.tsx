@@ -507,7 +507,7 @@ const item = {
 
                     {/* 3D Relief Effect Ground Shadow */}
                     <div className="absolute -bottom-4 left-0 right-0 h-6 bg-primary/20 blur-2xl z-0 rounded-full mx-12 scale-x-110" />
-                  </div>
+                  </motion.div>
                 )}
               </div>
             </CardContent>
