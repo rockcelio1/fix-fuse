@@ -248,8 +248,24 @@ const item = {
             </Button>
           </HelpTooltip>
           <HelpTooltip elementKey="new-ticket-btn">
-            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold" onClick={() => navigate("/chamados/novo")}>
-              <Plus className="mr-2 h-5 w-5" /> NOVO CHAMADO
+            <Button id="new-ticket-btn" className="h-12 px-6 rounded-xl btn-3d-ai font-bold group relative overflow-hidden" onClick={() => navigate("/chamados/novo")}>
+              <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+              <motion.div
+                animate={{ 
+                  rotateY: [0, 360],
+                  scale: [1, 1.1, 1]
+                }}
+                transition={{ 
+                  duration: 3, 
+                  repeat: Infinity, 
+                  ease: "easeInOut" 
+                }}
+                className="mr-2"
+                style={{ perspective: 1000 }}
+              >
+                <Sparkles className="h-4 w-4 text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+              </motion.div>
+              <span className="relative z-10">NOVO CHAMADO</span>
             </Button>
           </HelpTooltip>
 
