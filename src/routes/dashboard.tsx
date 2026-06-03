@@ -475,7 +475,7 @@ const item = {
                           <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
                           <feSpecularLighting in="blur" surfaceScale="8" specularConstant="0.9" specularExponent="40" lightingColor="#ffffff" result="specOut">
                             <fePointLight x="-5000" y="-10000" z="20000" />
-                          </SpecularLighting>
+                          </feSpecularLighting>
                           <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
                           <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
                         </filter>
