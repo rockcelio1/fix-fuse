@@ -40,14 +40,31 @@ export function NotificationBell() {
   const { user } = useCurrentUser();
   const { paused: notificationsPaused } = useNotificationProcessing();
   const pausedRef = useRef(false);
-  useEffect(() => { pausedRef.current = notificationsPaused; if (notificationsPaused) stopAllSounds(); }, [notificationsPaused, stopAllSounds]);
+  
+  useEffect(() => { 
+    pausedRef.current = notificationsPaused; 
+    if (notificationsPaused) stopAllSounds(); 
+  }, [notificationsPaused, stopAllSounds]);
+
   const [hasNew, setHasNew] = useState(false);
+  const [lastNotification, setLastNotification] = useState<{title: string, content: string} | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   // Per-notification re-alert state (id -> last alert timestamp)
   const lastAlertedRef = useRef<Record<string, number>>({});
   const [pulsingId, setPulsingId] = useState<string | null>(null);
+
+  // Auto-hide the custom notification after 5 seconds as requested by user
+  useEffect(() => {
+    if (hasNew) {
+      const timer = setTimeout(() => {
+        setHasNew(false);
+        stopAllSounds();
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [hasNew, stopAllSounds]);
 
   const fetchNotifications = async () => {
     if (!user?.id) return;
@@ -100,6 +117,7 @@ export function NotificationBell() {
           });
           setUnreadCount(c => c + 1);
           setHasNew(true);
+          setLastNotification({ title: payload.new.title, content: payload.new.content });
 
           if (pausedRef.current) return; // processamento pausado pelo admin
 
@@ -107,10 +125,9 @@ export function NotificationBell() {
           // (não apenas críticos). Só para quando o admin abre/limpa a notificação.
           playNotificationSound(undefined, true);
           browserNotifications.notify(payload.new.title, payload.new.content);
-          toast.error(payload.new.title, {
-            description: payload.new.content,
-            duration: 10000,
-          });
+          // O usuário solicitou apenas uma notificação na tela.
+          // Removemos o toast da sonner para usar apenas o componente customizado
+          // que atende aos requisitos de borda grossa e piscando.
         }
       )
       .subscribe();
@@ -154,12 +171,8 @@ export function NotificationBell() {
             setPulsingId(n.id);
             setHasNew(true);
             playNotificationSound(undefined, true);
-            toast.error(`🔁 Re-alerta: ${n.title}`, {
-              description: `Sem providência há ${minutes} min. ${n.content || ''}`.slice(0, 200),
-              duration: 10000,
-            });
-            // Reset pulse marker after a short window so other items can pulse next
-            window.setTimeout(() => setPulsingId((cur) => (cur === n.id ? null : cur)), 4000);
+            // O usuário solicitou apenas uma notificação na tela.
+            // Removemos o toast da sonner para evitar duplicidade.
             break; // re-alert one at a time
           }
         }
@@ -279,22 +292,26 @@ export function NotificationBell() {
             <AnimatePresence>
               {hasNew && (
                 <motion.div 
-                  initial={{ opacity: 0, scale: 0.5, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.5, y: 20 }}
-                  className="fixed top-24 right-8 bg-red-600 text-white p-4 rounded-2xl shadow-[0_0_50px_rgba(220,38,38,0.5)] border-4 border-white z-[100] flex items-center gap-4 min-w-[300px]"
+                  initial={{ opacity: 0, scale: 0.5, y: -50, x: "-50%" }}
+                  animate={{ opacity: 1, scale: 1, y: 0, x: "-50%" }}
+                  exit={{ opacity: 0, scale: 0.5, y: -50, x: "-50%" }}
+                  className="fixed top-10 left-1/2 -translate-x-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] border-[6px] border-primary z-[100] flex items-center gap-6 min-w-[450px] toast-system-attention"
                 >
-                  <div className="bg-white p-2 rounded-xl">
-                    <Siren className="h-8 w-8 text-red-600 animate-bounce" />
+                  <div className="bg-white p-3 rounded-xl shadow-inner">
+                    <Siren className="h-10 w-10 text-destructive animate-bounce" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-black uppercase tracking-tighter text-lg leading-none">ALERTA CRÍTICO!</h4>
-                    <p className="text-xs font-bold opacity-90 mt-1">NOVO CHAMADO RECEBIDO NO SISTEMA</p>
+                    <h4 className="font-black uppercase tracking-tighter text-xl leading-none animate-flash-text">
+                      {lastNotification?.title || "ALERTA DO SISTEMA"}
+                    </h4>
+                    <p className="text-sm font-bold opacity-90 mt-2 line-clamp-2">
+                      {lastNotification?.content || "Nova notificação recebida no sistema"}
+                    </p>
                   </div>
                   <Button 
-                    size="sm" 
+                    size="lg" 
                     variant="ghost" 
-                    className="hover:bg-white/20 text-white"
+                    className="hover:bg-white/20 text-white font-black border-2 border-white/30"
                     onClick={handleClear}
                   >
                     OK
