@@ -1385,7 +1385,40 @@ export function UserManagement() {
           )}
 
           <DialogFooter>
-            {!isEditing ? (
+            {isResettingPassword ? (
+              <>
+                <Button variant="outline" onClick={() => { setIsResettingPassword(false); setIsDetailsOpen(false); }}>
+                  Cancelar
+                </Button>
+                <Button 
+                  onClick={async () => {
+                    if (newPasswordManual.length < 6) {
+                      toast.error("A senha deve ter ao menos 6 caracteres.");
+                      return;
+                    }
+                    try {
+                      const { data, error } = await supabase.functions.invoke("auth-v2", {
+                        body: { 
+                          action: "reset-user-password", 
+                          userId: selectedUser.id, 
+                          newPassword: newPasswordManual, 
+                          forcePasswordChange: forceChangeManual 
+                        },
+                      });
+                      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
+                      toast.success("Senha redefinida com sucesso.");
+                      setIsResettingPassword(false);
+                      setIsDetailsOpen(false);
+                      refetch();
+                    } catch (e: any) {
+                      toast.error(e.message);
+                    }
+                  }}
+                >
+                  Confirmar Redefinição
+                </Button>
+              </>
+            ) : !isEditing ? (
               <>
                 <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>Fechar</Button>
                 <Button
@@ -1436,7 +1469,6 @@ export function UserManagement() {
 
                       const effectiveRole = isLocked ? "administrador" : editForm.role;
                       if (effectiveRole !== currentRole) {
-                        // Força a alteração via edge function admin (bypass RLS)
                         const { data: rData, error: rErr } = await supabase.functions.invoke("auth-v2", {
                           body: { action: "bulk-update-roles", userIds: [selectedUser.id], role: effectiveRole },
                         });
@@ -1445,7 +1477,6 @@ export function UserManagement() {
                         const rr = rData?.results?.[0];
                         if (rr && rr.ok === false) throw new Error(rr.error || "Falha ao atualizar papel.");
                       }
-
 
                       await supabase.from("user_audit_logs").insert({
                         user_id: selectedUser.id,
