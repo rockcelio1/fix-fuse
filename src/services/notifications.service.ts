@@ -47,7 +47,7 @@ export const notificationsService = {
         .from("in_app_notifications")
         .select("*", { count: "exact", head: true })
         .eq("user_id", userId)
-        .eq("is_read", false) as any,
+        .is("read_at", null) as any,
       "notifications.countUnread",
     );
     if (!r.ok) return r;
@@ -56,7 +56,12 @@ export const notificationsService = {
 
   async markAsRead(id: string): Promise<void> {
     await runOrThrow(
-      supabase.from("in_app_notifications").update({ is_read: true }).eq("id", id).select().maybeSingle() as any,
+      supabase
+        .from("in_app_notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("id", id)
+        .select()
+        .maybeSingle() as any,
       "notifications.markAsRead",
     );
   },
@@ -65,9 +70,9 @@ export const notificationsService = {
     await runOrThrow(
       supabase
         .from("in_app_notifications")
-        .update({ is_read: true })
+        .update({ read_at: new Date().toISOString() })
         .eq("user_id", userId)
-        .eq("is_read", false)
+        .is("read_at", null)
         .select() as any,
       "notifications.markAllRead",
     );
