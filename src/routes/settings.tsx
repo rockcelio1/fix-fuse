@@ -305,11 +305,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {isAdmin && (
-          <div className="md:col-span-2">
-            <ErrorBoundary><AIPromptCard /></ErrorBoundary>
-          </div>
-        )}
 
 
 
