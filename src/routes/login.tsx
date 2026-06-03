@@ -343,10 +343,10 @@ export default function LoginComponent() {
               >
                 <Shield className="mr-2 h-5 w-5 text-muted-foreground" />
                 Entrar com conta FACOM
+                <span className="ml-2 bg-primary text-primary-foreground px-1.5 py-0.5 text-[8px] font-bold rounded">
+                  EM BREVE
+                </span>
               </Button>
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-primary text-primary-foreground px-2 py-0.5 text-[10px] font-bold rounded rotate-[-5deg] shadow-lg pointer-events-none">
-                EM BREVE
-              </div>
             </div>
             <p className="text-[10px] text-center text-muted-foreground">
               Use sua conta corporativa @facom.com.br para acessar via login único.
