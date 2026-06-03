@@ -81,8 +81,10 @@ const STATUS_BADGE: Record<string, { cls: string; icon: any; label: string }> = 
 
 export default function NotificationMonitorPage() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [archived, setArchived] = useState<Delivery[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [realtime, setRealtime] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [reprocessing, setReprocessing] = useState(false);
   const [toggling, setToggling] = useState(false);
@@ -102,29 +104,51 @@ export default function NotificationMonitorPage() {
   const load = useCallback(async () => {
     try {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const [dq, nf, sPending, sFailed, sRetry, sSent, sTotal] = await Promise.all([
+      const baseQueue = () =>
+        supabase
+          .from("notification_delivery_queue")
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL);
+      const [dq, dqArchived, nf, sPending, sFailed, sRetry, sSent, sTotal] = await Promise.all([
         supabase
           .from("notification_delivery_queue")
           .select("*")
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
+          .neq("status", "archived")
           .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("notification_delivery_queue")
+          .select("*")
+          .eq("status", "archived")
+          .order("updated_at", { ascending: false })
           .limit(200),
         supabase
           .from("notifications")
           .select("id,title,body,recipient_email,recipient_role,priority,type,is_read,created_at,event_key")
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
           .order("created_at", { ascending: false })
           .limit(200),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "pending"),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "failed"),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).eq("status", "retrying"),
         supabase
-          .from("notification_delivery_queue")
-          .select("*", { count: "exact", head: true })
-          .in("status", ["sent", "delivered"])
-          .gte("created_at", since),
-        supabase.from("notification_delivery_queue").select("*", { count: "exact", head: true }).gte("created_at", since),
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL).eq("status", "pending"),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL).eq("status", "failed"),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL).eq("status", "retrying"),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
+          .in("status", ["sent", "delivered"]).gte("created_at", since),
+        supabase
+          .from("notification_delivery_queue").select("*", { count: "exact", head: true })
+          .eq("recipient_email", ADMIN_NOTIFICATION_EMAIL)
+          .neq("status", "archived").gte("created_at", since),
       ]);
       const deliveriesData = (dq.data || []) as Delivery[];
       setDeliveries(deliveriesData);
+      setArchived((dqArchived.data || []) as Delivery[]);
       setNotifications((nf.data || []) as Notification[]);
       const oldestPending = deliveriesData
         .filter((d) => d.status === "pending" || d.status === "retrying")
@@ -142,26 +166,40 @@ export default function NotificationMonitorPage() {
       });
     } catch (e: any) {
       toast.error("Erro ao carregar monitor", { description: e.message });
+      throw e;
     } finally {
       setLoading(false);
     }
   }, []);
 
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await load();
+      toast.success("Dados atualizados.");
+    } catch {
+      toast.error("Não foi possível atualizar os dados.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [load]);
+
   useEffect(() => {
-    load();
+    load().catch(() => {});
     const ch = supabase
       .channel(`notification-monitor-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "notification_delivery_queue" }, () => load().catch(() => {}))
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => load().catch(() => {}))
       .subscribe((status) => {
         if (status === "SUBSCRIBED") setRealtime("connected");
         else if (status === "CHANNEL_ERROR" || status === "CLOSED" || status === "TIMED_OUT") setRealtime("disconnected");
       });
-    const poll = setInterval(load, 15000);
+    const poll = setInterval(() => load().catch(() => {}), realtime === "connected" ? 60000 : 15000);
     return () => {
       try { supabase.removeChannel(ch); } catch {}
       clearInterval(poll);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   const retryItem = async (id: string) => {
