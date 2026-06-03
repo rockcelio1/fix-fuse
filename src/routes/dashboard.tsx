@@ -707,10 +707,10 @@ const item = {
 
                 {/* Flash Overlay for Evaluations */}
                 <motion.div 
-                  className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                  className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/50 to-transparent w-[200%] h-full"
                   initial={{ x: '-100%' }}
                   animate={showFlash ? { x: '100%' } : { x: '-100%' }}
-                  transition={{ duration: 1.5, ease: "easeInOut", delay: 0.2 }}
+                  transition={{ duration: 1.2, ease: "easeInOut", delay: 1.6 }}
                   style={{ skewX: -30 }}
                 />
               </div>
