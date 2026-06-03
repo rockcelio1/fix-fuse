@@ -457,25 +457,31 @@ const item = {
                       </AreaChart>
                     </ResponsiveContainer>
 
-                    {/* Flash neon percorrendo de um lado a outro continuamente */}
-                    <motion.div
-                      className="absolute inset-0 pointer-events-none z-20 mix-blend-screen"
-                      style={{
-                        background: 'linear-gradient(90deg, transparent 0%, transparent 40%, rgba(125,211,252,0.9) 50%, rgba(255,255,255,1) 52%, rgba(125,211,252,0.9) 54%, transparent 65%, transparent 100%)',
-                        backgroundSize: '200% 100%',
-                      }}
-                      animate={{ backgroundPosition: ['200% 0%', '-100% 0%'] }}
-                      transition={{ duration: 2.5, repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
-                    />
-                    <motion.div
-                      className="absolute inset-0 pointer-events-none z-20 mix-blend-screen opacity-70"
-                      style={{
-                        background: 'linear-gradient(90deg, transparent 0%, transparent 40%, rgba(59,130,246,0.8) 50%, transparent 60%, transparent 100%)',
-                        backgroundSize: '200% 100%',
-                      }}
-                      animate={{ backgroundPosition: ['-100% 0%', '200% 0%'] }}
-                      transition={{ duration: 3.2, repeat: Infinity, ease: 'linear', repeatType: 'loop' }}
-                    />
+                    {/* Flash neon — dispara a cada 40s (controlado por showFlash) para não cansar a vista */}
+                    {showFlash && (
+                      <>
+                        <motion.div
+                          className="absolute inset-0 pointer-events-none z-20 mix-blend-screen"
+                          style={{
+                            background: 'linear-gradient(90deg, transparent 0%, transparent 40%, rgba(125,211,252,0.9) 50%, rgba(255,255,255,1) 52%, rgba(125,211,252,0.9) 54%, transparent 65%, transparent 100%)',
+                            backgroundSize: '200% 100%',
+                          }}
+                          initial={{ backgroundPosition: '200% 0%' }}
+                          animate={{ backgroundPosition: '-100% 0%' }}
+                          transition={{ duration: 2.5, ease: 'linear' }}
+                        />
+                        <motion.div
+                          className="absolute inset-0 pointer-events-none z-20 mix-blend-screen opacity-70"
+                          style={{
+                            background: 'linear-gradient(90deg, transparent 0%, transparent 40%, rgba(59,130,246,0.8) 50%, transparent 60%, transparent 100%)',
+                            backgroundSize: '200% 100%',
+                          }}
+                          initial={{ backgroundPosition: '-100% 0%' }}
+                          animate={{ backgroundPosition: '200% 0%' }}
+                          transition={{ duration: 3, ease: 'linear' }}
+                        />
+                      </>
+                    )}
 
                     {/* 3D Relief Effect Ground Shadow */}
                     <div className="absolute -bottom-4 left-0 right-0 h-6 bg-primary/20 blur-2xl z-0 rounded-full mx-12 scale-x-110" />
