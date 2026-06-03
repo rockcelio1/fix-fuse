@@ -618,10 +618,10 @@ const item = {
 
                   {/* Flash Overlay for Pie */}
                   <motion.div 
-                    className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/30 to-transparent w-[200%] h-full"
+                    className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
                     initial={{ x: '-100%' }}
                     animate={showFlash ? { x: '100%' } : { x: '-100%' }}
-                    transition={{ duration: 1.5, ease: "easeInOut", delay: 0.4 }}
+                    transition={{ duration: 1.2, ease: "easeInOut", delay: 0.8 }}
                     style={{ skewX: -30 }}
                   />
                 </div>
