@@ -43,7 +43,7 @@ export default function DashboardComponent() {
   const isMutating = useIsMutating();
   const processingCount = isFetching + isMutating;
   const duration = processingCount === 0 ? 8 : Math.max(0.4, 4 / (1 + processingCount));
-
+  const [showFlash, setShowFlash] = useState(false);
 
 const container = {
   hidden: { opacity: 0 },
@@ -75,11 +75,78 @@ const item = {
   });
   const [loading, setLoading] = useState(true);
 
+  const fetchData = async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
+      
+      let ticketsQuery = supabase
+        .from("tickets")
+        .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
+        .order("created_at", { ascending: false });
+        
+      let evaluationsQuery = supabase
+        .from("ticket_evaluations")
+        .select("rating, user_id");
+
+      if (!isStaff) {
+        ticketsQuery = ticketsQuery.eq("user_id", user.id);
+        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
+      }
+
+      const [ticketsRes, evalsRes] = await Promise.all([
+        ticketsQuery,
+        evaluationsQuery
+      ]);
+      
+      if (ticketsRes.error) {
+        console.error("Error fetching tickets:", ticketsRes.error);
+      } else if (ticketsRes.data) {
+        const tickets = ticketsRes.data;
+        const evals = evalsRes.data || [];
+        
+        const total = tickets.length;
+        const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
+        const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
+        const late = 0; 
+        
+        let avgRating = 0;
+        if (evals.length > 0) {
+          avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
+        }
+
+        setStats({ 
+          total, 
+          open, 
+          closed, 
+          late, 
+          evaluations: evals.length,
+          averageRating: Number(avgRating.toFixed(1))
+        });
+        setAllTickets(tickets);
+        setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
+        setEvaluations(evals);
+      }
+    } catch (err) {
+      console.error("Catch error in dashboard:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    // Configurar Realtime Fallback (Polling de segurança)
-    const pollingInterval = setInterval(() => {
+    // Configurar Atualização Automática (5 em 5 minutos)
+    const updateInterval = setInterval(() => {
       fetchData();
-    }, 30000); // 30 segundos
+    }, 5 * 60 * 1000);
+
+    // Configurar Flash (1 em 1 minuto)
+    const flashInterval = setInterval(() => {
+      setShowFlash(true);
+      setTimeout(() => setShowFlash(false), 3000); // 3 segundos de animação
+    }, 60 * 1000);
 
     // Inscrição Realtime para atualizações imediatas
     const channel = supabase
@@ -89,75 +156,13 @@ const item = {
       })
       .subscribe();
 
-    async function fetchData() {
-      if (!user) return;
-      
-      try {
-        setLoading(true);
-        const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
-        
-        let ticketsQuery = supabase
-          .from("tickets")
-          .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
-          .order("created_at", { ascending: false });
-          
-        let evaluationsQuery = supabase
-          .from("ticket_evaluations")
-          .select("rating, user_id");
-
-        // Admin/staff veem todos os chamados em tempo real; solicitantes veem apenas os seus
-        if (!isStaff) {
-          ticketsQuery = ticketsQuery.eq("user_id", user.id);
-          evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
-        }
-
-        const [ticketsRes, evalsRes] = await Promise.all([
-          ticketsQuery,
-          evaluationsQuery
-        ]);
-        
-        if (ticketsRes.error) {
-          console.error("Error fetching tickets:", ticketsRes.error);
-        } else if (ticketsRes.data) {
-          const tickets = ticketsRes.data;
-          const evals = evalsRes.data || [];
-          
-          const total = tickets.length;
-          const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
-          const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
-          const late = 0; 
-          
-          let avgRating = 0;
-          if (evals.length > 0) {
-            avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
-          }
-
-          setStats({ 
-            total, 
-            open, 
-            closed, 
-            late, 
-            evaluations: evals.length,
-            averageRating: Number(avgRating.toFixed(1))
-          });
-          setAllTickets(tickets);
-          setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
-          setEvaluations(evals);
-        }
-      } catch (err) {
-        console.error("Catch error in dashboard:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    
     if (user) {
       fetchData();
     }
 
     return () => {
-      // Limpeza
-      clearInterval(pollingInterval);
+      clearInterval(updateInterval);
+      clearInterval(flashInterval);
       supabase.removeChannel(channel);
     };
   }, [user, role]);
@@ -321,37 +326,53 @@ const item = {
                     <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none z-0" />
                     
                     {/* Mirror/Reflection Effect Container */}
-                    <div className="absolute bottom-0 left-0 right-0 h-1/2 overflow-hidden opacity-20 pointer-events-none z-0 scale-y-[-0.5] translate-y-[75%] blur-[2px]">
+                    <div className="absolute bottom-[-150px] left-0 right-0 h-[300px] overflow-hidden opacity-20 pointer-events-none z-0 scale-y-[-1] blur-[3px]">
                        <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={data}>
-                          <Bar dataKey="chamados" fill="var(--color-primary)" radius={[0, 0, 10, 10]} />
-                        </BarChart>
+                        <AreaChart data={data} margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
+                          <Area 
+                            type="monotone" 
+                            dataKey="chamados" 
+                            stroke="var(--color-primary)" 
+                            fill="var(--color-primary)" 
+                            fillOpacity={0.3} 
+                            strokeWidth={2}
+                          />
+                        </AreaChart>
                       </ResponsiveContainer>
                     </div>
 
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart 
+                      <AreaChart 
                         data={data} 
                         margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         className="relative z-10"
                       >
                         <defs>
-                          <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={1} />
-                            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0.7} />
+                          <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.6} />
+                            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
                           </linearGradient>
-                          <filter id="3d-shadow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
-                            <feOffset dx="4" dy="4" result="offsetblur" />
-                            <feComponentTransfer>
-                              <feFuncA type="linear" slope="0.5" />
-                            </feComponentTransfer>
+                          
+                          {/* Realistic High Relief Filter (Alto Relevo) */}
+                          <filter id="realistic-relief" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
+                            <feOffset in="blur" dx="2" dy="2" result="offset" />
+                            <feSpecularLighting in="blur" surfaceScale="5" specularConstant="0.8" specularExponent="20" lightingColor="#ffffff" result="specOut">
+                              <fePointLight x="-5000" y="-10000" z="20000" />
+                            </feSpecularLighting>
+                            <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
+                            <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
                             <feMerge>
-                              <feMergeNode />
-                              <feMergeNode in="SourceGraphic" />
+                              <feMergeNode in="offset" />
+                              <feMergeNode in="litPaint" />
                             </feMerge>
                           </filter>
+
+                          <filter id="mirror-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="10" stdDeviation="15" floodOpacity="0.3" />
+                          </filter>
                         </defs>
+                        
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                         <XAxis 
                           dataKey="name" 
@@ -361,7 +382,7 @@ const item = {
                         />
                         <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 800}} />
                         <Tooltip 
-                          cursor={{fill: 'rgba(var(--color-primary-rgb), 0.05)'}}
+                          cursor={{stroke: 'var(--color-primary)', strokeWidth: 2, strokeDasharray: '5 5'}}
                           contentStyle={{ 
                             borderRadius: '16px', 
                             border: '2px solid var(--color-primary)', 
@@ -372,38 +393,35 @@ const item = {
                           }}
                         />
                         
-                        <Bar 
+                        <Area 
+                          type="monotone" 
                           dataKey="chamados" 
-                          fill="url(#barGradient)" 
-                          radius={[8, 8, 0, 0]}
-                          style={{ filter: 'url(#3d-shadow)' }}
+                          stroke="var(--color-primary)" 
+                          fill="url(#areaGradient)" 
+                          strokeWidth={5}
+                          style={{ filter: 'url(#realistic-relief)' }}
                           animationBegin={0}
-                          animationDuration={1500}
-                          animationEasing="ease-out"
-                        >
-                          {data.map((entry, index) => (
-                            <Cell key={`cell-${index}`} className="hover:brightness-125 transition-all cursor-pointer" />
-                          ))}
-                        </Bar>
-                      </BarChart>
+                          animationDuration={2000}
+                          dot={{ r: 6, fill: 'var(--color-primary)', strokeWidth: 3, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
+                          activeDot={{ r: 10, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff' }}
+                        />
+                      </AreaChart>
                     </ResponsiveContainer>
 
                     {/* Realistic Flash Animation Overlay */}
                     <motion.div 
-                      className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                      className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/60 to-transparent w-[200%] h-full"
                       initial={{ x: '-100%' }}
-                      animate={{ x: '100%' }}
+                      animate={showFlash ? { x: '100%' } : { x: '-100%' }}
                       transition={{ 
-                        repeat: Infinity, 
-                        duration: 3, 
-                        ease: "linear",
-                        repeatDelay: 2
+                        duration: 1.5, 
+                        ease: "easeInOut"
                       }}
-                      style={{ skewX: -20 }}
+                      style={{ skewX: -30 }}
                     />
 
-                    {/* 3D Relief Effect with SVG Vectors */}
-                    <div className="absolute -bottom-2 left-0 right-0 h-4 bg-primary/10 blur-xl z-0 rounded-full mx-8" />
+                    {/* 3D Relief Effect Ground Shadow */}
+                    <div className="absolute -bottom-4 left-0 right-0 h-6 bg-primary/20 blur-2xl z-0 rounded-full mx-12 scale-x-110" />
                   </div>
                 )}
               </div>
@@ -427,27 +445,74 @@ const item = {
               <CardDescription>Distribuição dos seus chamados.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[250px] relative">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={8}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+                <div className="h-[250px] relative group">
+                  {/* Mirrored Reflection for Pie */}
+                  <div className="absolute bottom-[-100px] left-0 right-0 h-[200px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[5px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={pieData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={5}
+                          dataKey="value"
+                          stroke="none"
+                        >
+                          {pieData.map((entry, index) => (
+                            <Cell key={`cell-mirror-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart className="relative z-10">
+                      <defs>
+                        <filter id="pie-relief" x="-20%" y="-20%" width="140%" height="140%">
+                          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
+                          <feSpecularLighting in="blur" surfaceScale="8" specularConstant="0.9" specularExponent="40" lightingColor="#ffffff" result="specOut">
+                            <fePointLight x="-5000" y="-10000" z="20000" />
+                          </feSpecularLighting>
+                          <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
+                          <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
+                        </filter>
+                      </defs>
+                      <Pie
+                        data={pieData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={65}
+                        outerRadius={95}
+                        paddingAngle={10}
+                        dataKey="value"
+                        stroke="rgba(255,255,255,0.2)"
+                        strokeWidth={2}
+                        style={{ filter: 'url(#pie-relief)' }}
+                        animationBegin={0}
+                        animationDuration={1800}
+                      >
+                        {pieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} className="hover:opacity-80 transition-all cursor-pointer" />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Flash Overlay for Pie */}
+                  <motion.div 
+                    className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/30 to-transparent w-[200%] h-full"
+                    initial={{ x: '-100%' }}
+                    animate={showFlash ? { x: '100%' } : { x: '-100%' }}
+                    transition={{ duration: 1.5, ease: "easeInOut", delay: 0.4 }}
+                    style={{ skewX: -30 }}
+                  />
+                </div>
               <div className="mt-6 grid grid-cols-1 gap-2">
                 {pieData.map((entry, index) => (
                   <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20 shadow-sm">
@@ -478,20 +543,64 @@ const item = {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <div className="h-[300px] relative group">
+                <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none" />
+                
+                {/* Mirrored Reflection for Evaluations */}
+                <div className="absolute bottom-[-150px] left-0 right-0 h-[300px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[4px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={evaluationData}>
+                      <Bar dataKey="value" radius={[0, 0, 10, 10]} barSize={60}>
+                        {evaluationData.map((entry, index) => (
+                          <Cell key={`cell-mirror-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={evaluationData}>
+                  <BarChart data={evaluationData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }} className="relative z-10">
+                    <defs>
+                      <filter id="eval-relief" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur" />
+                        <feOffset in="blur" dx="3" dy="3" result="offset" />
+                        <feSpecularLighting in="blur" surfaceScale="10" specularConstant="0.75" specularExponent="35" lightingColor="#ffffff" result="specOut">
+                          <fePointLight x="-5000" y="-10000" z="20000" />
+                        </feSpecularLighting>
+                        <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
+                        <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
+                      </filter>
+                    </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
                     <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
-                    <Tooltip cursor={{fill: 'rgba(0,0,0,0.02)'}} />
-                    <Bar dataKey="value" radius={[10, 10, 0, 0]} barSize={60}>
+                    <Tooltip 
+                      cursor={{fill: 'rgba(0,0,0,0.02)'}}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
+                    />
+                    <Bar 
+                      dataKey="value" 
+                      radius={[12, 12, 4, 4]} 
+                      barSize={60}
+                      style={{ filter: 'url(#eval-relief)' }}
+                      animationDuration={1500}
+                    >
                       {evaluationData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
+                        <Cell key={`cell-${index}`} fill={entry.color} className="hover:brightness-110 transition-all" />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+
+                {/* Flash Overlay for Evaluations */}
+                <motion.div 
+                  className="absolute inset-0 pointer-events-none z-20 bg-gradient-to-r from-transparent via-white/40 to-transparent w-[200%] h-full"
+                  initial={{ x: '-100%' }}
+                  animate={showFlash ? { x: '100%' } : { x: '-100%' }}
+                  transition={{ duration: 1.5, ease: "easeInOut", delay: 0.2 }}
+                  style={{ skewX: -30 }}
+                />
               </div>
             </CardContent>
           </Card>
