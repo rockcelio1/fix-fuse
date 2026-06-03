@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { BrandingSettingsCard } from "@/components/admin/BrandingSettingsCard";
+import { AIPromptCard } from "@/components/admin/AIPromptCard";
 import { UsersAdminSection } from "@/components/admin/UsersAdminSection";
 import { AlertIntervalsCard } from "@/components/admin/AlertIntervalsCard";
 import { NewBadge } from "@/components/NewBadge";
@@ -295,6 +296,14 @@ export default function SettingsPage() {
             <ErrorBoundary><UsersAdminSection /></ErrorBoundary>
           </div>
         )}
+
+        {isAdmin && (
+          <div className="md:col-span-2">
+            <ErrorBoundary><AIPromptCard /></ErrorBoundary>
+          </div>
+        )}
+
+
 
 
 

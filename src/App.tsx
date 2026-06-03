@@ -425,7 +425,7 @@ export default function App() {
           </Suspense>
         </BrowserRouter>
 
-        <Toaster position="top-right" />
+        
       </QueryClientProvider>
     </ErrorBoundary>
   );
