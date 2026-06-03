@@ -469,14 +469,29 @@ const item = {
                           dataKey="chamados" 
                           stroke="var(--color-primary)" 
                           fill="url(#areaGradient)" 
-                          strokeWidth={8}
-                          style={{ filter: 'url(#neon-glow) drop-shadow(0 0 8px rgba(59,130,246,0.9))' }}
+                          strokeWidth={12}
+                          style={{ 
+                            filter: 'url(#neon-glow) drop-shadow(0 0 12px rgba(59,130,246,0.9))',
+                            strokeLinecap: 'round',
+                            strokeLinejoin: 'round'
+                          }}
                           animationBegin={400}
                           animationDuration={2200}
                           animationEasing="ease-out"
                           isAnimationActive={true}
-                          dot={{ r: 6, fill: 'var(--color-primary)', strokeWidth: 3, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
-                          activeDot={{ r: 12, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', style: { filter: 'drop-shadow(0 0 10px rgba(59,130,246,1))' } }}
+                          dot={{ r: 8, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
+                          activeDot={{ r: 14, fill: 'var(--color-primary)', strokeWidth: 5, stroke: '#fff', style: { filter: 'drop-shadow(0 0 15px rgba(59,130,246,1))' } }}
+                        />
+                        {/* Camada adicional para efeito 3D Neon */}
+                        <Area 
+                          type="monotone" 
+                          dataKey="chamados" 
+                          stroke="rgba(255,255,255,0.4)" 
+                          fill="none" 
+                          strokeWidth={2}
+                          style={{ filter: 'blur(1px)' }}
+                          isAnimationActive={true}
+                          animationDuration={2200}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
