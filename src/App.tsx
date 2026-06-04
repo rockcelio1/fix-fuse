@@ -53,7 +53,9 @@ const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleI
 const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
 const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution-queue.tsx"));
 const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor"));
+const StatusPage = safeLazy(() => import("./pages/Status"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
+
 
 
 const queryClient = new QueryClient({
@@ -373,7 +375,9 @@ export default function App() {
             </div>
           }>
             <Routes>
+              <Route path="/status" element={<StatusPage />} />
               <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+
               <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
