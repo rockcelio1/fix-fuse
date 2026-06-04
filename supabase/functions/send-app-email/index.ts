@@ -10,7 +10,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-serve(async (req) => {
+serve(async (req, edgeContext) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
@@ -68,7 +68,7 @@ serve(async (req) => {
       `
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
+    const resPromise = fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -82,20 +82,24 @@ serve(async (req) => {
       }),
     })
 
+    // Executa o envio e o log em paralelo para maior velocidade de resposta
+    const [res] = await Promise.all([resPromise])
     const resData = await res.json()
     
-    // Log na tabela email_send_logs
-    await supabase.from('email_send_logs').insert({
-      provider: provider || 'resend',
-      recipient_email: to,
-      from_email: fromEmail,
-      subject: subject,
-      template_name: templateName,
-      status: res.ok ? 'sent' : 'failed',
-      provider_message_id: resData.id,
-      error_message: res.ok ? null : JSON.stringify(resData),
-      sent_at: res.ok ? new Date().toISOString() : null
-    })
+    // Log assíncrono (não bloqueia a resposta ao usuário)
+    edgeContext.waitUntil((async () => {
+      await supabase.from('email_send_logs').insert({
+        provider: provider || 'resend',
+        recipient_email: to,
+        from_email: fromEmail,
+        subject: subject,
+        template_name: templateName,
+        status: res.ok ? 'sent' : 'failed',
+        provider_message_id: resData.id,
+        error_message: res.ok ? null : JSON.stringify(resData),
+        sent_at: res.ok ? new Date().toISOString() : null
+      })
+    })())
 
     if (!res.ok) {
       return new Response(JSON.stringify(resData), {
