@@ -51,9 +51,12 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [isOpen, setIsOpen] = useState(false);
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   // Per-notification re-alert state (id -> last alert timestamp)
   const lastAlertedRef = useRef<Record<string, number>>({});
   const [pulsingId, setPulsingId] = useState<string | null>(null);
+
 
   // Auto-hide the custom notification after 5 seconds as requested by user
   useEffect(() => {
@@ -256,9 +259,21 @@ export function NotificationBell() {
 
   return (
     <div className="flex items-center gap-2">
-      <Popover>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <div className="relative group">
+          <div 
+            className="relative group"
+            onMouseEnter={() => {
+              if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+              setIsOpen(true);
+            }}
+            onMouseLeave={() => {
+              hoverTimeoutRef.current = setTimeout(() => {
+                setIsOpen(false);
+              }, 300);
+            }}
+          >
+
             <motion.div
               animate={(hasNew || unreadCount > 0) ? {
                 rotate: [0, -25, 25, -25, 25, 0],
@@ -325,7 +340,19 @@ export function NotificationBell() {
             </AnimatePresence>
           </div>
         </PopoverTrigger>
-        <PopoverContent className="w-[380px] glass-card border-none shadow-2xl p-0 overflow-hidden" align="end">
+        <PopoverContent 
+          className="w-[90vw] sm:w-[380px] glass-card border-none shadow-2xl p-0 overflow-hidden" 
+          align="end"
+          onMouseEnter={() => {
+            if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+          }}
+          onMouseLeave={() => {
+            hoverTimeoutRef.current = setTimeout(() => {
+              setIsOpen(false);
+            }, 300);
+          }}
+        >
+
           <Tabs defaultValue="notifications" className="w-full">
             <div className="flex items-center justify-between px-6 pt-6 pb-2">
               <h3 className="font-black text-sm uppercase tracking-widest">Central de Alertas</h3>
