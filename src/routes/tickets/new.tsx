@@ -456,8 +456,12 @@ export default function NewTicketPage() {
               Revisar
             </Button>
             <Button
-              disabled={createTicketMutation.isPending}
+              disabled={createTicketMutation.isPending || hasPendingEvaluation}
               onClick={() => {
+                if (hasPendingEvaluation) {
+                  toast.error("Envio bloqueado. Realize a avaliação pendente primeiro.");
+                  return;
+                }
                 if (pendingValues) {
                   createTicketMutation.mutate(pendingValues, {
                     onSettled: () => setConfirmOpen(false),
@@ -468,7 +472,7 @@ export default function NewTicketPage() {
               {createTicketMutation.isPending ? (
                 <RefreshCw className="h-4 w-4 animate-spin mr-2" />
               ) : null}
-              Confirmar e enviar
+              {hasPendingEvaluation ? "Envio Bloqueado" : "Confirmar e enviar"}
             </Button>
           </DialogFooter>
         </DialogContent>
