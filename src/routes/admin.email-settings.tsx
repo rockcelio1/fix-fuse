@@ -38,6 +38,14 @@ export default function EmailSettingsPage() {
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
+  
+  // External Settings States
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [provider, setProvider] = useState("resend");
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+
   const [dnsStatus, setDnsStatus] = useState({
     txt_verification: false,
     ns_ns7: false,
