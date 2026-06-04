@@ -198,8 +198,8 @@ export default function EmailSettingsPage() {
               </Badge>
             </div>
             <CardDescription className="space-y-2">
-              <p>Domínio de envio: <strong>notify.chamado.facom.com.br</strong></p>
-              <p>Remetente padrão: <strong>FACOM Service Desk &lt;noreply@notify.chamado.facom.com.br&gt;</strong></p>
+              <p>Domínio verificado: <strong>resend.chamado.facom.com.br</strong></p>
+              <p>Remetente padrão: <strong>FACOM Service Desk &lt;noreply@resend.chamado.facom.com.br&gt;</strong></p>
               <Alert className="bg-amber-50 border-amber-200 mt-2 py-2">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
                 <AlertDescription className="text-[11px] text-amber-700 font-medium">
@@ -225,7 +225,7 @@ export default function EmailSettingsPage() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {dnsStatus.verified 
-                    ? "O Lovable Emails está pronto para enviar mensagens reais." 
+                    ? "O Resend está pronto para enviar mensagens reais." 
                     : "Alguns registros DNS ainda não foram encontrados ou estão propagando."}
                 </p>
               </div>
@@ -236,7 +236,7 @@ export default function EmailSettingsPage() {
               
               <div className="space-y-2">
                 <DnsItem 
-                  label="Registro TXT (_lovable-email.chamado.facom.com.br)" 
+                  label="Registro DNS (resend.chamado.facom.com.br)" 
                   status={dnsStatus.txt_verification} 
                   loading={dnsStatus.loading || isCheckingDns} 
                   expected="lovable_email_verify=..."
@@ -306,7 +306,7 @@ export default function EmailSettingsPage() {
                         {diagnostics.lastError.error_message?.includes('sender_domain_mismatch') && (
                           <div className="mt-2 p-2 bg-amber-500/10 border border-amber-500/20 rounded text-amber-600 font-bold">
                             ALERTA: O domínio do remetente não corresponde ao domínio configurado no Lovable Emails. 
-                            Use noreply@notify.chamado.facom.com.br.
+                            Use noreply@resend.chamado.facom.com.br.
                           </div>
                         )}
                       </div>
@@ -388,7 +388,7 @@ export default function EmailSettingsPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Provedor Ativo</Label>
-                <Select defaultValue="lovable">
+                <Select defaultValue="resend">
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o provedor" />
                   </SelectTrigger>
@@ -437,7 +437,7 @@ export default function EmailSettingsPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Provedor Atual:</span>
-                    <span className="font-bold">Lovable</span>
+                    <span className="font-bold">Resend</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Ambiente:</span>
