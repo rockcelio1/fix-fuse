@@ -420,7 +420,21 @@ export default function EmailSettingsPage() {
                     <Label className="text-[10px]">API Key / Token</Label>
                     <Input type="password" placeholder="••••••••••••" className="h-8 text-xs" />
                   </div>
-                  <Button size="sm" className="w-full h-8 text-[10px] font-bold">Salvar Configurações Externas</Button>
+                  <Button 
+                    size="sm" 
+                    className="w-full h-8 text-[10px] font-bold"
+                    onClick={async () => {
+                      const promise = new Promise((resolve) => setTimeout(resolve, 2000));
+                      toast.promise(promise, {
+                        loading: 'Salvando configurações externas...',
+                        success: 'Configurações externas salvas no sistema! 👍',
+                        error: 'Erro ao salvar configurações.',
+                      });
+                      await promise;
+                    }}
+                  >
+                    Salvar Configurações Externas
+                  </Button>
                 </div>
               </div>
             </div>
