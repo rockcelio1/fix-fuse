@@ -520,16 +520,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         },
       });
 
-      if (tech?.email) {
-        emailService.sendEmail({
-          to: tech.email,
-          type: "ticket_assigned",
-          ticket_number: ticket?.ticket_number,
-          ticket_title: ticket?.title,
-          related_ticket_id: ticket?.id,
-          related_user_id: technicianId,
-          tech_name: tech.full_name,
-        }).then();
+      if (tech?.email && ticket) {
+        import("@/services/appEmailService").then(({ appEmailService }) => {
+          appEmailService.send({
+            to: tech.email,
+            subject: `[Chamado Atribuído] #${ticket.ticket_number} - ${ticket.title}`,
+            templateName: "ticket-assigned",
+            payload: {
+              ticketNumber: ticket.ticket_number,
+              title: ticket.title,
+              techName: tech.full_name,
+              link: `${window.location.origin}/chamados/${ticket.id}`
+            }
+          }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
+        });
       }
     },
     onSuccess: () => {
