@@ -32,6 +32,8 @@ import { ptBR } from "date-fns/locale";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
+import { HelpTooltip } from "./HelpTooltip";
+
 
 export function NotificationBell() {
   const navigate = useNavigate();
