@@ -360,6 +360,7 @@ export function NotificationBell() {
         <PopoverContent 
           className="w-[90vw] sm:w-[380px] glass-card border-none shadow-2xl p-0 overflow-hidden" 
           align="end"
+          side="bottom"
           onMouseEnter={() => {
             if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
           }}

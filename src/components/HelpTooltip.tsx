@@ -94,6 +94,8 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
         </TooltipTrigger>
         <TooltipContent 
           sideOffset={10}
+          side="right"
+          align="start"
           className="p-0 max-w-[280px] border-none bg-transparent shadow-2xl animate-in fade-in zoom-in duration-200 z-[100]"
         >
           <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-background/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
