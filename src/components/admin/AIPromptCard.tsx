@@ -26,7 +26,7 @@ export function AIPromptCard() {
     (async () => {
       const { data, error } = await supabase
         .from("ai_settings")
-        .select("id, system_prompt")
+        .select("id, system_prompt, openai_api_key")
         .maybeSingle();
       if (!error && data) {
         setRowId(data.id);
