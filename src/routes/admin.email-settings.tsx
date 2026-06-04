@@ -160,7 +160,20 @@ export default function EmailSettingsPage() {
       return;
     }
     if (!testEmail) {
-      toast.error("Informe um e-mail para o teste");
+      toast.error(
+        <div className="flex flex-col items-center gap-2 p-2">
+          <span className="font-bold text-destructive">Informe um e-mail para o teste!</span>
+        </div>
+      );
+      // Focar e fazer piscar o campo de e-mail
+      const emailInput = document.getElementById('test-email');
+      if (emailInput) {
+        emailInput.focus();
+        emailInput.classList.add('animate-pulse', 'border-destructive', 'ring-2', 'ring-destructive');
+        setTimeout(() => {
+          emailInput.classList.remove('animate-pulse', 'border-destructive', 'ring-2', 'ring-destructive');
+        }, 3000);
+      }
       return;
     }
     
