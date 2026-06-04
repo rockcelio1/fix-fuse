@@ -82,15 +82,29 @@ serve(async (req) => {
       }),
     })
 
-    // Executa o envio e o log em paralelo para maior velocidade de resposta
-    const [res] = await Promise.all([resPromise])
+    // Executa o envio
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${finalApiKey}`,
+      },
+      body: JSON.stringify({
+        from: `${fromName} <${fromEmail}>`,
+        to: [to],
+        subject: subject,
+        html: htmlContent,
+      }),
+    })
+
     const resData = await res.json()
     
-    // Log assíncrono (não bloqueia a resposta ao usuário)
-    edgeContext.waitUntil((async () => {
+    // Log síncrono para garantir persistência e depuração
+    try {
       await supabase.from('email_send_logs').insert({
         provider: provider || 'resend',
         recipient_email: to,
+        email_to: to,
         from_email: fromEmail,
         subject: subject,
         template_name: templateName,
@@ -99,7 +113,9 @@ serve(async (req) => {
         error_message: res.ok ? null : JSON.stringify(resData),
         sent_at: res.ok ? new Date().toISOString() : null
       })
-    })())
+    } catch (logError) {
+      console.error('Erro ao gravar log:', logError)
+    }
 
     if (!res.ok) {
       return new Response(JSON.stringify(resData), {
