@@ -1067,11 +1067,16 @@ export default function NewTicketPage() {
 
                 <Button
                   type="submit"
-                  disabled={createTicketMutation.isPending}
-                  className="w-full h-16 btn-3d-ai text-xl font-black"
+                  disabled={createTicketMutation.isPending || hasPendingEvaluation}
+                  className={cn(
+                    "w-full h-16 btn-3d-ai text-xl font-black transition-all",
+                    hasPendingEvaluation && "opacity-50 grayscale cursor-not-allowed"
+                  )}
                 >
                   {createTicketMutation.isPending ? (
                     <RefreshCw className="animate-spin" />
+                  ) : hasPendingEvaluation ? (
+                    "BLOQUEADO — AVALIAÇÃO PENDENTE"
                   ) : (
                     "ENVIAR CHAMADO"
                   )}
