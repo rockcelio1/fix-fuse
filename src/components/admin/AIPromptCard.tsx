@@ -42,7 +42,10 @@ export function AIPromptCard() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const payload = { system_prompt: prompt };
+      const payload = { 
+        system_prompt: prompt,
+        openai_api_key: apiKey 
+      };
       const { error } = rowId
         ? await supabase.from("ai_settings").update(payload).eq("id", rowId)
         : await supabase.from("ai_settings").insert(payload);
