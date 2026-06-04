@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { 
   Tooltip, 
   TooltipContent, 
@@ -18,6 +18,8 @@ interface HelpTooltipProps {
 
 export function HelpTooltip({ children, elementKey, className, showIcon = false, overrideData }: HelpTooltipProps) {
   const [data, setData] = useState<{ title: string; description: string; how_to_use: string | null } | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (overrideData) {
@@ -37,17 +39,31 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
     };
 
     fetchTooltip();
-  }, [elementKey]);
+  }, [elementKey, overrideData]);
+
+  const handleMouseEnter = () => {
+    setIsOpen(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setIsOpen(false);
+    }, 15000); // 15 segundos
+  };
+
+  const handleMouseLeave = () => {
+    // Mantemos aberto para cumprir a duração mínima de 15s ou até o timer expirar
+  };
 
   if (!data) return <>{children}</>;
 
   return (
     <TooltipProvider>
-      <Tooltip delayDuration={100}>
+      <Tooltip open={isOpen} onOpenChange={setIsOpen}>
         <TooltipTrigger asChild>
-
-
-          <div className={`inline-flex items-center gap-1 ${className}`}>
+          <div 
+            className={`inline-flex items-center gap-1 ${className}`}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+          >
             {children}
             {showIcon && <Info className="h-3 w-3 opacity-50" />}
           </div>
@@ -104,7 +120,6 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
             </div>
           </div>
         </TooltipContent>
-
       </Tooltip>
     </TooltipProvider>
   );
