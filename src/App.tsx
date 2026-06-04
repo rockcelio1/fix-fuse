@@ -246,19 +246,26 @@ function Layout() {
                   
                   return (
                     <SidebarMenuItem key={item.to}>
-                      <SidebarMenuButton 
-                        tooltip={item.label} 
-                        isActive={isActive} 
-                        onClick={() => navigate(item.to)}
-                        className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
+                      <HelpTooltip 
+                        elementKey={`menu-${item.key}`}
+                        overrideData={{
+                          title: item.label,
+                          description: `Acessar a tela de ${item.label.toLowerCase()} do sistema.`
+                        }}
                       >
-                        <HelpTooltip elementKey={`menu-${item.label.toLowerCase()}`}>
+                        <SidebarMenuButton 
+                          tooltip={item.label} 
+                          isActive={isActive} 
+                          onClick={() => navigate(item.to)}
+                          className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
+                        >
                           <item.icon />
-                        </HelpTooltip>
-                        <span className="font-bold flex-1">{item.label}</span>
-                      </SidebarMenuButton>
+                          <span className="font-bold flex-1">{item.label}</span>
+                        </SidebarMenuButton>
+                      </HelpTooltip>
                     </SidebarMenuItem>
                   );
+
                 })}
               </SidebarMenu>
             </SidebarContent>
@@ -270,13 +277,13 @@ function Layout() {
                     tooltip="Configurações" 
                     isActive={location.pathname.startsWith("/configuracoes")} 
                     onClick={() => navigate("/configuracoes")}
-
                     className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
                   >
                     <Settings />
                     <span className="font-bold flex-1">Configurações</span>
                     <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
                   </SidebarMenuButton>
+
                 </SidebarMenuItem>
 
                 <SidebarMenuItem>

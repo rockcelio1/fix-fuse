@@ -284,7 +284,19 @@ export function NotificationBell() {
                 repeat: (hasNew || unreadCount > 0) ? Infinity : 0,
                 repeatDelay: 0.5
               }}
+              onMouseEnter={() => {
+                if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+                setIsOpen(true);
+              }}
             >
+              <HelpTooltip 
+                elementKey="header-notificacoes"
+                overrideData={{
+                  title: "Notificações",
+                  description: "Veja os alertas, chamados críticos e mensagens do sistema."
+                }}
+              >
+
               <Button
                 variant="ghost"
                 size="icon"
@@ -304,8 +316,9 @@ export function NotificationBell() {
                     </motion.span>
                   )}
                 </AnimatePresence>
-              </Button>
+              </HelpTooltip>
             </motion.div>
+
 
             
             <AnimatePresence>

@@ -13,12 +13,18 @@ interface HelpTooltipProps {
   elementKey: string;
   className?: string;
   showIcon?: boolean;
+  overrideData?: { title: string; description: string; how_to_use?: string };
 }
 
-export function HelpTooltip({ children, elementKey, className, showIcon = false }: HelpTooltipProps) {
+export function HelpTooltip({ children, elementKey, className, showIcon = false, overrideData }: HelpTooltipProps) {
   const [data, setData] = useState<{ title: string; description: string; how_to_use: string | null } | null>(null);
 
   useEffect(() => {
+    if (overrideData) {
+      setData({ ...overrideData, how_to_use: overrideData.how_to_use || null });
+      return;
+    }
+
     const fetchTooltip = async () => {
       const { data: tooltip } = await supabase
         .from("help_tooltips")
