@@ -70,7 +70,7 @@ serve(async (req) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Authorization': `Bearer ${finalApiKey}`,
       },
       body: JSON.stringify({
         from: `${fromName} <${fromEmail}>`,
