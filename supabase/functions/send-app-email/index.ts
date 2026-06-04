@@ -24,9 +24,22 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
 
-    // Simulação básica de renderização de template (pode ser expandido com React Email se necessário)
-    // Para agora, usaremos uma estrutura HTML básica baseada no templateName
-    let htmlContent = `<div><h1>${subject}</h1><p>Template: ${templateName}</p><pre>${JSON.stringify(payload, null, 2)}</pre></div>`
+    // Buscar a API Key configurada no banco de dados se não for o Lovable padrão
+    let finalApiKey = RESEND_API_KEY
+    if (provider === 'resend') {
+      const { data: dbSettings } = await supabase
+        .from('external_settings')
+        .select('key_value')
+        .eq('key_name', 'api_key')
+        .maybeSingle()
+      
+      if (dbSettings?.key_value) {
+        finalApiKey = dbSettings.key_value
+        console.log('Usando API Key configurada no banco de dados')
+      }
+    }
+
+    // Simulação básica de renderização de template
     
     // Customização básica por template
     if (templateName === 'test-email') {
@@ -57,7 +70,7 @@ serve(async (req) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Authorization': `Bearer ${finalApiKey}`,
       },
       body: JSON.stringify({
         from: `${fromName} <${fromEmail}>`,
