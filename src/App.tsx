@@ -36,6 +36,8 @@ const TicketDetailsPage = safeLazy(() => import("./routes/tickets/$ticketId"));
 const NewTicketPage = safeLazy(() => import("./routes/tickets/new"));
 const EditTicketPage = safeLazy(() => import("./routes/tickets/edit.$ticketId"));
 const SettingsPage = safeLazy(() => import("./routes/settings"));
+const StatusPage = safeLazy(() => import("./pages/Status"));
+
 const EvaluationsDashboard = safeLazy(() => import("./routes/admin.evaluations.tsx"));
 const EmailSettingsPage = safeLazy(() => import("./routes/admin.email-settings.tsx"));
 const EmailLogsPage = safeLazy(() => import("./routes/admin.email-logs.tsx"));
@@ -277,7 +279,7 @@ function Layout() {
                     elementKey="menu-configuracoes"
                     overrideData={{
                       title: "Configurações",
-                      description: "Ajuste suas preferências, perfil e configurações administrativas."
+                      description: "Ajuste suas preferências de perfil, sons, e configurações administrativas."
                     }}
                   >
                     <SidebarMenuButton 
@@ -292,6 +294,7 @@ function Layout() {
                     </SidebarMenuButton>
                   </HelpTooltip>
                 </SidebarMenuItem>
+
 
                 <SidebarMenuItem>
                   <HelpTooltip 
