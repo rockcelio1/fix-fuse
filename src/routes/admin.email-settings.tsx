@@ -28,6 +28,7 @@ import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, Histor
 import { useNavigate } from "react-router-dom";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format } from "date-fns";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
@@ -36,6 +37,7 @@ export default function EmailSettingsPage() {
   const [isCheckingDns, setIsCheckingDns] = useState(false);
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [showApiKey, setShowApiKey] = useState(false);
   const [dnsStatus, setDnsStatus] = useState({
     txt_verification: false,
     ns_ns7: false,
@@ -45,6 +47,7 @@ export default function EmailSettingsPage() {
   });
   const [diagnostics, setDiagnostics] = useState<any>(null);
   const navigate = useNavigate();
+
 
   useEffect(() => {
     const checkAdmin = async () => {
