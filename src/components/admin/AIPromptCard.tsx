@@ -31,6 +31,7 @@ export function AIPromptCard() {
       if (!error && data) {
         setRowId(data.id);
         setPrompt(data.system_prompt || DEFAULT_PROMPT);
+        setApiKey(data.openai_api_key || "");
       } else {
         setPrompt(DEFAULT_PROMPT);
       }
