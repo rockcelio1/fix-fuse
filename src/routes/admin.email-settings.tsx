@@ -181,25 +181,23 @@ export default function EmailSettingsPage() {
     try {
       const result = await appEmailService.send({
         to: testEmail,
-        subject: "Teste de E-mail FACOM - Resend Integration",
+        subject: "Teste de E-mail FACOM - Configuração Externa",
         templateName: "test-email",
-        payload: { test: "data" }
+        payload: { test: "data", provider: provider }
       });
-      // Apenas simulando sucesso pois o appEmailService não retorna {success: true} esperado pelo código antigo
-      const success = !!result;
       
-      if (success) {
-        toast.success("E-mail de teste enviado via Resend com sucesso!", {
-          action: {
-            label: "Ver logs",
-            onClick: () => navigate("/admin/email-logs")
-          }
-        });
-      } else {
-        toast.error(`Falha no envio: ${result.error || "Erro desconhecido"}`);
-      }
+      toast.success(
+        <div className="flex flex-col items-center gap-2 p-2">
+          <span className="text-lg font-bold">Email enviado com sucesso</span>
+          <span className="text-5xl animate-bounce">👍</span>
+        </div>,
+        {
+          duration: 5000,
+          position: "top-center"
+        }
+      );
     } catch (error: any) {
-      toast.error(`Erro ao enviar pelo Lovable Emails: ${error.message}`);
+      toast.error(`Erro ao enviar: ${error.message}`);
     } finally {
       setIsTesting(false);
     }
