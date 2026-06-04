@@ -24,11 +24,11 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { appEmailService } from "@/services/appEmailService";
-import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, History, Activity, AlertTriangle, ExternalLink, Eye } from "lucide-react";
+import { Settings, Loader2, Send, CheckCircle2, XCircle, RefreshCw, Mail, History, Activity, AlertTriangle, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { format } from "date-fns";
-import { Eye, EyeOff } from "lucide-react";
+
 
 export default function EmailSettingsPage() {
   const [testEmail, setTestEmail] = useState("");
