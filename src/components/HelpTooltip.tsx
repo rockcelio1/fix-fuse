@@ -43,8 +43,9 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
 
   return (
     <TooltipProvider>
-      <Tooltip delayDuration={300}>
+      <Tooltip delayDuration={300} disableHoverableContent={false}>
         <TooltipTrigger asChild>
+
           <div className={`inline-flex items-center gap-1 ${className}`}>
             {children}
             {showIcon && <Info className="h-3 w-3 opacity-50" />}
