@@ -501,10 +501,11 @@ export default function EmailSettingsPage() {
                     <div className="relative">
                       <Input 
                         type={showApiKey ? "text" : "password"} 
-                        placeholder="••••••••••••" 
+                        placeholder={showApiKey ? apiKey : "••••••••••••"} 
                         className="h-8 text-xs pr-8" 
-                        value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
+                        value={showApiKey ? apiKey : ""}
+                        readOnly={showApiKey && !!apiKey}
+                        onChange={(e) => !showApiKey && setApiKey(e.target.value)}
                       />
                       <Button
                         type="button"
