@@ -421,8 +421,24 @@ export default function EmailSettingsPage() {
                   </div>
                   <div className="space-y-1">
                     <Label className="text-[10px]">API Key / Token</Label>
-                    <Input type="password" placeholder="••••••••••••" className="h-8 text-xs" />
+                    <div className="relative">
+                      <Input 
+                        type={showApiKey ? "text" : "password"} 
+                        placeholder="••••••••••••" 
+                        className="h-8 text-xs pr-8" 
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-0 top-0 h-8 w-8 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowApiKey(!showApiKey)}
+                      >
+                        {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
                   </div>
+
                   <Button 
                     size="sm" 
                     className="w-full h-8 text-[10px] font-bold"
