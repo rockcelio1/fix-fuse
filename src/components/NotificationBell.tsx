@@ -32,6 +32,8 @@ import { ptBR } from "date-fns/locale";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
+import { HelpTooltip } from "./HelpTooltip";
+
 
 export function NotificationBell() {
   const navigate = useNavigate();
@@ -284,7 +286,19 @@ export function NotificationBell() {
                 repeat: (hasNew || unreadCount > 0) ? Infinity : 0,
                 repeatDelay: 0.5
               }}
+              onMouseEnter={() => {
+                if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+                setIsOpen(true);
+              }}
             >
+              <HelpTooltip 
+                elementKey="header-notificacoes"
+                overrideData={{
+                  title: "Notificações",
+                  description: "Veja os alertas, chamados críticos e mensagens do sistema."
+                }}
+              >
+
               <Button
                 variant="ghost"
                 size="icon"
@@ -305,7 +319,10 @@ export function NotificationBell() {
                   )}
                 </AnimatePresence>
               </Button>
+              </HelpTooltip>
             </motion.div>
+
+
 
             
             <AnimatePresence>
