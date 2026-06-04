@@ -330,7 +330,9 @@ export default function NewTicketPage() {
               title: values.title,
               priority: values.urgency,
               link: `${window.location.origin}/chamados/${ticketId}`
-            }
+            },
+            fromName: "FACOM Service Desk",
+            fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Falha ao enviar e-mail de novo chamado:", err));
         });
       }
