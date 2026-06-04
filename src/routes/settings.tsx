@@ -337,12 +337,15 @@ export default function SettingsPage() {
                       .eq('id', user?.id || '');
                     if (error) throw error;
                     toast.success(checked ? "Explicações ativadas!" : "Explicações desativadas.");
-                    window.location.reload(); // Recarrega para aplicar ao contexto
+                    // Forçar atualização local sem reload total se possível, 
+                    // mas reload é mais seguro para garantir que todos os tooltips ouçam
+                    setTimeout(() => window.location.reload(), 500);
                   } catch (error) {
                     toast.error("Erro ao salvar preferência.");
                   }
                 }}
               />
+
             </div>
             <p className="text-sm text-muted-foreground italic border-t pt-4">
               Mais opções de tema em breve.
