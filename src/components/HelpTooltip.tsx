@@ -19,7 +19,7 @@ interface HelpTooltipProps {
 export function HelpTooltip({ children, elementKey, className, showIcon = false, overrideData }: HelpTooltipProps) {
   const [data, setData] = useState<{ title: string; description: string; how_to_use: string | null } | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const showTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (overrideData) {
@@ -42,16 +42,29 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
   }, [elementKey, overrideData]);
 
   const handleMouseEnter = () => {
+    // Abre imediatamente
     setIsOpen(true);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
+    
+    // Se já houver um timer rodando (para fechar), limpa ele
+    if (showTimerRef.current) clearTimeout(showTimerRef.current);
+    
+    // Configura o timer para fechar APÓS 15 segundos, 
+    // cumprindo a determinação de exibição por 15s.
+    showTimerRef.current = setTimeout(() => {
       setIsOpen(false);
-    }, 15000); // 15 segundos
+    }, 15000);
   };
 
   const handleMouseLeave = () => {
-    // Mantemos aberto para cumprir a duração mínima de 15s ou até o timer expirar
+    // Não fechamos no leave para garantir que ele fique visível pelos 15 segundos determinados
   };
+
+  // Limpeza ao desmontar o componente
+  useEffect(() => {
+    return () => {
+      if (showTimerRef.current) clearTimeout(showTimerRef.current);
+    };
+  }, []);
 
   if (!data) return <>{children}</>;
 
