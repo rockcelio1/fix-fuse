@@ -458,7 +458,7 @@ export default function EmailSettingsPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Provedor Ativo</Label>
-                <Select defaultValue="resend">
+                <Select value={provider} onValueChange={setProvider}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o provedor" />
                   </SelectTrigger>
