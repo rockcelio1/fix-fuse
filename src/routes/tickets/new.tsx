@@ -343,24 +343,29 @@ export default function NewTicketPage() {
         }
       }
 
-      // Enviar e-mail de novo chamado via appEmailService
+      // Enviar e-mail de novo chamado via appEmailService (em background)
       if (ticketId) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: "cpd@facom.com.br", // Ou uma lista de administradores
-            subject: `[Novo Chamado] #${ticketId.substring(0,8)} - ${values.title}`,
-            templateName: "new-ticket",
-            payload: {
-              ticketId: ticketId.substring(0,8),
-              userName: values.full_name,
-              title: values.title,
-              priority: values.urgency,
-              link: `${window.location.origin}/chamados/${ticketId}`
-            },
-            fromName: "FACOM Service Desk",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Falha ao enviar e-mail de novo chamado:", err));
-        });
+        (async () => {
+          try {
+            const { appEmailService } = await import("@/services/appEmailService");
+            await appEmailService.send({
+              to: "cpd@facom.com.br",
+              subject: `[Novo Chamado] #${ticketId.substring(0,8)} - ${values.title}`,
+              templateName: "new-ticket",
+              payload: {
+                ticketId: ticketId.substring(0,8),
+                userName: values.full_name,
+                title: values.title,
+                priority: values.urgency,
+                link: `${window.location.origin}/chamados/${ticketId}`
+              },
+              fromName: "FACOM Service Desk",
+              fromEmail: "noreply@resend.chamado.facom.com.br"
+            });
+          } catch (err) {
+            console.error("Falha ao enviar e-mail de novo chamado:", err);
+          }
+        })();
       }
 
       return data;
