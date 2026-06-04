@@ -79,7 +79,66 @@ export default function EmailSettingsPage() {
 
     checkAdmin();
     checkDns();
+    fetchExternalSettings();
   }, []);
+
+  const fetchExternalSettings = async () => {
+    setIsLoadingSettings(true);
+    try {
+      const { data, error } = await supabase
+        .from("external_settings")
+        .select("*");
+      
+      if (error) throw error;
+
+      if (data) {
+        const host = data.find(s => s.key_name === "smtp_host")?.key_value || "";
+        const port = data.find(s => s.key_name === "smtp_port")?.key_value || "";
+        const key = data.find(s => s.key_name === "api_key")?.key_value || "";
+        const activeProvider = data.find(s => s.key_name === "active_provider")?.key_value || "resend";
+
+        setSmtpHost(host);
+        setSmtpPort(port);
+        setApiKey(key);
+        setProvider(activeProvider);
+      }
+    } catch (error: any) {
+      console.error("Erro ao carregar configurações:", error);
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  };
+
+  const handleSaveExternalSettings = async () => {
+    if (!isAdmin) {
+      toast.error("Sem permissão para salvar configurações.");
+      return;
+    }
+
+    const settings = [
+      { key_name: "smtp_host", key_value: smtpHost, provider: provider },
+      { key_name: "smtp_port", key_value: smtpPort, provider: provider },
+      { key_name: "api_key", key_value: apiKey, provider: provider },
+      { key_name: "active_provider", key_value: provider, provider: provider }
+    ];
+
+    const promise = async () => {
+      for (const setting of settings) {
+        const { error } = await supabase
+          .from("external_settings")
+          .upsert(setting, { onConflict: "key_name" });
+        
+        if (error) throw error;
+      }
+      return true;
+    };
+
+    toast.promise(promise(), {
+      loading: 'Salvando configurações externas...',
+      success: 'Configurações externas salvas no sistema! 👍',
+      error: 'Erro ao salvar configurações.',
+    });
+  };
 
   const checkDns = async () => {
     setIsCheckingDns(true);
