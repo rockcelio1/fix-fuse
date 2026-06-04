@@ -577,16 +577,22 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       
       // Enviar e-mail de atualização
       if (ticket) {
-        emailService.sendEmail({
-          to: ticket.requester?.email,
-          type: "nova_resposta_chamado",
-          ticket_number: ticket.ticket_number,
-          ticket_title: ticket.title,
-          last_message: "O chamado foi reaberto.",
-          related_ticket_id: ticket.id,
-          related_user_id: ticket.requester?.id,
-          requester_name: ticket.requester?.full_name
-        }).then();
+        import("@/services/appEmailService").then(({ appEmailService }) => {
+          appEmailService.send({
+            to: ticket.requester?.email,
+            subject: `[Chamado Reaberto] #${ticket.ticket_number} - ${ticket.title}`,
+            templateName: "ticket-updated",
+            payload: {
+              ticketNumber: ticket.ticket_number,
+              title: ticket.title,
+              status: "Reaberto",
+              message: "Seu chamado foi reaberto e voltará para a fila de atendimento.",
+              link: `${window.location.origin}/chamados/${ticket.id}`
+            },
+            fromName: "FACOM Service Desk",
+            fromEmail: "noreply@resend.chamado.facom.com.br"
+          }).catch(err => console.error("Erro no envio do e-mail de reabertura:", err));
+        });
       }
 
       // Notificar o técnico se houver um atribuído
