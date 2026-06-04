@@ -90,6 +90,32 @@ export function AIPromptCard() {
                 Este prompt é usado em todas as conversas com o assistente. Seja claro e específico.
               </p>
             </div>
+
+            <div className="space-y-2 pt-4 border-t border-primary/5">
+              <Label htmlFor="ai-api-key">OpenAI API Key (Chave do Sistema)</Label>
+              <div className="relative">
+                <Input
+                  id="ai-api-key"
+                  type={showApiKey ? "text" : "password"}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="h-9 text-xs pr-10"
+                  placeholder="sk-..."
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-9 w-9 text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                >
+                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Esta chave é salva de forma segura no backend e não é exposta a usuários comuns.
+              </p>
+            </div>
             <div className="flex gap-2 justify-end">
               <Button
                 variant="outline"
