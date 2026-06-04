@@ -114,6 +114,32 @@ export default function NewTicketPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [hasPendingEvaluation, setHasPendingEvaluation] = useState(false);
+  const [lastClosedTicketId, setLastClosedTicketId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const checkPendingEvaluations = async () => {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "resolvido")
+        .is("evaluation_rating", null)
+        .order("resolved_at", { ascending: false })
+        .limit(1);
+      
+      if (!error && data && data.length > 0) {
+        setHasPendingEvaluation(true);
+        setLastClosedTicketId(data[0].id);
+      } else {
+        setHasPendingEvaluation(false);
+        setLastClosedTicketId(null);
+      }
+    };
+
+    checkPendingEvaluations();
+  }, [user]);
 
   // Foca o próximo campo do formulário automaticamente
   const focusNext = (id: string, delay = 50) => {
