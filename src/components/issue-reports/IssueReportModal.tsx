@@ -215,6 +215,10 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
             }))
           );
         }
+      } catch (e) {
+        console.warn("Falha ao notificar admins", e);
+      }
+
       // Enviar e-mail de relato de problema via appEmailService
       import("@/services/appEmailService").then(({ appEmailService }) => {
         appEmailService.send({
