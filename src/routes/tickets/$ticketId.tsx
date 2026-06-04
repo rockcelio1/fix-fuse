@@ -311,18 +311,22 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Notificar navegador
       browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
       
-      // Enviar e-mail de atualização
+      // Enviar e-mail de atualização via appEmailService
       if (ticket) {
-        emailService.sendEmail({
-          to: ticket.requester?.email,
-          type: "nova_resposta_chamado",
-          ticket_number: ticket.ticket_number,
-          ticket_title: ticket.title,
-          last_message: "O chamado começou a ser atendido.",
-          related_ticket_id: ticket.id,
-          related_user_id: ticket.requester?.id,
-          requester_name: ticket.requester?.full_name
-        }).then();
+        import("@/services/appEmailService").then(({ appEmailService }) => {
+          appEmailService.send({
+            to: ticket.requester?.email,
+            subject: `[Atualização Chamado] #${ticket.ticket_number} - ${ticket.title}`,
+            templateName: "ticket-updated",
+            payload: {
+              ticketNumber: ticket.ticket_number,
+              title: ticket.title,
+              status: "Em Atendimento",
+              message: "O técnico começou a atender o seu chamado.",
+              link: `${window.location.origin}/chamados/${ticket.id}`
+            }
+          }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
+        });
       }
 
       // Notificar o usuário
@@ -472,16 +476,19 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           link: `/chamados/${ticket.id}`
         }).then();
 
-        emailService.sendEmail({
-          to: ticket.requester?.email,
-          type: "chamado_resolvido",
-          ticket_number: ticket.ticket_number,
-          ticket_title: ticket.title,
-          solution: `${resolution}\n\nObservações de encerramento:\n${closureNotes}`,
-          related_ticket_id: ticket.id,
-          related_user_id: ticket.requester?.id,
-          requester_name: ticket.requester?.full_name
-        }).then();
+        import("@/services/appEmailService").then(({ appEmailService }) => {
+          appEmailService.send({
+            to: ticket.requester?.email,
+            subject: `[Chamado Resolvido] #${ticket.ticket_number} - ${ticket.title}`,
+            templateName: "ticket-resolved",
+            payload: {
+              ticketNumber: ticket.ticket_number,
+              title: ticket.title,
+              solution: resolution,
+              link: `${window.location.origin}/chamados/${ticket.id}`
+            }
+          }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
+        });
       }
     },
     onError: (error: any) => {
@@ -513,16 +520,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         },
       });
 
-      if (tech?.email) {
-        emailService.sendEmail({
-          to: tech.email,
-          type: "ticket_assigned",
-          ticket_number: ticket?.ticket_number,
-          ticket_title: ticket?.title,
-          related_ticket_id: ticket?.id,
-          related_user_id: technicianId,
-          tech_name: tech.full_name,
-        }).then();
+      if (tech?.email && ticket) {
+        import("@/services/appEmailService").then(({ appEmailService }) => {
+          appEmailService.send({
+            to: tech.email,
+            subject: `[Chamado Atribuído] #${ticket.ticket_number} - ${ticket.title}`,
+            templateName: "ticket-assigned",
+            payload: {
+              ticketNumber: ticket.ticket_number,
+              title: ticket.title,
+              techName: tech.full_name,
+              link: `${window.location.origin}/chamados/${ticket.id}`
+            }
+          }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
+        });
       }
     },
     onSuccess: () => {

@@ -1,0 +1,103 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
+
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const { to, subject, templateName, payload, fromName, fromEmail, provider } = await req.json()
+
+    if (!to || !subject) {
+      throw new Error('Destinatário e assunto são obrigatórios')
+    }
+
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
+
+    // Simulação básica de renderização de template (pode ser expandido com React Email se necessário)
+    // Para agora, usaremos uma estrutura HTML básica baseada no templateName
+    let htmlContent = `<div><h1>${subject}</h1><p>Template: ${templateName}</p><pre>${JSON.stringify(payload, null, 2)}</pre></div>`
+    
+    // Customização básica por template
+    if (templateName === 'test-email') {
+      htmlContent = `
+        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+          <h2 style="color: #004a8d;">Teste de Configuração - FACOM</h2>
+          <p>Este é um e-mail de teste enviado para validar a integração com o Resend.</p>
+          <p><strong>Destinatário:</strong> ${to}</p>
+          <p><strong>Data/Hora:</strong> ${new Date().toLocaleString('pt-BR')}</p>
+          <hr />
+          <p style="font-size: 12px; color: #666;">Enviado por appEmailService via Resend.</p>
+        </div>
+      `
+    } else if (templateName === 'new-ticket') {
+       htmlContent = `
+        <div style="font-family: sans-serif; padding: 20px;">
+          <h2 style="color: #004a8d;">Novo Chamado Aberto: #${payload.ticketId}</h2>
+          <p>Olá, ${payload.userName}.</p>
+          <p>Um novo chamado foi registrado no sistema:</p>
+          <p><strong>Título:</strong> ${payload.title}</p>
+          <p><strong>Prioridade:</strong> ${payload.priority}</p>
+          <p><a href="${payload.link}">Clique aqui para visualizar</a></p>
+        </div>
+      `
+    }
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: `${fromName} <${fromEmail}>`,
+        to: [to],
+        subject: subject,
+        html: htmlContent,
+      }),
+    })
+
+    const resData = await res.json()
+    
+    // Log na tabela email_send_logs
+    await supabase.from('email_send_logs').insert({
+      provider: provider || 'resend',
+      recipient_email: to,
+      from_email: fromEmail,
+      subject: subject,
+      template_name: templateName,
+      status: res.ok ? 'sent' : 'failed',
+      provider_message_id: resData.id,
+      error_message: res.ok ? null : JSON.stringify(resData),
+      sent_at: res.ok ? new Date().toISOString() : null
+    })
+
+    if (!res.ok) {
+      return new Response(JSON.stringify(resData), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    return new Response(JSON.stringify(resData), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200,
+    })
+
+  } catch (error) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 400,
+    })
+  }
+})

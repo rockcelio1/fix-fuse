@@ -219,6 +219,23 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
         console.warn("Falha ao notificar admins", e);
       }
 
+      // Enviar e-mail de relato de problema via appEmailService
+      import("@/services/appEmailService").then(({ appEmailService }) => {
+        appEmailService.send({
+          to: "cpd@facom.com.br",
+          subject: `[Relato Erro] ${ctx.title}`,
+          templateName: "issue-report",
+          payload: {
+            title: ctx.title,
+            description: ctx.description,
+            reporter: ctx.reporter_name || ctx.reporter_email,
+            priority: ctx.priority,
+            route: ctx.current_route
+          }
+        }).catch(err => console.error("Falha ao enviar e-mail de relato:", err));
+      });
+
+
       toast.success("Obrigado por contribuir com o bom funcionamento do sistema.", {
         description: "Seu relato foi enviado para a equipe responsável e será analisado o mais breve possível.",
       });
