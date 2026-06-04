@@ -324,7 +324,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               status: "Em Atendimento",
               message: "O técnico começou a atender o seu chamado.",
               link: `${window.location.origin}/chamados/${ticket.id}`
-            }
+            },
+            fromName: "FACOM Service Desk",
+            fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
         });
       }
