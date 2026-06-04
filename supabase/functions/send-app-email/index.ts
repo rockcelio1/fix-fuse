@@ -39,7 +39,9 @@ serve(async (req) => {
       }
     }
 
-    // Simulação básica de renderização de template
+    // Simulação básica de renderização de template (pode ser expandido com React Email se necessário)
+    // Para agora, usaremos uma estrutura HTML básica baseada no templateName
+    let htmlContent = `<div><h1>${subject}</h1><p>Template: ${templateName}</p><pre>${JSON.stringify(payload, null, 2)}</pre></div>`
     
     // Customização básica por template
     if (templateName === 'test-email') {
