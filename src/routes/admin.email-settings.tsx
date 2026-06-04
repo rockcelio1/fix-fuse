@@ -38,6 +38,14 @@ export default function EmailSettingsPage() {
   const [isDiagnosing, setIsDiagnosing] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
+  
+  // External Settings States
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [provider, setProvider] = useState("resend");
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+
   const [dnsStatus, setDnsStatus] = useState({
     txt_verification: false,
     ns_ns7: false,
@@ -71,7 +79,66 @@ export default function EmailSettingsPage() {
 
     checkAdmin();
     checkDns();
+    fetchExternalSettings();
   }, []);
+
+  const fetchExternalSettings = async () => {
+    setIsLoadingSettings(true);
+    try {
+      const { data, error } = await supabase
+        .from("external_settings")
+        .select("*");
+      
+      if (error) throw error;
+
+      if (data) {
+        const host = data.find(s => s.key_name === "smtp_host")?.key_value || "";
+        const port = data.find(s => s.key_name === "smtp_port")?.key_value || "";
+        const key = data.find(s => s.key_name === "api_key")?.key_value || "";
+        const activeProvider = data.find(s => s.key_name === "active_provider")?.key_value || "resend";
+
+        setSmtpHost(host);
+        setSmtpPort(port);
+        setApiKey(key);
+        setProvider(activeProvider);
+      }
+    } catch (error: any) {
+      console.error("Erro ao carregar configurações:", error);
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  };
+
+  const handleSaveExternalSettings = async () => {
+    if (!isAdmin) {
+      toast.error("Sem permissão para salvar configurações.");
+      return;
+    }
+
+    const settings = [
+      { key_name: "smtp_host", key_value: smtpHost, provider: provider },
+      { key_name: "smtp_port", key_value: smtpPort, provider: provider },
+      { key_name: "api_key", key_value: apiKey, provider: provider },
+      { key_name: "active_provider", key_value: provider, provider: provider }
+    ];
+
+    const promise = async () => {
+      for (const setting of settings) {
+        const { error } = await supabase
+          .from("external_settings")
+          .upsert(setting, { onConflict: "key_name" });
+        
+        if (error) throw error;
+      }
+      return true;
+    };
+
+    toast.promise(promise(), {
+      loading: 'Salvando configurações externas...',
+      success: 'Configurações externas salvas no sistema! 👍',
+      error: 'Erro ao salvar configurações.',
+    });
+  };
 
   const checkDns = async () => {
     setIsCheckingDns(true);
@@ -391,7 +458,7 @@ export default function EmailSettingsPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Provedor Ativo</Label>
-                <Select defaultValue="resend">
+                <Select value={provider} onValueChange={setProvider}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione o provedor" />
                   </SelectTrigger>
@@ -412,11 +479,21 @@ export default function EmailSettingsPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-[10px]">SMTP Host</Label>
-                      <Input placeholder="smtp.exemplo.com" className="h-8 text-xs" />
+                      <Input 
+                        placeholder="smtp.exemplo.com" 
+                        className="h-8 text-xs" 
+                        value={smtpHost}
+                        onChange={(e) => setSmtpHost(e.target.value)}
+                      />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[10px]">SMTP Port</Label>
-                      <Input placeholder="587" className="h-8 text-xs" />
+                      <Input 
+                        placeholder="587" 
+                        className="h-8 text-xs" 
+                        value={smtpPort}
+                        onChange={(e) => setSmtpPort(e.target.value)}
+                      />
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -426,6 +503,8 @@ export default function EmailSettingsPage() {
                         type={showApiKey ? "text" : "password"} 
                         placeholder="••••••••••••" 
                         className="h-8 text-xs pr-8" 
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
                       />
                       <Button
                         type="button"
@@ -442,16 +521,10 @@ export default function EmailSettingsPage() {
                   <Button 
                     size="sm" 
                     className="w-full h-8 text-[10px] font-bold"
-                    onClick={async () => {
-                      const promise = new Promise((resolve) => setTimeout(resolve, 2000));
-                      toast.promise(promise, {
-                        loading: 'Salvando configurações externas...',
-                        success: 'Configurações externas salvas no sistema! 👍',
-                        error: 'Erro ao salvar configurações.',
-                      });
-                      await promise;
-                    }}
+                    onClick={handleSaveExternalSettings}
+                    disabled={isLoadingSettings}
                   >
+                    {isLoadingSettings ? <Loader2 className="animate-spin h-3 w-3 mr-1" /> : null}
                     Salvar Configurações Externas
                   </Button>
                 </div>

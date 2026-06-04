@@ -1042,6 +1042,36 @@ export type Database = {
         }
         Relationships: []
       }
+      external_settings: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean | null
+          key_name: string
+          key_value: string
+          provider: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          key_name: string
+          key_value: string
+          provider?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          key_name?: string
+          key_value?: string
+          provider?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       feature_releases: {
         Row: {
           created_by: string | null
