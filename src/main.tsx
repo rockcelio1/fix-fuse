@@ -4,6 +4,22 @@ import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import './styles.css'
 
+// Validação de variáveis de ambiente obrigatórias no runtime
+const requiredEnvVars = [
+  'VITE_SUPABASE_URL',
+  'VITE_SUPABASE_ANON_KEY',
+];
+
+requiredEnvVars.forEach((varName) => {
+  if (!import.meta.env[varName]) {
+    console.error(`Variável de ambiente obrigatória ausente: ${varName}`);
+    if (import.meta.env.PROD) {
+      throw new Error(`Configuração de sistema incompleta: ${varName} não definida.`);
+    }
+  }
+});
+
+
 // Global handler for dynamic import failures (Vite chunk errors)
 window.addEventListener('error', (e) => {
   const errorMsg = e.message || '';
