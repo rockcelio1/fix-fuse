@@ -428,8 +428,9 @@ export default function NewTicketPage() {
           <DialogHeader>
             <DialogTitle>Confirmar envio do chamado?</DialogTitle>
             <DialogDescription>
-              Revise os dados antes de finalizar. Após enviar, o chamado entrará na fila
-              de atendimento.
+              {hasPendingEvaluation 
+                ? "O chamado será salvo como rascunho, mas você não poderá enviá-lo até realizar a avaliação pendente."
+                : "Revise os dados antes de finalizar. Após enviar, o chamado entrará na fila de atendimento."}
             </DialogDescription>
           </DialogHeader>
           {pendingValues && (
