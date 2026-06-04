@@ -493,6 +493,10 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
         });
+        // Redireciona imediatamente para a página de avaliações após fechar
+        setTimeout(() => {
+          navigate("/admin/evaluations");
+        }, 1500);
       }
     },
     onError: (error: any) => {
