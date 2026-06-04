@@ -130,6 +130,8 @@ export default function EmailSettingsPage() {
         
         if (error) throw error;
       }
+      // Re-fetch para garantir que a UI e a função vejam os novos dados
+      await fetchExternalSettings();
       return true;
     };
 
