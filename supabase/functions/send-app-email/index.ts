@@ -68,19 +68,6 @@ serve(async (req) => {
       `
     }
 
-    const resPromise = fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${finalApiKey}`,
-      },
-      body: JSON.stringify({
-        from: `${fromName} <${fromEmail}>`,
-        to: [to],
-        subject: subject,
-        html: htmlContent,
-      }),
-    })
 
     // Executa o envio
     const res = await fetch('https://api.resend.com/emails', {
