@@ -2,6 +2,14 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { lazy, Suspense } from "react";
 import { safeLazy } from "./lib/safe-lazy";
 
@@ -349,12 +357,33 @@ function Layout() {
                 
                 <div className="flex items-center gap-4 pl-6 border-l border-primary/10">
                   <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                    <Avatar className="h-12 w-12 border-2 border-primary/20 shadow-lg ring-4 ring-primary/5 cursor-pointer">
-                      <AvatarImage src={user?.avatar_url || ""} />
-                      <AvatarFallback className="bg-primary text-primary-foreground font-black text-lg">
-                        {user?.full_name?.charAt(0) || "U"}
-                      </AvatarFallback>
-                    </Avatar>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Avatar className="h-12 w-12 border-2 border-primary/20 shadow-lg ring-4 ring-primary/5 cursor-pointer">
+                          <AvatarImage src={user?.avatar_url || ""} />
+                          <AvatarFallback className="bg-primary text-primary-foreground font-black text-lg">
+                            {user?.full_name?.charAt(0) || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent side="bottom" align="end" className="w-56">
+                        <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
+                          <User className="mr-2 h-4 w-4" />
+                          <span>Perfil</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
+                          <Settings className="mr-2 h-4 w-4" />
+                          <span>Configurações</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+                          <LogOut className="mr-2 h-4 w-4" />
+                          <span>Sair</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </motion.div>
                 </div>
               </div>
