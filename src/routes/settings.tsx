@@ -334,7 +334,7 @@ export default function SettingsPage() {
                     const { error } = await supabase
                       .from('profiles')
                       .update({ show_help_tooltips: checked })
-                      .eq('id', user?.id);
+                      .eq('id', user?.id || '');
                     if (error) throw error;
                     toast.success(checked ? "Explicações ativadas!" : "Explicações desativadas.");
                     window.location.reload(); // Recarrega para aplicar ao contexto
