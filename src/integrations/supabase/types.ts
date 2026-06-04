@@ -74,6 +74,27 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_prompt_history: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          system_prompt: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          system_prompt: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          system_prompt?: string
+        }
+        Relationships: []
+      }
       ai_settings: {
         Row: {
           active_provider: string
