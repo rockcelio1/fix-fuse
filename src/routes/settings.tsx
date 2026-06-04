@@ -315,18 +315,41 @@ export default function SettingsPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Palette className="h-5 w-5 text-primary" />
-              <CardTitle>Aparência</CardTitle>
+              <CardTitle>Aparência e Auxílio</CardTitle>
             </div>
             <CardDescription>
-              Personalize como o sistema aparece para você.
+              Personalize como o sistema se comporta para você.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground italic">
-              Opções de tema e layout em breve.
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label>Explicativos (Pop-ups)</Label>
+                <p className="text-xs text-muted-foreground">Exibir dicas de 15 segundos ao passar o mouse em menus e botões.</p>
+              </div>
+              <Switch
+                checked={user?.show_help_tooltips ?? true}
+                onCheckedChange={async (checked) => {
+                  try {
+                    const { error } = await supabase
+                      .from('profiles')
+                      .update({ show_help_tooltips: checked })
+                      .eq('id', user?.id);
+                    if (error) throw error;
+                    toast.success(checked ? "Explicações ativadas!" : "Explicações desativadas.");
+                    window.location.reload(); // Recarrega para aplicar ao contexto
+                  } catch (error) {
+                    toast.error("Erro ao salvar preferência.");
+                  }
+                }}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground italic border-t pt-4">
+              Mais opções de tema em breve.
             </p>
           </CardContent>
         </Card>
+
 
         <Card>
           <CardHeader>

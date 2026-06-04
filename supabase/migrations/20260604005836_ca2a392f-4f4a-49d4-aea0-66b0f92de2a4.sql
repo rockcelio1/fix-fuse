@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS show_help_tooltips BOOLEAN DEFAULT true;
+COMMENT ON COLUMN public.profiles.show_help_tooltips IS 'Determina se o usuário deseja visualizar os pop-ups de ajuda (tooltips) ao interagir com o sistema.';

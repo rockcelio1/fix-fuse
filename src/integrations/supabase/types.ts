@@ -1678,6 +1678,7 @@ export type Database = {
           phone: string | null
           provider: string | null
           role: string | null
+          show_help_tooltips: boolean | null
           status: string | null
           tenant_id: string | null
           updated_at: string
@@ -1703,6 +1704,7 @@ export type Database = {
           phone?: string | null
           provider?: string | null
           role?: string | null
+          show_help_tooltips?: boolean | null
           status?: string | null
           tenant_id?: string | null
           updated_at?: string
@@ -1728,6 +1730,7 @@ export type Database = {
           phone?: string | null
           provider?: string | null
           role?: string | null
+          show_help_tooltips?: boolean | null
           status?: string | null
           tenant_id?: string | null
           updated_at?: string
