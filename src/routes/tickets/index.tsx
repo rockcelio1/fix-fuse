@@ -122,6 +122,19 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const { data: tickets, isLoading } = useQuery({
     queryKey: ["tickets"],
     queryFn: async () => {
+      // Primeiro verificar se há avaliações pendentes
+      let hasPending = false;
+      if (role === 'solicitante' && user) {
+        const { data: pendingData } = await supabase
+          .from("tickets")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("status", "resolvido")
+          .is("evaluation_rating", null)
+          .limit(1);
+        hasPending = !!pendingData && pendingData.length > 0;
+      }
+
       let query = supabase
         .from("tickets")
         .select(`
@@ -132,6 +145,14 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       if (role === 'solicitante' && user) {
         query = query.eq("user_id", user.id);
+        
+        // Se houver avaliação pendente, filtrar rascunhos ou novos chamados
+        // para forçar a avaliação antes de ver os novos
+        if (hasPending) {
+          // Apenas ocultar chamados "novo" do solicitante até ele avaliar
+          // Isso simula o comportamento de "bloqueio"
+          query = query.neq("status", "novo");
+        }
       }
 
       const { data, error } = await query;

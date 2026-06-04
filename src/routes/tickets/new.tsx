@@ -114,6 +114,32 @@ export default function NewTicketPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<TicketFormValues | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [hasPendingEvaluation, setHasPendingEvaluation] = useState(false);
+  const [lastClosedTicketId, setLastClosedTicketId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const checkPendingEvaluations = async () => {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "resolvido")
+        .is("evaluation_rating", null)
+        .order("resolved_at", { ascending: false })
+        .limit(1);
+      
+      if (!error && data && data.length > 0) {
+        setHasPendingEvaluation(true);
+        setLastClosedTicketId(data[0].id);
+      } else {
+        setHasPendingEvaluation(false);
+        setLastClosedTicketId(null);
+      }
+    };
+
+    checkPendingEvaluations();
+  }, [user]);
 
   // Foca o próximo campo do formulário automaticamente
   const focusNext = (id: string, delay = 50) => {
@@ -340,7 +366,11 @@ export default function NewTicketPage() {
       return data;
     },
     onSuccess: () => {
-      toast.success("Chamado aberto com sucesso!");
+      if (hasPendingEvaluation) {
+        toast.warning("Chamado salvo como rascunho, mas você não poderá visualizá-lo na lista principal até concluir a avaliação pendente.");
+      } else {
+        toast.success("Chamado aberto com sucesso!");
+      }
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -402,8 +432,9 @@ export default function NewTicketPage() {
           <DialogHeader>
             <DialogTitle>Confirmar envio do chamado?</DialogTitle>
             <DialogDescription>
-              Revise os dados antes de finalizar. Após enviar, o chamado entrará na fila
-              de atendimento.
+              {hasPendingEvaluation 
+                ? "O chamado será salvo como rascunho, mas você não poderá enviá-lo até realizar a avaliação pendente."
+                : "Revise os dados antes de finalizar. Após enviar, o chamado entrará na fila de atendimento."}
             </DialogDescription>
           </DialogHeader>
           {pendingValues && (
@@ -429,8 +460,12 @@ export default function NewTicketPage() {
               Revisar
             </Button>
             <Button
-              disabled={createTicketMutation.isPending}
+              disabled={createTicketMutation.isPending || hasPendingEvaluation}
               onClick={() => {
+                if (hasPendingEvaluation) {
+                  toast.error("Envio bloqueado. Realize a avaliação pendente primeiro.");
+                  return;
+                }
                 if (pendingValues) {
                   createTicketMutation.mutate(pendingValues, {
                     onSettled: () => setConfirmOpen(false),
@@ -441,12 +476,29 @@ export default function NewTicketPage() {
               {createTicketMutation.isPending ? (
                 <RefreshCw className="h-4 w-4 animate-spin mr-2" />
               ) : null}
-              Confirmar e enviar
+              {hasPendingEvaluation ? "Envio Bloqueado" : "Confirmar e enviar"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+
+      {hasPendingEvaluation && (
+        <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="font-bold uppercase text-xs">Avaliação Obrigatória Pendente</AlertTitle>
+          <AlertDescription className="text-xs font-medium">
+            Você não pode abrir novos chamados até avaliar o atendimento do seu último chamado finalizado.
+            <Button 
+              variant="link" 
+              className="p-0 h-auto text-xs ml-2 font-bold underline"
+              onClick={() => navigate(`/chamados/${lastClosedTicketId}`)}
+            >
+              Clique aqui para avaliar agora.
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -520,6 +572,16 @@ export default function NewTicketPage() {
                 size="lg"
                 className="flex-1 h-auto py-6 font-bold uppercase tracking-widest border-primary/20"
                 onClick={() => {
+                  if (hasPendingEvaluation) {
+                    toast.error("Você possui avaliações pendentes. Avalie seu último chamado para abrir um novo.", {
+                      action: {
+                        label: "Avaliar agora",
+                        onClick: () => navigate(`/chamados/${lastClosedTicketId}`)
+                      },
+                      duration: 6000
+                    });
+                    return;
+                  }
                   setShowAIPrompt(false);
                   setShowForm(true);
                 }}
@@ -1009,11 +1071,16 @@ export default function NewTicketPage() {
 
                 <Button
                   type="submit"
-                  disabled={createTicketMutation.isPending}
-                  className="w-full h-16 btn-3d-ai text-xl font-black"
+                  disabled={createTicketMutation.isPending || hasPendingEvaluation}
+                  className={cn(
+                    "w-full h-16 btn-3d-ai text-xl font-black transition-all",
+                    hasPendingEvaluation && "opacity-50 grayscale cursor-not-allowed"
+                  )}
                 >
                   {createTicketMutation.isPending ? (
                     <RefreshCw className="animate-spin" />
+                  ) : hasPendingEvaluation ? (
+                    "BLOQUEADO — AVALIAÇÃO PENDENTE"
                   ) : (
                     "ENVIAR CHAMADO"
                   )}
