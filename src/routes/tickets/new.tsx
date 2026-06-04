@@ -474,6 +474,23 @@ export default function NewTicketPage() {
       </Dialog>
 
 
+      {hasPendingEvaluation && (
+        <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="font-bold uppercase text-xs">Avaliação Obrigatória Pendente</AlertTitle>
+          <AlertDescription className="text-xs font-medium">
+            Você não pode abrir novos chamados até avaliar o atendimento do seu último chamado finalizado.
+            <Button 
+              variant="link" 
+              className="p-0 h-auto text-xs ml-2 font-bold underline"
+              onClick={() => navigate(`/chamados/${lastClosedTicketId}`)}
+            >
+              Clique aqui para avaliar agora.
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
