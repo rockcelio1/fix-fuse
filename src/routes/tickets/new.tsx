@@ -366,7 +366,11 @@ export default function NewTicketPage() {
       return data;
     },
     onSuccess: () => {
-      toast.success("Chamado aberto com sucesso!");
+      if (hasPendingEvaluation) {
+        toast.warning("Chamado salvo como rascunho, mas você não poderá visualizá-lo na lista principal até concluir a avaliação pendente.");
+      } else {
+        toast.success("Chamado aberto com sucesso!");
+      }
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
