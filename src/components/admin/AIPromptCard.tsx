@@ -16,6 +16,8 @@ Se o problema parecer complexo ou exigir intervenção física técnica, sugira 
 
 export function AIPromptCard() {
   const [prompt, setPrompt] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rowId, setRowId] = useState<string | null>(null);
