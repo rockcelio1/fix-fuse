@@ -169,10 +169,15 @@ export default function EmailSettingsPage() {
       const emailInput = document.getElementById('test-email');
       if (emailInput) {
         emailInput.focus();
-        emailInput.classList.add('animate-pulse', 'border-destructive', 'ring-2', 'ring-destructive');
-        setTimeout(() => {
-          emailInput.classList.remove('animate-pulse', 'border-destructive', 'ring-2', 'ring-destructive');
-        }, 3000);
+        emailInput.classList.add('animate-pulse', 'border-red-600', 'ring-2', 'ring-red-600', 'bg-red-50');
+        
+        // Função para remover o efeito quando o usuário começar a digitar
+        const removeEffect = () => {
+          emailInput.classList.remove('animate-pulse', 'border-red-600', 'ring-2', 'ring-red-600', 'bg-red-50');
+          emailInput.removeEventListener('input', removeEffect);
+        };
+        
+        emailInput.addEventListener('input', removeEffect);
       }
       return;
     }
