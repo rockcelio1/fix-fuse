@@ -43,16 +43,24 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <h2 className="text-xl font-bold text-destructive uppercase mb-2">
                 {isChunkError ? "Atualização Necessária" : "Ocorreu uma falha ao carregar esta página"}
               </h2>
-              <p className="text-sm text-muted-foreground font-medium">
-                {isChunkError 
-                  ? "O sistema foi atualizado recentemente. Clique no botão abaixo para carregar a versão mais recente." 
-                  : (this.state.error?.message || "Erro inesperado detectado.")}
-              </p>
-              {isChunkError && (
-                <p className="text-xs text-muted-foreground mt-4 opacity-70">
-                  Dica: Se o erro persistir, limpe o cache do seu navegador.
+              <div className="text-sm text-muted-foreground font-medium space-y-2">
+                <p>
+                  {isChunkError 
+                    ? "O sistema foi atualizado recentemente. Clique no botão abaixo para carregar a versão mais recente." 
+                    : (this.state.error?.message || "Erro inesperado detectado.")}
                 </p>
-              )}
+                
+                <div className="pt-4 border-t border-destructive/10 text-left">
+                  <p className="text-xs font-bold uppercase mb-2">Passos de Diagnóstico:</p>
+                  <ul className="text-xs list-disc pl-4 space-y-1 opacity-80">
+                    <li>Verifique sua conexão com a internet.</li>
+                    <li>Tente recarregar a página usando o botão abaixo.</li>
+                    <li>Se persistir, limpe o cache do navegador (Ctrl+F5).</li>
+                    <li>Verifique o <a href="/status" className="underline font-bold">Status do Sistema</a> para ver se há instabilidades.</li>
+                  </ul>
+                </div>
+              </div>
+
             </div>
             
             <div className="flex flex-col gap-3">
