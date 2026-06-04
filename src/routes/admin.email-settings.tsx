@@ -479,11 +479,21 @@ export default function EmailSettingsPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <Label className="text-[10px]">SMTP Host</Label>
-                      <Input placeholder="smtp.exemplo.com" className="h-8 text-xs" />
+                      <Input 
+                        placeholder="smtp.exemplo.com" 
+                        className="h-8 text-xs" 
+                        value={smtpHost}
+                        onChange={(e) => setSmtpHost(e.target.value)}
+                      />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[10px]">SMTP Port</Label>
-                      <Input placeholder="587" className="h-8 text-xs" />
+                      <Input 
+                        placeholder="587" 
+                        className="h-8 text-xs" 
+                        value={smtpPort}
+                        onChange={(e) => setSmtpPort(e.target.value)}
+                      />
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -493,6 +503,8 @@ export default function EmailSettingsPage() {
                         type={showApiKey ? "text" : "password"} 
                         placeholder="••••••••••••" 
                         className="h-8 text-xs pr-8" 
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
                       />
                       <Button
                         type="button"
@@ -509,16 +521,10 @@ export default function EmailSettingsPage() {
                   <Button 
                     size="sm" 
                     className="w-full h-8 text-[10px] font-bold"
-                    onClick={async () => {
-                      const promise = new Promise((resolve) => setTimeout(resolve, 2000));
-                      toast.promise(promise, {
-                        loading: 'Salvando configurações externas...',
-                        success: 'Configurações externas salvas no sistema! 👍',
-                        error: 'Erro ao salvar configurações.',
-                      });
-                      await promise;
-                    }}
+                    onClick={handleSaveExternalSettings}
+                    disabled={isLoadingSettings}
                   >
+                    {isLoadingSettings ? <Loader2 className="animate-spin h-3 w-3 mr-1" /> : null}
                     Salvar Configurações Externas
                   </Button>
                 </div>
