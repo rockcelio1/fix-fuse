@@ -30,9 +30,6 @@ export const appEmailService = {
     } = options;
 
     try {
-      // Registrar tentativa inicial no log (opcional, mas bom para auditoria)
-      // O log final é feito pela Edge Function ou após o retorno
-      
       const { data, error } = await supabase.functions.invoke("send-app-email", {
         body: {
           to,
@@ -47,13 +44,14 @@ export const appEmailService = {
 
       if (error) {
         console.error("[appEmailService] Erro ao invocar Edge Function:", error);
-        throw error;
+        // Não lançar erro para não bloquear o fluxo do usuário se for apenas e-mail
+        return { error };
       }
 
       return data;
     } catch (err) {
       console.error("[appEmailService] Falha crítica no envio:", err);
-      throw err;
+      return { error: err };
     }
   }
 };
