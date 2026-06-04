@@ -54,7 +54,7 @@ serve(async (req) => {
   }
 
   try {
-    const guard = await requireAuth(req);
+    const guard = await requireAuthLocal(req);
     if (!guard.ok) {
       return new Response(JSON.stringify({ error: guard.error }), {
         status: guard.status,
