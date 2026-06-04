@@ -96,7 +96,7 @@ serve(async (req) => {
         subject: subject,
         template_name: templateName,
         status: res.ok ? 'sent' : 'failed',
-        provider_message_id: resData.id,
+        message_id: resData.id,
         error_message: res.ok ? null : JSON.stringify(resData),
         sent_at: res.ok ? new Date().toISOString() : null
       })
