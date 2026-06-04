@@ -391,6 +391,11 @@ export default function NewTicketPage() {
   };
 
   const handleAIApproval = (data: { title: string; description: string }) => {
+    if (hasPendingEvaluation) {
+      toast.error("Erro ao abrir chamado: Você possui um chamado pendente de avaliação. Por favor, avalie o chamado anterior antes de abrir um novo.");
+      return;
+    }
+
     form.setValue("title", data.title);
     // Removemos prefixos repetitivos ou mensagens de erro da IA antes de preencher o formulário
     const cleanDescription = data.description
@@ -406,6 +411,16 @@ export default function NewTicketPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
+      {hasPendingEvaluation && (
+        <Alert variant="destructive" className="mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Avaliação Pendente</AlertTitle>
+          <AlertDescription>
+            Você possui um chamado pendente de avaliação. Por favor, avalie o chamado anterior antes de abrir um novo.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Dialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
         <DialogContent>
           <DialogHeader>
