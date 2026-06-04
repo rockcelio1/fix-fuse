@@ -316,8 +316,10 @@ export function NotificationBell() {
                     </motion.span>
                   )}
                 </AnimatePresence>
+              </Button>
               </HelpTooltip>
             </motion.div>
+
 
 
             

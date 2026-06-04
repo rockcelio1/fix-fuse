@@ -273,29 +273,45 @@ function Layout() {
               <SidebarMenu>
                 <IssueReportButton variant="sidebar" />
                 <SidebarMenuItem>
-                  <SidebarMenuButton 
-                    tooltip="Configurações" 
-                    isActive={location.pathname.startsWith("/configuracoes")} 
-                    onClick={() => navigate("/configuracoes")}
-                    className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
+                  <HelpTooltip 
+                    elementKey="menu-configuracoes"
+                    overrideData={{
+                      title: "Configurações",
+                      description: "Ajuste suas preferências, perfil e configurações administrativas."
+                    }}
                   >
-                    <Settings />
-                    <span className="font-bold flex-1">Configurações</span>
-                    <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
-                  </SidebarMenuButton>
-
+                    <SidebarMenuButton 
+                      tooltip="Configurações" 
+                      isActive={location.pathname.startsWith("/configuracoes")} 
+                      onClick={() => navigate("/configuracoes")}
+                      className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
+                    >
+                      <Settings />
+                      <span className="font-bold flex-1">Configurações</span>
+                      <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
+                    </SidebarMenuButton>
+                  </HelpTooltip>
                 </SidebarMenuItem>
 
                 <SidebarMenuItem>
-                  <SidebarMenuButton 
-                    tooltip="Sair" 
-                    onClick={handleLogout}
-                    className="h-11 rounded-xl transition-all duration-300 hover:bg-destructive/10 hover:text-destructive"
+                  <HelpTooltip 
+                    elementKey="menu-sair"
+                    overrideData={{
+                      title: "Sair",
+                      description: "Encerra sua sessão atual de forma segura."
+                    }}
                   >
-                    <LogOut />
-                    <span className="font-bold">Sair do Sistema</span>
-                  </SidebarMenuButton>
+                    <SidebarMenuButton 
+                      tooltip="Sair" 
+                      onClick={handleLogout}
+                      className="h-11 rounded-xl transition-all duration-300 hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <LogOut />
+                      <span className="font-bold">Sair do Sistema</span>
+                    </SidebarMenuButton>
+                  </HelpTooltip>
                 </SidebarMenuItem>
+
               </SidebarMenu>
             </SidebarFooter>
           </Sidebar>
