@@ -30,7 +30,7 @@ serve(async (req) => {
 
     const { data: aiSettings, error: settingsError } = await supabase
       .from("ai_settings")
-      .select("*")
+      .select("system_prompt, active_provider, openai_api_key, openai_model, gemini_api_key, gemini_model")
       .maybeSingle();
 
     if (settingsError) throw settingsError;
