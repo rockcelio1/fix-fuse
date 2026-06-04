@@ -519,15 +519,27 @@ export default function EmailSettingsPage() {
                     </div>
                   </div>
 
-                  <Button 
-                    size="sm" 
-                    className="w-full h-8 text-[10px] font-bold"
-                    onClick={handleSaveExternalSettings}
-                    disabled={isLoadingSettings}
-                  >
-                    {isLoadingSettings ? <Loader2 className="animate-spin h-3 w-3 mr-1" /> : null}
-                    Salvar Configurações Externas
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      className="flex-1 h-8 text-[10px] font-bold border-primary/20 hover:bg-primary/5"
+                      onClick={handleTestEmail}
+                      disabled={isTesting || !isAdmin}
+                    >
+                      {isTesting ? <Loader2 className="animate-spin h-3 w-3 mr-1" /> : <Send className="h-3 w-3 mr-1" />}
+                      Testar Envio
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      className="flex-1 h-8 text-[10px] font-bold"
+                      onClick={handleSaveExternalSettings}
+                      disabled={isLoadingSettings}
+                    >
+                      {isLoadingSettings ? <Loader2 className="animate-spin h-3 w-3 mr-1" /> : null}
+                      Salvar Configurações
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
