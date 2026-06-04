@@ -281,28 +281,43 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
+          credential_entry_id: string | null
           details: Json | null
           entity: string | null
           entity_id: string | null
           id: string
+          ip_address: string | null
+          success: boolean | null
+          user_agent: string | null
+          user_email: string | null
         }
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
+          credential_entry_id?: string | null
           details?: Json | null
           entity?: string | null
           entity_id?: string | null
           id?: string
+          ip_address?: string | null
+          success?: boolean | null
+          user_agent?: string | null
+          user_email?: string | null
         }
         Update: {
           action?: string
           actor_id?: string | null
           created_at?: string
+          credential_entry_id?: string | null
           details?: Json | null
           entity?: string | null
           entity_id?: string | null
           id?: string
+          ip_address?: string | null
+          success?: boolean | null
+          user_agent?: string | null
+          user_email?: string | null
         }
         Relationships: [
           {
@@ -479,6 +494,108 @@ export type Database = {
         }
         Relationships: []
       }
+      credential_entries: {
+        Row: {
+          access_address: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          device_username: string | null
+          encrypted_password: string | null
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          access_address?: string | null
+          category: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          device_username?: string | null
+          encrypted_password?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          access_address?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          device_username?: string | null
+          encrypted_password?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credential_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credential_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credential_versions: {
+        Row: {
+          change_reason: string | null
+          changed_by: string | null
+          created_at: string
+          credential_entry_id: string | null
+          encrypted_password: string
+          id: string
+        }
+        Insert: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string
+          credential_entry_id?: string | null
+          encrypted_password: string
+          id?: string
+        }
+        Update: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string
+          credential_entry_id?: string | null
+          encrypted_password?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credential_versions_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credential_versions_credential_entry_id_fkey"
+            columns: ["credential_entry_id"]
+            isOneToOne: false
+            referencedRelation: "credential_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           created_at: string
@@ -576,11 +693,14 @@ export type Database = {
         Row: {
           attempts: number | null
           created_at: string
+          credential_entry_id: string | null
+          error_message: string | null
           from_email: string
           id: string
           last_error: string | null
           max_attempts: number | null
           next_retry_at: string | null
+          notification_type: string | null
           payload: Json | null
           provider: string
           recipient_email: string
@@ -596,11 +716,14 @@ export type Database = {
         Insert: {
           attempts?: number | null
           created_at?: string
+          credential_entry_id?: string | null
+          error_message?: string | null
           from_email?: string
           id?: string
           last_error?: string | null
           max_attempts?: number | null
           next_retry_at?: string | null
+          notification_type?: string | null
           payload?: Json | null
           provider?: string
           recipient_email: string
@@ -616,11 +739,14 @@ export type Database = {
         Update: {
           attempts?: number | null
           created_at?: string
+          credential_entry_id?: string | null
+          error_message?: string | null
           from_email?: string
           id?: string
           last_error?: string | null
           max_attempts?: number | null
           next_retry_at?: string | null
+          notification_type?: string | null
           payload?: Json | null
           provider?: string
           recipient_email?: string
@@ -633,7 +759,15 @@ export type Database = {
           template_name?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "email_queue_credential_entry_id_fkey"
+            columns: ["credential_entry_id"]
+            isOneToOne: false
+            referencedRelation: "credential_entries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_send_log: {
         Row: {
@@ -1529,10 +1663,12 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          credential_entry_id: string | null
           event_key: string | null
           id: string
           is_read: boolean
           link: string | null
+          message: string | null
           metadata: Json | null
           priority: string | null
           recipient_email: string | null
@@ -1546,10 +1682,12 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          credential_entry_id?: string | null
           event_key?: string | null
           id?: string
           is_read?: boolean
           link?: string | null
+          message?: string | null
           metadata?: Json | null
           priority?: string | null
           recipient_email?: string | null
@@ -1563,10 +1701,12 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          credential_entry_id?: string | null
           event_key?: string | null
           id?: string
           is_read?: boolean
           link?: string | null
+          message?: string | null
           metadata?: Json | null
           priority?: string | null
           recipient_email?: string | null
@@ -1578,6 +1718,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_credential_entry_id_fkey"
+            columns: ["credential_entry_id"]
+            isOneToOne: false
+            referencedRelation: "credential_entries"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_user_id_fkey"
             columns: ["user_id"]
@@ -1659,6 +1806,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          can_edit_credentials: boolean | null
           created_at: string
           department_id: string | null
           email: string
@@ -1685,6 +1833,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          can_edit_credentials?: boolean | null
           created_at?: string
           department_id?: string | null
           email: string
@@ -1711,6 +1860,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          can_edit_credentials?: boolean | null
           created_at?: string
           department_id?: string | null
           email?: string
