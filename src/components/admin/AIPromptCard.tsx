@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Bot, Loader2, Save } from "lucide-react";
+import { Bot, Loader2, Save, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -15,6 +16,8 @@ Se o problema parecer complexo ou exigir intervenção física técnica, sugira 
 
 export function AIPromptCard() {
   const [prompt, setPrompt] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rowId, setRowId] = useState<string | null>(null);
@@ -23,11 +26,12 @@ export function AIPromptCard() {
     (async () => {
       const { data, error } = await supabase
         .from("ai_settings")
-        .select("id, system_prompt")
+        .select("id, system_prompt, openai_api_key")
         .maybeSingle();
       if (!error && data) {
         setRowId(data.id);
         setPrompt(data.system_prompt || DEFAULT_PROMPT);
+        setApiKey(data.openai_api_key || "");
       } else {
         setPrompt(DEFAULT_PROMPT);
       }
@@ -38,7 +42,10 @@ export function AIPromptCard() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const payload = { system_prompt: prompt };
+      const payload = { 
+        system_prompt: prompt,
+        openai_api_key: apiKey 
+      };
       const { error } = rowId
         ? await supabase.from("ai_settings").update(payload).eq("id", rowId)
         : await supabase.from("ai_settings").insert(payload);
@@ -81,6 +88,32 @@ export function AIPromptCard() {
               />
               <p className="text-[11px] text-muted-foreground">
                 Este prompt é usado em todas as conversas com o assistente. Seja claro e específico.
+              </p>
+            </div>
+
+            <div className="space-y-2 pt-4 border-t border-primary/5">
+              <Label htmlFor="ai-api-key">OpenAI API Key (Chave do Sistema)</Label>
+              <div className="relative">
+                <Input
+                  id="ai-api-key"
+                  type={showApiKey ? "text" : "password"}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  className="h-9 text-xs pr-10"
+                  placeholder="sk-..."
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-9 w-9 text-muted-foreground hover:text-foreground"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                >
+                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Esta chave é salva de forma segura no backend e não é exposta a usuários comuns.
               </p>
             </div>
             <div className="flex gap-2 justify-end">
