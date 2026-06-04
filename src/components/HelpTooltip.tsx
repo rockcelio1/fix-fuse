@@ -6,6 +6,7 @@ import {
   TooltipTrigger 
 } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Info } from "lucide-react";
 
 interface HelpTooltipProps {
@@ -17,6 +18,7 @@ interface HelpTooltipProps {
 }
 
 export function HelpTooltip({ children, elementKey, className, showIcon = false, overrideData }: HelpTooltipProps) {
+  const { user } = useCurrentUser();
   const [data, setData] = useState<{ title: string; description: string; how_to_use: string | null } | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const showTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -41,41 +43,50 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
     fetchTooltip();
   }, [elementKey, overrideData]);
 
-  const handleMouseEnter = () => {
-    // Abre imediatamente
-    setIsOpen(true);
+  const startShowTimer = () => {
+    if (!user?.show_help_tooltips) return;
     
-    // Se já houver um timer rodando (para fechar), limpa ele
+    setIsOpen(true);
     if (showTimerRef.current) clearTimeout(showTimerRef.current);
     
-    // Configura o timer para fechar APÓS 15 segundos, 
-    // cumprindo a determinação de exibição por 15s.
     showTimerRef.current = setTimeout(() => {
       setIsOpen(false);
     }, 15000);
   };
 
+  const handleMouseEnter = () => startShowTimer();
+  const handleFocus = () => startShowTimer();
+
   const handleMouseLeave = () => {
-    // Não fechamos no leave para garantir que ele fique visível pelos 15 segundos determinados
+    // Mantemos aberto por 15s conforme solicitado
   };
 
-  // Limpeza ao desmontar o componente
+  const handleBlur = () => {
+    setIsOpen(false);
+    if (showTimerRef.current) clearTimeout(showTimerRef.current);
+  };
+
   useEffect(() => {
     return () => {
       if (showTimerRef.current) clearTimeout(showTimerRef.current);
     };
   }, []);
 
-  if (!data) return <>{children}</>;
+  if (!data || !user?.show_help_tooltips) return <>{children}</>;
 
   return (
     <TooltipProvider>
       <Tooltip open={isOpen} onOpenChange={setIsOpen}>
         <TooltipTrigger asChild>
           <div 
-            className={`inline-flex items-center gap-1 ${className}`}
+            tabIndex={0}
+            role="help"
+            aria-label={`Ajuda sobre: ${data.title}`}
+            className={`inline-flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg ${className}`}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
           >
             {children}
             {showIcon && <Info className="h-3 w-3 opacity-50" />}
@@ -83,7 +94,7 @@ export function HelpTooltip({ children, elementKey, className, showIcon = false,
         </TooltipTrigger>
         <TooltipContent 
           sideOffset={10}
-          className="p-0 max-w-[280px] border-none bg-transparent shadow-2xl animate-in fade-in zoom-in duration-200"
+          className="p-0 max-w-[280px] border-none bg-transparent shadow-2xl animate-in fade-in zoom-in duration-200 z-[100]"
         >
           <div className="relative overflow-hidden rounded-2xl border border-primary/20 bg-background/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-facom-orange to-primary animate-shimmer" />
