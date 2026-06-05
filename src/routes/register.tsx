@@ -86,7 +86,13 @@ export default function RegisterComponent() {
       return;
     }
 
+    if (emailInUse || phoneInUse) {
+      toast.error("Por favor, corrija os campos marcados antes de prosseguir.");
+      return;
+    }
+
     setLoading(true);
+
 
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
@@ -172,7 +178,14 @@ export default function RegisterComponent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className={emailInUse ? "border-destructive ring-destructive" : ""}
               />
+              {emailInUse && (
+                <p className="text-xs font-medium text-destructive flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" /> Este e-mail já está cadastrado.
+                </p>
+              )}
+
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Telefone</Label>
@@ -182,7 +195,14 @@ export default function RegisterComponent() {
                 value={phone}
                 onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
                 required
+                className={phoneInUse ? "border-destructive ring-destructive" : ""}
               />
+              {phoneInUse && (
+                <p className="text-xs font-medium text-destructive flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" /> Este telefone já está cadastrado.
+                </p>
+              )}
+
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>
