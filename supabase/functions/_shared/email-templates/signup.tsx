@@ -14,8 +14,11 @@ export const SignupEmail = ({
   name = 'usuário', code,
 }: SignupEmailProps) => (
   <Html lang="pt-BR">
-    <Head />
-    <Preview>Código de confirmação - FACOM Service Desk</Preview>
+    <Head>
+      <meta name="color-scheme" content="light only" />
+      <meta name="supported-color-schemes" content="light" />
+    </Head>
+    <Preview>Seu código de confirmação: {code}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Text style={text}>Olá, {name}.</Text>
@@ -33,8 +36,22 @@ export const SignupEmail = ({
 
 export default SignupEmail
 
-const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif' }
+const main = { backgroundColor: '#ffffff', fontFamily: 'sans-serif', color: '#111827' }
 const container = { padding: '20px', maxWidth: '560px' }
-const text = { fontSize: '16px', color: '#333', lineHeight: '1.5', margin: '0 0 10px' }
-const codeBox = { backgroundColor: '#f4f4f4', padding: '10px 20px', margin: '20px 0', display: 'inline-block' }
-const codeStyle = { fontSize: '24px', fontWeight: 'bold' as const, color: '#000' }
+const text = { fontSize: '16px', color: '#111827', lineHeight: '1.5', margin: '0 0 10px' }
+const codeBox = {
+  backgroundColor: '#ffffff',
+  border: '2px solid #2563eb',
+  borderRadius: '8px',
+  padding: '16px 24px',
+  margin: '20px 0',
+  textAlign: 'center' as const,
+}
+const codeStyle = {
+  fontSize: '32px',
+  fontWeight: 'bold' as const,
+  color: '#2563eb',
+  letterSpacing: '8px',
+  margin: '0',
+  fontFamily: 'Courier New, monospace',
+}
