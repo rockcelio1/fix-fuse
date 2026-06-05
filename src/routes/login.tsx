@@ -11,8 +11,53 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 import { useBranding } from "@/hooks/use-branding";
+
+type PendingAction = "resend" | "inform" | null;
+
+const QUOTA_STORAGE_KEY = "facom_password_recovery_usage";
+const DAILY_LIMIT = 1;
+const MONTHLY_LIMIT = 2;
+
+function readUsage(email: string): number[] {
+  try {
+    const raw = localStorage.getItem(`${QUOTA_STORAGE_KEY}:${email.toLowerCase()}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUsage(email: string, timestamps: number[]) {
+  try {
+    localStorage.setItem(
+      `${QUOTA_STORAGE_KEY}:${email.toLowerCase()}`,
+      JSON.stringify(timestamps),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+function isSameDay(a: number, b: number) {
+  const da = new Date(a);
+  const db = new Date(b);
+  return (
+    da.getFullYear() === db.getFullYear() &&
+    da.getMonth() === db.getMonth() &&
+    da.getDate() === db.getDate()
+  );
+}
+
+function isSameMonth(a: number, b: number) {
+  const da = new Date(a);
+  const db = new Date(b);
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth();
+}
 
 export default function LoginComponent() {
   const [email, setEmail] = useState("");
@@ -24,6 +69,14 @@ export default function LoginComponent() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { logoUrl, appName } = useBranding();
+
+  // Pop-up de aviso sobre a cota de e-mails de recuperação.
+  const [warnOpen, setWarnOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+
+  // Pop-up exibido quando o limite diário/mensal já foi atingido.
+  const [limitOpen, setLimitOpen] = useState(false);
+  const [limitMessage, setLimitMessage] = useState("");
 
   const errorParam = searchParams.get("error");
 
@@ -203,25 +256,73 @@ export default function LoginComponent() {
     }
   };
 
-  const handleResendCode = async () => {
+  const requestRecoveryAction = (action: "resend" | "inform") => {
     if (!email) {
-      toast.error("Informe seu e-mail para reenviar o código.");
+      toast.error("Informe seu e-mail antes de prosseguir.");
       return;
     }
+    setPendingAction(action);
+    setWarnOpen(true);
+  };
+
+  const performResend = async () => {
     setResendingCode(true);
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "resend", email },
       });
-      if (error || !data.success) throw new Error(data?.error || "Erro ao reenviar código.");
+      if (error || !data?.success) throw new Error(data?.error || "Erro ao reenviar código.");
+
+      const now = Date.now();
+      const usage = readUsage(email);
+      writeUsage(email, [...usage, now]);
+
       toast.success("Código de confirmação enviado para seu e-mail.");
       navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
-      toast.error(error.message);
+      toast.error(error.message || "Não foi possível reenviar o código agora.");
     } finally {
       setResendingCode(false);
     }
   };
+
+  const handleConfirmWarning = async () => {
+    setWarnOpen(false);
+    const action = pendingAction;
+    setPendingAction(null);
+    if (!action) return;
+
+    if (action === "inform") {
+      // Apenas navega para a tela de inserir o código já recebido — não consome cota.
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+      return;
+    }
+
+    // action === "resend": aplica regra de 1x ao dia / 2x ao mês.
+    const now = Date.now();
+    const usage = readUsage(email);
+
+    const usedToday = usage.some((ts) => isSameDay(ts, now));
+    if (usedToday) {
+      setLimitMessage(
+        "Já foi utilizado o recurso do dia! Lembre-se: você tem direito a apenas 2 reenvios por mês.",
+      );
+      setLimitOpen(true);
+      return;
+    }
+
+    const usedThisMonth = usage.filter((ts) => isSameMonth(ts, now)).length;
+    if (usedThisMonth >= MONTHLY_LIMIT) {
+      setLimitMessage(
+        "Você já atingiu o limite de 2 reenvios neste mês. Aguarde o próximo mês ou procure o administrador.",
+      );
+      setLimitOpen(true);
+      return;
+    }
+
+    await performResend();
+  };
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
@@ -301,6 +402,33 @@ export default function LoginComponent() {
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Entrar"}
             </Button>
 
+            {/* Texto reposicionado conforme determinação do administrador: abaixo do botão Entrar. */}
+            <p className="text-[11px] text-center text-muted-foreground pt-1">
+              Use sua conta corporativa <strong>@facom.com.br</strong> para acessar via login único.
+            </p>
+
+            {/* Botões de recuperação habilitados, com regra de cota (1x/dia, 2x/mês). */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                className="text-xs w-full border-primary/40 hover:bg-primary/5"
+                onClick={() => requestRecoveryAction("resend")}
+                disabled={resendingCode}
+              >
+                {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
+                Reenviar Código
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="text-xs w-full border-primary/40 hover:bg-primary/5"
+                onClick={() => requestRecoveryAction("inform")}
+              >
+                Informar Código
+              </Button>
+            </div>
+
             <div className="text-sm text-center text-muted-foreground flex items-center justify-center gap-2 pt-2">
               Ainda não tem uma conta?{" "}
               <Button 
@@ -348,40 +476,8 @@ export default function LoginComponent() {
                 </span>
               </Button>
             </div>
-            <p className="text-[10px] text-center text-muted-foreground">
-              Use sua conta corporativa @facom.com.br para acessar via login único.
-            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <div className="relative">
-              <Button 
-                variant="ghost" 
-                className="text-xs w-full hover:bg-primary/5 opacity-50 cursor-not-allowed" 
-                onClick={handleResendCode}
-                disabled={true}
-              >
-                {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
-                Reenviar Código
-              </Button>
-              <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-1.5 py-0.5 text-[8px] font-bold rounded shadow-sm pointer-events-none whitespace-nowrap">
-                EM BREVE
-              </div>
-            </div>
-            <div className="relative">
-              <Button 
-                variant="ghost" 
-                className="text-xs w-full hover:bg-primary/5 opacity-50 cursor-not-allowed" 
-                onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
-                disabled={true}
-              >
-                Informar Código
-              </Button>
-              <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-1.5 py-0.5 text-[8px] font-bold rounded shadow-sm pointer-events-none whitespace-nowrap">
-                EM BREVE
-              </div>
-            </div>
-          </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
           <div className="pt-4 border-t w-full">
@@ -391,6 +487,52 @@ export default function LoginComponent() {
           </div>
         </CardFooter>
       </Card>
+
+      {/* Pop-up de aviso (bordas piscando em laranja) sobre cota de e-mails. */}
+      <Dialog open={warnOpen} onOpenChange={setWarnOpen}>
+        <DialogContent className="animate-pulse-orange-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600 text-xl">
+              <AlertTriangle className="h-6 w-6" /> Atenção!
+            </DialogTitle>
+            <DialogDescription className="text-foreground/90 text-sm leading-relaxed pt-2">
+              Devido a um número reduzido de e-mails que podem ser enviados, informo que você
+              tem direito a pressionar <strong>1 vez no dia</strong> e
+              <strong> 2 vezes no mês</strong>, para ser informado do código para
+              redefinir a senha.
+              <br />
+              <br />
+              Grato pela compreensão!
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { setWarnOpen(false); setPendingAction(null); }}>
+              Cancelar
+            </Button>
+            <Button onClick={handleConfirmWarning} disabled={resendingCode}>
+              {resendingCode ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Entendi, continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pop-up exibido quando o usuário já consumiu a cota. */}
+      <Dialog open={limitOpen} onOpenChange={setLimitOpen}>
+        <DialogContent className="animate-pulse-orange-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600 text-xl">
+              <AlertTriangle className="h-6 w-6" /> Atenção!
+            </DialogTitle>
+            <DialogDescription className="text-foreground/90 text-sm leading-relaxed pt-2">
+              {limitMessage}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setLimitOpen(false)}>Ok, entendi</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
