@@ -22,9 +22,12 @@ const classifications = [
   { value: "pessimo", label: "Péssimo", color: "#ef4444" },
   { value: "ruim", label: "Ruim", color: "#f97316" },
   { value: "regular", label: "Regular", color: "#eab308" },
-  { value: "bom", label: "Bom", color: "#84cc16" },
-  { value: "otimo", label: "Ótimo", color: "#22c55e" },
+  { value: "bom", label: "Bom", color: "#86c79a" },
+  { value: "otimo", label: "Ótimo", color: "#5fb37a" },
 ];
+
+const SOFT_GREEN = "#7ec495";
+const SOFT_GREEN_DARK = "#5fa97a";
 
 export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFormProps) {
   const { user } = useCurrentUser();
