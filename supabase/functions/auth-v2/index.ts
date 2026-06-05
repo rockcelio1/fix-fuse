@@ -852,6 +852,12 @@ async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown
     const senderDomain = "notify.chamado.facom.com.br";
     const html = buildAuthEmailHtml(body);
     const text = buildAuthEmailText(body);
+    const unsubscribeToken = crypto.randomUUID();
+
+    await supabaseClient.from("email_unsubscribe_tokens").insert({
+      token: unsubscribeToken,
+      email: String(body.to),
+    });
 
     await sendLovableEmail({
       to: String(body.to),
@@ -863,6 +869,7 @@ async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown
       purpose: "transactional",
       label: String(body.context || body.type || "auth_email"),
       idempotency_key: `${String(body.type || "auth_email")}:${String(body.to)}:${String(body.code)}`,
+      unsubscribe_token: unsubscribeToken,
     }, { apiKey });
 
     await logEmailDeliverySuccess(supabaseClient, body);
