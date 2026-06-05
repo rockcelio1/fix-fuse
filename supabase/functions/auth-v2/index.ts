@@ -345,12 +345,14 @@ serve(async (req) => {
 
       if (email) {
         const normalizedEmail = String(email).trim().toLowerCase();
-        const { count, error: emailError } = await supabaseClient
+        // Usamos ilike para garantir insensibilidade a maiúsculas/minúsculas
+        const { data: emailData, error: emailError } = await supabaseClient
           .from("profiles")
-          .select("*", { count: "exact", head: true })
-          .ilike("email", normalizedEmail);
+          .select("id")
+          .ilike("email", normalizedEmail)
+          .maybeSingle();
         
-        if (!emailError && count && count > 0) {
+        if (!emailError && emailData) {
           results.emailExists = true;
         }
       }
