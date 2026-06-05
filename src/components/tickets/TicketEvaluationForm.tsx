@@ -275,11 +275,15 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         </div>
 
         <Button 
-          className="w-full btn-3d-ai font-bold h-14 text-lg" 
+          className={`w-full font-bold h-14 text-lg transition-all duration-500 ${isResolved === "nao" ? "bg-red-600 hover:bg-red-700 text-white shadow-red-500/20" : "btn-3d-ai"}`} 
           onClick={handleSubmit} 
           disabled={loading}
         >
-          {loading ? "ENVIANDO..." : "ENVIAR AVALIAÇÃO"}
+          {loading ? "PROCESSANDO..." : isResolved === "sim" ? (
+            <span className="flex items-center gap-2">ENVIAR AVALIAÇÃO <CheckCircle2 className="h-5 w-5" /></span>
+          ) : (
+            <span className="flex items-center gap-2">REABRIR CHAMADO E ENVIAR <RotateCcw className="h-5 w-5" /></span>
+          )}
         </Button>
       </CardContent>
     </Card>
