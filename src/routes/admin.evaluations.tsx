@@ -16,7 +16,8 @@ const starLevels = [
 ];
 
 export default function EvaluationsDashboard() {
-  const [evaluations, setEvaluations] = useState<any[]>([]);
+  const [pendingEvaluations, setPendingEvaluations] = useState<any[]>([]);
+  const [completedEvaluations, setCompletedEvaluations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
@@ -42,7 +43,6 @@ export default function EvaluationsDashboard() {
             requester:profiles!tickets_user_id_fkey(full_name)
           `)
           .eq("status", "resolvido")
-          .is("rating", null)
           .order("resolved_at", { ascending: false });
 
         if (!canSeeAll) {
@@ -61,7 +61,8 @@ export default function EvaluationsDashboard() {
           profiles: t.requester
         }));
         
-        setEvaluations(formatted);
+        setPendingEvaluations(formatted.filter(e => !e.rating));
+        setCompletedEvaluations(formatted.filter(e => e.rating));
       } catch (err) {
         console.error("Error fetching evaluations:", err);
       } finally {
@@ -84,13 +85,12 @@ export default function EvaluationsDashboard() {
 
   const chartData = starLevels.map(level => ({
     name: level.label,
-    count: evaluations.filter(e => e.rating === level.rating).length,
+    count: completedEvaluations.filter(e => e.rating === level.rating).length,
     color: level.color
   }));
 
-  const evaluatedOnes = evaluations.filter(e => e.rating);
-  const avgRating = evaluatedOnes.length > 0 
-    ? (evaluatedOnes.reduce((acc, curr) => acc + curr.rating, 0) / evaluatedOnes.length).toFixed(1)
+  const avgRating = completedEvaluations.length > 0 
+    ? (completedEvaluations.reduce((acc, curr) => acc + curr.rating, 0) / completedEvaluations.length).toFixed(1)
     : 0;
 
   if (loading) return <div className="p-8 text-center animate-pulse">Carregando avaliações...</div>;
@@ -119,7 +119,7 @@ export default function EvaluationsDashboard() {
             <div className="text-4xl font-black flex items-center gap-2">
               {avgRating} <Star className="h-8 w-8 text-yellow-400 fill-yellow-400" />
             </div>
-            <p className="text-xs text-muted-foreground mt-2">Baseado em {evaluations.length} avaliações</p>
+            <p className="text-xs text-muted-foreground mt-2">Baseado em {completedEvaluations.length} avaliações</p>
           </CardContent>
         </Card>
 
@@ -153,65 +153,39 @@ export default function EvaluationsDashboard() {
         </Card>
       </div>
 
-      <Card className="glass-card">
-        <CardHeader>
-          <CardTitle className="flex justify-between items-center">
-            <span>Lista de Avaliações & Pendências</span>
-            <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">{evaluations.length} chamados</span>
-          </CardTitle>
-          <CardDescription>
-            Chamados resolvidos que aguardam ou já possuem feedback.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {evaluations.length === 0 ? (
-              <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhum chamado resolvido para avaliação.</p>
-            ) : (
-              evaluations.map((ev) => {
-                const isPending = !ev.rating;
-                const level = starLevels.find(l => l.rating === ev.rating);
-                return (
+      <div className="grid gap-8">
+        {/* Lista de Avaliações Pendentes */}
+        <Card className="glass-card">
+          <CardHeader>
+            <CardTitle className="flex justify-between items-center text-primary">
+              <span>Pendências de Avaliação</span>
+              <span className="text-xs bg-primary/10 px-2 py-1 rounded-full">{pendingEvaluations.length} chamados</span>
+            </CardTitle>
+            <CardDescription>
+              Chamados resolvidos que aguardam seu feedback.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {pendingEvaluations.length === 0 ? (
+                <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação pendente.</p>
+              ) : (
+                pendingEvaluations.map((ev) => (
                   <div 
                     key={ev.id} 
-                    onClick={() => isPending && navigate(`/chamados/${ev.id}`)}
-                    className={cn(
-                      "p-4 rounded-xl border border-border/50 flex flex-col justify-between transition-all group relative cursor-pointer",
-                      isPending 
-                        ? "bg-primary/5 border-primary/20 hover:bg-primary/10 shadow-[0_0_20px_rgba(var(--primary),0.05)]" 
-                        : "bg-muted/30 hover:bg-muted/50"
-                    )}
+                    onClick={() => navigate(`/chamados/${ev.id}`)}
+                    className="p-4 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-all group relative cursor-pointer shadow-[0_0_20px_rgba(var(--primary),0.05)]"
                   >
-                    {isPending && (
-                      <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-[10px] font-black px-2 py-0.5 rounded-full animate-bounce shadow-lg uppercase">
-                        Pendente
-                      </div>
-                    )}
+                    <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-[10px] font-black px-2 py-0.5 rounded-full animate-bounce shadow-lg uppercase">
+                      Pendente
+                    </div>
                     <div>
                       <div className="flex justify-between items-start mb-2">
                         <span className="font-bold text-sm truncate max-w-[120px]">{ev.profiles?.full_name || "Usuário"}</span>
-                        <div className="flex gap-0.5">
-                          {isPending ? (
-                            <span className="text-[10px] font-bold text-primary/60 uppercase tracking-tighter">Aguardando Avaliação</span>
-                          ) : (
-                            [1,2,3,4,5].map(i => (
-                              <Star 
-                                key={i} 
-                                className={`h-3 w-3 ${ev.rating >= i ? "" : "text-muted-foreground/30"}`} 
-                                style={{ 
-                                  fill: ev.rating >= i ? level?.color : 'none',
-                                  color: ev.rating >= i ? level?.color : undefined
-                                }}
-                              />
-                            ))
-                          )}
-                        </div>
+                        <span className="text-[10px] font-bold text-primary/60 uppercase tracking-tighter">Aguardando</span>
                       </div>
-                      <p className={cn(
-                        "text-sm italic line-clamp-3",
-                        isPending ? "text-muted-foreground/60" : "text-foreground/80"
-                      )}>
-                        {ev.feedback_text ? `"${ev.feedback_text}"` : "Sem comentário registrado."}
+                      <p className="text-sm italic text-muted-foreground/60 line-clamp-3">
+                        "O chamado foi resolvido? Clique para avaliar e encerrar."
                       </p>
                     </div>
                     <div className="mt-4 pt-4 border-t border-border/30">
@@ -221,12 +195,69 @@ export default function EvaluationsDashboard() {
                       </p>
                     </div>
                   </div>
-                );
-              })
-            )}
-          </div>
-        </CardContent>
-      </Card>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Lista de Avaliações Realizadas */}
+        <Card className="glass-card">
+          <CardHeader>
+            <CardTitle className="flex justify-between items-center">
+              <span>Avaliações Realizadas</span>
+              <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{completedEvaluations.length} chamados</span>
+            </CardTitle>
+            <CardDescription>
+              Histórico de feedbacks registrados no sistema.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {completedEvaluations.length === 0 ? (
+                <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação realizada ainda.</p>
+              ) : (
+                completedEvaluations.map((ev) => {
+                  const level = starLevels.find(l => l.rating === ev.rating);
+                  return (
+                    <div 
+                      key={ev.id} 
+                      className="p-4 rounded-xl border border-border/50 bg-muted/30 hover:bg-muted/50 transition-all group relative"
+                    >
+                      <div>
+                        <div className="flex justify-between items-start mb-2">
+                          <span className="font-bold text-sm truncate max-w-[120px]">{ev.profiles?.full_name || "Usuário"}</span>
+                          <div className="flex gap-0.5">
+                            {[1,2,3,4,5].map(i => (
+                              <Star 
+                                key={i} 
+                                className={`h-3 w-3 ${ev.rating >= i ? "" : "text-muted-foreground/30"}`} 
+                                style={{ 
+                                  fill: ev.rating >= i ? level?.color : 'none',
+                                  color: ev.rating >= i ? level?.color : undefined
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <p className="text-sm italic text-foreground/80 line-clamp-3">
+                          {ev.feedback_text ? `"${ev.feedback_text}"` : "Sem comentário registrado."}
+                        </p>
+                      </div>
+                      <div className="mt-4 pt-4 border-t border-border/30">
+                        <p className="text-[10px] font-bold uppercase text-muted-foreground flex justify-between">
+                          <span>{ev.tickets?.ticket_number}</span>
+                          <span className="text-muted-foreground/60 lowercase truncate ml-2">{ev.tickets?.title}</span>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
