@@ -402,6 +402,33 @@ export default function LoginComponent() {
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Entrar"}
             </Button>
 
+            {/* Texto reposicionado conforme determinação do administrador: abaixo do botão Entrar. */}
+            <p className="text-[11px] text-center text-muted-foreground pt-1">
+              Use sua conta corporativa <strong>@facom.com.br</strong> para acessar via login único.
+            </p>
+
+            {/* Botões de recuperação habilitados, com regra de cota (1x/dia, 2x/mês). */}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                className="text-xs w-full border-primary/40 hover:bg-primary/5"
+                onClick={() => requestRecoveryAction("resend")}
+                disabled={resendingCode}
+              >
+                {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
+                Reenviar Código
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="text-xs w-full border-primary/40 hover:bg-primary/5"
+                onClick={() => requestRecoveryAction("inform")}
+              >
+                Informar Código
+              </Button>
+            </div>
+
             <div className="text-sm text-center text-muted-foreground flex items-center justify-center gap-2 pt-2">
               Ainda não tem uma conta?{" "}
               <Button 
@@ -449,40 +476,8 @@ export default function LoginComponent() {
                 </span>
               </Button>
             </div>
-            <p className="text-[10px] text-center text-muted-foreground">
-              Use sua conta corporativa @facom.com.br para acessar via login único.
-            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <div className="relative">
-              <Button 
-                variant="ghost" 
-                className="text-xs w-full hover:bg-primary/5 opacity-50 cursor-not-allowed" 
-                onClick={handleResendCode}
-                disabled={true}
-              >
-                {resendingCode ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : null}
-                Reenviar Código
-              </Button>
-              <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-1.5 py-0.5 text-[8px] font-bold rounded shadow-sm pointer-events-none whitespace-nowrap">
-                EM BREVE
-              </div>
-            </div>
-            <div className="relative">
-              <Button 
-                variant="ghost" 
-                className="text-xs w-full hover:bg-primary/5 opacity-50 cursor-not-allowed" 
-                onClick={() => navigate(email ? `/verify-email?email=${encodeURIComponent(email)}` : "/verify-email")}
-                disabled={true}
-              >
-                Informar Código
-              </Button>
-              <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-1.5 py-0.5 text-[8px] font-bold rounded shadow-sm pointer-events-none whitespace-nowrap">
-                EM BREVE
-              </div>
-            </div>
-          </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
           <div className="pt-4 border-t w-full">
