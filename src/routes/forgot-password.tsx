@@ -27,14 +27,16 @@ export default function ForgotPasswordPage() {
 
       setCheckingEmail(true);
       try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("email", email)
-          .maybeSingle();
+        const { data } = await supabase.functions.invoke("auth-v2", {
+          body: { 
+            action: "check-availability", 
+            email: email.trim().toLowerCase() 
+          },
+        });
         
-        setIsValidEmail(!!data && !error);
+        setIsValidEmail(!!data?.emailExists);
       } catch (err) {
+        console.error("Erro ao verificar e-mail:", err);
         setIsValidEmail(false);
       } finally {
         setCheckingEmail(false);
