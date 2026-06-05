@@ -312,28 +312,25 @@ export function MicrosoftIntegration() {
   const handleDeleteData = async (reason: string, password: string) => {
     if (!deletionTarget) return;
 
-    // Em um sistema real, aqui validaríamos o password_hash no banco.
-    // Como é um MVP, verificaremos se settings.master_password_hash coincide (se definido) ou usaremos uma senha padrão
-    const { data: config } = await supabase.from("microsoft_365_settings").select("master_password_hash").maybeSingle();
-    
-    if (config?.master_password_hash && password !== config.master_password_hash) {
-      throw new Error("Senha master incorreta.");
-    }
-
-    const { error } = await supabase.from(deletionTarget.table as any).delete().not("id", "is", null); // Limpa a tabela de forma segura para TS
-    
-    if (error) throw error;
-
-    await supabase.from("system_audit_logs").insert({
-      action: "delete_menu_data",
-      entity_type: deletionTarget.table,
-      details: { reason, menu: deletionTarget.title },
-      authorized_by_master: true,
-      deletion_reason: reason
+    // Senha master é validada SERVER-SIDE via edge function (bcrypt)
+    const { data, error } = await supabase.functions.invoke("ms-master-delete", {
+      body: {
+        password,
+        reason,
+        table: deletionTarget.table,
+        title: deletionTarget.title,
+      },
     });
 
+    if (error) {
+      throw new Error(error.message || "Falha ao validar exclusão.");
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
     toast.success(`Dados do menu ${deletionTarget.title} apagados.`);
-    
+
     // Refresh relevant data
     if (deletionTarget.table === "internal_groups") fetchInternalGroups();
     if (deletionTarget.table === "microsoft_365_sync_history") fetchHistory();
