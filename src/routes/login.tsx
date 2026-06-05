@@ -256,25 +256,73 @@ export default function LoginComponent() {
     }
   };
 
-  const handleResendCode = async () => {
+  const requestRecoveryAction = (action: "resend" | "inform") => {
     if (!email) {
-      toast.error("Informe seu e-mail para reenviar o código.");
+      toast.error("Informe seu e-mail antes de prosseguir.");
       return;
     }
+    setPendingAction(action);
+    setWarnOpen(true);
+  };
+
+  const performResend = async () => {
     setResendingCode(true);
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "resend", email },
       });
-      if (error || !data.success) throw new Error(data?.error || "Erro ao reenviar código.");
+      if (error || !data?.success) throw new Error(data?.error || "Erro ao reenviar código.");
+
+      const now = Date.now();
+      const usage = readUsage(email);
+      writeUsage(email, [...usage, now]);
+
       toast.success("Código de confirmação enviado para seu e-mail.");
       navigate(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (error: any) {
-      toast.error(error.message);
+      toast.error(error.message || "Não foi possível reenviar o código agora.");
     } finally {
       setResendingCode(false);
     }
   };
+
+  const handleConfirmWarning = async () => {
+    setWarnOpen(false);
+    const action = pendingAction;
+    setPendingAction(null);
+    if (!action) return;
+
+    if (action === "inform") {
+      // Apenas navega para a tela de inserir o código já recebido — não consome cota.
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+      return;
+    }
+
+    // action === "resend": aplica regra de 1x ao dia / 2x ao mês.
+    const now = Date.now();
+    const usage = readUsage(email);
+
+    const usedToday = usage.some((ts) => isSameDay(ts, now));
+    if (usedToday) {
+      setLimitMessage(
+        "Já foi utilizado o recurso do dia! Lembre-se: você tem direito a apenas 2 reenvios por mês.",
+      );
+      setLimitOpen(true);
+      return;
+    }
+
+    const usedThisMonth = usage.filter((ts) => isSameMonth(ts, now)).length;
+    if (usedThisMonth >= MONTHLY_LIMIT) {
+      setLimitMessage(
+        "Você já atingiu o limite de 2 reenvios neste mês. Aguarde o próximo mês ou procure o administrador.",
+      );
+      setLimitOpen(true);
+      return;
+    }
+
+    await performResend();
+  };
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
