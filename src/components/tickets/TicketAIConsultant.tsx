@@ -204,9 +204,10 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Error:", error);
-      toast.error("O assistente de IA está temporariamente indisponível.");
+      const errorMessage = error?.message || "O assistente de IA está temporariamente indisponível.";
+      toast.error(errorMessage);
       setMessages(prev => [...prev, { 
         role: "assistant", 
         content: "Desculpe, tive um problema técnico. Vou liberar a abertura do chamado para você." 
