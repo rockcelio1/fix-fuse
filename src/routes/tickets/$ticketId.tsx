@@ -134,7 +134,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           technician:profiles!tickets_assigned_to_fkey (*),
           category:ticket_categories (name),
           subcategory:ticket_subcategories (name),
-          department:departments (name)
+          department:departments (name),
+          evaluation:ticket_evaluations (is_resolved, rating)
         `)
         .eq("id", ticketId!)
         .single();
