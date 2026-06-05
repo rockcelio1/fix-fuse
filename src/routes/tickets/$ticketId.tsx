@@ -684,7 +684,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               <Badge variant={statusMap[ticket.status]?.variant || 'default'} className={statusMap[ticket.status]?.color}>
                 {statusMap[ticket.status]?.label || ticket.status}
               </Badge>
-              {ticket.evaluation && ticket.evaluation[0]?.is_resolved && (
+              {ticket.evaluation && (ticket.evaluation as any).is_resolved && (
                 <div className="flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[10px] font-black border border-green-200 animate-in fade-in zoom-in duration-500">
                   <CheckCircle2 className="h-3 w-3" /> VERIFICADO OK
                 </div>
