@@ -191,24 +191,24 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         </div>
 
         <div className="space-y-4 pt-4 border-t border-primary/10">
-          <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground block text-center mb-4">
+          <Label className="text-lg font-black uppercase tracking-wide text-foreground block text-center mb-4">
             O chamado foi resolvido?
           </Label>
           <RadioGroup 
             value={isResolved} 
             onValueChange={setIsResolved}
-            className="flex justify-center gap-8"
+            className="flex justify-center gap-6"
           >
-            <div className="flex items-center space-x-2 bg-green-500/10 p-4 rounded-xl border border-green-500/20 cursor-pointer hover:bg-green-500/20 transition-all">
-              <RadioGroupItem value="sim" id="sim" className="border-green-500 text-green-500" />
-              <Label htmlFor="sim" className="font-black uppercase text-green-600 cursor-pointer flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5" /> Sim
+            <div className="flex items-center space-x-2 bg-[#e8f5ed] px-4 py-2 rounded-lg border-2 border-white shadow-sm cursor-pointer hover:bg-[#d8efe0] transition-all">
+              <RadioGroupItem value="sim" id="sim" className="border-[#5fa97a] text-[#5fa97a]" />
+              <Label htmlFor="sim" className="font-black uppercase text-black cursor-pointer flex items-center gap-2 text-sm">
+                <CheckCircle2 className="h-4 w-4" style={{ color: SOFT_GREEN_DARK }} /> Sim
               </Label>
             </div>
-            <div className="flex items-center space-x-2 bg-red-500/10 p-4 rounded-xl border border-red-500/20 cursor-pointer hover:bg-red-500/20 transition-all">
+            <div className="flex items-center space-x-2 bg-red-500/10 px-4 py-2 rounded-lg border-2 border-white shadow-sm cursor-pointer hover:bg-red-500/20 transition-all">
               <RadioGroupItem value="nao" id="nao" className="border-red-500 text-red-500" />
-              <Label htmlFor="nao" className="font-black uppercase text-red-600 cursor-pointer flex items-center gap-2">
-                <XCircle className="h-5 w-5" /> Não
+              <Label htmlFor="nao" className="font-black uppercase text-black cursor-pointer flex items-center gap-2 text-sm">
+                <XCircle className="h-4 w-4 text-red-500" /> Não
               </Label>
             </div>
           </RadioGroup>
@@ -219,12 +219,19 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="flex items-center justify-center gap-3 bg-green-500/20 p-4 rounded-lg border-2 border-green-500/50"
+                className="flex items-center justify-center gap-2 mx-auto w-fit px-5 py-2 rounded-lg border-2"
+                style={{ backgroundColor: '#eaf6ee', borderColor: SOFT_GREEN_DARK }}
               >
-                <div className="bg-green-500 text-white rounded-full p-1">
-                  <CheckCircle2 className="h-6 w-6" />
-                </div>
-                <span className="font-black text-green-700 uppercase tracking-tighter text-2xl italic">OK! RESOLVIDO</span>
+                <CheckCircle2 className="h-5 w-5" style={{ color: SOFT_GREEN_DARK }} />
+                <span
+                  className="font-black uppercase tracking-tight text-lg italic"
+                  style={{
+                    color: '#000',
+                    WebkitTextStroke: `1px ${SOFT_GREEN_DARK}`,
+                  }}
+                >
+                  OK! RESOLVIDO
+                </span>
               </motion.div>
             )}
 
