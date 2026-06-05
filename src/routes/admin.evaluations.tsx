@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star } from "lucide-react";
+import { Star, AlertCircle } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { cn } from "@/lib/utils";
 
 const starLevels = [
   { rating: 1, label: "Péssimo", color: "#ef4444" },
@@ -29,9 +30,19 @@ export default function EvaluationsDashboard() {
       setLoading(true);
       try {
         let query = supabase
-          .from("ticket_evaluations")
-          .select(`*, tickets(title, ticket_number), profiles:user_id(full_name)`)
-          .order("created_at", { ascending: false });
+          .from("tickets")
+          .select(`
+            id, 
+            ticket_number, 
+            title, 
+            status, 
+            resolved_at,
+            evaluation_rating,
+            evaluation_feedback,
+            requester:profiles!tickets_user_id_fkey(full_name)
+          `)
+          .eq("status", "resolvido")
+          .order("resolved_at", { ascending: false });
 
         if (!canSeeAll) {
           query = query.eq("user_id", user.id);
@@ -39,7 +50,18 @@ export default function EvaluationsDashboard() {
 
         const { data, error } = await query;
         if (error) throw error;
-        setEvaluations(data || []);
+        
+        // Formatar para o componente de exibição
+        const formatted = (data || []).map(t => ({
+          id: t.id,
+          rating: t.evaluation_rating,
+          feedback_text: t.evaluation_feedback,
+          created_at: t.resolved_at,
+          tickets: { title: t.title, ticket_number: t.ticket_number },
+          profiles: t.requester
+        }));
+        
+        setEvaluations(formatted);
       } catch (err) {
         console.error("Error fetching evaluations:", err);
       } finally {
@@ -55,8 +77,9 @@ export default function EvaluationsDashboard() {
     color: level.color
   }));
 
-  const avgRating = evaluations.length > 0 
-    ? (evaluations.reduce((acc, curr) => acc + curr.rating, 0) / evaluations.length).toFixed(1)
+  const evaluatedOnes = evaluations.filter(e => e.rating);
+  const avgRating = evaluatedOnes.length > 0 
+    ? (evaluatedOnes.reduce((acc, curr) => acc + curr.rating, 0) / evaluatedOnes.length).toFixed(1)
     : 0;
 
   if (loading) return <div className="p-8 text-center animate-pulse">Carregando avaliações...</div>;
