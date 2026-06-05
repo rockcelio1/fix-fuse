@@ -2527,6 +2527,8 @@ export type Database = {
           created_at: string
           feedback_text: string | null
           id: string
+          is_resolved: boolean | null
+          pending_reason: string | null
           rating: number
           ticket_id: string
           user_id: string
@@ -2536,6 +2538,8 @@ export type Database = {
           created_at?: string
           feedback_text?: string | null
           id?: string
+          is_resolved?: boolean | null
+          pending_reason?: string | null
           rating: number
           ticket_id: string
           user_id: string
@@ -2545,6 +2549,8 @@ export type Database = {
           created_at?: string
           feedback_text?: string | null
           id?: string
+          is_resolved?: boolean | null
+          pending_reason?: string | null
           rating?: number
           ticket_id?: string
           user_id?: string
