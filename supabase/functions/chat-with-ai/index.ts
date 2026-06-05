@@ -63,7 +63,7 @@ serve(async (req) => {
     }
     const userId = guard.userId;
 
-    const { message, history, image_url } = await req.json();
+    const { message, history, image_url, systemPrompt: bodySystemPrompt } = await req.json();
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -85,7 +85,11 @@ Se o problema parecer complexo ou exigir intervenção física técnica, sugira 
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
     // System prompt is controlled exclusively server-side to prevent prompt-injection abuse.
-    const systemPrompt = aiSettings?.system_prompt || defaultSystemPrompt;
+    // Combine settings prompt with body prompt if provided, ensuring instructions like [SOLICITAR_APROVACAO] are respected.
+    const basePrompt = aiSettings?.system_prompt || defaultSystemPrompt;
+    const systemPrompt = bodySystemPrompt 
+      ? `${basePrompt}\n\n[INSTRUÇÃO IMPORTANTE PARA ESTA MENSAGEM]:\n${bodySystemPrompt}`
+      : basePrompt;
 
     const messages = [
       { role: "system", content: systemPrompt },
@@ -111,46 +115,53 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
     ];
 
     // Decide which provider to use
-    if (aiSettings?.active_provider === "openai" && aiSettings.openai_api_key) {
-      console.log("Using User-configured OpenAI");
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${aiSettings.openai_api_key}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: aiSettings.openai_model || "gpt-4o",
-          messages,
-        }),
-      });
-      const data = await response.json();
-      if (data.error) throw new Error(`OpenAI Error: ${data.error.message}`);
-      reply = data.choices?.[0]?.message?.content;
-    } else if (aiSettings?.active_provider === "gemini" && aiSettings.gemini_api_key) {
-      console.log("Using User-configured Gemini");
-      const model = aiSettings.gemini_model || "gemini-1.5-pro";
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${aiSettings.gemini_api_key}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: messages.map(m => ({
-            role: m.role === "assistant" ? "model" : "user",
-            parts: [{ text: m.content }]
-          })),
-        }),
-      });
-      const data = await response.json();
-      if (data.error) throw new Error(`Gemini Error: ${data.error.message}`);
-      reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    } else {
+    try {
+      if (aiSettings?.active_provider === "openai" && aiSettings.openai_api_key) {
+        console.log("Using User-configured OpenAI");
+        const response = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${aiSettings.openai_api_key}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: aiSettings.openai_model || "gpt-4o",
+            messages,
+          }),
+        });
+        const data = await response.json();
+        if (data.error) throw new Error(`OpenAI Error: ${data.error.message}`);
+        reply = data.choices?.[0]?.message?.content;
+      } else if (aiSettings?.active_provider === "gemini" && aiSettings.gemini_api_key) {
+        console.log("Using User-configured Gemini");
+        const model = aiSettings.gemini_model || "gemini-1.5-pro";
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${aiSettings.gemini_api_key}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            contents: messages.map(m => ({
+              role: m.role === "assistant" ? "model" : "user",
+              parts: [{ text: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) }]
+            })),
+          }),
+        });
+        const data = await response.json();
+        if (data.error) throw new Error(`Gemini Error: ${data.error.message}`);
+        reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      }
+    } catch (providerError) {
+      console.error("Provider Error, falling back to Gateway:", providerError);
+      // Fallback will happen below if reply is still empty
+    }
+
+    if (!reply) {
       // Fallback to Lovable Gateway if configured, or return error
-      console.log("No active provider with key found, falling back to Lovable Gateway");
+      console.log("No active provider with key found or provider failed, falling back to Lovable Gateway");
       const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
       if (!lovableApiKey) {
-        throw new Error("Nenhum provedor de IA configurado corretamente (chave de API ausente).");
+        throw new Error("Nenhum provedor de IA configurado corretamente e falha no fallback.");
       }
 
       const response = await fetch("https://api.lovable.dev/v1/chat/completions", {
@@ -164,6 +175,12 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
           messages,
         }),
       });
+      
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Lovable Gateway Error: ${response.status} ${errText}`);
+      }
+
       const data = await response.json();
       reply = data.choices?.[0]?.message?.content;
     }
