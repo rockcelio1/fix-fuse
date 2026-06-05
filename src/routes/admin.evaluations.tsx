@@ -42,6 +42,7 @@ export default function EvaluationsDashboard() {
             requester:profiles!tickets_user_id_fkey(full_name)
           `)
           .eq("status", "resolvido")
+          .is("rating", null)
           .order("resolved_at", { ascending: false });
 
         if (!canSeeAll) {
@@ -51,7 +52,6 @@ export default function EvaluationsDashboard() {
         const { data, error } = await query;
         if (error) throw error;
         
-        // Formatar para o componente de exibição
         const formatted = (data || []).map((t: any) => ({
           id: t.id,
           rating: t.rating,
@@ -69,6 +69,17 @@ export default function EvaluationsDashboard() {
       }
     }
     fetchData();
+
+    // Realtime: atualiza imediatamente quando uma avaliação é criada/alterada
+    const channel = supabase
+      .channel("evaluations-dashboard")
+      .on("postgres_changes", { event: "*", schema: "public", table: "ticket_evaluations" }, fetchData)
+      .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, fetchData)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user?.id, canSeeAll]);
 
   const chartData = starLevels.map(level => ({
