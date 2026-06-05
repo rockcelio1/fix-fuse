@@ -1,16 +1,6 @@
-import * as React from 'npm:react@18.3.1'
-import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { parseEmailWebhookPayload } from 'npm:@lovable.dev/email-js'
 import { WebhookError, verifyWebhookRequest } from 'npm:@lovable.dev/webhooks-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { notifyUser } from '../_shared/notification-helper.ts'
-import { SignupEmail } from '../_shared/email-templates/signup.tsx'
-import { InviteEmail } from '../_shared/email-templates/invite.tsx'
-import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
-import { RecoveryEmail } from '../_shared/email-templates/recovery.tsx'
-import { EmailChangeEmail } from '../_shared/email-templates/email-change.tsx'
-import { ReauthenticationEmail } from '../_shared/email-templates/reauthentication.tsx'
-import { WelcomeEmail } from '../_shared/email-templates/welcome.tsx'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,19 +17,6 @@ const EMAIL_SUBJECTS: Record<string, string> = {
   reauthentication: 'Seu código de verificação - FACOM Service Desk',
   welcome: 'Bem-vindo ao FACOM Service Desk',
 }
-
-
-// Template mapping
-const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
-  signup: SignupEmail,
-  invite: InviteEmail,
-  magiclink: MagicLinkEmail,
-  recovery: RecoveryEmail,
-  email_change: EmailChangeEmail,
-  reauthentication: ReauthenticationEmail,
-  welcome: WelcomeEmail,
-}
-
 
 // Configuration
 const SITE_NAME = "fix-fuse"
@@ -118,9 +95,7 @@ async function handlePreview(req: Request): Promise<Response> {
     })
   }
 
-  const EmailTemplate = EMAIL_TEMPLATES[type]
-
-  if (!EmailTemplate) {
+  if (!EMAIL_SUBJECTS[type]) {
     return new Response(JSON.stringify({ error: `Unknown email type: ${type}` }), {
       status: 400,
       headers: { ...previewCorsHeaders, 'Content-Type': 'application/json' },
@@ -128,7 +103,7 @@ async function handlePreview(req: Request): Promise<Response> {
   }
 
   const sampleData = SAMPLE_DATA[type] || {}
-  const html = await renderAsync(React.createElement(EmailTemplate, sampleData))
+  const html = buildHookEmailHtml(type, sampleData)
 
   return new Response(html, {
     status: 200,
@@ -219,29 +194,9 @@ async function handleWebhook(req: Request): Promise<Response> {
     recovery: 'recuperacao_senha'
   }[emailType] || emailType;
 
-  const notificationTypeMap: Record<string, string> = {
-    welcome: 'welcome',
-    recovery: 'password_reset',
-    signup: 'welcome' // consider signup part of welcome/registration
-  };
-  const notificationType = notificationTypeMap[emailType] || null;
-
-  const notificationTitles: Record<string, string> = {
-    welcome: 'Bem-vindo!',
-    recovery: 'Recuperação de Senha',
-    signup: 'Confirmação de Cadastro'
-  };
-
-  const notificationContents: Record<string, string> = {
-    welcome: 'Seu cadastro foi confirmado com sucesso.',
-    recovery: 'Recebemos uma solicitação de recuperação de senha.',
-    signup: 'Seu código de confirmação foi enviado.'
-  };
-
   console.log('Received auth event', { emailType, logTemplateName, email: payload.data.email, run_id })
 
-  const EmailTemplate = EMAIL_TEMPLATES[emailType]
-  if (!EmailTemplate) {
+  if (!EMAIL_SUBJECTS[emailType]) {
     console.error('Unknown email type', { emailType, run_id })
     return new Response(
       JSON.stringify({ error: `Unknown email type: ${emailType}` }),
@@ -263,12 +218,8 @@ async function handleWebhook(req: Request): Promise<Response> {
     name: payload.data.email?.split('@')[0] || 'usuário',
   }
 
-
-  // Render React Email to HTML and plain text
-  const html = await renderAsync(React.createElement(EmailTemplate, templateProps))
-  const text = await renderAsync(React.createElement(EmailTemplate, templateProps), {
-    plainText: true,
-  })
+  const html = buildHookEmailHtml(emailType, templateProps)
+  const text = buildHookEmailText(emailType, templateProps)
 
   // Enqueue email for async processing by the dispatcher (process-email-queue).
   const supabase = createClient(
@@ -278,61 +229,37 @@ async function handleWebhook(req: Request): Promise<Response> {
 
   const messageId = crypto.randomUUID()
 
-  // Determinar user_id para a notificação
-  const { data: userData } = await supabase.from('profiles').select('id').eq('email', payload.data.email).maybeSingle();
-  const targetUserId = userData?.id;
+  const { error: enqueueError } = await supabase.rpc('enqueue_email', {
+    queue_name: 'auth_emails',
+    payload: {
+      run_id,
+      message_id: messageId,
+      to: payload.data.email,
+      from: `CHAMADOS FACOM <noreply@${FROM_DOMAIN}>`,
+      sender_domain: SENDER_DOMAIN,
+      subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+      html,
+      text,
+      purpose: 'transactional',
+      label: logTemplateName,
+      queued_at: new Date().toISOString(),
+    },
+  });
 
-  if (targetUserId && notificationType) {
-    await notifyUser({
-      user_id: targetUserId,
-      type: notificationType,
-      title: notificationTitles[emailType] || 'Notificação de Autenticação',
-      content: notificationContents[emailType] || 'Há uma nova atualização na sua conta.',
-      email_options: {
-        to: payload.data.email,
-        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-        html,
-        text,
-        context: logTemplateName,
-        template_name: logTemplateName,
-        template_props: templateProps
-      },
-      supabaseClient: supabase
-    });
-  } else {
-    // Fallback para e-mail direto (signup inicial, invite, etc)
-    const { error: enqueueError } = await supabase.rpc('enqueue_email', {
-      queue_name: 'auth_emails',
-      payload: {
-        run_id,
-        message_id: messageId,
-        to: payload.data.email,
-        from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
-        sender_domain: SENDER_DOMAIN,
-        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-        html,
-        text,
-        purpose: 'transactional',
-        label: logTemplateName,
-        queued_at: new Date().toISOString(),
-      },
-    });
-
-    if (enqueueError) {
-      console.error('Failed to enqueue auth email', { error: enqueueError, run_id, emailType })
-      await supabase.from('email_send_logs').insert({
-        template_name: logTemplateName,
-        email_to: payload.data.email,
-        status: 'failed',
-        error_message: 'Failed to enqueue email',
-        subject: EMAIL_SUBJECTS[emailType] || 'Notification',
-        provider: 'lovable_emails'
-      })
-      return new Response(JSON.stringify({ error: 'Failed to enqueue email' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
+  if (enqueueError) {
+    console.error('Failed to enqueue auth email', { error: enqueueError, run_id, emailType })
+    await supabase.from('email_send_logs').insert({
+      template_name: logTemplateName,
+      email_to: payload.data.email,
+      status: 'failed',
+      error_message: 'Failed to enqueue email',
+      subject: EMAIL_SUBJECTS[emailType] || 'Notification',
+      provider: 'lovable_emails'
+    })
+    return new Response(JSON.stringify({ error: 'Failed to enqueue email' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   console.log('Auth event processed', { emailType, email: payload.data.email, run_id })
@@ -341,6 +268,40 @@ async function handleWebhook(req: Request): Promise<Response> {
     JSON.stringify({ success: true, queued: true }),
     { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
   )
+}
+
+function buildHookEmailHtml(type: string, props: Record<string, any>) {
+  const name = escapeHtml(String(props.name || props.recipient?.split('@')[0] || 'usuário'))
+  const code = escapeHtml(String(props.code || props.token || '').trim())
+  const url = escapeHtml(String(props.confirmationUrl || props.siteUrl || `https://${ROOT_DOMAIN}`))
+  const isRecovery = type === 'recovery'
+  const isSignup = type === 'signup'
+  const title = isRecovery ? 'Recuperação de senha' : isSignup ? 'Código de confirmação' : EMAIL_SUBJECTS[type] || 'CHAMADOS FACOM'
+  const instruction = isRecovery
+    ? (code ? 'Use o código abaixo para criar uma nova senha:' : 'Use o link seguro abaixo para criar uma nova senha:')
+    : isSignup
+      ? 'Use o código abaixo para confirmar seu cadastro:'
+      : 'Acesse o sistema para concluir esta ação:'
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"></head><body style="margin:0;padding:0;background-color:#ffffff;color:#111827;"><div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827;background-color:#ffffff;"><h1 style="margin:0 0 16px;color:#0f172a;">CHAMADOS FACOM</h1><p style="font-size:16px;line-height:1.5;margin:0 0 10px;">Olá, ${name}.</p><p style="font-size:16px;line-height:1.5;margin:0 0 10px;">${title}</p><p style="font-size:16px;line-height:1.5;margin:0 0 10px;">${instruction}</p>${code ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;border-collapse:collapse;"><tr><td align="center" bgcolor="#ffffff" style="background-color:#ffffff;border:2px solid #2563eb;border-radius:12px;padding:20px;color:#2563eb !important;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;line-height:1.2;"><span style="color:#2563eb !important;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;">${code}</span></td></tr></table><p style="text-align:center;font-size:16px;color:#111827;">Código: <strong style="color:#111827;font-family:'Courier New',monospace;">${code}</strong></p>` : `<p style="text-align:center;margin:24px 0;"><a href="${url}" style="background-color:#2563eb;border-radius:8px;color:#ffffff;display:inline-block;font-weight:bold;padding:12px 20px;text-decoration:none;">Continuar</a></p>`}<p style="font-size:16px;line-height:1.5;margin:0 0 10px;">Este acesso expira em 15 minutos.</p><p style="font-size:16px;line-height:1.5;margin:0 0 10px;">Se você não solicitou esta mensagem, ignore este e-mail.</p><hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;"><p style="font-size:13px;color:#64748b;line-height:1.5;margin:0;">Atenciosamente,<br><strong>FACOM F de Almeida Construções LTDA</strong><br>Service Desk / Tecnologia da Informação</p></div></body></html>`
+}
+
+function buildHookEmailText(type: string, props: Record<string, any>) {
+  const name = String(props.name || props.recipient?.split('@')[0] || 'usuário')
+  const code = String(props.code || props.token || '').trim()
+  const url = String(props.confirmationUrl || props.siteUrl || `https://${ROOT_DOMAIN}`)
+  const title = type === 'recovery' ? 'Recuperação de senha' : type === 'signup' ? 'Código de confirmação' : EMAIL_SUBJECTS[type] || 'CHAMADOS FACOM'
+  return `CHAMADOS FACOM\n\nOlá, ${name}.\n${title}\n\n${code ? `Código: ${code}` : `Link: ${url}`}\n\nEste acesso expira em 15 minutos.\nSe você não solicitou esta mensagem, ignore este e-mail.`
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>'"]/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[char] || char))
 }
 
 Deno.serve(async (req) => {
