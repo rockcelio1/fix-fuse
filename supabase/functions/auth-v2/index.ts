@@ -339,7 +339,46 @@ serve(async (req) => {
       });
     }
 
+    if (action === "check-availability") {
+      const { email, phone } = body;
+      const results = { emailExists: false, phoneExists: false };
+
+      if (email) {
+        const normalizedEmail = String(email).trim().toLowerCase();
+        const { count, error: emailError } = await supabaseClient
+          .from("profiles")
+          .select("*", { count: "exact", head: true })
+          .ilike("email", normalizedEmail);
+        
+        if (!emailError && count && count > 0) {
+          results.emailExists = true;
+        }
+      }
+
+      if (phone) {
+        const normalizedPhone = String(phone).replace(/\D/g, "");
+        if (normalizedPhone) {
+          // Buscamos perfis que tenham o mesmo telefone (removendo formatação na comparação)
+          const { data: phoneData, error: phoneError } = await supabaseClient
+            .from("profiles")
+            .select("phone")
+            .not("phone", "is", null);
+          
+          if (!phoneError && phoneData) {
+            results.phoneExists = phoneData.some((p: any) => 
+              String(p.phone || "").replace(/\D/g, "") === normalizedPhone
+            );
+          }
+        }
+      }
+
+      return new Response(JSON.stringify({ success: true, ...results }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ---------- ADMIN ACTIONS ----------
+
     // Todas as ações administrativas exigem que o chamador esteja autenticado
     // e tenha o papel "administrador".
     const adminActions = new Set([

@@ -1,13 +1,14 @@
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, AlertCircle } from "lucide-react";
 import { formatPhoneInput, unmask } from "@/utils/masks";
+
 import logoFacom from "@/assets/logo-facom-transparent.png";
 
 export default function RegisterComponent() {
@@ -19,7 +20,50 @@ export default function RegisterComponent() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [emailInUse, setEmailInUse] = useState(false);
+  const [phoneInUse, setPhoneInUse] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!email || email.length < 5) {
+      setEmailInUse(false);
+    }
+  }, [email]);
+
+  useEffect(() => {
+    if (!phone || phone.length < 10) {
+      setPhoneInUse(false);
+    }
+  }, [phone]);
+
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      const emailToCheck = email.length > 5 ? email : null;
+      const phoneToCheck = phone.length > 10 ? phone : null;
+      
+      if (!emailToCheck && !phoneToCheck) return;
+
+      try {
+        const { data } = await supabase.functions.invoke("auth-v2", {
+          body: { 
+            action: "check-availability", 
+            email: emailToCheck, 
+            phone: phoneToCheck 
+          },
+        });
+        
+        if (data?.success) {
+          if (emailToCheck) setEmailInUse(data.emailExists);
+          if (phoneToCheck) setPhoneInUse(data.phoneExists);
+        }
+      } catch (error) {
+        console.error("Erro ao verificar disponibilidade:", error);
+      }
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [email, phone]);
+
 
   const validatePassword = (pass: string) => {
     const minLength = pass.length >= 8;
@@ -42,7 +86,13 @@ export default function RegisterComponent() {
       return;
     }
 
+    if (emailInUse || phoneInUse) {
+      toast.error("Por favor, corrija os campos marcados antes de prosseguir.");
+      return;
+    }
+
     setLoading(true);
+
 
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
@@ -128,7 +178,14 @@ export default function RegisterComponent() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className={emailInUse ? "border-destructive ring-destructive" : ""}
               />
+              {emailInUse && (
+                <p className="text-xs font-medium text-destructive flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" /> Este e-mail já está cadastrado.
+                </p>
+              )}
+
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Telefone</Label>
@@ -138,7 +195,14 @@ export default function RegisterComponent() {
                 value={phone}
                 onChange={(e) => setPhone(formatPhoneInput(e.target.value))}
                 required
+                className={phoneInUse ? "border-destructive ring-destructive" : ""}
               />
+              {phoneInUse && (
+                <p className="text-xs font-medium text-destructive flex items-center gap-1">
+                  <AlertCircle className="h-3 w-3" /> Este telefone já está cadastrado.
+                </p>
+              )}
+
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>
