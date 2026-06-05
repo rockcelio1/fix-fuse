@@ -120,7 +120,7 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
   };
 
   return (
-    <Card className="glass-card border-2 border-primary/20 shadow-2xl overflow-hidden">
+    <Card className="snake-border glass-card border-2 border-primary/20 shadow-2xl overflow-hidden">
       <CardHeader>
         <CardTitle className="text-center facom-text-shimmer uppercase tracking-tighter text-xl">Avalie nosso Atendimento</CardTitle>
       </CardHeader>
