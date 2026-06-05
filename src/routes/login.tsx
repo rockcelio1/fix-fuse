@@ -487,6 +487,52 @@ export default function LoginComponent() {
           </div>
         </CardFooter>
       </Card>
+
+      {/* Pop-up de aviso (bordas piscando em laranja) sobre cota de e-mails. */}
+      <Dialog open={warnOpen} onOpenChange={setWarnOpen}>
+        <DialogContent className="animate-pulse-orange-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600 text-xl">
+              <AlertTriangle className="h-6 w-6" /> Atenção!
+            </DialogTitle>
+            <DialogDescription className="text-foreground/90 text-sm leading-relaxed pt-2">
+              Devido a um número reduzido de e-mails que podem ser enviados, informo que você
+              tem direito a pressionar <strong>1 vez no dia</strong> e
+              <strong> 2 vezes no mês</strong>, para ser informado do código para
+              redefinir a senha.
+              <br />
+              <br />
+              Grato pela compreensão!
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { setWarnOpen(false); setPendingAction(null); }}>
+              Cancelar
+            </Button>
+            <Button onClick={handleConfirmWarning} disabled={resendingCode}>
+              {resendingCode ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Entendi, continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pop-up exibido quando o usuário já consumiu a cota. */}
+      <Dialog open={limitOpen} onOpenChange={setLimitOpen}>
+        <DialogContent className="animate-pulse-orange-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600 text-xl">
+              <AlertTriangle className="h-6 w-6" /> Atenção!
+            </DialogTitle>
+            <DialogDescription className="text-foreground/90 text-sm leading-relaxed pt-2">
+              {limitMessage}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setLimitOpen(false)}>Ok, entendi</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
