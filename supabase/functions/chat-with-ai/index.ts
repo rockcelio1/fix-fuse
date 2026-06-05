@@ -85,9 +85,11 @@ Se o problema parecer complexo ou exigir intervenção física técnica, sugira 
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
     // System prompt is controlled exclusively server-side to prevent prompt-injection abuse.
-    // Prefer systemPrompt from body if provided (for specific tasks like triagem), 
-    // otherwise use the one from settings or default.
-    const systemPrompt = bodySystemPrompt || aiSettings?.system_prompt || defaultSystemPrompt;
+    // Combine settings prompt with body prompt if provided, ensuring instructions like [SOLICITAR_APROVACAO] are respected.
+    const basePrompt = aiSettings?.system_prompt || defaultSystemPrompt;
+    const systemPrompt = bodySystemPrompt 
+      ? `${basePrompt}\n\n[INSTRUÇÃO IMPORTANTE PARA ESTA MENSAGEM]:\n${bodySystemPrompt}`
+      : basePrompt;
 
     const messages = [
       { role: "system", content: systemPrompt },
