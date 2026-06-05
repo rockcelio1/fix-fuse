@@ -471,17 +471,19 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
 
       if (ticket) {
+        // Notificar via banco de dados
         supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Chamado Resolvido - Avaliação Necessária",
-          body: `Seu chamado ${ticket.ticket_number} foi marcado como resolvido. É necessário avaliá-lo para poder abrir novos chamados.`,
+          body: `Seu chamado ${ticket.ticket_number} foi resolvido. Verifique a solução e realize a avaliação obrigatória.`,
           link: `/chamados/${ticket.id}`
         }).then();
 
+        // Enviar e-mail detalhado com a resolução
         import("@/services/appEmailService").then(({ appEmailService }) => {
           appEmailService.send({
             to: ticket.requester?.email,
-            subject: `[Chamado Resolvido] #${ticket.ticket_number} - ${ticket.title}`,
+            subject: `[RESOLVIDO] #${ticket.ticket_number} - ${ticket.title}`,
             templateName: "ticket-resolved",
             payload: {
               ticketNumber: ticket.ticket_number,
@@ -492,7 +494,24 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             fromName: "FACOM Service Desk",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
+          
+          // Notificar Administrador CPD sobre o fechamento
+          appEmailService.send({
+            to: "cpd@facom.com.br",
+            subject: `[FECHADO] #${ticket.ticket_number} - ${ticket.title}`,
+            templateName: "ticket-updated",
+            payload: {
+              ticketNumber: ticket.ticket_number,
+              title: ticket.title,
+              status: "Resolvido",
+              message: `O chamado foi encerrado com a seguinte resolução: ${resolution}`,
+              link: `${window.location.origin}/chamados/${ticket.id}`
+            },
+            fromName: "Sistema de Chamados",
+            fromEmail: "noreply@resend.chamado.facom.com.br"
+          }).catch(err => console.error("Erro ao notificar CPD sobre fechamento:", err));
         });
+
         // Redireciona imediatamente para a página de avaliações após fechar
         setTimeout(() => {
           navigate("/admin/evaluations");
