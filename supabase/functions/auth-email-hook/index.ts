@@ -95,9 +95,7 @@ async function handlePreview(req: Request): Promise<Response> {
     })
   }
 
-  const EmailTemplate = EMAIL_TEMPLATES[type]
-
-  if (!EmailTemplate) {
+  if (!EMAIL_SUBJECTS[type]) {
     return new Response(JSON.stringify({ error: `Unknown email type: ${type}` }), {
       status: 400,
       headers: { ...previewCorsHeaders, 'Content-Type': 'application/json' },
@@ -105,7 +103,7 @@ async function handlePreview(req: Request): Promise<Response> {
   }
 
   const sampleData = SAMPLE_DATA[type] || {}
-  const html = await renderAsync(React.createElement(EmailTemplate, sampleData))
+  const html = buildHookEmailHtml(type, sampleData)
 
   return new Response(html, {
     status: 200,
@@ -198,8 +196,7 @@ async function handleWebhook(req: Request): Promise<Response> {
 
   console.log('Received auth event', { emailType, logTemplateName, email: payload.data.email, run_id })
 
-  const EmailTemplate = EMAIL_TEMPLATES[emailType]
-  if (!EmailTemplate) {
+  if (!EMAIL_SUBJECTS[emailType]) {
     console.error('Unknown email type', { emailType, run_id })
     return new Response(
       JSON.stringify({ error: `Unknown email type: ${emailType}` }),
@@ -221,12 +218,8 @@ async function handleWebhook(req: Request): Promise<Response> {
     name: payload.data.email?.split('@')[0] || 'usuário',
   }
 
-
-  // Render React Email to HTML and plain text
-  const html = await renderAsync(React.createElement(EmailTemplate, templateProps))
-  const text = await renderAsync(React.createElement(EmailTemplate, templateProps), {
-    plainText: true,
-  })
+  const html = buildHookEmailHtml(emailType, templateProps)
+  const text = buildHookEmailText(emailType, templateProps)
 
   // Enqueue email for async processing by the dispatcher (process-email-queue).
   const supabase = createClient(
