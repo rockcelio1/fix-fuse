@@ -216,7 +216,7 @@ export default function RegisterComponent() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pr-10"
+                  className={`pr-10 ${isPasswordValid ? "border-green-500 ring-green-500 focus-visible:ring-green-500" : ""}`}
                   required
                   disabled={emailInUse || phoneInUse}
                 />
@@ -229,6 +229,20 @@ export default function RegisterComponent() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <div className="grid grid-cols-2 gap-2 text-[10px] mt-1">
+                <p className={passwordRequirements.length ? "text-green-600 font-medium" : "text-muted-foreground"}>
+                  • Mínimo 8 caracteres
+                </p>
+                <p className={passwordRequirements.upper ? "text-green-600 font-medium" : "text-muted-foreground"}>
+                  • Letra maiúscula
+                </p>
+                <p className={passwordRequirements.number ? "text-green-600 font-medium" : "text-muted-foreground"}>
+                  • Número
+                </p>
+                <p className={passwordRequirements.special ? "text-green-600 font-medium" : "text-muted-foreground"}>
+                  • Caractere especial
+                </p>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirmar Senha</Label>
@@ -238,7 +252,7 @@ export default function RegisterComponent() {
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="pr-10"
+                  className={`pr-10 ${confirmPassword && password === confirmPassword ? "border-green-500 ring-green-500 focus-visible:ring-green-500" : ""}`}
                   required
                   disabled={emailInUse || phoneInUse}
                 />
