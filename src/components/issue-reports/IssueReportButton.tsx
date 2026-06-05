@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/comp
 import { SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { MessageSquareWarning } from "lucide-react";
 import { IssueReportModal } from "./IssueReportModal";
+import { HelpTooltip } from "@/components/HelpTooltip";
 
 interface IssueReportButtonProps {
   variant?: "floating" | "sidebar";
@@ -27,15 +28,24 @@ export function IssueReportButton({ variant = "floating" }: IssueReportButtonPro
     return (
       <>
         <SidebarMenuItem>
-          <SidebarMenuButton
-            tooltip="Relatar problema ou sugestão"
-            onClick={() => setOpen(true)}
-            className="h-11 rounded-xl transition-all duration-300 opacity-60 hover:opacity-100 animate-pulse hover:bg-amber-500/15 text-amber-600 dark:text-amber-400"
-            aria-label="Relatar problema"
+          <HelpTooltip
+            elementKey="menu-relatar-problema"
+            overrideData={{
+              title: "Relatar problema",
+              description: "Envie relatos sobre erros técnicos, bugs no sistema ou sugestões de melhorias para a equipe administrativa.",
+              how_to_use: "Descreva o problema com detalhes para facilitar a resolução."
+            }}
           >
-            <MessageSquareWarning />
-            <span className="font-bold flex-1">Relatar problema</span>
-          </SidebarMenuButton>
+            <SidebarMenuButton
+              tooltip="Relatar problema ou sugestão"
+              onClick={() => setOpen(true)}
+              className="h-11 rounded-xl transition-all duration-300 opacity-60 hover:opacity-100 animate-pulse hover:bg-amber-500/15 text-amber-600 dark:text-amber-400"
+              aria-label="Relatar problema"
+            >
+              <MessageSquareWarning />
+              <span className="font-bold flex-1">Relatar problema</span>
+            </SidebarMenuButton>
+          </HelpTooltip>
         </SidebarMenuItem>
         <IssueReportModal open={open} onOpenChange={setOpen} />
       </>
@@ -48,15 +58,24 @@ export function IssueReportButton({ variant = "floating" }: IssueReportButtonPro
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
-                onClick={() => setOpen(true)}
-                size="lg"
-                className="h-12 rounded-full shadow-lg bg-amber-500 hover:bg-amber-600 text-white gap-2 px-4 opacity-70 hover:opacity-100 animate-pulse"
-                aria-label="Relatar problema ou melhoria"
+              <HelpTooltip
+                elementKey="floating-relatar-problema"
+                overrideData={{
+                  title: "Relatar problema",
+                  description: "Envie relatos sobre erros técnicos, bugs no sistema ou sugestões de melhorias para a equipe administrativa.",
+                  how_to_use: "Clique aqui para abrir o formulário de relato."
+                }}
               >
-                <MessageSquareWarning className="h-5 w-5" />
-                <span className="hidden md:inline font-bold text-sm">Relatar problema</span>
-              </Button>
+                <Button
+                  onClick={() => setOpen(true)}
+                  size="lg"
+                  className="h-12 rounded-full shadow-lg bg-amber-500 hover:bg-amber-600 text-white gap-2 px-4 opacity-70 hover:opacity-100 animate-pulse"
+                  aria-label="Relatar problema ou melhoria"
+                >
+                  <MessageSquareWarning className="h-5 w-5" />
+                  <span className="hidden md:inline font-bold text-sm">Relatar problema</span>
+                </Button>
+              </HelpTooltip>
             </TooltipTrigger>
             <TooltipContent side="left">
               Use este botão para informar um erro ou sugerir uma melhoria no sistema.
