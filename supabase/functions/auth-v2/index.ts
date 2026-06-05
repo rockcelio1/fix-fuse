@@ -878,15 +878,19 @@ function buildAuthEmailHtml(body: Record<string, unknown>) {
   const code = escapeHtml(String(body.code || ""));
   const isRecovery = body.type === "recuperacao_senha";
   return `
-    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1f2937;">
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1f2937; background-color: #ffffff;">
+      <meta name="color-scheme" content="light only">
+      <meta name="supported-color-schemes" content="light">
       <h1 style="margin: 0 0 16px; color: #0f172a;">CHAMADOS FACOM</h1>
       <p>Olá, ${name}.</p>
       <p>${isRecovery ? "Use o código abaixo para recuperar sua senha:" : "Use o código abaixo para confirmar seu cadastro:"}</p>
-      <div style="font-size: 32px; letter-spacing: 8px; font-weight: 700; background: #f1f5f9; border-radius: 12px; padding: 18px; text-align: center; margin: 24px 0; color: #0f172a;">${code}</div>
+      <div style="font-size: 36px; letter-spacing: 10px; font-weight: 700; background-color: #ffffff; border: 2px solid #2563eb; border-radius: 12px; padding: 20px; text-align: center; margin: 24px 0; color: #2563eb !important; font-family: 'Courier New', monospace;">${code}</div>
+      <p style="text-align:center; font-size:14px; color:#475569;">Se o código acima não aparecer, copie deste texto: <strong style="color:#0f172a;">${code}</strong></p>
       <p>Este código expira em 15 minutos. Se você não solicitou este acesso, ignore este e-mail.</p>
       <p style="margin-top: 32px; font-size: 12px; color: #64748b;">FACOM F de Almeida Construções LTDA</p>
     </div>
   `;
+
 }
 
 function buildAuthEmailText(body: Record<string, unknown>) {
