@@ -11,8 +11,53 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 import { useBranding } from "@/hooks/use-branding";
+
+type PendingAction = "resend" | "inform" | null;
+
+const QUOTA_STORAGE_KEY = "facom_password_recovery_usage";
+const DAILY_LIMIT = 1;
+const MONTHLY_LIMIT = 2;
+
+function readUsage(email: string): number[] {
+  try {
+    const raw = localStorage.getItem(`${QUOTA_STORAGE_KEY}:${email.toLowerCase()}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeUsage(email: string, timestamps: number[]) {
+  try {
+    localStorage.setItem(
+      `${QUOTA_STORAGE_KEY}:${email.toLowerCase()}`,
+      JSON.stringify(timestamps),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+function isSameDay(a: number, b: number) {
+  const da = new Date(a);
+  const db = new Date(b);
+  return (
+    da.getFullYear() === db.getFullYear() &&
+    da.getMonth() === db.getMonth() &&
+    da.getDate() === db.getDate()
+  );
+}
+
+function isSameMonth(a: number, b: number) {
+  const da = new Date(a);
+  const db = new Date(b);
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth();
+}
 
 export default function LoginComponent() {
   const [email, setEmail] = useState("");
@@ -24,6 +69,14 @@ export default function LoginComponent() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { logoUrl, appName } = useBranding();
+
+  // Pop-up de aviso sobre a cota de e-mails de recuperação.
+  const [warnOpen, setWarnOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+
+  // Pop-up exibido quando o limite diário/mensal já foi atingido.
+  const [limitOpen, setLimitOpen] = useState(false);
+  const [limitMessage, setLimitMessage] = useState("");
 
   const errorParam = searchParams.get("error");
 
