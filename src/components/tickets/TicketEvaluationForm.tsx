@@ -75,10 +75,18 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         user_id: user.id,
         rating,
         classification,
-        feedback_text: feedback
+        feedback_text: feedback,
+        is_resolved: isResolved === "sim",
+        pending_reason: isResolved === "nao" ? pendingReason : null
       }, { onConflict: 'ticket_id' });
 
       if (error) throw error;
+
+      // Se não foi resolvido, reabrir o chamado
+      if (isResolved === "nao") {
+        await ticketsService.changeStatus(ticketId, "em_atendimento");
+        toast.info("O chamado foi reaberto devido às pendências relatadas.");
+      }
       
       // Notificar navegador
       browserNotifications.notify("Avaliação Recebida", "Sua avaliação foi enviada com sucesso. Obrigado!");
