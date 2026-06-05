@@ -1870,12 +1870,15 @@ export type Database = {
           is_technical: boolean | null
           job_title: string | null
           last_login_at: string | null
+          last_recovery_request_at: string | null
           last_ticket_titles: string[]
           location_unit: string | null
           microsoft_user_id: string | null
           patrimony: string | null
           phone: string | null
           provider: string | null
+          recovery_month_index: number | null
+          recovery_requests_this_month: number | null
           role: string | null
           show_help_tooltips: boolean | null
           status: string | null
@@ -1897,12 +1900,15 @@ export type Database = {
           is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
+          last_recovery_request_at?: string | null
           last_ticket_titles?: string[]
           location_unit?: string | null
           microsoft_user_id?: string | null
           patrimony?: string | null
           phone?: string | null
           provider?: string | null
+          recovery_month_index?: number | null
+          recovery_requests_this_month?: number | null
           role?: string | null
           show_help_tooltips?: boolean | null
           status?: string | null
@@ -1924,12 +1930,15 @@ export type Database = {
           is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
+          last_recovery_request_at?: string | null
           last_ticket_titles?: string[]
           location_unit?: string | null
           microsoft_user_id?: string | null
           patrimony?: string | null
           phone?: string | null
           provider?: string | null
+          recovery_month_index?: number | null
+          recovery_requests_this_month?: number | null
           role?: string | null
           show_help_tooltips?: boolean | null
           status?: string | null
@@ -3241,6 +3250,7 @@ export type Database = {
     }
     Functions: {
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
+      check_recovery_quota: { Args: { user_email: string }; Returns: Json }
       create_admin_notification: {
         Args: {
           p_body: string
@@ -3319,6 +3329,10 @@ export type Database = {
       }
       increment_article_views: {
         Args: { article_id: string }
+        Returns: undefined
+      }
+      increment_recovery_quota: {
+        Args: { user_email: string }
         Returns: undefined
       }
       is_admin:
