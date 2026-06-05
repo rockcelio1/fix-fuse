@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,7 @@ import { browserNotifications } from "@/utils/browserNotifications";
 import { ticketsService } from "@/services/tickets.service";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface TicketEvaluationFormProps {
   ticketId: string;
@@ -26,6 +27,7 @@ const classifications = [
 ];
 
 export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFormProps) {
+  const { user } = useCurrentUser();
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [isResolved, setIsResolved] = useState<string>("sim");
@@ -65,14 +67,21 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não encontrado");
+      if (!user) {
+        // Fallback rápido se o hook ainda não carregou, mas geralmente já está disponível
+        const { data: { user: authUser } } = await supabase.auth.getUser();
+        if (!authUser) throw new Error("Usuário não encontrado");
+      }
 
       const classification = classifications[rating - 1]?.value || "bom";
 
+      const userId = user?.id || (await supabase.auth.getUser()).data.user?.id;
+      if (!userId) throw new Error("Usuário não identificado");
+
+      // Executa upsert
       const { error } = await supabase.from("ticket_evaluations").upsert({
         ticket_id: ticketId,
-        user_id: user.id,
+        user_id: userId,
         rating,
         classification,
         feedback_text: feedback,
@@ -82,17 +91,24 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
       if (error) throw error;
 
-      // Se não foi resolvido, reabrir o chamado
+      // Se não foi resolvido, reabrir o chamado (não bloqueia o sucesso da avaliação)
       if (isResolved === "nao") {
-        await ticketsService.changeStatus(ticketId, "em_atendimento");
-        toast.info("O chamado foi reaberto devido às pendências relatadas.");
+        ticketsService.changeStatus(ticketId, "em_atendimento").catch(err => {
+          console.error("Erro ao reabrir chamado:", err);
+          toast.error("A avaliação foi salva, mas houve um erro ao reabrir o chamado.");
+        });
+        toast.info("O chamado está sendo reaberto...");
       }
       
-      // Notificar navegador
-      browserNotifications.notify("Avaliação Recebida", "Sua avaliação foi enviada com sucesso. Obrigado!");
+      // Notificar navegador (disparar e esquecer para evitar bloqueio por permissão)
+      browserNotifications.notify("Avaliação Recebida", "Sua avaliação foi enviada com sucesso. Obrigado!").catch(() => {});
       
       toast.success("Obrigado pela sua avaliação!");
-      onSuccess();
+      
+      // Pequeno delay para o usuário ver o feedback antes de fechar
+      setTimeout(() => {
+        onSuccess();
+      }, 500);
     } catch (error: any) {
       toast.error("Erro ao salvar avaliação: " + error.message);
     } finally {
@@ -120,14 +136,9 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
           <div className="relative pt-2">
             {/* Animated Arrow */}
             {rating === 0 && (
-              <motion.div 
-                initial={{ x: -20, opacity: 0 }}
-                animate={{ x: [0, 10, 0], opacity: 1 }}
-                transition={{ repeat: Infinity, duration: 1.5 }}
-                className="absolute -top-4 left-0 flex items-center gap-2 text-primary/60 font-bold text-[10px] uppercase italic"
-              >
+              <div className="absolute -top-4 left-0 flex items-center gap-2 text-primary/60 font-bold text-[10px] uppercase italic animate-bounce">
                 Avalie aqui <span className="text-lg">→</span>
-              </motion.div>
+              </div>
             )}
 
             <div className="flex justify-center gap-3 relative">
@@ -150,20 +161,8 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
                       }}
                     />
                     
-                    {/* Intermittent Flash Overlay */}
-                    <motion.div
-                      animate={{
-                        left: ["-100%", "200%"],
-                        opacity: [0, 0.5, 0]
-                      }}
-                      transition={{
-                        repeat: Infinity,
-                        duration: 2,
-                        delay: star * 0.2,
-                        repeatDelay: 3
-                      }}
-                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/80 to-transparent skew-x-[-30deg] pointer-events-none"
-                    />
+                    {/* Intermittent Flash Overlay - Simplified to reduce CPU usage */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-30deg] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   </div>
                 </motion.button>
               ))}
