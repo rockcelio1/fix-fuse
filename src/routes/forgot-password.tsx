@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, ArrowLeft, AlertTriangle } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -15,6 +15,7 @@ export default function ForgotPasswordPage() {
   const [isValidEmail, setIsValidEmail] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
   const [showQuotaDialog, setShowQuotaDialog] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [countdown, setCountdown] = useState(15);
   const navigate = useNavigate();
 
@@ -51,10 +52,11 @@ export default function ForgotPasswordPage() {
     let timer: number;
     if (showQuotaDialog && countdown > 0) {
       timer = window.setInterval(() => {
-        setCountdown((prev) => prev - 1);
+      setCountdown((prev) => prev - 1);
       }, 1000);
     } else if (showQuotaDialog && countdown === 0) {
-      handleFinalSubmit();
+      setShowQuotaDialog(false);
+      setShowConfirmDialog(true);
     }
     return () => clearInterval(timer);
   }, [showQuotaDialog, countdown]);
@@ -86,24 +88,31 @@ export default function ForgotPasswordPage() {
   };
 
   const handleFinalSubmit = async () => {
+    setLoading(true);
+    setShowConfirmDialog(false);
     try {
       // Increment quota and send email
-      await supabase.rpc('increment_recovery_quota', { user_email: email });
+      await supabase.rpc('increment_recovery_quota', { user_email: email.trim().toLowerCase() });
 
       const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "forgot-password", email },
+        body: { action: "forgot-password", email: email.trim().toLowerCase() },
       });
 
       if (error || !data.success) throw new Error(data?.error || "Erro ao solicitar recuperação.");
 
       toast.success("Código de recuperação enviado para seu e-mail.");
-      navigate(`/reset-password?email=${encodeURIComponent(email)}`);
+      navigate(`/reset-password?email=${encodeURIComponent(email.trim().toLowerCase())}`);
     } catch (error: any) {
       toast.error(error.message);
     } finally {
       setLoading(false);
-      setShowQuotaDialog(false);
     }
+  };
+
+  const handleCancel = () => {
+    setShowConfirmDialog(false);
+    toast.info("Agradecemos a compreensão!");
+    navigate("/login");
   };
 
   return (
@@ -174,6 +183,32 @@ export default function ForgotPasswordPage() {
               </div>
             </DialogDescription>
           </DialogHeader>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center">Confirmar Envio</DialogTitle>
+            <DialogDescription className="text-center pt-4 text-foreground text-lg">
+              Deseja que o código seja enviado para o seu e-mail agora?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex flex-row justify-center gap-4 sm:justify-center pt-6">
+            <Button 
+              variant="outline" 
+              onClick={handleCancel}
+              className="w-24 border-destructive text-destructive hover:bg-destructive hover:text-white"
+            >
+              Não
+            </Button>
+            <Button 
+              onClick={handleFinalSubmit}
+              className="w-24 bg-green-600 hover:bg-green-700 text-white"
+            >
+              Sim
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
