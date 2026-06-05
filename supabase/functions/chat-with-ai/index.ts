@@ -63,7 +63,7 @@ serve(async (req) => {
     }
     const userId = guard.userId;
 
-    const { message, history, image_url } = await req.json();
+    const { message, history, image_url, systemPrompt: bodySystemPrompt } = await req.json();
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -85,7 +85,9 @@ Se o problema parecer complexo ou exigir intervenção física técnica, sugira 
 Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
 
     // System prompt is controlled exclusively server-side to prevent prompt-injection abuse.
-    const systemPrompt = aiSettings?.system_prompt || defaultSystemPrompt;
+    // Prefer systemPrompt from body if provided (for specific tasks like triagem), 
+    // otherwise use the one from settings or default.
+    const systemPrompt = bodySystemPrompt || aiSettings?.system_prompt || defaultSystemPrompt;
 
     const messages = [
       { role: "system", content: systemPrompt },
