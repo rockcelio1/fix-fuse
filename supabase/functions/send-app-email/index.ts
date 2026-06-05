@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')
+const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
 const corsHeaders = {
@@ -16,6 +17,55 @@ serve(async (req) => {
   }
 
   try {
+    // ===== AUTHENTICATION GUARD =====
+    // Reject unauthenticated callers to prevent abuse as open email relay
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const token = authHeader.replace('Bearer ', '')
+
+    // Allow service_role to call directly (for internal jobs)
+    const isServiceRole = token === SUPABASE_SERVICE_ROLE_KEY
+
+    const authClient = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
+      global: { headers: { Authorization: authHeader } },
+    })
+
+    let callerUserId: string | null = null
+
+    if (!isServiceRole) {
+      const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token)
+      if (claimsError || !claimsData?.claims) {
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      callerUserId = claimsData.claims.sub as string
+
+      // Require staff role (administrador, coordenador or tecnico) to send app email
+      const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
+      const { data: roleRows } = await supabaseAdmin
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', callerUserId)
+
+      const roles = (roleRows || []).map((r: any) => r.role)
+      const isStaff = roles.some((r) => ['administrador', 'coordenador', 'tecnico'].includes(r))
+      if (!isStaff) {
+        return new Response(JSON.stringify({ error: 'Forbidden: staff role required' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+    }
+    // ===== END AUTH GUARD =====
+
     const { to, subject, templateName, payload, fromName, fromEmail, provider } = await req.json()
 
     if (!to || !subject) {
@@ -24,7 +74,6 @@ serve(async (req) => {
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
 
-    // Buscar a API Key configurada no banco de dados se não for o Lovable padrão
     let finalApiKey = RESEND_API_KEY
     if (provider === 'resend') {
       const { data: dbSettings } = await supabase
@@ -35,15 +84,11 @@ serve(async (req) => {
       
       if (dbSettings?.key_value) {
         finalApiKey = dbSettings.key_value
-        console.log('Usando API Key configurada no banco de dados')
       }
     }
 
-    // Simulação básica de renderização de template (pode ser expandido com React Email se necessário)
-    // Para agora, usaremos uma estrutura HTML básica baseada no templateName
     let htmlContent = `<div><h1>${subject}</h1><p>Template: ${templateName}</p><pre>${JSON.stringify(payload, null, 2)}</pre></div>`
     
-    // Customização básica por template
     if (templateName === 'test-email') {
       htmlContent = `
         <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
@@ -91,7 +136,7 @@ serve(async (req) => {
             <p><strong>Resolução Técnica:</strong></p>
             <p style="white-space: pre-wrap;">${payload.solution}</p>
           </div>
-          <p><strong>Importante:</strong> Por favor, verifique se o problema foi efetivamente sanado. Sua avaliação é obrigatória para a abertura de novos chamados.</p>
+          <p><strong>Importante:</strong> Por favor, verifique se o problema foi efetivamente sanado.</p>
           <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px;">Avaliar e Confirmar Resolução</a></p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
           <p style="font-size: 12px; color: #666;">FACOM Service Desk - Por favor, não responda a este e-mail.</p>
@@ -99,8 +144,6 @@ serve(async (req) => {
       `
     }
 
-
-    // Executa o envio
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -117,7 +160,6 @@ serve(async (req) => {
 
     const resData = await res.json()
     
-    // Log síncrono para garantir persistência e depuração
     try {
       await supabase.from('email_send_logs').insert({
         provider: provider || 'resend',
@@ -129,7 +171,8 @@ serve(async (req) => {
         status: res.ok ? 'sent' : 'failed',
         message_id: resData.id,
         error_message: res.ok ? null : JSON.stringify(resData),
-        sent_at: res.ok ? new Date().toISOString() : null
+        sent_at: res.ok ? new Date().toISOString() : null,
+        related_user_id: callerUserId,
       })
     } catch (logError) {
       console.error('Erro ao gravar log:', logError)
@@ -148,7 +191,7 @@ serve(async (req) => {
     })
 
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: (error as Error).message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,
     })
