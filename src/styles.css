@@ -327,6 +327,17 @@
   border-width: 3px;
 }
 
+@keyframes pulse-orange-border {
+  0%, 100% { border-color: #f97316; box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55), inset 0 0 12px rgba(249, 115, 22, 0.25); }
+  50% { border-color: #fdba74; box-shadow: 0 0 0 12px rgba(249, 115, 22, 0), inset 0 0 24px rgba(249, 115, 22, 0.55); }
+}
+
+.animate-pulse-orange-border {
+  animation: pulse-orange-border 1s infinite;
+  border-width: 4px !important;
+  border-style: solid !important;
+}
+
 @keyframes chart-flash {
   0%, 100% { filter: brightness(1) drop-shadow(0 0 2px var(--facom-blue)); }
   50% { filter: brightness(1.4) drop-shadow(0 0 25px var(--facom-blue)); }
