@@ -714,23 +714,30 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                 Reabrir Chamado
               </Button>
               
-              <Dialog open={isEvaluationDialogOpen} onOpenChange={setIsEvaluationDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100">
-                    <Star className="mr-2 h-4 w-4" />
-                    Avaliar Atendimento
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md p-0 overflow-hidden border-none bg-transparent">
-                  <TicketEvaluationForm 
-                    ticketId={ticket.id} 
-                    onSuccess={() => {
-                      setIsEvaluationDialogOpen(false);
-                      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
-                    }} 
-                  />
-                </DialogContent>
-              </Dialog>
+              {!ticket.evaluation ? (
+                <Dialog open={isEvaluationDialogOpen} onOpenChange={setIsEvaluationDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100">
+                      <Star className="mr-2 h-4 w-4" />
+                      Avaliar Atendimento
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md p-0 overflow-visible border-none bg-transparent">
+                    <TicketEvaluationForm 
+                      ticketId={ticket.id} 
+                      onSuccess={() => {
+                        setIsEvaluationDialogOpen(false);
+                        queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+                      }} 
+                    />
+                  </DialogContent>
+                </Dialog>
+              ) : (
+                <Button variant="outline" disabled className="bg-green-50 text-green-700 border-green-200 cursor-not-allowed">
+                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  Avaliação Enviada
+                </Button>
+              )}
             </>
           )}
 
