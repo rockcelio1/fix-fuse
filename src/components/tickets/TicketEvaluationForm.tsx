@@ -75,10 +75,13 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
       const classification = classifications[rating - 1]?.value || "bom";
 
+      const userId = user?.id || (await supabase.auth.getUser()).data.user?.id;
+      if (!userId) throw new Error("Usuário não identificado");
+
       // Executa upsert
       const { error } = await supabase.from("ticket_evaluations").upsert({
         ticket_id: ticketId,
-        user_id: user?.id || (await supabase.auth.getUser()).data.user?.id,
+        user_id: userId,
         rating,
         classification,
         feedback_text: feedback,
