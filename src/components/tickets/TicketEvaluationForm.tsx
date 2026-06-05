@@ -28,6 +28,8 @@ const classifications = [
 export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFormProps) {
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState("");
+  const [isResolved, setIsResolved] = useState<string>("sim");
+  const [pendingReason, setPendingReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [showError, setShowError] = useState(false);
 
@@ -41,12 +43,24 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
       return;
     }
 
-    const wordCount = getWordCount(feedback);
-    if (wordCount < 5) {
+    const feedbackWordCount = getWordCount(feedback);
+    if (feedbackWordCount < 5) {
       setShowError(true);
-      toast.error("A avaliação deve conter pelo menos 5 palavras.");
+      toast.error("O comentário deve conter pelo menos 5 palavras.");
       setTimeout(() => setShowError(false), 3000);
       return;
+    }
+
+    if (isResolved === "nao") {
+      const pendingWordCount = getWordCount(pendingReason);
+      if (pendingWordCount < 10) {
+        toast.error("O relato do que ficou pendente deve conter pelo menos 10 palavras.");
+        return;
+      }
+      if (pendingReason.length > 1000) {
+        toast.error("O relato não pode exceder 1000 caracteres.");
+        return;
+      }
     }
 
     setLoading(true);
