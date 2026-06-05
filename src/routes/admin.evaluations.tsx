@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star } from "lucide-react";
+import { Star, AlertCircle } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { cn } from "@/lib/utils";
 
 const starLevels = [
   { rating: 1, label: "Péssimo", color: "#ef4444" },
@@ -29,9 +30,19 @@ export default function EvaluationsDashboard() {
       setLoading(true);
       try {
         let query = supabase
-          .from("ticket_evaluations")
-          .select(`*, tickets(title, ticket_number), profiles:user_id(full_name)`)
-          .order("created_at", { ascending: false });
+          .from("tickets")
+          .select(`
+            id, 
+            ticket_number, 
+            title, 
+            status, 
+            resolved_at,
+            rating,
+            rating_comment,
+            requester:profiles!tickets_user_id_fkey(full_name)
+          `)
+          .eq("status", "resolvido")
+          .order("resolved_at", { ascending: false });
 
         if (!canSeeAll) {
           query = query.eq("user_id", user.id);
@@ -39,7 +50,18 @@ export default function EvaluationsDashboard() {
 
         const { data, error } = await query;
         if (error) throw error;
-        setEvaluations(data || []);
+        
+        // Formatar para o componente de exibição
+        const formatted = (data || []).map((t: any) => ({
+          id: t.id,
+          rating: t.rating,
+          feedback_text: t.rating_comment,
+          created_at: t.resolved_at,
+          tickets: { title: t.title, ticket_number: t.ticket_number },
+          profiles: t.requester
+        }));
+        
+        setEvaluations(formatted);
       } catch (err) {
         console.error("Error fetching evaluations:", err);
       } finally {
@@ -55,8 +77,9 @@ export default function EvaluationsDashboard() {
     color: level.color
   }));
 
-  const avgRating = evaluations.length > 0 
-    ? (evaluations.reduce((acc, curr) => acc + curr.rating, 0) / evaluations.length).toFixed(1)
+  const evaluatedOnes = evaluations.filter(e => e.rating);
+  const avgRating = evaluatedOnes.length > 0 
+    ? (evaluatedOnes.reduce((acc, curr) => acc + curr.rating, 0) / evaluatedOnes.length).toFixed(1)
     : 0;
 
   if (loading) return <div className="p-8 text-center animate-pulse">Carregando avaliações...</div>;
@@ -122,36 +145,63 @@ export default function EvaluationsDashboard() {
       <Card className="glass-card">
         <CardHeader>
           <CardTitle className="flex justify-between items-center">
-            <span>Feedbacks Detalhados</span>
-            <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">{evaluations.length} registros</span>
+            <span>Lista de Avaliações & Pendências</span>
+            <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">{evaluations.length} chamados</span>
           </CardTitle>
+          <CardDescription>
+            Chamados resolvidos que aguardam ou já possuem feedback.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {evaluations.length === 0 ? (
-              <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação registrada ainda.</p>
+              <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhum chamado resolvido para avaliação.</p>
             ) : (
               evaluations.map((ev) => {
+                const isPending = !ev.rating;
                 const level = starLevels.find(l => l.rating === ev.rating);
                 return (
-                  <div key={ev.id} className="p-4 bg-muted/30 rounded-xl border border-border/50 flex flex-col justify-between hover:bg-muted/50 transition-colors group">
+                  <div 
+                    key={ev.id} 
+                    onClick={() => isPending && navigate(`/chamados/${ev.id}`)}
+                    className={cn(
+                      "p-4 rounded-xl border border-border/50 flex flex-col justify-between transition-all group relative cursor-pointer",
+                      isPending 
+                        ? "bg-primary/5 border-primary/20 hover:bg-primary/10 shadow-[0_0_20px_rgba(var(--primary),0.05)]" 
+                        : "bg-muted/30 hover:bg-muted/50"
+                    )}
+                  >
+                    {isPending && (
+                      <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-[10px] font-black px-2 py-0.5 rounded-full animate-bounce shadow-lg uppercase">
+                        Pendente
+                      </div>
+                    )}
                     <div>
                       <div className="flex justify-between items-start mb-2">
                         <span className="font-bold text-sm truncate max-w-[120px]">{ev.profiles?.full_name || "Usuário"}</span>
                         <div className="flex gap-0.5">
-                          {[1,2,3,4,5].map(i => (
-                            <Star 
-                              key={i} 
-                              className={`h-3 w-3 ${ev.rating >= i ? "" : "text-muted-foreground/30"}`} 
-                              style={{ 
-                                fill: ev.rating >= i ? level?.color : 'none',
-                                color: ev.rating >= i ? level?.color : undefined
-                              }}
-                            />
-                          ))}
+                          {isPending ? (
+                            <span className="text-[10px] font-bold text-primary/60 uppercase tracking-tighter">Aguardando Avaliação</span>
+                          ) : (
+                            [1,2,3,4,5].map(i => (
+                              <Star 
+                                key={i} 
+                                className={`h-3 w-3 ${ev.rating >= i ? "" : "text-muted-foreground/30"}`} 
+                                style={{ 
+                                  fill: ev.rating >= i ? level?.color : 'none',
+                                  color: ev.rating >= i ? level?.color : undefined
+                                }}
+                              />
+                            ))
+                          )}
                         </div>
                       </div>
-                      <p className="text-sm italic text-foreground/80 line-clamp-3">"{ev.feedback_text}"</p>
+                      <p className={cn(
+                        "text-sm italic line-clamp-3",
+                        isPending ? "text-muted-foreground/60" : "text-foreground/80"
+                      )}>
+                        {ev.feedback_text ? `"${ev.feedback_text}"` : "Sem comentário registrado."}
+                      </p>
                     </div>
                     <div className="mt-4 pt-4 border-t border-border/30">
                       <p className="text-[10px] font-bold uppercase text-primary flex justify-between">
