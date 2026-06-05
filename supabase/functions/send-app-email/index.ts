@@ -66,6 +66,37 @@ serve(async (req) => {
           <p><a href="${payload.link}">Clique aqui para visualizar</a></p>
         </div>
       `
+    } else if (templateName === 'ticket-updated') {
+       htmlContent = `
+        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+          <h2 style="color: #004a8d;">Atualização no Chamado: #${payload.ticketNumber}</h2>
+          <p>Olá,</p>
+          <p>Houve uma nova movimentação no seu chamado <strong>"${payload.title}"</strong>:</p>
+          <div style="background-color: #f9f9f9; padding: 15px; border-left: 4px solid #004a8d; margin: 20px 0;">
+            <p><strong>Status:</strong> ${payload.status}</p>
+            <p>${payload.message}</p>
+          </div>
+          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Visualizar Chamado</a></p>
+          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #666;">FACOM Service Desk - Sistema de Chamados</p>
+        </div>
+      `
+    } else if (templateName === 'ticket-resolved') {
+       htmlContent = `
+        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+          <h2 style="color: #28a745;">Chamado Resolvido: #${payload.ticketNumber}</h2>
+          <p>Olá,</p>
+          <p>Seu chamado <strong>"${payload.title}"</strong> foi marcado como resolvido pelo administrador.</p>
+          <div style="background-color: #f4fbf6; padding: 15px; border-left: 4px solid #28a745; margin: 20px 0;">
+            <p><strong>Resolução Técnica:</strong></p>
+            <p style="white-space: pre-wrap;">${payload.solution}</p>
+          </div>
+          <p><strong>Importante:</strong> Por favor, verifique se o problema foi efetivamente sanado. Sua avaliação é obrigatória para a abertura de novos chamados.</p>
+          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px;">Avaliar e Confirmar Resolução</a></p>
+          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #666;">FACOM Service Desk - Por favor, não responda a este e-mail.</p>
+        </div>
+      `
     }
 
 
