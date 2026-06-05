@@ -126,7 +126,7 @@ serve(async (req) => {
 
       await supabaseClient.from("email_verification_codes").insert({
         user_id: userId,
-        email,
+        email: normalizedEmail,
         code_hash: codeHash,
         expires_at: expiresAt,
       });
@@ -151,10 +151,11 @@ serve(async (req) => {
     }
 
     if (action === "verify") {
+      const normalizedEmail = String(email || "").trim().toLowerCase();
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, status")
-        .ilike("email", email)
+        .ilike("email", normalizedEmail)
         .maybeSingle();
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
@@ -168,7 +169,7 @@ serve(async (req) => {
       const { data: codeData, error: codeError } = await supabaseClient
         .from("email_verification_codes")
         .select("*")
-        .eq("email", email)
+        .eq("email", normalizedEmail)
         .eq("code_hash", codeHash)
         .eq("used", false)
         .gt("expires_at", new Date().toISOString())
@@ -212,10 +213,11 @@ serve(async (req) => {
     }
 
     if (action === "resend") {
+      const normalizedEmail = String(email || "").trim().toLowerCase();
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, full_name")
-        .ilike("email", email)
+        .ilike("email", normalizedEmail)
         .maybeSingle();
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
@@ -232,7 +234,7 @@ serve(async (req) => {
 
       await supabaseClient.from("email_verification_codes").insert({
         user_id: profile.id,
-        email,
+        email: normalizedEmail,
         code_hash: codeHash,
         expires_at: expiresAt,
       });
@@ -250,10 +252,11 @@ serve(async (req) => {
     }
 
     if (action === "forgot-password") {
+      const normalizedEmail = String(email || "").trim().toLowerCase();
       const { data: profile, error: profileError } = await supabaseClient
         .from("profiles")
         .select("id, full_name")
-        .ilike("email", email)
+        .ilike("email", normalizedEmail)
         .maybeSingle();
 
       if (profileError || !profile) throw new Error("Usuário não encontrado.");
@@ -270,7 +273,7 @@ serve(async (req) => {
 
       await supabaseClient.from("email_verification_codes").insert({
         user_id: profile.id,
-        email,
+        email: normalizedEmail,
         code_hash: codeHash,
         expires_at: expiresAt,
       });
@@ -295,6 +298,7 @@ serve(async (req) => {
 
     if (action === "reset-password") {
       const { email, code, newPassword } = body;
+      const normalizedEmail = String(email || "").trim().toLowerCase();
 
       const encoder = new TextEncoder();
       const otpData = encoder.encode(code);
@@ -305,7 +309,7 @@ serve(async (req) => {
       const { data: codeData, error: codeError } = await supabaseClient
         .from("email_verification_codes")
         .select("*")
-        .eq("email", email)
+        .eq("email", normalizedEmail)
         .eq("code_hash", codeHash)
         .eq("used", false)
         .gt("expires_at", new Date().toISOString())
