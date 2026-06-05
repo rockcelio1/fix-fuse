@@ -65,19 +65,25 @@ export default function RegisterComponent() {
   }, [email, phone]);
 
 
-  const validatePassword = (pass: string) => {
-    const minLength = pass.length >= 8;
-    const hasUpper = /[A-Z]/.test(pass);
-    const hasLower = /[a-z]/.test(pass);
-    const hasNumber = /[0-9]/.test(pass);
-    return minLength && hasUpper && hasLower && hasNumber;
+  const passwordRequirements = {
+    length: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[!@#$%^&*(),.?":{}|<>]/.test(password),
   };
+
+  const isPasswordValid = Object.values(passwordRequirements).every(Boolean);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validatePassword(password)) {
-      toast.error("A senha deve ter no mínimo 8 caracteres, uma letra maiúscula, uma letra minúscula e um número.");
+    if (fullName.trim().length < 12) {
+      toast.error("O nome completo deve ter pelo menos 12 caracteres.");
+      return;
+    }
+
+    if (!isPasswordValid) {
+      toast.error("A senha não atende aos requisitos mínimos.");
       return;
     }
 
@@ -92,7 +98,6 @@ export default function RegisterComponent() {
     }
 
     setLoading(true);
-
 
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
@@ -118,7 +123,6 @@ export default function RegisterComponent() {
         throw new Error(data?.error || "Erro ao criar conta.");
       }
 
-      // Conta criada (ou cadastro pendente reaproveitado, sem duplicar)
       if (data.emailSent === false) {
         toast.success("Cadastro realizado com sucesso!", {
           description:
