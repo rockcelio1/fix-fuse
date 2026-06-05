@@ -523,3 +523,29 @@
 }
 
 
+
+/* Snake animated border for evaluation dialog */
+@keyframes snake-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.snake-border {
+  position: relative;
+  border-radius: 1rem;
+  isolation: isolate;
+}
+.snake-border::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  padding: 6px;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, #ffffff 320deg, #ffffff 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  animation: snake-rotate 3s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
