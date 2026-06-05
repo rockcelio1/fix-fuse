@@ -188,21 +188,89 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
           ))}
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-4 pt-4 border-t border-primary/10">
+          <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground block text-center mb-4">
+            O chamado foi resolvido?
+          </Label>
+          <RadioGroup 
+            value={isResolved} 
+            onValueChange={setIsResolved}
+            className="flex justify-center gap-8"
+          >
+            <div className="flex items-center space-x-2 bg-green-500/10 p-4 rounded-xl border border-green-500/20 cursor-pointer hover:bg-green-500/20 transition-all">
+              <RadioGroupItem value="sim" id="sim" className="border-green-500 text-green-500" />
+              <Label htmlFor="sim" className="font-black uppercase text-green-600 cursor-pointer flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5" /> Sim
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2 bg-red-500/10 p-4 rounded-xl border border-red-500/20 cursor-pointer hover:bg-red-500/20 transition-all">
+              <RadioGroupItem value="nao" id="nao" className="border-red-500 text-red-500" />
+              <Label htmlFor="nao" className="font-black uppercase text-red-600 cursor-pointer flex items-center gap-2">
+                <XCircle className="h-5 w-5" /> Não
+              </Label>
+            </div>
+          </RadioGroup>
+
+          <AnimatePresence>
+            {isResolved === "sim" && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="flex items-center justify-center gap-3 bg-green-500/20 p-4 rounded-lg border-2 border-green-500/50"
+              >
+                <div className="bg-green-500 text-white rounded-full p-1">
+                  <CheckCircle2 className="h-6 w-6" />
+                </div>
+                <span className="font-black text-green-700 uppercase tracking-tighter text-2xl italic">OK! RESOLVIDO</span>
+              </motion.div>
+            )}
+
+            {isResolved === "nao" && (
+              <motion.div 
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-3 overflow-hidden"
+              >
+                <div className="flex justify-between items-center px-1 pt-2">
+                  <Label className="text-[10px] font-bold uppercase text-red-500 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" /> O que ficou pendente? Favor relatar! (mín. 10 palavras)
+                  </Label>
+                  <span className={`text-[10px] font-bold ${getWordCount(pendingReason) >= 10 ? 'text-green-500' : 'text-red-500'}`}>
+                    {getWordCount(pendingReason)}/10 palavras
+                  </span>
+                </div>
+                <Textarea 
+                  placeholder="Relate detalhadamente o que ainda não foi solucionado..." 
+                  value={pendingReason}
+                  onChange={(e) => setPendingReason(e.target.value)}
+                  maxLength={1000}
+                  className="min-h-[100px] border-red-200 focus-visible:ring-red-500"
+                />
+                <p className="text-[9px] text-muted-foreground text-right italic">
+                  {pendingReason.length}/1000 caracteres
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <div className="space-y-2 pt-4 border-t border-primary/10">
           <div className="flex justify-between items-center px-1">
-            <span className="text-[10px] font-bold uppercase text-muted-foreground">Seu comentário (mín. 5 palavras)</span>
+            <span className="text-[10px] font-bold uppercase text-muted-foreground">Avalie o Técnico (mín. 5 palavras)</span>
             <span className={`text-[10px] font-bold ${getWordCount(feedback) >= 5 ? 'text-green-500' : 'text-orange-500'}`}>
               {getWordCount(feedback)}/5 palavras
             </span>
           </div>
           <Textarea 
-            placeholder="Conte-nos mais sobre sua experiência... Sua opinião é fundamental!" 
+            placeholder="Comente sobre o atendimento do técnico..." 
             value={feedback}
             onChange={(e) => {
               setFeedback(e.target.value);
               if (getWordCount(e.target.value) >= 5) setShowError(false);
             }}
-            className={`min-h-[120px] transition-all duration-300 ${showError ? 'animate-pulse-red-border border-red-500 ring-red-500/20' : ''}`}
+            className={`min-h-[100px] transition-all duration-300 ${showError ? 'animate-pulse-red-border border-red-500 ring-red-500/20' : ''}`}
           />
         </div>
 
