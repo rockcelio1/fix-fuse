@@ -214,11 +214,13 @@ export default function RegisterComponent() {
                   onChange={(e) => setPassword(e.target.value)}
                   className="pr-10"
                   required
+                  disabled={emailInUse || phoneInUse}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  disabled={emailInUse || phoneInUse}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -234,22 +236,26 @@ export default function RegisterComponent() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="pr-10"
                   required
+                  disabled={emailInUse || phoneInUse}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  disabled={emailInUse || phoneInUse}
                 >
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
             </div>
+
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
-            <Button className="w-full" type="submit" disabled={loading}>
+            <Button className="w-full" type="submit" disabled={loading || emailInUse || phoneInUse}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Cadastrar
             </Button>
+
             <div className="text-sm text-center text-muted-foreground">
               Já tem uma conta?{" "}
               <Button variant="link" className="p-0 h-auto font-normal" onClick={() => navigate("/login")}>
