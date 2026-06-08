@@ -42,7 +42,7 @@ serve(async (req) => {
     const reportPayload = {
       reporter_user_id: user.id,
       reporter_name: cleanText(body.reporter_name, 160) || profile?.full_name || user.email || null,
-      reporter_email: user.email ?? cleanText(body.reporter_email, 160) || null,
+      reporter_email: (user.email ?? cleanText(body.reporter_email, 160)) || null,
       reporter_role: cleanText(body.reporter_role, 80) || null,
       report_type: reportType,
       title,
