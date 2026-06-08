@@ -464,6 +464,7 @@ export default function App() {
                 <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
                 
                 <Route path="/admin/health" element={<HealthAndBackupPage />} />
+                <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
                 <Route path="/admin/consistency" element={<ConsistencyPage />} />
                 <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
                 <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
