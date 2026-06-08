@@ -67,8 +67,45 @@ export default function DatabaseHealthPage() {
 
 
   const refreshAll = async () => {
-    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations()]);
+    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations(), loadAudit()]);
   };
+
+  const loadAudit = async () => {
+    setLoadingAudit(true);
+    try {
+      const { data, error } = await supabase
+        .from("maintenance_audit_log" as any)
+        .select("*")
+        .order("started_at", { ascending: false })
+        .limit(200);
+      if (!error) setAuditLog((data as any) ?? []);
+    } finally {
+      setLoadingAudit(false);
+    }
+  };
+
+  // Realtime: acompanha a execução ativa
+  useEffect(() => {
+    if (!activeRun?.id) return;
+    const channel = supabase
+      .channel(`maint_run_${activeRun.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "database_maintenance_runs", filter: `id=eq.${activeRun.id}` },
+        (payload: any) => {
+          setActiveRun(payload.new);
+          if (payload.new.status !== "running") {
+            // run terminou; recarrega histórico e auditoria
+            loadRuns();
+            loadAudit();
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [activeRun?.id]);
+
+
 
   const loadDiag = async () => {
     setLoadingDiag(true);
