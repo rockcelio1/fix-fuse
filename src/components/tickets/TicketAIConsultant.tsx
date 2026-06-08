@@ -56,8 +56,17 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [beepSound, setBeepSound] = useState("notification");
   const [lastInteraction, setLastInteraction] = useState(Date.now());
   const [isWarningSent, setIsWarningSent] = useState(false);
-  const [summaryData, setSummaryData] = useState<{ title: string; description: string } | null>(null);
+  const [summaryData, setSummaryData] = useState<{
+    title: string;
+    description: string;
+    categoryId?: string;
+    subcategoryId?: string;
+    categoryName?: string;
+    subcategoryName?: string;
+  } | null>(null);
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
+  const [categoriesList, setCategoriesList] = useState<CategoryRow[]>([]);
+  const [subcategoriesList, setSubcategoriesList] = useState<SubcategoryRow[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Idempotência: um único client_request_id por sessão do consultor — qualquer caminho
@@ -69,7 +78,17 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   );
   const approvalSentRef = useRef(false);
   const fireApproval = useCallback(
-    (payload: { title: string; description: string }, source: "ai_summary" | "ai_fallback") => {
+    (
+      payload: {
+        title: string;
+        description: string;
+        categoryId?: string;
+        subcategoryId?: string;
+        categoryName?: string;
+        subcategoryName?: string;
+      },
+      source: "ai_summary" | "ai_fallback"
+    ) => {
       if (approvalSentRef.current) return;
       approvalSentRef.current = true;
       onApproval?.({ ...payload, clientRequestId: clientRequestIdRef.current, source });
