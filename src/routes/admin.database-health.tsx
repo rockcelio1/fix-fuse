@@ -246,7 +246,106 @@ export default function DatabaseHealthPage() {
   };
 
   // ---------- RUN MAINTENANCE ----------
+  const classifyError = (e: any, structured?: any): { title: string; description: string } => {
+    if (structured?.error === "missing_grants") {
+      const tables = (structured.details ?? []).map((d: any) => d.table).join(", ");
+      return {
+        title: "Permissões insuficientes (RLS/Data API)",
+        description: `Faltam GRANTs no Data API para: ${tables}. Aplique o SQL sugerido via migração.`,
+      };
+    }
+    if (structured?.error === "table_not_found") {
+      return { title: "Tabela não encontrada", description: "A tabela alvo não existe mais no schema public." };
+    }
+    const msg = (e?.message ?? structured?.error ?? "").toString();
+    if (msg === "timeout" || /timeout|timed out/i.test(msg)) {
+      return { title: "Tempo esgotado", description: "A operação demorou demais. Tente novamente — o banco pode estar sob carga." };
+    }
+    if (/Failed to fetch|NetworkError|ECONN|EAI_AGAIN/i.test(msg)) {
+      return { title: "Falha de rede ao chamar o backend", description: "Verifique sua conexão e tente novamente. Se persistir, pode haver GRANT faltando no Data API." };
+    }
+    if (structured?.error === "forbidden" || /403|forbidden/i.test(msg)) {
+      return { title: "Acesso negado", description: "Sua conta não possui permissão de administrador para executar esta manutenção." };
+    }
+    return { title: "Falha ao iniciar manutenção", description: msg || "Erro desconhecido." };
+  };
+
   const runMaintenance = async (mode: "analyze" | "vacuum") => {
+    if (!selectedBackupId) {
+      toast.error("Selecione um backup validado antes de executar.");
+      return;
+    }
+    if (selectedTables.size === 0) {
+      toast.error("Selecione ao menos uma tabela.");
+      return;
+    }
+    setRunning(true);
+    const tables = Array.from(selectedTables);
+    const startedAt = new Date().toISOString();
+    const correlationId = (crypto as any)?.randomUUID?.() ?? `cid-${Date.now()}`;
+
+    // Cria run
+    const { data: runRow, error: runErr } = await supabase
+      .from("database_maintenance_runs")
+      .insert({
+        maintenance_type: mode === "analyze" ? "analyze_only" : "analyze_and_vacuum",
+        status: "running",
+        started_at: startedAt,
+        created_by: user?.id ?? null,
+        backup_id: selectedBackupId,
+        database_size_before: diag?.database_size ?? null,
+        report_json: { correlation_id: correlationId, tables_targeted: tables, mode, progress_log: [] },
+      } as any)
+      .select()
+      .single();
+    if (runErr || !runRow) {
+      const { title, description } = classifyError(runErr);
+      toast.error(title, {
+        description: `${description} • ID: ${correlationId}`,
+        action: { label: "Tentar novamente", onClick: () => runMaintenance(mode) },
+      });
+      setRunning(false);
+      setConfirmRun(null);
+      return;
+    }
+    setActiveRun(runRow);
+
+    try {
+      const countsBefore = await supabase.rpc("db_maint_count_critical");
+      const analyzed: any[] = [];
+      const vacuumed: any[] = [];
+      const warnings: string[] = [];
+
+      for (const t of tables) {
+        try {
+          if (mode === "analyze") {
+            const { data, error } = await supabase.rpc("db_maint_analyze_table", { p_table: t });
+            if (error) throw error;
+            analyzed.push(data);
+          } else {
+            // VACUUM via edge function — timeout de 60s por tabela
+            const invokePromise = supabase.functions.invoke("db-maintenance-exec", {
+              body: { action: "vacuum_table", table: t, run_id: runRow.id },
+              headers: { "x-correlation-id": correlationId },
+            });
+            const timeoutPromise = new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("timeout")), 60000)
+            );
+            const { data, error } = (await Promise.race([invokePromise, timeoutPromise])) as any;
+            const structured = (data as any) ?? {};
+            if (error || structured?.error) {
+              const { title, description } = classifyError(error, structured);
+              warnings.push(`${t}: ${title} — ${description}`);
+              continue;
+            }
+            vacuumed.push(structured);
+          }
+        } catch (e: any) {
+          const { title, description } = classifyError(e);
+          warnings.push(`${t}: ${title} — ${description}`);
+        }
+      }
+
     if (!selectedBackupId) {
       toast.error("Selecione um backup validado antes de executar.");
       return;
