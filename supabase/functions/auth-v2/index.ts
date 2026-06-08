@@ -188,6 +188,16 @@ serve(async (req) => {
 
       const emailResult = await sendEmail(supabaseClient, email, fullName, otp, userId);
 
+      await logAuthAuditEvent(supabaseClient, {
+        userId,
+        action: reusedExistingUnconfirmed ? "user_signup_retry" : "user_signup",
+        email: normalizedEmail,
+        emailSent: emailResult.success,
+        req,
+        extra: { reused: reusedExistingUnconfirmed },
+      });
+
+
       return new Response(JSON.stringify({
         success: true,
         userId,
