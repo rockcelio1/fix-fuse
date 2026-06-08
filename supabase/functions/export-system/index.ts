@@ -56,13 +56,33 @@ async function sha256(message: string | Uint8Array) {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+const ALLOWED_JOB_TYPES = new Set(['full_backup', 'database', 'app_only'])
+const ALLOWED_INSTALLER_TYPES = new Set(['docker', 'native', 'both'])
+
+function normalizeJobType(rawType: string, rawAction: string): string | null {
+  const t = rawType.toLowerCase()
+  if (t === 'full' || t === 'full_backup') return 'full_backup'
+  if (t === 'database' || t === 'db') return 'database'
+  if (t === 'app' || t === 'app_only') return 'app_only'
+  if (rawAction === 'export_full' || rawAction === 'full_backup') return 'full_backup'
+  if (rawAction === 'export_database') return 'database'
+  return null
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
+
+  const correlationId = globalThis.crypto?.randomUUID?.() ?? `cid-${Date.now()}`
+  const log = (level: 'info' | 'warn' | 'error', msg: string, extra: Record<string, unknown> = {}) => {
+    const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log
+    try { fn(JSON.stringify({ fn: 'export-system', correlationId, level, msg, ...extra })) } catch { /* noop */ }
+  }
 
   try {
     const guard = await requireAuth(req, { requireAdmin: true });
     if (!guard.ok) {
-      return new Response(JSON.stringify({ error: guard.error }), {
+      log('warn', 'auth_failed', { status: guard.status })
+      return new Response(JSON.stringify({ error: guard.error, correlationId }), {
         status: guard.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
@@ -76,10 +96,24 @@ serve(async (req) => {
     const body = parsedBody && typeof parsedBody === 'object' ? parsedBody : {}
     const rawType = typeof body.type === 'string' ? body.type.trim() : ''
     const rawAction = typeof body.action === 'string' ? body.action.trim() : ''
-    const jobType = rawType || (rawAction === 'export_full' ? 'full_backup' : 'full_backup')
-    const installerType = typeof body.installerType === 'string' && body.installerType.trim()
-      ? body.installerType.trim()
-      : 'both'
+    const jobType = normalizeJobType(rawType, rawAction)
+    const installerTypeRaw = typeof body.installerType === 'string' ? body.installerType.trim() : ''
+    const installerType = ALLOWED_INSTALLER_TYPES.has(installerTypeRaw) ? installerTypeRaw : 'both'
+
+    log('info', 'request_received', {
+      userId: guard.userId, rawType, rawAction,
+      resolvedJobType: jobType, installerType, bodyKeys: Object.keys(body),
+    })
+
+    if (!jobType || !ALLOWED_JOB_TYPES.has(jobType)) {
+      log('warn', 'invalid_job_type', { rawType, rawAction, resolved: jobType })
+      return new Response(JSON.stringify({
+        error: "Parâmetro obrigatório ausente ou inválido: informe 'type' como 'full' ou 'database'.",
+        correlationId,
+        received: { type: rawType || null, action: rawAction || null },
+      }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
     // Always derive userId from verified JWT, never trust the body
     const userId = guard.userId
 
@@ -95,7 +129,11 @@ serve(async (req) => {
       })
       .select().single()
 
-    if (jobError) throw jobError
+    if (jobError) {
+      log('error', 'export_jobs_insert_failed', { error: jobError.message, jobType, installerType })
+      throw jobError
+    }
+    log('info', 'job_created', { jobId: job.id, jobType, installerType })
 
     const processExport = async () => {
       try {
@@ -208,12 +246,16 @@ serve(async (req) => {
       processExport();
     }
 
-    return new Response(JSON.stringify({ success: true, jobId: job.id }), {
+    return new Response(JSON.stringify({ success: true, jobId: job.id, correlationId }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    log('error', 'unhandled_exception', { error: error?.message, stack: error?.stack })
+    return new Response(JSON.stringify({
+      error: error?.message ?? 'Erro inesperado ao iniciar exportação.',
+      correlationId,
+    }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
   }

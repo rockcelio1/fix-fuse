@@ -121,24 +121,31 @@ export default function AdminHealthAndBackupPage() {
 
   const handleExport = async (type: string, manualInstallerType?: string) => {
     if (!user) return;
-    
+
     const typeLabel = type.includes('database') ? 'Banco de Dados' : 'Sistema';
     toast.info(`Iniciando exportação (${typeLabel})...`);
-    
+
     const resolvedInstallerType = manualInstallerType || (type.includes('installer_') ? type.split('_')[1] : installerType);
     const resolvedType = type.includes('database') ? 'database' : 'full';
 
     try {
       const { data, error } = await supabase.functions.invoke('export-system', {
-        body: { 
-          type: resolvedType, 
+        body: {
+          type: resolvedType,
+          action: resolvedType === 'database' ? 'export_database' : 'export_full',
           userId: user.id,
-          installerType: resolvedInstallerType
-        }
+          installerType: resolvedInstallerType,
+        },
       });
 
-      if (error) throw error;
-      
+      const respErr = error?.message ?? (data as any)?.error;
+      const correlationId = (data as any)?.correlationId;
+      if (error || !(data as any)?.success) {
+        throw new Error(
+          `${respErr ?? 'Falha ao iniciar exportação.'}${correlationId ? ` • ID: ${correlationId}` : ''}`
+        );
+      }
+
       const { data: job } = await supabase
         .from("export_jobs")
         .select("*")
@@ -146,11 +153,14 @@ export default function AdminHealthAndBackupPage() {
         .order("created_at", { ascending: false })
         .limit(1)
         .single();
-        
+
       if (job) setActiveJob(job);
-      
+
     } catch (err: any) {
-      toast.error("Erro ao iniciar exportação: " + err.message);
+      toast.error("Não foi possível iniciar a exportação.", {
+        description: err?.message ?? 'Erro desconhecido. Tente novamente em instantes.',
+        action: { label: 'Tentar novamente', onClick: () => handleExport(type, manualInstallerType) },
+      });
     }
   };
 
