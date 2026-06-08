@@ -83,6 +83,9 @@ export function UserManagement() {
   const [newPasswordManual, setNewPasswordManual] = useState("@@@123a");
   const [forceChangeManual, setForceChangeManual] = useState(true);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
+  const [auditFilterPasswordOnly, setAuditFilterPasswordOnly] = useState(false);
+  const [auditDetail, setAuditDetail] = useState<any | null>(null);
+
 
   const [isExporting, setIsExporting] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
