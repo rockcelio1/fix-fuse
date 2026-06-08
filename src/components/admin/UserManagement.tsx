@@ -1442,7 +1442,10 @@ export function UserManagement() {
                           updated_at: new Date().toISOString(),
                         })
                         .eq("id", targetId);
-                      if (profileError) throw profileError;
+                      if (profileError) {
+                        (profileError as any).__stage = "force_password_change_update";
+                        throw profileError;
+                      }
 
                       success = true;
 
@@ -1455,9 +1458,28 @@ export function UserManagement() {
                       setIsResettingPassword(false);
                       setIsDetailsOpen(false);
                       await refetch();
+                      await queryClient.invalidateQueries({ queryKey: ["user_audit", targetId] });
                     } catch (e: any) {
                       errorMessage = e?.message || "Erro desconhecido ao redefinir senha.";
-                      toast.error(errorMessage);
+                      const code = e?.code || "";
+                      const msg = (errorMessage || "").toLowerCase();
+                      const isRls =
+                        code === "42501" ||
+                        msg.includes("row-level security") ||
+                        msg.includes("permission denied") ||
+                        msg.includes("not authorized") ||
+                        msg.includes("não autorizado");
+                      const stage = e?.__stage === "force_password_change_update"
+                        ? `atualizar "Exigir troca de senha no próximo login" para ${targetLabel}`
+                        : `redefinir a senha de ${targetLabel}`;
+                      if (isRls) {
+                        toast.error(
+                          `Permissão negada (RLS) ao ${stage}. Verifique se seu perfil possui privilégios de administrador.`,
+                          { duration: 8000 }
+                        );
+                      } else {
+                        toast.error(`Falha ao ${stage}: ${errorMessage}`, { duration: 7000 });
+                      }
                     } finally {
                       // Auditoria: registra a redefinição de senha e o estado da exigência de troca.
                       try {
@@ -1484,7 +1506,10 @@ export function UserManagement() {
                       } catch {
                         // Auditoria nunca deve bloquear o fluxo principal.
                       }
+                      await refetch();
+                      await queryClient.invalidateQueries({ queryKey: ["user_audit", targetId] });
                     }
+
                   }}
                 >
                   Confirmar Redefinição
