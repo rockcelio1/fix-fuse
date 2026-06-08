@@ -121,7 +121,16 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setBeepSound(data.beep_sound ?? "notification");
       }
     };
+    const loadCategories = async () => {
+      const [{ data: cats }, { data: subs }] = await Promise.all([
+        supabase.from("ticket_categories").select("id, name").order("name"),
+        supabase.from("ticket_subcategories").select("id, name, category_id").order("name"),
+      ]);
+      if (cats) setCategoriesList(cats as CategoryRow[]);
+      if (subs) setSubcategoriesList(subs as SubcategoryRow[]);
+    };
     loadAISettings();
+    loadCategories();
   }, []);
 
   useEffect(() => {
