@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor, Loader2 } from "lucide-react";
+import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -31,6 +31,31 @@ export default function SettingsPage() {
   const usersRelease = useFeatureRelease("settings.users");
   const [preferences, setPreferences] = useState<any[]>([]);
   const [loadingPrefs, setLoadingPrefs] = useState(true);
+  const [testStatus, setTestStatus] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+
+  // Tocar o som de teste e devolver feedback visual (sucesso ou erro de permissão do navegador).
+  const handlePlayTest = async () => {
+    setTestStatus(null);
+    try {
+      // Garante o desbloqueio do AudioContext em navegadores que exigem gesto do usuário.
+      const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        if (ctx.state === 'suspended') await ctx.resume();
+        ctx.close?.();
+      }
+      playNotificationSound(settings.soundType, false);
+      setTestStatus({ kind: 'ok', message: 'Som disparado com sucesso.' });
+    } catch (err: any) {
+      console.error('Erro ao tocar som de teste:', err);
+      setTestStatus({
+        kind: 'error',
+        message: 'Não foi possível reproduzir o som. Verifique as permissões de áudio do navegador.',
+      });
+    }
+    setTimeout(() => setTestStatus(null), 4000);
+  };
 
   useEffect(() => {
     if (user?.id) {
@@ -154,7 +179,7 @@ export default function SettingsPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => playNotificationSound(settings.soundType, false)}
+                  onClick={handlePlayTest}
                   title="Tocar som de teste"
                 >
                   <Play className="h-4 w-4 mr-1" /> Tocar teste
@@ -163,12 +188,29 @@ export default function SettingsPage() {
                   checked={soundEnabled}
                   onCheckedChange={(checked) => {
                     setSoundEnabled(checked);
-                    // Tocar amostra imediata ao ligar para confirmar o som ativo.
                     if (checked) setTimeout(() => playNotificationSound(settings.soundType, false), 200);
                   }}
                 />
               </div>
             </div>
+            {testStatus && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={
+                  testStatus.kind === 'ok'
+                    ? 'flex items-center gap-2 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-xs font-semibold text-green-700 dark:text-green-400'
+                    : 'flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive'
+                }
+              >
+                {testStatus.kind === 'ok' ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <AlertCircle className="h-4 w-4" />
+                )}
+                {testStatus.message}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label>Tipo de Som</Label>
@@ -427,20 +469,35 @@ export default function SettingsPage() {
                       }
 
                       const { error } = await supabase.auth.updateUser({ password: newPassword });
-                      if (error) toast.error(error.message);
-                      else {
+                      if (error) {
+                        setPasswordChanged(false);
+                        toast.error(error.message);
+                      } else {
                         toast.success("Senha alterada com sucesso!");
                         input.value = "";
                         ['crit-length', 'crit-upper', 'crit-number', 'crit-special'].forEach(id => {
                           const el = document.getElementById(id);
                           if (el) el.className = 'text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50';
                         });
+                        setPasswordChanged(true);
+                        // Mantém o indicador visível por 6s para confirmação ao usuário do sistema.
+                        setTimeout(() => setPasswordChanged(false), 6000);
                       }
                     }}
                   >
                     Alterar
                   </Button>
                 </div>
+                {passwordChanged && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-2 rounded-md border border-green-500/40 bg-green-500/10 px-3 py-2 text-sm font-bold text-green-600 dark:text-green-400 animate-in fade-in slide-in-from-top-1"
+                  >
+                    <CheckCircle2 className="h-5 w-5" />
+                    Senha OK — sua senha foi alterada com sucesso!
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-lg border border-border/50 shadow-inner">
