@@ -328,6 +328,15 @@ serve(async (req) => {
       if (authError) throw authError;
 
       await supabaseClient
+        .from("profiles")
+        .update({
+          force_password_change: false,
+          email_confirmed: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", codeData.user_id);
+
+      await supabaseClient
         .from("email_verification_codes")
         .update({ used: true, used_at: new Date().toISOString() })
         .eq("id", codeData.id);
