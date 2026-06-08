@@ -469,20 +469,35 @@ export default function SettingsPage() {
                       }
 
                       const { error } = await supabase.auth.updateUser({ password: newPassword });
-                      if (error) toast.error(error.message);
-                      else {
+                      if (error) {
+                        setPasswordChanged(false);
+                        toast.error(error.message);
+                      } else {
                         toast.success("Senha alterada com sucesso!");
                         input.value = "";
                         ['crit-length', 'crit-upper', 'crit-number', 'crit-special'].forEach(id => {
                           const el = document.getElementById(id);
                           if (el) el.className = 'text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50';
                         });
+                        setPasswordChanged(true);
+                        // Mantém o indicador visível por 6s para confirmação ao usuário do sistema.
+                        setTimeout(() => setPasswordChanged(false), 6000);
                       }
                     }}
                   >
                     Alterar
                   </Button>
                 </div>
+                {passwordChanged && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-2 rounded-md border border-green-500/40 bg-green-500/10 px-3 py-2 text-sm font-bold text-green-600 dark:text-green-400 animate-in fade-in slide-in-from-top-1"
+                  >
+                    <CheckCircle2 className="h-5 w-5" />
+                    Senha OK — sua senha foi alterada com sucesso!
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-lg border border-border/50 shadow-inner">
