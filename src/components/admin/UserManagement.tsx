@@ -564,7 +564,7 @@ export function UserManagement() {
   };
 
   const handleResetSinglePassword = async (userId: string) => {
-    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123a");
+    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123Ab");
     if (!newPwd) return;
     if (newPwd.length < 6) {
       toast.error("A senha deve ter ao menos 6 caracteres.");
