@@ -385,6 +385,8 @@ export default function DatabaseHealthPage() {
             ? null
             : `Falha de integridade: ${integrityIssues.join("; ")}. Restaurar backup ${selectedBackupId}.`,
           report_json: {
+            ...(runRow.report_json ?? {}),
+            correlation_id: correlationId,
             counts_before: before,
             counts_after: after,
             integrity_ok: integrityOk,
@@ -395,34 +397,41 @@ export default function DatabaseHealthPage() {
         .eq("id", runRow.id);
 
       if (!integrityOk) {
-        toast.error(
-          "Falha de integridade detectada. Backup #" +
-            selectedBackupId.slice(0, 8) +
-            " disponível para restauração."
-        );
+        toast.error("Falha de integridade detectada", {
+          description: `Backup #${selectedBackupId.slice(0, 8)} disponível para restauração. • ID: ${correlationId}`,
+        });
       } else if (warnings.length) {
-        toast.warning(`Manutenção concluída com avisos (${warnings.length}).`);
+        toast.warning(`Manutenção concluída com avisos (${warnings.length}).`, {
+          description: `ID: ${correlationId}`,
+          action: { label: "Tentar novamente", onClick: () => runMaintenance(mode) },
+        });
       } else {
-        toast.success(
-          "Manutenção concluída com segurança. Nenhuma tabela foi removida e nenhum dado foi apagado."
-        );
+        toast.success("Manutenção concluída com segurança.", {
+          description: `Nenhuma tabela removida ou dado apagado. • ID: ${correlationId}`,
+        });
       }
       await refreshAll();
     } catch (e: any) {
+      const { title, description } = classifyError(e);
       await supabase
         .from("database_maintenance_runs")
         .update({
           status: "failed",
           finished_at: new Date().toISOString(),
-          error_message: e?.message ?? "erro desconhecido",
+          error_message: `${title}: ${description}`,
         } as any)
         .eq("id", runRow.id);
-      toast.error("Falha na manutenção: " + (e?.message ?? "erro"));
+      toast.error(title, {
+        description: `${description} • ID: ${correlationId}`,
+        action: { label: "Tentar novamente", onClick: () => runMaintenance(mode) },
+      });
     } finally {
       setRunning(false);
       setConfirmRun(null);
+      setActiveRun(null);
     }
   };
+
 
   // ---------- INDEX ----------
   const recommendIndexes = async () => {
