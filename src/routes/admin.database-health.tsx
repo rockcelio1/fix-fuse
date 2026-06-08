@@ -61,6 +61,10 @@ export default function DatabaseHealthPage() {
   const [running, setRunning] = useState(false);
   const [creatingBackup, setCreatingBackup] = useState(false);
   const [includeStorage, setIncludeStorage] = useState(false);
+  const [activeRun, setActiveRun] = useState<any>(null);
+  const [auditLog, setAuditLog] = useState<any[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+
 
   const refreshAll = async () => {
     await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations()]);
