@@ -410,22 +410,30 @@ export default function NewTicketPage() {
     toast.error(firstMsg || "Verifique os campos destacados em vermelho.");
   };
 
-  const handleAIApproval = (data: { title: string; description: string }) => {
+  const handleAIApproval = (data: { title: string; description: string; clientRequestId: string; source: "ai_summary" | "ai_fallback" }) => {
     if (hasPendingEvaluation) {
       toast.error("Erro ao abrir chamado: Você possui um chamado pendente de avaliação. Por favor, avalie o chamado anterior antes de abrir um novo.");
       return;
     }
+
+    // Reaproveita o client_request_id da sessão da IA para garantir idempotência no submit.
+    clientRequestIdRef.current = data.clientRequestId;
 
     form.setValue("title", data.title);
     // Removemos prefixos repetitivos ou mensagens de erro da IA antes de preencher o formulário
     const cleanDescription = data.description
       .replace(/^RELATO DO PROBLEMA:\n/i, "")
       .replace(/^Falha na IA\.$/i, "");
-    
+
     form.setValue("problem_description", cleanDescription);
     setShowForm(true);
-    toast.info("Formulário liberado. Por favor, preencha os detalhes.");
+    toast.info(
+      data.source === "ai_fallback"
+        ? "A IA oscilou, mas o formulário foi liberado. Confira os campos antes de enviar."
+        : "Formulário liberado. Por favor, preencha os detalhes."
+    );
   };
+
 
   const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
 
