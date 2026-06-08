@@ -31,14 +31,16 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { type, installerType = "both" } = await req.json()
+    const body = await req.json().catch(() => ({}))
+    const { type, installerType = "both" } = body
+    const jobType = (typeof type === 'string' && type.trim()) ? type.trim() : 'full_backup'
     // Always derive userId from verified JWT, never trust the body
     const userId = guard.userId
 
     const { data: job, error: jobError } = await supabaseClient
       .from('export_jobs')
       .insert({
-        job_type: type,
+        job_type: jobType,
         installer_type: installerType,
         status: 'running',
         created_by: userId,
