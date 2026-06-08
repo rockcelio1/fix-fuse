@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing, Database } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,6 +51,7 @@ const EmailSettingsPage = safeLazy(() => import("./routes/admin.email-settings.t
 const EmailLogsPage = safeLazy(() => import("./routes/admin.email-logs.tsx"));
 const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
 const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
+const DatabaseHealthPage = safeLazy(() => import("./routes/admin.database-health.tsx"));
 const ConsistencyPage = safeLazy(() => import("./routes/admin.consistency.tsx"));
 const ForgotPasswordPage = safeLazy(() => import("./routes/forgot-password.tsx"));
 const ResetPasswordPage = safeLazy(() => import("./routes/reset-password.tsx"));
@@ -243,6 +244,7 @@ function Layout() {
                   { key: "avaliacoes", label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
                   { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+                  { key: "saude_db", label: "Saúde do Banco", icon: Database, to: "/admin/database-health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
                   { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
                   { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
@@ -462,6 +464,7 @@ export default function App() {
                 <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
                 
                 <Route path="/admin/health" element={<HealthAndBackupPage />} />
+                <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
                 <Route path="/admin/consistency" element={<ConsistencyPage />} />
                 <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
                 <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />

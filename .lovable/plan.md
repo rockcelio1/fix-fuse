@@ -1,203 +1,110 @@
+## Objetivo
 
-# Plano de Refatoração do Projeto
+Adicionar um módulo "Administração → Saúde do Sistema → Banco de Dados" totalmente novo, que executa apenas operações seguras (backup → diagnóstico → ANALYZE / VACUUM comum → recomendações), bloqueando comandos destrutivos e nunca apagando dados. Nenhuma tabela, rota, RLS, fluxo de login, e-mail, chamados ou notificações já existentes é alterada.
 
-Refatoração incremental, segura e reversível. Cada fase é independente, não quebra funcionalidades existentes e pode ser entregue como um commit isolado. Nenhuma mudança visual de UI ou de regra de negócio — apenas reorganização, padronização e limpeza técnica.
+## Princípios de segurança aplicados em todo o módulo
 
-## Objetivos
+- Toda execução exige backup concluído e validado por checksum antes de qualquer escrita.
+- Lista negra de comandos no edge function: `DROP`, `TRUNCATE`, `DELETE` sem `WHERE`, `ALTER ... DROP`, `REINDEX`, `VACUUM FULL`, `CLUSTER`, alterações em `auth.*`, `storage.*`, `pg_policies`, `pg_roles`. Qualquer SQL gerado passa por um whitelist (`ANALYZE`, `VACUUM` sem FULL, `CREATE INDEX [CONCURRENTLY]`).
+- Toda ação é precedida de confirmação explícita no UI e registrada em `system_logs` + `database_maintenance_runs`.
+- Operações que envolvem locks (CREATE INDEX, VACUUM) usam variantes não-bloqueantes (`CONCURRENTLY`, sem FULL).
+- VACUUM FULL, REINDEX, remoção de índices: apenas geram "plano técnico" em texto para execução manual; nunca são executados pela rotina.
 
-- **Legibilidade**: arquivos menores, nomes claros, responsabilidades únicas.
-- **Separação de camadas**: UI ↔ hooks ↔ serviços ↔ acesso a dados.
-- **DRY**: eliminar lógica duplicada (notificações, chamadas Supabase, formatadores, guards de auth).
-- **Boas práticas modernas**: tipagem estrita, React Query como fonte única de cache, edge functions padronizadas, tratamento de erro consistente.
-- **Manutenibilidade**: estrutura previsível, fácil de evoluir por outro dev sênior.
-
----
-
-## Fase 0 — Diagnóstico e baseline (sem mudanças de código)
-
-- Mapear arquivos > 300 linhas em `src/routes/` e `src/components/` (candidatos a split).
-- Listar duplicações de `supabase.from(...)` espalhadas em rotas (devem virar serviços).
-- Identificar hooks com múltiplas responsabilidades (ex.: `use-notification-system` + `use-notification-processing`).
-- Rodar `eslint` e capturar warnings atuais como baseline.
-- Conferir rotas mortas e componentes não referenciados (`knip` ou busca manual).
-
-**Entrega:** documento curto em `.lovable/refactor-baseline.md` com a lista priorizada.
-
----
-
-## Fase 1 — Padronização de fundação
-
-Mudanças horizontais, baixo risco, alto ganho de consistência.
-
-1. **Camada de erros**
-   - Criar `src/lib/errors.ts` com `AppError`, `toUserMessage(err)` e mapeamento de erros Supabase → mensagem amigável.
-   - Substituir `console.error(...)` + `toast.error(err.message)` espalhados por `handleError(err, contexto)`.
-
-2. **Camada de logger**
-   - Criar `src/lib/logger.ts` (`logger.info/warn/error`) com tag de módulo. Remove `console.log` solto.
-
-3. **Tipagem estrita**
-   - Ativar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes` no `tsconfig.json` (corrigir incidências).
-   - Eliminar `any` explícitos em hooks de notificação e edge functions compartilhadas.
-
-4. **Aliases e imports**
-   - Garantir uso de `@/` em 100% dos imports internos (proibir relativos `../../`).
-   - Regra ESLint `no-restricted-imports` para reforçar.
-
----
-
-## Fase 2 — Camada de dados (serviços)
-
-Eliminar `supabase.from(...)` direto em componentes/rotas. Cada domínio ganha um service tipado.
+## Novas tabelas (migração única)
 
 ```text
-src/
-  services/
-    tickets.service.ts
-    notifications.service.ts
-    issue-reports.service.ts
-    users.service.ts
-    app-settings.service.ts
-    audit-logs.service.ts
+database_maintenance_backups
+  id, backup_type, file_name, file_path, file_size,
+  checksum_sha256, status (pending|running|completed|failed),
+  error_message, include_storage (bool), created_by, created_at, finished_at
+
+database_maintenance_runs
+  id, maintenance_type, status, started_at, finished_at, created_by,
+  backup_id, database_size_before, database_size_after,
+  reusable_space_before, reusable_space_after,
+  tables_analyzed (jsonb), tables_vacuumed (jsonb),
+  indexes_created (jsonb), warnings (jsonb),
+  error_message, report_json
+
+database_index_recommendations
+  id, table_name, columns (text[]), index_type, reason,
+  related_query, estimated_impact, risk_level,
+  existing_similar_index, status (pending_review|approved|created|rejected|archived),
+  created_at, reviewed_by, reviewed_at, created_index_name
 ```
 
-Cada service expõe funções puras (`listTickets`, `getTicketById`, `createTicket`...), recebendo apenas argumentos tipados e devolvendo `Result<T>` ou lançando `AppError`.
+Cada tabela com `GRANT` para `authenticated`/`service_role`, RLS habilitada e policy única: `is_admin(auth.uid())` para SELECT/INSERT/UPDATE. Sem DELETE para humanos (apenas service_role).
 
-**Regra:** rotas/componentes nunca importam `supabase` diretamente — apenas serviços ou hooks.
+## Edge functions (novas, isoladas)
 
----
+1. `db-maintenance-diagnose` — somente leitura. Consulta `pg_stat_user_tables`, `pg_stat_user_indexes`, `pg_stat_statements` (se disponível), `pg_locks`, `pg_stat_activity`, tamanhos via `pg_total_relation_size`, último `autovacuum`/`autoanalyze`. Retorna JSON consolidado.
+2. `db-maintenance-backup` — chama o fluxo de export já existente (`export-system` / `backup-manager`), grava em bucket `backups`, calcula SHA256, atualiza `database_maintenance_backups`. Opção `include_storage` clona anexos para `backups/attachments/<timestamp>/` sem alterar originais.
+3. `db-maintenance-run` — recebe `{ run_type, backup_id, targets[] }`. Valida backup `completed`. Roda apenas:
+   - `ANALYZE <tabela>` por tabela alvo;
+   - `VACUUM (ANALYZE) <tabela>` quando `n_dead_tup / n_live_tup > 0.2`;
+   - Coleta métricas antes/depois e grava `database_maintenance_runs.report_json`.
+4. `db-index-recommend` — analisa `pg_stat_statements` + colunas de filtros frequentes em tabelas-alvo (tickets, ticket_comments, notifications, etc.), checa índices existentes, grava sugestões em `database_index_recommendations` com `status='pending_review'`. Nada é criado.
+5. `db-index-create` — recebe `recommendation_id`. Valida que não existe índice idêntico, monta `CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_<auto> ON ...`, executa, atualiza status para `created`, registra duração.
+6. `db-integrity-check` — conta linhas em tabelas críticas (`profiles`, `tickets`, `ticket_comments`, `notifications`, `system_issue_reports`, `user_audit_logs`, `email_send_logs`) antes e depois; falha o run se contagem cair.
 
-## Fase 3 — Hooks de domínio sobre React Query
+Todas as functions:
+- Exigem `is_admin(auth.uid())` via `requireAuth({ requireAdmin: true })`.
+- Sanitizam SQL: nomes de tabela validados contra `information_schema.tables WHERE table_schema='public'`.
+- Nunca recebem SQL livre do cliente.
 
-Padronizar todo acesso a dados com React Query usando os services da Fase 2.
+## Agendamentos (pg_cron via supabase--insert, não migração)
 
-```text
-src/hooks/queries/
-  use-tickets.ts        // useTicketsQuery, useTicketQuery, useCreateTicketMutation
-  use-notifications.ts
-  use-issue-reports.ts
-  use-users.ts
-  use-app-settings.ts
-```
+- Diário 03:00 — `db-maintenance-diagnose` + grava snapshot em `database_maintenance_runs` com `maintenance_type='daily_metrics'`.
+- Semanal domingo 04:00 — `db-maintenance-run` em modo `analyze_only` para tabelas com `n_mod_since_analyze` alto.
+- Mensal dia 1 04:30 — `db-index-recommend` + relatório executivo.
 
-- Convenção de `queryKeys` centralizada em `src/lib/query-keys.ts`.
-- Invalidations explícitas e localizadas (sem `queryClient.invalidateQueries()` global).
-- Realtime: um único hook `useRealtimeTable(table, queryKey)` reaproveitável, substituindo as várias inscrições manuais espalhadas (NotificationBell, NotificationMonitor, useNotificationProcessing).
+Nenhuma rotina agendada cria índices, faz VACUUM FULL nem remove nada.
 
----
+## UI (rotas e componentes novos, sem mexer nos existentes)
 
-## Fase 4 — Consolidação do subsistema de notificações
+Nova rota `src/routes/admin.database-health.tsx` com abas:
 
-Hoje a lógica está dividida em: `use-notification-system`, `use-notification-processing`, `NotificationBell`, `notification-monitor`, edge function `reprocess-notification-queue`, `emailService`. Há acoplamento e duplicação.
+1. **Visão geral** — cards: tamanho total, nº de tabelas/índices, último backup, último ANALYZE/VACUUM, autovacuum, consultas lentas, linhas mortas, alertas.
+2. **Diagnóstico** — botão "Executar diagnóstico" (read-only). Tabela por tabela: tamanho, linhas, dead tuples, última manutenção.
+3. **Backups** — listar `database_maintenance_backups`, botão "Gerar backup agora" com checkbox "Incluir anexos".
+4. **Manutenção segura** — wizard: seleciona backup → escolhe tabelas → confirma → executa → mostra antes/depois.
+5. **Consultas lentas** — leitura mascarada de `pg_stat_statements` (regex remove literais string/número, oculta colunas com nomes `password|token|secret`).
+6. **Índices** — lista de recomendações; cada linha tem "Criar índice" (confirmação) e "Rejeitar". Mostra também índices pouco usados apenas como aviso (sem botão de remover).
+7. **Histórico** — `database_maintenance_runs` com relatório antes/depois exportável CSV/PDF (mesmo helper já usado em UserManagement).
+8. **Agendamentos** — visualização das tarefas pg_cron + último resultado.
 
-Reorganizar em:
+Item de menu adicionado apenas no painel admin, abaixo de "Saúde do Sistema". Nenhum menu existente é renomeado ou removido.
 
-```text
-src/features/notifications/
-  components/
-    NotificationBell.tsx
-    NotificationMonitor.tsx
-    NotificationItem.tsx
-  hooks/
-    use-notification-stream.ts      // realtime + dedupe
-    use-notification-sound.ts        // wrapper de audio-synth
-    use-notification-processing.ts   // start/stop global
-  services/
-    notifications.service.ts
-    notification-queue.service.ts
-  types.ts
-```
+## Mensagens e confirmações
 
-- Extrair regras de "tocar sirene para todos os alertas" para `use-notification-sound`.
-- `NotificationBell` vira componente de apresentação puro consumindo hooks.
-- Remover `Math.random()` em nomes de canal — usar `useId()` + cleanup correto.
+- Backup falhou: "Manutenção cancelada. Não foi possível gerar backup seguro do banco de dados."
+- Confirmação destrutiva (mesmo para ANALYZE/VACUUM): modal "Esta ação irá executar manutenção controlada em N tabelas. Backup #<id> validado. Deseja continuar?"
+- VACUUM FULL: apenas card informativo "Foi identificado possível ganho de espaço físico. VACUUM FULL exige janela de manutenção e pode bloquear tabelas. Deseja gerar plano técnico para execução manual?" → gera arquivo .md com passos, sem executar.
+- Relatório final só mostra "Manutenção concluída com segurança. Nenhuma tabela foi removida e nenhum dado foi apagado." quando `db-integrity-check` antes/depois bate.
 
----
+## Testes de regressão automáticos (script de QA do módulo)
 
-## Fase 5 — Refatoração de rotas pesadas
+Antes de marcar um `run` como `completed`, `db-maintenance-run` chama internamente:
+- `SELECT count(*)` nas tabelas críticas (snapshot antes/depois);
+- `auth.users` count;
+- Smoke test de uma policy chave (`SELECT 1 FROM tickets LIMIT 1` com `set_config('request.jwt.claims', ...)`).
+Se algo divergir → status `failed`, `error_message` populado, rollback documentado (instruções de restore do backup gravadas em `report_json`).
 
-Quebrar rotas grandes em subcomponentes coesos, mantendo a rota apenas como composição + data fetching.
+## Detalhes técnicos relevantes
 
-Alvos prováveis (confirmar na Fase 0):
-- `src/routes/dashboard.tsx` → `DashboardCards`, `DashboardCharts`, `DashboardRecentTickets`.
-- `src/routes/tickets/$ticketId.tsx` → `TicketHeader`, `TicketTimeline`, `TicketComments`, `TicketActions`.
-- `src/routes/settings.tsx` → seções em componentes próprios já parcialmente extraídos; concluir.
-- `src/routes/admin.notification-monitor.tsx` → `QueueTable`, `QueueHealthBadge`, `MonitorToolbar`.
+- `pg_stat_statements`: a function verifica `SELECT 1 FROM pg_extension WHERE extname='pg_stat_statements'`. Se ausente, UI mostra banner "Extensão não habilitada — habilitar requer aprovação". Não habilita automaticamente.
+- Mascaramento de queries: substitui literais `'...'` por `?`, números por `?`, e oculta linha inteira se contiver tokens (`secret|token|api_key|password|jwt`).
+- Bucket `backups` já existe e é privado; downloads usam `createSignedUrl` (mesmo padrão recém-aplicado em "Arquivos Gerados").
+- Edge functions usam `SUPABASE_SERVICE_ROLE_KEY` apenas server-side e jamais expõem SQL ao cliente.
+- Nenhuma alteração em: `profiles`, `tickets`, `notifications`, `user_roles`, RLS existentes, `handle_new_user`, triggers de e-mail, `auth.*`, `storage.*`.
 
-**Regra de tamanho:** alvo de ≤ 250 linhas por arquivo de rota/componente.
+## Critérios de aceite verificáveis
 
----
-
-## Fase 6 — Edge Functions
-
-1. **Guards unificados**: já existe `_shared/auth-guard.ts`. Garantir que 100% das functions sensíveis usem `requireAuth`. Hoje algumas validam JWT inline.
-2. **Cliente Supabase compartilhado**: `_shared/supabase-admin.ts` com factory única (service role) — remover `createClient(...)` duplicado em cada function.
-3. **Respostas padronizadas**: `_shared/http.ts` com `jsonOk(data)`, `jsonError(status, msg)`, headers CORS centralizados.
-4. **Templates de e-mail**: consolidar duplicação entre `send-email`, `process-email-queue` e `auth-email-hook` (helpers em `_shared/email-helper.ts` já é um começo — concluir migração).
-5. **Logging estruturado**: helper `_shared/logger.ts` (`logEvent({fn, level, message, meta})`) gravando em `system_logs`.
-
----
-
-## Fase 7 — UI e Design System
-
-- Auditar componentes que usam classes Tailwind com cores diretas (`text-white`, `bg-black`) e migrar para tokens semânticos do `styles.css`.
-- Extrair variantes recorrentes de `Card` e `Badge` para variants do shadcn (`cva`) em vez de classes ad-hoc.
-- Padronizar estados: `LoadingState`, `EmptyState`, `ErrorState` em `src/components/ui/states/` para reuso em listagens.
-
----
-
-## Fase 8 — Qualidade automatizada
-
-- **ESLint**: regras adicionais — `@typescript-eslint/no-explicit-any`, `react-hooks/exhaustive-deps` (error), `no-restricted-imports` para bloquear `@/integrations/supabase/client` fora de `src/services/**`.
-- **Prettier**: já configurado; garantir formatação completa do repo.
-- **Vitest**: cobertura inicial mínima dos services (`tickets.service`, `notifications.service`) e dos helpers de `_shared`.
-- **Husky + lint-staged** opcional: lint+format em pre-commit.
-
----
-
-## Fase 9 — Limpeza final
-
-- Remover código morto identificado na Fase 0.
-- Apagar comentários obsoletos e `TODO` resolvidos.
-- Revisar `.lovable/plan.md` antigo e arquivar/atualizar.
-- Atualizar `README` com a nova estrutura de pastas.
-
----
-
-## Cronograma sugerido (ordem de execução)
-
-```text
-Fase 0 → Fase 1 → Fase 2 → Fase 3 → Fase 4 → Fase 5 → Fase 6 → Fase 7 → Fase 8 → Fase 9
-```
-
-Cada fase = 1 PR/commit. Validação manual da regressão entre fases (login, abrir chamado, comentar, notificações, monitor, dashboard).
-
-## Estrutura final esperada
-
-```text
-src/
-  components/         // UI genérica (shadcn + wrappers)
-  features/           // domínios (notifications, tickets, ...)
-    <feature>/components | hooks | services | types.ts
-  hooks/              // hooks transversais (use-current-user, use-mobile...)
-  hooks/queries/      // React Query por domínio
-  services/           // acesso a dados (Supabase) por domínio
-  lib/                // utilitários puros (errors, logger, query-keys, utils)
-  routes/             // composição fina + data fetching
-  integrations/       // clientes gerados (não editar)
-supabase/functions/
-  _shared/            // auth, http, logger, supabase-admin, email
-  <function>/index.ts // fino, delega para _shared
-```
-
-## Critérios de pronto
-
-- Nenhuma rota com `supabase.from(...)` direto.
-- Nenhum arquivo > 300 linhas em `routes/` ou `components/` (exceto gerados).
-- ESLint sem warnings; `tsc --noEmit` limpo com flags estritas.
-- Subsistema de notificações vive em `src/features/notifications` com hooks coesos.
-- Edge functions compartilham guard, cliente e respostas.
-
----
-
-**Pergunta para destravar a execução:** começo pela **Fase 0 + Fase 1** (diagnóstico + fundação) em um único ciclo, ou prefere que eu execute uma fase específica primeiro (ex.: Fase 4 — consolidação de notificações, que é onde há mais dor agora)?
+1. Migração cria as 3 novas tabelas com GRANTs + RLS admin-only.
+2. UI nova acessível apenas a `administrador`; demais perfis não veem o item de menu.
+3. Tentar executar `db-maintenance-run` sem `backup_id` válido retorna 400.
+4. Comando fora da whitelist é rejeitado no edge function (teste com payload manipulado).
+5. Após ANALYZE em tabela `tickets`, `pg_stat_user_tables.last_analyze` é atualizado e contagem de linhas é idêntica.
+6. Recomendação de índice gerada não cria nada até clique em "Criar índice".
+7. `CREATE INDEX CONCURRENTLY` usado por padrão.
+8. Smoke tests existentes (login, abrir chamado, notificação, e-mail) continuam passando.
