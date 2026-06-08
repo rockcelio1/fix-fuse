@@ -210,72 +210,125 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     mutationFn: async (body: string) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      // 1) Inserir comentário
-      const { data: inserted, error: commentError } = await supabase
-        .from("ticket_comments")
-        .insert({
-          ticket_id: ticketId!,
-          author_id: user.id,
-          body,
-        })
-        .select("id")
-        .single();
+      // Inserir comentário com retry tolerante a falhas transitórias de rede.
+      // "TypeError: Failed to fetch" geralmente indica perda momentânea de
+      // conectividade, refresh de token ou bloqueio por extensão do navegador.
+      const insertComment = async () => {
+        return await supabase
+          .from("ticket_comments")
+          .insert({
+            ticket_id: ticketId!,
+            author_id: user.id,
+            body,
+          })
+          .select("id")
+          .single();
+      };
 
-      if (commentError) {
-        // Registrar a falha no histórico para auditoria (best-effort)
-        await supabase.from("ticket_history").insert({
+      let inserted: { id: string } | null = null;
+      let commentError: any = null;
+      let lastNetworkError: any = null;
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const result = await insertComment();
+          commentError = result.error;
+          if (result.data) {
+            inserted = result.data as any;
+            break;
+          }
+          if (!commentError) break;
+          // erro estruturado do Postgres: não adianta tentar de novo
+          break;
+        } catch (networkErr: any) {
+          lastNetworkError = networkErr;
+          // Antes de tentar novamente, verifica se o comentário já foi gravado
+          // (evita duplicidade quando a request chegou ao servidor mas a resposta se perdeu).
+          try {
+            const { data: existing } = await supabase
+              .from("ticket_comments")
+              .select("id")
+              .eq("ticket_id", ticketId!)
+              .eq("author_id", user.id)
+              .eq("body", body)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (existing?.id) {
+              inserted = { id: existing.id };
+              lastNetworkError = null;
+              break;
+            }
+          } catch {
+            // ignorar; tentaremos novamente
+          }
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+            continue;
+          }
+        }
+      }
+
+      if (!inserted) {
+        const err = commentError || lastNetworkError;
+        // Registrar falha no histórico (best-effort)
+        supabase.from("ticket_history").insert({
           ticket_id: ticketId!,
           action: "comentario_falhou",
           actor_id: user.id,
           details: {
             message: "Falha ao adicionar comentário",
-            error_code: commentError.code,
-            error_message: commentError.message,
-            error_details: commentError.details ?? null,
-            error_hint: commentError.hint ?? null,
+            error_code: err?.code ?? null,
+            error_message: err?.message ?? String(err),
             author_id: user.id,
           },
-        });
+        }).then(() => {}, () => {});
+
+        const msg = err?.message || "";
         throw new Error(
-          commentError.message ||
-            "Não foi possível registrar o comentário. Verifique suas permissões."
+          msg.includes("Failed to fetch")
+            ? "Falha de conexão ao enviar o comentário. Verifique sua internet e tente novamente."
+            : msg || "Não foi possível registrar o comentário."
         );
       }
 
-      // 2) Registrar sucesso no histórico
-      const { error: historyError } = await supabase.from("ticket_history").insert({
-        ticket_id: ticketId!,
-        action: "comentario",
-        actor_id: user.id,
-        details: {
-          message: `Novo comentário adicionado por ${user.full_name || user.email}`,
-          author_id: user.id,
-          comment_id: inserted?.id ?? null,
-        },
-      });
-      if (historyError) {
+      // Registrar sucesso no histórico (best-effort, nunca derruba o fluxo)
+      try {
+        await supabase.from("ticket_history").insert({
+          ticket_id: ticketId!,
+          action: "comentario",
+          actor_id: user.id,
+          details: {
+            message: `Novo comentário adicionado por ${user.full_name || user.email}`,
+            author_id: user.id,
+            comment_id: inserted?.id ?? null,
+          },
+        });
+      } catch (historyError) {
         console.warn("[ticket] history insert falhou:", historyError);
       }
 
       return body;
     },
     onSuccess: () => {
-      // O e-mail para o autor do chamado é enviado automaticamente
-      // pelo trigger de banco `handle_comment_notification`, que
-      // também registra a auditoria do envio em ticket_history.
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
       toast.success("Comentário adicionado");
 
-      browserNotifications.notify(
-        "Nova Interação",
-        `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`
-      );
+      try {
+        browserNotifications.notify(
+          "Nova Interação",
+          `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`
+        );
+      } catch (e) {
+        // Notificação desktop é opcional; não deve afetar o fluxo.
+        console.warn("[ticket] browserNotifications falhou:", e);
+      }
     },
     onError: (err: any) => {
       console.error("[ticket] erro ao adicionar comentário:", err);
-      toast.error("Erro ao adicionar comentário: " + (err?.message || "desconhecido"));
+      toast.error(err?.message || "Erro ao adicionar comentário");
     },
   });
 
