@@ -92,11 +92,31 @@ export function useNotificationSystem() {
     setSettings(prev => ({ ...prev, ...newSettings }));
   };
 
+  const setSoundEnabled = useCallback(async (enabled: boolean) => {
+    if (!user?.id) return;
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ notification_sound_enabled: enabled } as any)
+        .eq('id', user.id);
+      if (error) throw error;
+      if (!enabled) audioSynth.stopAll();
+      toast.success(enabled ? 'Som de notificação ativado.' : 'Som de notificação silenciado.');
+      // O hook useCurrentUser reflete na próxima sessão; força refresh leve aqui:
+      setTimeout(() => window.dispatchEvent(new Event('profile:refresh')), 100);
+    } catch (err: any) {
+      console.error('Erro ao salvar preferência de som:', err);
+      toast.error('Não foi possível salvar a preferência de som.');
+    }
+  }, [user?.id]);
+
   return {
     settings: effectiveSettings,
     updateSettings,
     playNotificationSound,
     stopAllSounds,
     locked,
+    soundEnabled: userSoundEnabled,
+    setSoundEnabled,
   };
 }
