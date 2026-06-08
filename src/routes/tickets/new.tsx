@@ -288,6 +288,14 @@ export default function NewTicketPage() {
       const phoneFull = `(27) ${values.phone}`;
       const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
+      // Garante um client_request_id para esta tentativa de submissão
+      if (!clientRequestIdRef.current) {
+        clientRequestIdRef.current =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
+
       const { data, error } = await supabase.rpc("create_ticket_with_notification", {
         p_title: values.title,
         p_description: description,
@@ -301,8 +309,13 @@ export default function NewTicketPage() {
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
         p_requester_phone: phoneFull,
-      });
+        p_client_request_id: clientRequestIdRef.current,
+      } as any);
       if (error) throw error;
+      if ((data as any)?.deduplicated) {
+        toast.info("Já havíamos registrado esse chamado — abrindo o existente.");
+      }
+
 
       // Atualiza perfil com dados persistentes e últimos títulos
       const nextTitles = [
