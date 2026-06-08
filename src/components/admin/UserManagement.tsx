@@ -87,7 +87,7 @@ export function UserManagement() {
   const [editForm, setEditForm] = useState({ full_name: "", phone: "", job_title: "", status: "active", role: "solicitante" });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
-  const [newPasswordManual, setNewPasswordManual] = useState("@@@123a");
+  const [newPasswordManual, setNewPasswordManual] = useState("@@@123Ab");
   const [forceChangeManual, setForceChangeManual] = useState(true);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [auditFilterPasswordOnly, setAuditFilterPasswordOnly] = useState(false);
@@ -99,7 +99,7 @@ export function UserManagement() {
   const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
   const [bulkSelectedRole, setBulkSelectedRole] = useState<string>("");
   const [isBulkResetPasswordOpen, setIsBulkResetPasswordOpen] = useState(false);
-  const [bulkResetPassword, setBulkResetPassword] = useState("@@@123a");
+  const [bulkResetPassword, setBulkResetPassword] = useState("@@@123Ab");
   const [bulkResetForceChange, setBulkResetForceChange] = useState(true);
   const [isBulkConfirmEmailOpen, setIsBulkConfirmEmailOpen] = useState(false);
   const [isBulkBlockOpen, setIsBulkBlockOpen] = useState(false);
