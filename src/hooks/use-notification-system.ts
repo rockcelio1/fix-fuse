@@ -101,6 +101,21 @@ export function useNotificationSystem() {
         .eq('id', user.id);
       if (error) throw error;
       if (!enabled) audioSynth.stopAll();
+
+      // Auditoria: registra a mudança da preferência de som para rastreabilidade no backend.
+      try {
+        await supabase.from('user_audit_logs').insert({
+          user_id: user.id,
+          created_by: user.id,
+          action: enabled ? 'notification_sound_enabled' : 'notification_sound_disabled',
+          description: enabled
+            ? 'Usuário ativou o som de notificação do chamado.'
+            : 'Usuário desativou o som de notificação do chamado.',
+        } as any);
+      } catch (auditErr) {
+        console.warn('Falha ao registrar auditoria de preferência de som:', auditErr);
+      }
+
       toast.success(enabled ? 'Som de notificação ativado.' : 'Som de notificação silenciado.');
       // O hook useCurrentUser reflete na próxima sessão; força refresh leve aqui:
       setTimeout(() => window.dispatchEvent(new Event('profile:refresh')), 100);
