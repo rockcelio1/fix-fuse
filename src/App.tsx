@@ -51,6 +51,7 @@ const EmailSettingsPage = safeLazy(() => import("./routes/admin.email-settings.t
 const EmailLogsPage = safeLazy(() => import("./routes/admin.email-logs.tsx"));
 const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
 const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
+const DatabaseHealthPage = safeLazy(() => import("./routes/admin.database-health.tsx"));
 const ConsistencyPage = safeLazy(() => import("./routes/admin.consistency.tsx"));
 const ForgotPasswordPage = safeLazy(() => import("./routes/forgot-password.tsx"));
 const ResetPasswordPage = safeLazy(() => import("./routes/reset-password.tsx"));
