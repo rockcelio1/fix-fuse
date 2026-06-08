@@ -119,6 +119,10 @@ export default function NewTicketPage() {
   // Idempotência: client_request_id da sessão atual (gerado pela IA ou no submit manual).
   // Permite ao backend deduplicar caso o usuário clique "Abrir chamado" mais de uma vez.
   const clientRequestIdRef = useRef<string | null>(null);
+  // Subcategoria pendente vinda da IA (aplicada após o carregamento das subcategorias)
+  const [pendingSubcategoryId, setPendingSubcategoryId] = useState<string | null>(null);
+  const [subcategoryOpen, setSubcategoryOpen] = useState(false);
+  const [pulseSubcategory, setPulseSubcategory] = useState(false);
 
 
   useEffect(() => {
@@ -410,7 +414,16 @@ export default function NewTicketPage() {
     toast.error(firstMsg || "Verifique os campos destacados em vermelho.");
   };
 
-  const handleAIApproval = (data: { title: string; description: string; clientRequestId: string; source: "ai_summary" | "ai_fallback" }) => {
+  const handleAIApproval = (data: {
+    title: string;
+    description: string;
+    clientRequestId: string;
+    source: "ai_summary" | "ai_fallback";
+    categoryId?: string;
+    subcategoryId?: string;
+    categoryName?: string;
+    subcategoryName?: string;
+  }) => {
     if (hasPendingEvaluation) {
       toast.error("Erro ao abrir chamado: Você possui um chamado pendente de avaliação. Por favor, avalie o chamado anterior antes de abrir um novo.");
       return;
@@ -426,13 +439,51 @@ export default function NewTicketPage() {
       .replace(/^Falha na IA\.$/i, "");
 
     form.setValue("problem_description", cleanDescription);
+
+    // Pré-seleciona categoria sugerida pela IA. A subcategoria é aplicada após o
+    // carregamento da lista (useEffect abaixo), e o campo pisca em laranja para o
+    // usuário confirmar.
+    if (data.categoryId) {
+      form.setValue("category_id", data.categoryId, { shouldValidate: true });
+      if (data.subcategoryId) {
+        setPendingSubcategoryId(data.subcategoryId);
+      }
+    }
+
     setShowForm(true);
     toast.info(
       data.source === "ai_fallback"
         ? "A IA oscilou, mas o formulário foi liberado. Confira os campos antes de enviar."
+        : data.subcategoryId
+        ? "Formulário liberado. Confirme a subcategoria destacada em laranja."
         : "Formulário liberado. Por favor, preencha os detalhes."
     );
   };
+
+  // Aplica a subcategoria sugerida pela IA assim que a lista carrega, abre o select
+  // e dispara o pisca-pisca laranja por alguns segundos para chamar a atenção do usuário.
+  useEffect(() => {
+    if (!pendingSubcategoryId) return;
+    if (!subcategories || subcategories.length === 0) return;
+    const exists = subcategories.some((s: any) => s.id === pendingSubcategoryId);
+    if (!exists) {
+      setPendingSubcategoryId(null);
+      return;
+    }
+    form.setValue("subcategory_id", pendingSubcategoryId, { shouldValidate: true });
+    setPulseSubcategory(true);
+    // Abre o select e rola até o campo para o usuário confirmar
+    setTimeout(() => {
+      const el = document.getElementById("field-subcategory-trigger");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setSubcategoryOpen(true);
+    }, 300);
+    setPendingSubcategoryId(null);
+    // Mantém o destaque laranja por 6s
+    const t = setTimeout(() => setPulseSubcategory(false), 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subcategories, pendingSubcategoryId]);
 
 
   const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
@@ -946,19 +997,42 @@ export default function NewTicketPage() {
                         name="subcategory_id"
                         render={({ field, fieldState }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                            <FormLabel
+                              className={cn(
+                                "text-xs font-bold uppercase opacity-70",
+                                pulseSubcategory && "text-orange-600 opacity-100"
+                              )}
+                            >
                               Subcategoria <span className="text-destructive">*</span>
+                              {pulseSubcategory && (
+                                <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
+                                  ← Confirme a sugestão da IA
+                                </span>
+                              )}
                             </FormLabel>
                             <Select
                               onValueChange={(v) => {
                                 field.onChange(v);
+                                setPulseSubcategory(false);
                                 focusNext("field-problem-description", 200);
                               }}
                               value={field.value}
                               disabled={!selectedCategory}
+                              open={subcategoryOpen}
+                              onOpenChange={(o) => {
+                                setSubcategoryOpen(o);
+                                if (!o) setPulseSubcategory(false);
+                              }}
                             >
                               <FormControl>
-                                <SelectTrigger id="field-subcategory-trigger" className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger
+                                  id="field-subcategory-trigger"
+                                  className={cn(
+                                    fieldState.invalid && errorRing,
+                                    pulseSubcategory &&
+                                      "border-orange-500 ring-2 ring-orange-500/70 animate-pulse focus-visible:ring-orange-500"
+                                  )}
+                                >
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>

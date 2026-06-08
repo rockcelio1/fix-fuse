@@ -17,8 +17,20 @@ interface Message {
 }
 
 interface TicketAIConsultantProps {
-  onApproval?: (data: { title: string; description: string; clientRequestId: string; source: "ai_summary" | "ai_fallback" }) => void;
+  onApproval?: (data: {
+    title: string;
+    description: string;
+    clientRequestId: string;
+    source: "ai_summary" | "ai_fallback";
+    categoryId?: string;
+    subcategoryId?: string;
+    categoryName?: string;
+    subcategoryName?: string;
+  }) => void;
 }
+
+interface CategoryRow { id: string; name: string }
+interface SubcategoryRow { id: string; name: string; category_id: string }
 
 export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
 
@@ -44,8 +56,17 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [beepSound, setBeepSound] = useState("notification");
   const [lastInteraction, setLastInteraction] = useState(Date.now());
   const [isWarningSent, setIsWarningSent] = useState(false);
-  const [summaryData, setSummaryData] = useState<{ title: string; description: string } | null>(null);
+  const [summaryData, setSummaryData] = useState<{
+    title: string;
+    description: string;
+    categoryId?: string;
+    subcategoryId?: string;
+    categoryName?: string;
+    subcategoryName?: string;
+  } | null>(null);
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
+  const [categoriesList, setCategoriesList] = useState<CategoryRow[]>([]);
+  const [subcategoriesList, setSubcategoriesList] = useState<SubcategoryRow[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Idempotência: um único client_request_id por sessão do consultor — qualquer caminho
@@ -57,7 +78,17 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   );
   const approvalSentRef = useRef(false);
   const fireApproval = useCallback(
-    (payload: { title: string; description: string }, source: "ai_summary" | "ai_fallback") => {
+    (
+      payload: {
+        title: string;
+        description: string;
+        categoryId?: string;
+        subcategoryId?: string;
+        categoryName?: string;
+        subcategoryName?: string;
+      },
+      source: "ai_summary" | "ai_fallback"
+    ) => {
       if (approvalSentRef.current) return;
       approvalSentRef.current = true;
       onApproval?.({ ...payload, clientRequestId: clientRequestIdRef.current, source });
@@ -90,7 +121,16 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setBeepSound(data.beep_sound ?? "notification");
       }
     };
+    const loadCategories = async () => {
+      const [{ data: cats }, { data: subs }] = await Promise.all([
+        supabase.from("ticket_categories").select("id, name").order("name"),
+        supabase.from("ticket_subcategories").select("id, name, category_id").order("name"),
+      ]);
+      if (cats) setCategoriesList(cats as CategoryRow[]);
+      if (subs) setSubcategoriesList(subs as SubcategoryRow[]);
+    };
     loadAISettings();
+    loadCategories();
   }, []);
 
   useEffect(() => {
@@ -201,11 +241,35 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     setLastInteraction(Date.now());
     setIsWarningSent(false);
     try {
+      // Monta o catálogo de categorias/subcategorias para a IA classificar
+      const catalog = categoriesList
+        .map((c) => {
+          const subs = subcategoriesList
+            .filter((s) => s.category_id === c.id)
+            .map((s) => `- ${s.name}`)
+            .join("\n");
+          return `* ${c.name}\n${subs || "- (sem subcategorias)"}`;
+        })
+        .join("\n");
+
+      const systemPrompt = `Você é o assistente técnico da FACOM. Objetivo: Fazer uma triagem.
+1. Se o problema for simples, tente resolver.
+2. Se o problema exigir um técnico, gere um resumo e inclua [SOLICITAR_APROVACAO] seguido EXATAMENTE no formato:
+Título: <título curto>
+Categoria: <nome exato da categoria escolhida>
+Subcategoria: <nome exato da subcategoria que melhor se enquadra>
+Descrição: <descrição detalhada>
+
+Use OBRIGATORIAMENTE uma categoria e subcategoria do catálogo abaixo (copie o nome exatamente). Se nenhuma subcategoria parecer adequada, escolha a mais próxima — o usuário poderá ajustar.
+
+CATÁLOGO:
+${catalog}`;
+
       const { data, error } = await supabase.functions.invoke("chat-with-ai", {
-        body: { 
+        body: {
           message: userMessage,
           history: messages.slice(-10),
-          systemPrompt: `Você é o assistente técnico da FACOM. Objetivo: Fazer uma triagem. 1. Se o problema for simples, tente resolver. 2. Se o problema exigir um técnico, gere um resumo e inclua [SOLICITAR_APROVACAO] seguido do resumo.`
+          systemPrompt,
         }
       });
       if (error) throw error;
@@ -216,10 +280,39 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         const assistantText = parts[0].trim();
         const summary = parts[1].trim();
         setMessages(prev => [...prev, { role: "assistant", content: assistantText || "Entendido. Preparei um resumo do seu chamado para aprovação:" }]);
-        const lines = summary.split("\n");
-        const title = lines[0].replace(/Título:|Assunto:/i, "").trim() || userMessage.slice(0, 50);
-        const description = summary.replace(/^Título:.*\n?/i, "").trim() || userMessage;
-        setSummaryData({ title, description });
+
+        const extract = (label: string) => {
+          const m = summary.match(new RegExp(`^\\s*${label}\\s*:\\s*(.+)$`, "im"));
+          return m?.[1]?.trim() || "";
+        };
+        const title = extract("T[íi]tulo") || extract("Assunto") || userMessage.slice(0, 50);
+        const categoryName = extract("Categoria");
+        const subcategoryName = extract("Subcategoria");
+        const descriptionRaw = extract("Descri[çc][ãa]o");
+        const description = descriptionRaw || summary
+          .replace(/^\s*(T[íi]tulo|Assunto|Categoria|Subcategoria|Descri[çc][ãa]o)\s*:.*$/gim, "")
+          .trim() || userMessage;
+
+        // Mapeia nomes -> IDs (case-insensitive, com fallback por includes)
+        const norm = (s: string) => s.toLowerCase().trim();
+        const matchedCategory = categoriesList.find(
+          (c) => norm(c.name) === norm(categoryName)
+        ) || categoriesList.find((c) => categoryName && norm(c.name).includes(norm(categoryName)));
+        const candidateSubs = matchedCategory
+          ? subcategoriesList.filter((s) => s.category_id === matchedCategory.id)
+          : subcategoriesList;
+        const matchedSubcategory = candidateSubs.find(
+          (s) => norm(s.name) === norm(subcategoryName)
+        ) || candidateSubs.find((s) => subcategoryName && norm(s.name).includes(norm(subcategoryName)));
+
+        setSummaryData({
+          title,
+          description,
+          categoryId: matchedCategory?.id,
+          subcategoryId: matchedSubcategory?.id,
+          categoryName: matchedCategory?.name,
+          subcategoryName: matchedSubcategory?.name,
+        });
         setShowApprovalDialog(true);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
@@ -301,6 +394,16 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
               <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Título Sugerido</p>
               <p className="font-bold text-lg">{summaryData?.title}</p>
             </div>
+            {(summaryData?.categoryName || summaryData?.subcategoryName) && (
+              <div className="bg-orange-500/10 p-4 rounded-xl border border-orange-500/30">
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Classificação Sugerida</p>
+                <p className="text-sm font-bold">
+                  {summaryData?.categoryName || "—"}
+                  {summaryData?.subcategoryName ? ` › ${summaryData.subcategoryName}` : ""}
+                </p>
+                <p className="text-[10px] mt-1 opacity-70">Você poderá confirmar a subcategoria no formulário.</p>
+              </div>
+            )}
             <div className="bg-muted/30 p-4 rounded-xl border border-border/50">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Resumo das Suas Falas</p>
               <div className="text-sm leading-relaxed whitespace-pre-line">{summaryData?.description}</div>
