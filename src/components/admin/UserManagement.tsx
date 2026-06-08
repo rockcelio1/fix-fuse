@@ -655,7 +655,7 @@ export function UserManagement() {
 
 
 
-  const { data: auditLogs } = useQuery({
+  const { data: auditLogs, refetch: refetchAudit } = useQuery({
     queryKey: ["user_audit", selectedUser?.id],
     queryFn: async () => {
       if (!selectedUser) return [];
@@ -665,10 +665,29 @@ export function UserManagement() {
         .eq("user_id", selectedUser.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+
+      const adminIds = Array.from(
+        new Set((data || []).map((l: any) => l.created_by).filter(Boolean))
+      );
+      let adminMap: Record<string, { full_name: string | null; email: string | null }> = {};
+      if (adminIds.length > 0) {
+        const { data: admins } = await supabase
+          .from("profiles")
+          .select("id, full_name, email")
+          .in("id", adminIds);
+        adminMap = Object.fromEntries(
+          (admins || []).map((a: any) => [a.id, { full_name: a.full_name, email: a.email }])
+        );
+      }
+      return (data || []).map((l: any) => ({
+        ...l,
+        admin_name: l.created_by ? (adminMap[l.created_by]?.full_name || adminMap[l.created_by]?.email || "Administrador") : "Sistema",
+        admin_email: l.created_by ? adminMap[l.created_by]?.email : null,
+      }));
     },
     enabled: !!selectedUser && isAuditOpen,
   });
+
 
   const handleUpdateStatus = async (userId: string, status: string) => {
     try {
