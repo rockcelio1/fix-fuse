@@ -1396,39 +1396,82 @@ export function UserManagement() {
                       toast.error("A senha deve ter ao menos 6 caracteres.");
                       return;
                     }
+                    const { data: { user: adminUser } } = await supabase.auth.getUser();
+                    const adminId = adminUser?.id ?? null;
+                    const targetId = selectedUser.id;
+                    const targetLabel = selectedUser.full_name || selectedUser.email || targetId;
+                    let success = false;
+                    let errorMessage: string | null = null;
+
                     try {
                       const { data, error } = await supabase.functions.invoke("auth-v2", {
                         body: { 
                           action: "reset-user-password", 
-                          userId: selectedUser.id, 
+                          userId: targetId, 
                           newPassword: newPasswordManual, 
                           forcePasswordChange: forceChangeManual 
                         },
                       });
                       if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
 
-                      // Garante a sincronização da tarja "Trocar Senha" com a opção marcada/desmarcada,
-                      // mesmo que a edge function falhe em propagar o valor.
-                      await supabase
+                      // Sincroniza imediatamente force_password_change no perfil para refletir
+                      // a escolha do administrador na tarja "Trocar Senha".
+                      const { error: profileError } = await supabase
                         .from("profiles")
-                        .update({ force_password_change: forceChangeManual })
-                        .eq("id", selectedUser.id);
+                        .update({
+                          force_password_change: forceChangeManual,
+                          updated_at: new Date().toISOString(),
+                        })
+                        .eq("id", targetId);
+                      if (profileError) throw profileError;
+
+                      success = true;
 
                       toast.success(
                         forceChangeManual
-                          ? "Senha redefinida. A tarja 'Trocar Senha' permanecerá até o próximo login."
-                          : "Senha redefinida. A tarja 'Trocar Senha' foi removida deste usuário."
+                          ? `Senha redefinida para ${targetLabel}. A tarja "Trocar Senha" foi mantida — o usuário precisará trocar a senha no próximo login.`
+                          : `Senha redefinida para ${targetLabel}. A tarja "Trocar Senha" foi removida e a troca obrigatória no próximo login foi desativada.`,
+                        { duration: 6000 }
                       );
                       setIsResettingPassword(false);
                       setIsDetailsOpen(false);
                       await refetch();
                     } catch (e: any) {
-                      toast.error(e.message);
+                      errorMessage = e?.message || "Erro desconhecido ao redefinir senha.";
+                      toast.error(errorMessage);
+                    } finally {
+                      // Auditoria: registra a redefinição de senha e o estado da exigência de troca.
+                      try {
+                        await supabase.from("user_audit_logs").insert([
+                          {
+                            user_id: targetId,
+                            created_by: adminId,
+                            action: success ? "admin_password_reset_success" : "admin_password_reset_failed",
+                            description: success
+                              ? `Administrador redefiniu a senha de ${targetLabel}.`
+                              : `Falha ao redefinir a senha de ${targetLabel}: ${errorMessage}`,
+                          },
+                          {
+                            user_id: targetId,
+                            created_by: adminId,
+                            action: forceChangeManual
+                              ? "force_password_change_enabled"
+                              : "force_password_change_disabled",
+                            description: forceChangeManual
+                              ? `Exigência de troca de senha no próximo login ATIVADA para ${targetLabel}.`
+                              : `Exigência de troca de senha no próximo login DESATIVADA para ${targetLabel} (tarja removida).`,
+                          },
+                        ]);
+                      } catch {
+                        // Auditoria nunca deve bloquear o fluxo principal.
+                      }
                     }
                   }}
                 >
                   Confirmar Redefinição
                 </Button>
+
+
 
               </>
             ) : !isEditing ? (
