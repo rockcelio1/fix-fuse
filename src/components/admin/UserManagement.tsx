@@ -154,7 +154,7 @@ export function UserManagement() {
   const [newUser, setNewUser] = useState({
     full_name: "",
     email: "",
-    password: "@@@123a",
+    password: "@@@123Ab",
     role: "solicitante"
   });
 
@@ -219,7 +219,7 @@ export function UserManagement() {
 
       toast.success("Usuário criado com sucesso!");
       setIsCreateDialogOpen(false);
-      setNewUser({ full_name: "", email: "", password: "@@@123a", role: "solicitante" });
+      setNewUser({ full_name: "", email: "", password: "@@@123Ab", role: "solicitante" });
       refetch();
     } catch (error: any) {
       toast.error(error.message);
@@ -1217,7 +1217,7 @@ export function UserManagement() {
                           )}
                           <DropdownMenuItem onClick={() => {
                             setSelectedUser(user);
-                            setNewPasswordManual("@@@123a");
+                            setNewPasswordManual("@@@123Ab");
                             setForceChangeManual(true);
                             setIsResettingPassword(true);
                             setIsDetailsOpen(true);
@@ -1877,7 +1877,7 @@ export function UserManagement() {
             </div>
             <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
               <Lock className="h-4 w-4 shrink-0" />
-              <p>A senha padrão será <strong>@@@123a</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
+              <p>A senha padrão será <strong>@@@123Ab</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
             </div>
           </div>
           <DialogFooter>
@@ -1956,7 +1956,7 @@ export function UserManagement() {
                 disabled={isBulkProcessing || bulkProgress.done}
               />
               <p className="text-xs text-muted-foreground">
-                Sugestão padrão: <strong>@@@123a</strong>. A senha deve ter no mínimo 6 caracteres.
+                Sugestão padrão: <strong>@@@123Ab</strong>. A senha deve ter no mínimo 6 caracteres.
               </p>
             </div>
             <div className="flex items-center gap-2">
