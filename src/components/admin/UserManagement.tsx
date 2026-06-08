@@ -1406,10 +1406,22 @@ export function UserManagement() {
                         },
                       });
                       if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
-                      toast.success("Senha redefinida com sucesso.");
+
+                      // Garante a sincronização da tarja "Trocar Senha" com a opção marcada/desmarcada,
+                      // mesmo que a edge function falhe em propagar o valor.
+                      await supabase
+                        .from("profiles")
+                        .update({ force_password_change: forceChangeManual })
+                        .eq("id", selectedUser.id);
+
+                      toast.success(
+                        forceChangeManual
+                          ? "Senha redefinida. A tarja 'Trocar Senha' permanecerá até o próximo login."
+                          : "Senha redefinida. A tarja 'Trocar Senha' foi removida deste usuário."
+                      );
                       setIsResettingPassword(false);
                       setIsDetailsOpen(false);
-                      refetch();
+                      await refetch();
                     } catch (e: any) {
                       toast.error(e.message);
                     }
@@ -1417,6 +1429,7 @@ export function UserManagement() {
                 >
                   Confirmar Redefinição
                 </Button>
+
               </>
             ) : !isEditing ? (
               <>
