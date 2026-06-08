@@ -416,9 +416,9 @@ export default function NotificacoesPage() {
             <Bell className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Central de Notificações</h1>
+            <h1 className="text-2xl font-black tracking-tight">Central de Alertas · Mensagens</h1>
             <p className="text-sm text-muted-foreground">
-              {items.length} total · {unreadCount} não lidas
+              {items.length} total · {unreadCount} não lidas · cada mensagem só é removida após ser clicada e lida
               {reduceMotion && " · modo sem animação"}
             </p>
           </div>
