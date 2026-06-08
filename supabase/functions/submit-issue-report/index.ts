@@ -34,9 +34,23 @@ serve(async (req) => {
     const description = cleanText(body.description, 3000);
     const reportType = cleanText(body.report_type, 80) || "erro_sistema";
     const priority = VALID_PRIORITIES.has(body.priority) ? body.priority : "media";
+    const clientRequestId = isUuid(body.client_request_id) ? body.client_request_id : null;
 
     if (title.length < 5) return json({ success: false, error: "Informe um título com pelo menos 5 caracteres." }, 400);
     if (wordCount(description) < 10) return json({ success: false, error: "Descreva o problema com pelo menos 10 palavras." }, 400);
+
+    // Idempotência: se já existe relato com esse client_request_id para este usuário, devolve-o
+    if (clientRequestId) {
+      const { data: existing } = await supabase
+        .from("system_issue_reports")
+        .select("id")
+        .eq("reporter_user_id", user.id)
+        .eq("client_request_id", clientRequestId)
+        .maybeSingle();
+      if (existing?.id) {
+        return json({ success: true, reportId: existing.id, deduplicated: true }, 200);
+      }
+    }
 
     const profile = await getProfile(supabase, user.id);
     const reportPayload = {
@@ -57,14 +71,35 @@ serve(async (req) => {
       operating_system: cleanText(body.operating_system, 80) || null,
       screen_resolution: cleanText(body.screen_resolution, 40) || null,
       app_version: cleanText(body.app_version, 40) || null,
+      client_request_id: clientRequestId,
     };
 
-    const { data: report, error: insertError } = await supabase
-      .from("system_issue_reports")
-      .insert(reportPayload)
-      .select("id")
-      .single();
-    if (insertError || !report) throw insertError ?? new Error("Falha ao criar relato.");
+    let report: { id: string } | null = null;
+    {
+      const { data, error: insertError } = await supabase
+        .from("system_issue_reports")
+        .insert(reportPayload)
+        .select("id")
+        .single();
+      if (insertError) {
+        // Conflito de idempotência (race condition): recupera o existente
+        if (clientRequestId && (insertError.code === "23505" || /duplicate key/i.test(insertError.message))) {
+          const { data: existing } = await supabase
+            .from("system_issue_reports")
+            .select("id")
+            .eq("reporter_user_id", user.id)
+            .eq("client_request_id", clientRequestId)
+            .maybeSingle();
+          if (existing?.id) {
+            return json({ success: true, reportId: existing.id, deduplicated: true }, 200);
+          }
+        }
+        throw insertError;
+      }
+      report = data;
+    }
+    if (!report) throw new Error("Falha ao criar relato.");
+
 
     await Promise.allSettled([
       supabase.from("system_issue_report_history").insert({
