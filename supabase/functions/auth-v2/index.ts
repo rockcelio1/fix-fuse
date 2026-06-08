@@ -306,6 +306,16 @@ serve(async (req) => {
 
       const emailResult = await sendEmail(supabaseClient, email, profile.full_name, otp, profile.id);
 
+      await logAuthAuditEvent(supabaseClient, {
+        userId: profile.id,
+        action: "verification_code_requested",
+        email: normalizedEmail,
+        emailSent: emailResult.success,
+        req,
+      });
+
+
+
       return new Response(JSON.stringify({
         success: emailResult.success,
         emailSent: emailResult.success,
