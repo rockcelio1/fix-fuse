@@ -74,6 +74,10 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
+  // Idempotência: um UUID por tentativa de envio. Reaproveitado em retries da mesma submissão,
+  // resetado após sucesso ou ao fechar o modal.
+  const clientRequestIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
 
   const wordCount = useMemo(
     () => description.trim().split(/\s+/).filter(Boolean).length,
@@ -89,6 +93,7 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
     setTitle("");
     setDescription("");
     setFiles([]);
+    clientRequestIdRef.current = null;
   };
 
   const addFiles = (incoming: FileList | File[]) => {
@@ -118,7 +123,17 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
 
   const handleSubmit = async () => {
     if (!canSubmit || !user) return;
+    // Guarda contra duplo clique mesmo antes do estado React atualizar
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setSubmitting(true);
+    // Gera (ou reaproveita) ID idempotente
+    if (!clientRequestIdRef.current) {
+      clientRequestIdRef.current =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
     try {
       const filesToUpload = [...files];
       const ctx = {
@@ -139,6 +154,7 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
         operating_system: detectOS(),
         screen_resolution: `${window.screen.width}x${window.screen.height}`,
         app_version: (import.meta as any).env?.VITE_APP_VERSION || "1.0.0",
+        client_request_id: clientRequestIdRef.current,
       };
 
       const { data, error } = await supabase.functions.invoke("submit-issue-report", {
@@ -154,19 +170,23 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
         uploadAttachmentsInBackground(user.id, data.reportId, filesToUpload);
       }
 
-
       toast.success("Obrigado por contribuir com o bom funcionamento do sistema.", {
-        description: "Seu relato foi enviado para a equipe responsável e será analisado o mais breve possível.",
+        description: data.deduplicated
+          ? "Já havíamos recebido esse relato — não geramos uma duplicata."
+          : "Seu relato foi enviado para a equipe responsável e será analisado o mais breve possível.",
       });
       reset();
       onOpenChange(false);
     } catch (e: any) {
       console.error(e);
       toast.error("Não foi possível enviar o relato.", { description: e.message || "Falha de conexão" });
+      // Mantém o clientRequestId para que um retry imediato não duplique o registro
     } finally {
       setSubmitting(false);
+      inFlightRef.current = false;
     }
   };
+
 
   const uploadAttachmentsInBackground = async (userId: string, reportId: string, selectedFiles: File[]) => {
     try {
