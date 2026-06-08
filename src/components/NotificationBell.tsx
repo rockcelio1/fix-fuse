@@ -181,7 +181,7 @@ export function NotificationBell() {
         const now = Date.now();
         let triggered = false;
         for (const n of data || []) {
-          const minutes = pickIntervalMinutes(n, intervals);
+          const minutes = intervals.enabled ? pickIntervalMinutes(n, intervals) : 5;
           const baseline = lastAlertedRef.current[n.id] || new Date(n.created_at || Date.now()).getTime();
           if (now - baseline >= minutes * 60 * 1000) {
             lastAlertedRef.current[n.id] = now;
