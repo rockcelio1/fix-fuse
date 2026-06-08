@@ -1012,3 +1012,130 @@ function StatCard({
     </Card>
   );
 }
+
+function ActiveRunCard({ run }: { run: any }) {
+  const targeted: string[] = (run?.report_json?.tables_targeted as string[]) ?? [];
+  const progressLog: any[] = (run?.report_json?.progress_log as any[]) ?? [];
+  const completedTables = (run?.tables_analyzed ?? []).length + (run?.tables_vacuumed ?? []).length;
+  const total = Math.max(targeted.length, completedTables, 1);
+  const pct = run.status === "running"
+    ? Math.min(99, Math.round((completedTables / total) * 100))
+    : 100;
+  const startedAt = run.started_at ? new Date(run.started_at) : null;
+  const finishedAt = run.finished_at ? new Date(run.finished_at) : null;
+  const elapsedMs = (finishedAt ?? new Date()).getTime() - (startedAt?.getTime() ?? Date.now());
+  const elapsed = `${Math.floor(elapsedMs / 1000)}s`;
+  const correlationId = run?.report_json?.correlation_id;
+
+  return (
+    <Card className="border-primary/40 bg-primary/5">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          {run.status === "running" ? (
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          ) : (
+            <ShieldCheck className="h-4 w-4 text-green-600" />
+          )}
+          {run.status === "running" ? "VACUUM ANALYZE em execução" : "VACUUM ANALYZE concluído"}
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Início: {startedAt ? format(startedAt, "dd/MM HH:mm:ss", { locale: ptBR }) : "—"} •
+          {finishedAt ? ` Fim: ${format(finishedAt, "dd/MM HH:mm:ss", { locale: ptBR })} • Duração: ${elapsed}` : ` Decorrido: ${elapsed}`}
+          {correlationId ? ` • ID: ${correlationId.slice(0, 8)}` : ""}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>{completedTables} de {targeted.length || total} tabelas processadas</span>
+          <span className="text-primary">{pct}%</span>
+        </div>
+        <Progress value={pct} className="h-2" />
+        <div className="rounded-md bg-background/60 border border-border/50 p-2 max-h-40 overflow-auto font-mono text-[11px] space-y-0.5">
+          {progressLog.length === 0 && <p className="text-muted-foreground">Aguardando primeiro log…</p>}
+          {progressLog.slice(-20).map((line, i) => (
+            <div key={i} className="flex gap-2">
+              <span className="text-muted-foreground shrink-0">
+                {line.ts ? format(new Date(line.ts), "HH:mm:ss") : "--:--:--"}
+              </span>
+              <span className={line.level === "error" ? "text-destructive" : line.level === "warn" ? "text-facom-yellow" : ""}>
+                {line.msg}
+              </span>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AuditTab({ entries, loading, onRefresh }: { entries: any[]; loading: boolean; onRefresh: () => void }) {
+  const statusVariant = (s: string) => {
+    if (s === "succeeded") return "default" as const;
+    if (s === "failed") return "destructive" as const;
+    if (s === "forbidden") return "destructive" as const;
+    return "secondary" as const;
+  };
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Auditoria de manutenção e exportação</CardTitle>
+          <CardDescription>Últimas 200 execuções com correlação, parâmetros e resultado.</CardDescription>
+        </div>
+        <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+          Atualizar
+        </Button>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Quando</TableHead>
+              <TableHead>Operação</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Quem iniciou</TableHead>
+              <TableHead>CorrelationId</TableHead>
+              <TableHead>Duração</TableHead>
+              <TableHead>Parâmetros / Resultado</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map((a) => (
+              <TableRow key={a.id}>
+                <TableCell className="text-xs whitespace-nowrap">
+                  {a.started_at ? format(new Date(a.started_at), "dd/MM HH:mm:ss", { locale: ptBR }) : "—"}
+                </TableCell>
+                <TableCell className="text-xs font-mono">{a.operation}</TableCell>
+                <TableCell>
+                  <Badge variant={statusVariant(a.status)} className={a.status === "succeeded" ? "bg-green-600" : ""}>
+                    {a.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-xs font-mono">{a.initiated_by ? String(a.initiated_by).slice(0, 8) : "—"}</TableCell>
+                <TableCell className="text-xs font-mono">{a.correlation_id ? a.correlation_id.slice(0, 12) : "—"}</TableCell>
+                <TableCell className="text-xs">{a.duration_ms != null ? `${a.duration_ms} ms` : "—"}</TableCell>
+                <TableCell className="text-xs max-w-[420px]">
+                  <details>
+                    <summary className="cursor-pointer text-muted-foreground">ver detalhes</summary>
+                    <pre className="mt-1 whitespace-pre-wrap break-all text-[10px]">
+{JSON.stringify({ params: a.params, result: a.result, error: a.error_message }, null, 2)}
+                    </pre>
+                  </details>
+                </TableCell>
+              </TableRow>
+            ))}
+            {entries.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                  {loading ? "Carregando…" : "Nenhum registro de auditoria ainda."}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}
+
