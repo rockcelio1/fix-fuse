@@ -546,6 +546,10 @@ export default function DatabaseHealthPage() {
         </AlertDescription>
       </Alert>
 
+      {activeRun && (
+        <ActiveRunCard run={activeRun} />
+      )}
+
       <Tabs defaultValue="overview" className="w-full">
         <TabsList>
           <TabsTrigger value="overview">Visão geral</TabsTrigger>
@@ -554,7 +558,9 @@ export default function DatabaseHealthPage() {
           <TabsTrigger value="maintenance">Manutenção segura</TabsTrigger>
           <TabsTrigger value="indexes">Índices</TabsTrigger>
           <TabsTrigger value="history">Histórico</TabsTrigger>
+          <TabsTrigger value="audit">Auditoria</TabsTrigger>
         </TabsList>
+
 
         {/* OVERVIEW */}
         <TabsContent value="overview" className="space-y-4">
