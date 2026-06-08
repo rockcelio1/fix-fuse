@@ -361,6 +361,16 @@ serve(async (req) => {
         related_user_id: profile.id,
       }), "Não foi possível enviar o e-mail de recuperação. Tente novamente em instantes.");
 
+      await logAuthAuditEvent(supabaseClient, {
+        userId: profile.id,
+        action: "password_reset_requested",
+        email: normalizedEmail,
+        emailSent: emailResult.success,
+        req,
+      });
+
+
+
       return new Response(JSON.stringify({
         success: emailResult.success,
         emailSent: emailResult.success,
