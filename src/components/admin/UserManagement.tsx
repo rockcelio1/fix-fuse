@@ -219,7 +219,7 @@ export function UserManagement() {
 
       toast.success("Usuário criado com sucesso!");
       setIsCreateDialogOpen(false);
-      setNewUser({ full_name: "", email: "", password: "@@@123a", role: "solicitante" });
+      setNewUser({ full_name: "", email: "", password: "@@@123Ab", role: "solicitante" });
       refetch();
     } catch (error: any) {
       toast.error(error.message);
