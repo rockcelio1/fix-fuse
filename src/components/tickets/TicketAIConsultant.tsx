@@ -17,10 +17,11 @@ interface Message {
 }
 
 interface TicketAIConsultantProps {
-  onApproval?: (data: { title: string; description: string }) => void;
+  onApproval?: (data: { title: string; description: string; clientRequestId: string; source: "ai_summary" | "ai_fallback" }) => void;
 }
 
 export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
+
   const [isOpen, setIsOpen] = useState(true);
   const getTimeGreeting = () => {
     const hour = new Date().getHours();
