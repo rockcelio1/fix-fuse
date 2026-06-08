@@ -1617,28 +1617,222 @@ export function UserManagement() {
 
       {/* Audit Logs Dialog */}
       <Dialog open={isAuditOpen} onOpenChange={setIsAuditOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Histórico de Auditoria</DialogTitle>
-            <DialogDescription>Ações realizadas para o usuário {selectedUser?.full_name}.</DialogDescription>
+            <DialogDescription>
+              Ações realizadas para o usuário {selectedUser?.full_name || selectedUser?.email}.
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            {auditLogs?.length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">Nenhuma ação registrada.</p>
-            ) : auditLogs?.map((log: any) => (
-              <div key={log.id} className="flex gap-4 p-3 rounded-lg border bg-muted/30">
-                <div className="flex-1">
-                  <div className="flex justify-between items-start mb-1">
-                    <span className="font-bold text-sm capitalize">{log.action.replace(/_/g, " ")}</span>
-                    <span className="text-[10px] text-muted-foreground">{format(new Date(log.created_at), "dd/MM/yy HH:mm:ss")}</span>
+
+          {(() => {
+            const PASSWORD_ACTIONS = new Set([
+              "admin_password_reset_success",
+              "admin_password_reset_failed",
+              "force_password_change_enabled",
+              "force_password_change_disabled",
+              "force_password_change",
+              "password_changed",
+            ]);
+            const visibleLogs = (auditLogs || []).filter((l: any) =>
+              auditFilterPasswordOnly ? PASSWORD_ACTIONS.has(l.action) : true
+            );
+            const isSuccess = (a: string) =>
+              !a.includes("failed") && !a.includes("error");
+            const actionLabel = (a: string) => {
+              const map: Record<string, string> = {
+                admin_password_reset_success: "Redefinição de senha (sucesso)",
+                admin_password_reset_failed: "Redefinição de senha (falha)",
+                force_password_change_enabled: "Exigir troca no próximo login: ATIVADO",
+                force_password_change_disabled: "Exigir troca no próximo login: DESATIVADO",
+                force_password_change: "Exigir troca de senha",
+                password_changed: "Senha alterada pelo usuário",
+                status_changed: "Status alterado",
+              };
+              return map[a] || a.replace(/_/g, " ");
+            };
+
+            const exportRows = visibleLogs.map((l: any) => ({
+              data: format(new Date(l.created_at), "dd/MM/yyyy HH:mm:ss"),
+              acao: actionLabel(l.action),
+              resultado: isSuccess(l.action) ? "Sucesso" : "Falha",
+              usuario: selectedUser?.full_name || selectedUser?.email || selectedUser?.id || "",
+              admin: l.admin_name || "Sistema",
+              admin_email: l.admin_email || "",
+              descricao: l.description || "",
+            }));
+
+            const handleExportCSV = () => {
+              if (exportRows.length === 0) {
+                toast.info("Nenhum registro para exportar.");
+                return;
+              }
+              const headers = ["Data/Hora", "Ação", "Resultado", "Usuário", "Administrador", "E-mail do Admin", "Descrição"];
+              const escape = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+              const csv = [
+                headers.join(";"),
+                ...exportRows.map(r => [r.data, r.acao, r.resultado, r.usuario, r.admin, r.admin_email, r.descricao].map(escape).join(";")),
+              ].join("\n");
+              const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `auditoria-senha-${selectedUser?.email || selectedUser?.id}-${format(new Date(), "yyyyMMdd-HHmm")}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
+              toast.success(`${exportRows.length} registro(s) exportado(s) em CSV.`);
+            };
+
+            const handleExportPDF = () => {
+              if (exportRows.length === 0) {
+                toast.info("Nenhum registro para exportar.");
+                return;
+              }
+              const doc = new jsPDF({ orientation: "landscape" });
+              doc.setFontSize(14);
+              doc.text("Auditoria - Redefinição de Senha e Exigência de Troca", 14, 14);
+              doc.setFontSize(10);
+              doc.text(
+                `Usuário: ${selectedUser?.full_name || ""} <${selectedUser?.email || ""}>`,
+                14,
+                21
+              );
+              doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm:ss")}`, 14, 27);
+              autoTable(doc, {
+                startY: 32,
+                head: [["Data/Hora", "Ação", "Resultado", "Administrador", "Descrição"]],
+                body: exportRows.map(r => [r.data, r.acao, r.resultado, r.admin, r.descricao]),
+                styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [30, 64, 175] },
+              });
+              doc.save(`auditoria-senha-${selectedUser?.email || selectedUser?.id}-${format(new Date(), "yyyyMMdd-HHmm")}.pdf`);
+              toast.success(`${exportRows.length} registro(s) exportado(s) em PDF.`);
+            };
+
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="audit-filter-pwd"
+                      checked={auditFilterPasswordOnly}
+                      onCheckedChange={(c) => setAuditFilterPasswordOnly(!!c)}
+                    />
+                    <Label htmlFor="audit-filter-pwd" className="flex items-center gap-1 text-sm font-normal cursor-pointer">
+                      <Filter className="h-3.5 w-3.5" />
+                      Somente eventos de senha / exigir troca
+                    </Label>
                   </div>
-                  <p className="text-xs text-muted-foreground">{log.description}</p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={handleExportCSV} disabled={exportRows.length === 0}>
+                      <FileDown className="mr-2 h-4 w-4" /> CSV
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={handleExportPDF} disabled={exportRows.length === 0}>
+                      <FileText className="mr-2 h-4 w-4" /> PDF
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+
+                <div className="space-y-2 py-3">
+                  {visibleLogs.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-6 text-sm">
+                      Nenhuma ação registrada {auditFilterPasswordOnly ? "para senha/exigir troca" : ""}.
+                    </p>
+                  ) : (
+                    visibleLogs.map((log: any) => {
+                      const ok = isSuccess(log.action);
+                      return (
+                        <button
+                          key={log.id}
+                          type="button"
+                          onClick={() => setAuditDetail(log)}
+                          className="w-full text-left flex gap-3 p-3 rounded-lg border bg-muted/30 hover:bg-muted/60 transition"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-1">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-sm">{actionLabel(log.action)}</span>
+                                <Badge variant={ok ? "default" : "destructive"} className="text-[10px]">
+                                  {ok ? "Sucesso" : "Falha"}
+                                </Badge>
+                              </div>
+                              <span className="text-[10px] text-muted-foreground">
+                                {format(new Date(log.created_at), "dd/MM/yyyy HH:mm:ss")}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">{log.description}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">
+                              Por: <span className="font-medium">{log.admin_name}</span>
+                            </p>
+                          </div>
+                          <Eye className="h-4 w-4 text-muted-foreground self-center" />
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
+
+      {/* Audit Event Details Dialog */}
+      <Dialog open={!!auditDetail} onOpenChange={(o) => !o && setAuditDetail(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Detalhes do Evento de Auditoria</DialogTitle>
+            <DialogDescription>Informações completas do registro selecionado.</DialogDescription>
+          </DialogHeader>
+          {auditDetail && (() => {
+            const ok = !auditDetail.action.includes("failed") && !auditDetail.action.includes("error");
+            return (
+              <div className="space-y-3 text-sm">
+                <div className="grid grid-cols-3 gap-2">
+                  <span className="text-muted-foreground">Ação</span>
+                  <span className="col-span-2 font-medium">{auditDetail.action.replace(/_/g, " ")}</span>
+
+                  <span className="text-muted-foreground">Resultado</span>
+                  <span className="col-span-2">
+                    <Badge variant={ok ? "default" : "destructive"}>{ok ? "Sucesso" : "Falha"}</Badge>
+                  </span>
+
+                  <span className="text-muted-foreground">Data/Hora</span>
+                  <span className="col-span-2 font-mono text-xs">
+                    {format(new Date(auditDetail.created_at), "dd/MM/yyyy HH:mm:ss")}
+                  </span>
+
+                  <span className="text-muted-foreground">Usuário</span>
+                  <span className="col-span-2">
+                    {selectedUser?.full_name || "—"}<br />
+                    <span className="text-xs text-muted-foreground">{selectedUser?.email}</span>
+                  </span>
+
+                  <span className="text-muted-foreground">Administrador</span>
+                  <span className="col-span-2">
+                    {auditDetail.admin_name}<br />
+                    {auditDetail.admin_email && (
+                      <span className="text-xs text-muted-foreground">{auditDetail.admin_email}</span>
+                    )}
+                  </span>
+
+                  <span className="text-muted-foreground">ID do evento</span>
+                  <span className="col-span-2 font-mono text-[10px] break-all">{auditDetail.id}</span>
+                </div>
+
+                <div className="border-t pt-3">
+                  <span className="text-muted-foreground text-xs">Descrição completa</span>
+                  <p className="mt-1 whitespace-pre-wrap text-sm">{auditDetail.description || "—"}</p>
+                </div>
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAuditDetail(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       {/* Create User Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
