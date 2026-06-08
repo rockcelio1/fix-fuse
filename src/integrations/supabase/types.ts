@@ -2216,6 +2216,7 @@ export type Database = {
           app_version: string | null
           assigned_admin_id: string | null
           browser: string | null
+          client_request_id: string | null
           created_at: string
           current_route: string | null
           current_url: string | null
@@ -2243,6 +2244,7 @@ export type Database = {
           app_version?: string | null
           assigned_admin_id?: string | null
           browser?: string | null
+          client_request_id?: string | null
           created_at?: string
           current_route?: string | null
           current_url?: string | null
@@ -2270,6 +2272,7 @@ export type Database = {
           app_version?: string | null
           assigned_admin_id?: string | null
           browser?: string | null
+          client_request_id?: string | null
           created_at?: string
           current_route?: string | null
           current_url?: string | null
@@ -2742,6 +2745,7 @@ export type Database = {
           atendimento_procedimentos: string | null
           best_contact_time: string | null
           category_id: string | null
+          client_request_id: string | null
           closed_at: string | null
           created_at: string
           department_id: string | null
@@ -2783,6 +2787,7 @@ export type Database = {
           atendimento_procedimentos?: string | null
           best_contact_time?: string | null
           category_id?: string | null
+          client_request_id?: string | null
           closed_at?: string | null
           created_at?: string
           department_id?: string | null
@@ -2824,6 +2829,7 @@ export type Database = {
           atendimento_procedimentos?: string | null
           best_contact_time?: string | null
           category_id?: string | null
+          client_request_id?: string | null
           closed_at?: string | null
           created_at?: string
           department_id?: string | null
@@ -3271,23 +3277,42 @@ export type Database = {
         }
         Returns: undefined
       }
-      create_ticket_with_notification: {
-        Args: {
-          p_category_id: string
-          p_description: string
-          p_impact: string
-          p_location?: string
-          p_requester_full_name?: string
-          p_requester_job_title?: string
-          p_requester_phone?: string
-          p_subcategory_id: string
-          p_title: string
-          p_tried_solutions?: string
-          p_urgency: string
-          p_user_id: string
-        }
-        Returns: Json
-      }
+      create_ticket_with_notification:
+        | {
+            Args: {
+              p_category_id: string
+              p_description: string
+              p_impact: string
+              p_location?: string
+              p_requester_full_name?: string
+              p_requester_job_title?: string
+              p_requester_phone?: string
+              p_subcategory_id: string
+              p_title: string
+              p_tried_solutions?: string
+              p_urgency: string
+              p_user_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_category_id: string
+              p_client_request_id?: string
+              p_description: string
+              p_impact: string
+              p_location?: string
+              p_requester_full_name?: string
+              p_requester_job_title?: string
+              p_requester_phone?: string
+              p_subcategory_id: string
+              p_title: string
+              p_tried_solutions?: string
+              p_urgency: string
+              p_user_id: string
+            }
+            Returns: Json
+          }
       current_user_has_any_role: {
         Args: { _roles: Database["public"]["Enums"]["app_role"][] }
         Returns: boolean
