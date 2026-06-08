@@ -17,8 +17,20 @@ interface Message {
 }
 
 interface TicketAIConsultantProps {
-  onApproval?: (data: { title: string; description: string; clientRequestId: string; source: "ai_summary" | "ai_fallback" }) => void;
+  onApproval?: (data: {
+    title: string;
+    description: string;
+    clientRequestId: string;
+    source: "ai_summary" | "ai_fallback";
+    categoryId?: string;
+    subcategoryId?: string;
+    categoryName?: string;
+    subcategoryName?: string;
+  }) => void;
 }
+
+interface CategoryRow { id: string; name: string }
+interface SubcategoryRow { id: string; name: string; category_id: string }
 
 export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
 
