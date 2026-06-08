@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { audioSynth, type SoundType } from '@/lib/audio-synth';
 import { useCurrentUser } from '@/hooks/use-current-user';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface NotificationSettings {
   soundType: SoundType;
