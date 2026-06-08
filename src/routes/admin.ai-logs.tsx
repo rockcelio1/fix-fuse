@@ -229,7 +229,7 @@ export default function AdminHealthAndBackupPage() {
       </div>
 
       {activeJob && (
-        <Card className="border-primary/30 bg-primary/5 animate-pulse">
+        <Card className="border-primary/30 bg-primary/5">
           <CardContent className="pt-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
