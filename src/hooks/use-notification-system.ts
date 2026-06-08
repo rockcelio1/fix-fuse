@@ -45,17 +45,18 @@ export function useNotificationSystem() {
     return { ...ENFORCED_DEFAULTS };
   });
 
-  // Garante que usuários não-admin sempre operem com alerta crítico forçado
+  // Garante que usuários não-admin sempre operem com alerta crítico forçado,
+  // mas respeita a preferência individual de som (notification_sound_enabled).
   const effectiveSettings = useMemo<NotificationSettings>(() => {
     if (locked) {
       return {
         soundType: 'police',
         volume: Math.max(settings.volume ?? 0.8, 0.6),
-        enabled: true,
+        enabled: userSoundEnabled,
       };
     }
-    return settings;
-  }, [locked, settings]);
+    return { ...settings, enabled: settings.enabled && userSoundEnabled };
+  }, [locked, settings, userSoundEnabled]);
 
   useEffect(() => {
     localStorage.setItem('notification-settings', JSON.stringify(effectiveSettings));
