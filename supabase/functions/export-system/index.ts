@@ -246,12 +246,16 @@ serve(async (req) => {
       processExport();
     }
 
-    return new Response(JSON.stringify({ success: true, jobId: job.id }), {
+    return new Response(JSON.stringify({ success: true, jobId: job.id, correlationId }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
   } catch (error: any) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    log('error', 'unhandled_exception', { error: error?.message, stack: error?.stack })
+    return new Response(JSON.stringify({
+      error: error?.message ?? 'Erro inesperado ao iniciar exportação.',
+      correlationId,
+    }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
   }
