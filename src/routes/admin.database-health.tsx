@@ -153,17 +153,23 @@ export default function DatabaseHealthPage() {
 
       // Reutiliza export-system para gerar pacote real
       const { data, error } = await supabase.functions.invoke("export-system", {
-        body: { action: "export_full" },
+        body: { type: "full", action: "export_full", installerType: "both" },
       });
+      const respErr = error?.message ?? (data as any)?.error;
+      const correlationId = (data as any)?.correlationId;
       if (error || !(data as any)?.success) {
         await supabase
           .from("database_maintenance_backups")
           .update({
             status: "failed",
-            error_message: error?.message ?? (data as any)?.error ?? "falha desconhecida",
+            error_message: respErr ?? "falha desconhecida",
             finished_at: new Date().toISOString(),
           })
           .eq("id", backupRow.id);
+        toast.error("Não foi possível gerar o backup.", {
+          description: `${respErr ?? "Erro desconhecido"}${correlationId ? ` • ID: ${correlationId}` : ""}`,
+          action: { label: "Tentar novamente", onClick: () => createBackup() },
+        });
         throw new Error(
           "Manutenção cancelada. Não foi possível gerar backup seguro do banco de dados."
         );
