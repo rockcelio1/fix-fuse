@@ -346,61 +346,7 @@ export default function DatabaseHealthPage() {
         }
       }
 
-    if (!selectedBackupId) {
-      toast.error("Selecione um backup validado antes de executar.");
-      return;
-    }
-    if (selectedTables.size === 0) {
-      toast.error("Selecione ao menos uma tabela.");
-      return;
-    }
-    setRunning(true);
-    const tables = Array.from(selectedTables);
-    const startedAt = new Date().toISOString();
 
-    // Cria run
-    const { data: runRow, error: runErr } = await supabase
-      .from("database_maintenance_runs")
-      .insert({
-        maintenance_type: mode === "analyze" ? "analyze_only" : "analyze_and_vacuum",
-        status: "running",
-        started_at: startedAt,
-        created_by: user?.id ?? null,
-        backup_id: selectedBackupId,
-        database_size_before: diag?.database_size ?? null,
-      } as any)
-      .select()
-      .single();
-    if (runErr || !runRow) {
-      toast.error("Falha ao iniciar manutenção: " + runErr?.message);
-      setRunning(false);
-      return;
-    }
-
-    try {
-      const countsBefore = await supabase.rpc("db_maint_count_critical");
-      const analyzed: any[] = [];
-      const vacuumed: any[] = [];
-      const warnings: string[] = [];
-
-      for (const t of tables) {
-        try {
-          if (mode === "analyze") {
-            const { data, error } = await supabase.rpc("db_maint_analyze_table", { p_table: t });
-            if (error) throw error;
-            analyzed.push(data);
-          } else {
-            // VACUUM via edge function (precisa rodar fora de transação)
-            const { data, error } = await supabase.functions.invoke("db-maintenance-exec", {
-              body: { action: "vacuum_table", table: t },
-            });
-            if (error || (data as any)?.error) throw new Error(error?.message ?? (data as any)?.error);
-            vacuumed.push(data);
-          }
-        } catch (e: any) {
-          warnings.push(`${t}: ${e?.message ?? "erro"}`);
-        }
-      }
 
       // Recoleta diagnóstico
       const { data: diagAfter } = await supabase.rpc("db_maint_diagnose");
