@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Eye, EyeOff, ShieldAlert } from "lucide-react";
+import { PasswordRequirements, isPasswordValid } from "@/components/auth/PasswordRequirements";
+
 
 export default function ResetPasswordPage() {
   const location = useLocation();
