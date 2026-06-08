@@ -1,11 +1,52 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
 import JSZip from "https://esm.sh/jszip@3.10.1"
-import { requireAuth } from "../_shared/auth-guard.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+type GuardResult =
+  | { ok: true; userId: string; isAdmin: boolean; isStaff: boolean }
+  | { ok: false; status: number; error: string }
+
+async function requireAuth(
+  req: Request,
+  opts: { requireAdmin?: boolean; requireStaff?: boolean } = {}
+): Promise<GuardResult> {
+  const authHeader = req.headers.get("Authorization") ?? ""
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : ""
+  if (!token) return { ok: false, status: 401, error: "Não autenticado." }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  )
+
+  const { data: userData, error: userErr } = await supabase.auth.getUser(token)
+  if (userErr || !userData?.user) {
+    return { ok: false, status: 401, error: "Token inválido." }
+  }
+
+  const userId = userData.user.id
+  const { data: roles } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+
+  const roleSet = new Set((roles ?? []).map((r: any) => r.role))
+  const isAdmin = roleSet.has("administrador")
+  const isStaff = isAdmin || roleSet.has("coordenador") || roleSet.has("tecnico")
+
+  if (opts.requireAdmin && !isAdmin) {
+    return { ok: false, status: 403, error: "Acesso restrito a administradores." }
+  }
+  if (opts.requireStaff && !isStaff) {
+    return { ok: false, status: 403, error: "Acesso restrito à equipe técnica." }
+  }
+
+  return { ok: true, userId, isAdmin, isStaff }
 }
 
 async function sha256(message: string | Uint8Array) {
@@ -31,9 +72,14 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const body = await req.json().catch(() => ({}))
-    const { type, installerType = "both" } = body
-    const jobType = (typeof type === 'string' && type.trim()) ? type.trim() : 'full_backup'
+    const parsedBody = await req.json().catch(() => ({}))
+    const body = parsedBody && typeof parsedBody === 'object' ? parsedBody : {}
+    const rawType = typeof body.type === 'string' ? body.type.trim() : ''
+    const rawAction = typeof body.action === 'string' ? body.action.trim() : ''
+    const jobType = rawType || (rawAction === 'export_full' ? 'full_backup' : 'full_backup')
+    const installerType = typeof body.installerType === 'string' && body.installerType.trim()
+      ? body.installerType.trim()
+      : 'both'
     // Always derive userId from verified JWT, never trust the body
     const userId = guard.userId
 
@@ -140,7 +186,7 @@ serve(async (req) => {
           file_url: publicUrl,
           file_path: filePath,
           file_size: zipBlob.length,
-          package_type: type,
+          package_type: jobType,
           installer_type: installerType,
           status: 'completed',
           validation_status: (appIncluded && tablesCount > 0) ? 'valid' : 'incomplete',
@@ -162,7 +208,7 @@ serve(async (req) => {
       processExport();
     }
 
-    return new Response(JSON.stringify({ jobId: job.id }), {
+    return new Response(JSON.stringify({ success: true, jobId: job.id }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
