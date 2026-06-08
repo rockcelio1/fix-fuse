@@ -385,7 +385,7 @@ export default function DatabaseHealthPage() {
             ? null
             : `Falha de integridade: ${integrityIssues.join("; ")}. Restaurar backup ${selectedBackupId}.`,
           report_json: {
-            ...(runRow.report_json ?? {}),
+            ...((runRow.report_json as any) ?? {}),
             correlation_id: correlationId,
             counts_before: before,
             counts_after: after,
