@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Eye, EyeOff, ShieldAlert } from "lucide-react";
+import { Loader2, Eye, EyeOff, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { PasswordRequirements, isPasswordValid } from "@/components/auth/PasswordRequirements";
 
 
@@ -22,6 +22,7 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const [forced, setForced] = useState(false);
@@ -85,11 +86,15 @@ export default function ResetPasswordPage() {
         });
       }
 
-      toast.success("Senha alterada com sucesso!");
-      // Hard reload para garantir que o useCurrentUser refaça o fetch do profile
+      // Mostra aviso centralizado e redireciona após breve confirmação visual.
+      // Hard reload garante que o useCurrentUser refaça o fetch do profile
       // (force_password_change agora é false). Sem isso, o ProtectedRoute usa
       // o estado em cache e redireciona o usuário de volta para esta tela.
-      window.location.replace("/dashboard");
+      setSuccess(true);
+      setTimeout(() => {
+        window.location.replace("/dashboard");
+      }, 1500);
+      return;
     } catch (error: any) {
       toast.error(error.message || "Erro ao alterar a senha.");
     } finally {
@@ -132,6 +137,19 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
+      {success && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm animate-in fade-in"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-8 py-6 shadow-2xl">
+            <CheckCircle2 className="h-14 w-14 text-green-600" strokeWidth={2.5} />
+            <p className="text-lg font-semibold text-foreground">Senha alterada com sucesso!</p>
+            <p className="text-sm text-muted-foreground">Entrando no sistema...</p>
+          </div>
+        </div>
+      )}
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
