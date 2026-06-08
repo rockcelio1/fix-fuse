@@ -579,6 +579,43 @@ export function NotificationBell() {
           </Tabs>
         </PopoverContent>
       </Popover>
+
+      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black leading-tight">
+              {detail?.title || "Notificação"}
+            </DialogTitle>
+            <DialogDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              {detail?.type_id ? `${detail.type_id} · ` : ""}
+              {detail?.created_at
+                ? format(new Date(detail.created_at), "dd/MM/yyyy 'às' HH:mm")
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="text-sm text-foreground leading-relaxed whitespace-pre-wrap py-2">
+            {detail?.content || "Sem conteúdo adicional."}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDetail(null)}>
+              Fechar
+            </Button>
+            {detail?.related_id && (
+              <Button
+                onClick={() => {
+                  const id = detail.related_id;
+                  setDetail(null);
+                  setIsOpen(false);
+                  navigate(`/chamados/${id}`);
+                }}
+              >
+                Abrir chamado
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
