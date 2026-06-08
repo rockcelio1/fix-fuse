@@ -1,7 +1,7 @@
 // Edge function: db-maintenance-exec
-// Executa apenas comandos da whitelist (VACUUM sem FULL, CREATE INDEX CONCURRENTLY)
-// usando conexão direta com o banco para permitir execução fora de transação.
+// Executa apenas comandos da whitelist (VACUUM sem FULL, CREATE INDEX CONCURRENTLY).
 // Toda chamada exige administrador autenticado.
+// Padroniza correlationId, checa GRANTs e registra auditoria.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import postgres from "https://deno.land/x/postgresjs@v3.4.4/mod.js";
@@ -9,17 +9,21 @@ import { requireAuth } from "../_shared/auth-guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-correlation-id",
 };
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
 
 const SAFE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 const FORBIDDEN = /\b(drop|truncate|delete|alter|grant|revoke|reindex|cluster|create\s+role|alter\s+role|copy|do\s+\$\$|execute|reset|set\s+role|comment)\b/i;
+
+type LogLevel = "info" | "warn" | "error";
+
+function makeLogger(correlationId: string) {
+  return (level: LogLevel, msg: string, extra: Record<string, unknown> = {}) => {
+    const payload = { fn: "db-maintenance-exec", correlationId, level, msg, ...extra };
+    const fn = level === "error" ? console.error : level === "warn" ? console.warn : console.log;
+    try { fn(JSON.stringify(payload)); } catch { /* noop */ }
+  };
+}
 
 async function getSql() {
   const url = Deno.env.get("SUPABASE_DB_URL");
@@ -45,7 +49,6 @@ async function columnsExist(sql: any, table: string, columns: string[]) {
 }
 
 async function similarIndexExists(sql: any, table: string, columns: string[]) {
-  // Verifica se já existe índice cobrindo exatamente as mesmas colunas (mesma ordem)
   const rows = await sql`
     SELECT i.indexname, pg_get_indexdef(c.oid) AS def
     FROM pg_indexes i
@@ -65,34 +68,168 @@ async function similarIndexExists(sql: any, table: string, columns: string[]) {
   return null;
 }
 
+async function checkGrants(supabase: any, tables: string[]): Promise<{
+  ok: boolean;
+  missing_grants: Array<{ table: string; missing: string[] }>;
+  fix_sql: string;
+}> {
+  const { data, error } = await supabase.rpc("db_maint_check_grants", { p_tables: tables });
+  if (error) throw new Error("grant_check_failed: " + error.message);
+  return data ?? { ok: true, missing_grants: [], fix_sql: "" };
+}
+
+async function startAudit(
+  supabase: any,
+  operation: string,
+  correlationId: string,
+  userId: string,
+  params: Record<string, unknown>,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("maintenance_audit_log")
+    .insert({
+      operation,
+      correlation_id: correlationId,
+      initiated_by: userId,
+      params,
+      status: "started",
+    })
+    .select("id")
+    .single();
+  if (error) return null;
+  return data?.id ?? null;
+}
+
+async function finishAudit(
+  supabase: any,
+  auditId: string | null,
+  startedAt: number,
+  status: "succeeded" | "failed" | "forbidden",
+  result: Record<string, unknown>,
+  errorMessage?: string | null,
+) {
+  if (!auditId) return;
+  const duration_ms = Date.now() - startedAt;
+  await supabase
+    .from("maintenance_audit_log")
+    .update({
+      status,
+      result,
+      error_message: errorMessage ?? null,
+      finished_at: new Date().toISOString(),
+      duration_ms,
+    })
+    .eq("id", auditId);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const correlationId = req.headers.get("x-correlation-id") ?? (globalThis.crypto?.randomUUID?.() ?? `cid-${Date.now()}`);
+  const log = makeLogger(correlationId);
+  const respHeaders = { ...corsHeaders, "Content-Type": "application/json", "x-correlation-id": correlationId };
+  const json = (body: Record<string, unknown>, status = 200) =>
+    new Response(JSON.stringify({ correlationId, ...body }), { status, headers: respHeaders });
+
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const guard = await requireAuth(req, { requireAdmin: true });
-  if (!guard.ok) return json({ error: guard.error }, guard.status);
+  if (!guard.ok) {
+    log("warn", "auth_failed", { status: guard.status });
+    return json({ error: guard.error }, guard.status);
+  }
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
   const action = String(body?.action || "");
+  log("info", "request_received", { userId: guard.userId, action, bodyKeys: Object.keys(body ?? {}) });
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
 
+  const startedAt = Date.now();
+  let auditId: string | null = null;
   let sql: any = null;
-  try {
-    sql = await getSql();
 
+  try {
     if (action === "vacuum_table") {
       const table = String(body?.table || "");
       if (!SAFE_NAME.test(table)) return json({ error: "invalid_table_name" }, 400);
-      if (!(await tableExists(sql, table))) return json({ error: "table_not_found" }, 404);
-      const started = Date.now();
-      // VACUUM (ANALYZE) — sem FULL, fora de transação (autocommit do driver)
+
+      auditId = await startAudit(supabase, "vacuum_table", correlationId, guard.userId, { table });
+
+      // 1) Checagem de GRANTs para o role authenticated
+      const grants = await checkGrants(supabase, [table]);
+      if (!grants.ok) {
+        log("warn", "missing_grants", { table, missing: grants.missing_grants });
+        await finishAudit(supabase, auditId, startedAt, "forbidden", { grants }, "missing_grants");
+        return json({
+          error: "missing_grants",
+          message: "Permissões do Data API insuficientes para a tabela alvo. Aplique o SQL sugerido via migração.",
+          details: grants.missing_grants,
+          fix_sql: grants.fix_sql,
+        }, 403);
+      }
+
+      // 2) Verifica tabela
+      sql = await getSql();
+      if (!(await tableExists(sql, table))) {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "table_not_found");
+        return json({ error: "table_not_found" }, 404);
+      }
+
+      // 3) Atualiza progresso (UI em tempo real)
+      if (body?.run_id && typeof body.run_id === "string") {
+        await supabase.rpc("noop").catch(() => undefined); // no-op safe-call
+        const { data: currentRun } = await supabase
+          .from("database_maintenance_runs")
+          .select("report_json")
+          .eq("id", body.run_id)
+          .maybeSingle();
+        const reportJson = (currentRun?.report_json as any) ?? {};
+        const progressLog: any[] = Array.isArray(reportJson.progress_log) ? reportJson.progress_log : [];
+        progressLog.push({
+          ts: new Date().toISOString(),
+          level: "info",
+          msg: `VACUUM (ANALYZE) iniciado em public.${table}`,
+          correlationId,
+        });
+        await supabase
+          .from("database_maintenance_runs")
+          .update({ report_json: { ...reportJson, progress_log: progressLog.slice(-200) } })
+          .eq("id", body.run_id);
+      }
+
+      log("info", "vacuum_started", { table });
+      const t0 = Date.now();
       await sql.unsafe(`VACUUM (ANALYZE) public."${table}"`);
-      const duration = Date.now() - started;
+      const duration = Date.now() - t0;
+      log("info", "vacuum_completed", { table, duration_ms: duration });
+
+      // Append finish log
+      if (body?.run_id && typeof body.run_id === "string") {
+        const { data: currentRun } = await supabase
+          .from("database_maintenance_runs")
+          .select("report_json")
+          .eq("id", body.run_id)
+          .maybeSingle();
+        const reportJson = (currentRun?.report_json as any) ?? {};
+        const progressLog: any[] = Array.isArray(reportJson.progress_log) ? reportJson.progress_log : [];
+        progressLog.push({
+          ts: new Date().toISOString(),
+          level: "info",
+          msg: `VACUUM (ANALYZE) concluído em public.${table} em ${duration}ms`,
+          correlationId,
+        });
+        await supabase
+          .from("database_maintenance_runs")
+          .update({ report_json: { ...reportJson, progress_log: progressLog.slice(-200) } })
+          .eq("id", body.run_id);
+      }
+
+      await finishAudit(supabase, auditId, startedAt, "succeeded", { table, duration_ms: duration });
       return json({ ok: true, table, duration_ms: duration });
     }
 
@@ -100,25 +237,53 @@ Deno.serve(async (req) => {
       const recommendationId = String(body?.recommendation_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(recommendationId)) return json({ error: "invalid_recommendation_id" }, 400);
 
+      auditId = await startAudit(supabase, "create_index", correlationId, guard.userId, { recommendation_id: recommendationId });
+
       const { data: rec, error: recErr } = await supabase
         .from("database_index_recommendations")
         .select("*")
         .eq("id", recommendationId)
         .maybeSingle();
-      if (recErr || !rec) return json({ error: "recommendation_not_found" }, 404);
-      if (rec.status === "created") return json({ error: "already_created" }, 409);
+      if (recErr || !rec) {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "recommendation_not_found");
+        return json({ error: "recommendation_not_found" }, 404);
+      }
+      if (rec.status === "created") {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "already_created");
+        return json({ error: "already_created" }, 409);
+      }
       if (rec.status === "rejected" || rec.status === "archived") {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "recommendation_not_actionable");
         return json({ error: "recommendation_not_actionable" }, 409);
       }
 
       const table = String(rec.table_name);
       const columns: string[] = Array.isArray(rec.columns) ? rec.columns : [];
       if (!SAFE_NAME.test(table)) return json({ error: "invalid_table_name" }, 400);
-      if (!columns.length || !columns.every(c => SAFE_NAME.test(c))) {
-        return json({ error: "invalid_columns" }, 400);
+      if (!columns.length || !columns.every(c => SAFE_NAME.test(c))) return json({ error: "invalid_columns" }, 400);
+
+      // Checagem de GRANTs
+      const grants = await checkGrants(supabase, [table]);
+      if (!grants.ok) {
+        log("warn", "missing_grants", { table, missing: grants.missing_grants });
+        await finishAudit(supabase, auditId, startedAt, "forbidden", { grants }, "missing_grants");
+        return json({
+          error: "missing_grants",
+          message: "Permissões do Data API insuficientes para a tabela alvo. Aplique o SQL sugerido via migração.",
+          details: grants.missing_grants,
+          fix_sql: grants.fix_sql,
+        }, 403);
       }
-      if (!(await tableExists(sql, table))) return json({ error: "table_not_found" }, 404);
-      if (!(await columnsExist(sql, table, columns))) return json({ error: "columns_not_found" }, 404);
+
+      sql = await getSql();
+      if (!(await tableExists(sql, table))) {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "table_not_found");
+        return json({ error: "table_not_found" }, 404);
+      }
+      if (!(await columnsExist(sql, table, columns))) {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "columns_not_found");
+        return json({ error: "columns_not_found" }, 404);
+      }
 
       const similar = await similarIndexExists(sql, table, columns);
       if (similar) {
@@ -131,18 +296,25 @@ Deno.serve(async (req) => {
             reviewed_at: new Date().toISOString(),
           })
           .eq("id", recommendationId);
+        await finishAudit(supabase, auditId, startedAt, "succeeded", { skipped: true, existing: similar });
         return json({ ok: false, reason: "similar_index_exists", existing: similar }, 200);
       }
 
       const indexName = `ix_dbmaint_${table.slice(0, 20)}_${columns.join("_").slice(0, 24)}_${recommendationId.slice(0, 8)}`.toLowerCase();
-      if (!SAFE_NAME.test(indexName)) return json({ error: "invalid_generated_index_name" }, 500);
+      if (!SAFE_NAME.test(indexName)) {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "invalid_generated_index_name");
+        return json({ error: "invalid_generated_index_name" }, 500);
+      }
       const cmd = `CREATE INDEX CONCURRENTLY IF NOT EXISTS "${indexName}" ON public."${table}" (${columns.map(c => `"${c}"`).join(", ")})`;
       if (FORBIDDEN.test(cmd.replace(/create\s+index/i, ""))) {
+        await finishAudit(supabase, auditId, startedAt, "failed", {}, "forbidden_command");
         return json({ error: "forbidden_command" }, 400);
       }
-      const started = Date.now();
+      log("info", "create_index_started", { table, columns, indexName });
+      const t0 = Date.now();
       await sql.unsafe(cmd);
-      const duration = Date.now() - started;
+      const duration = Date.now() - t0;
+      log("info", "create_index_completed", { indexName, duration_ms: duration });
 
       await supabase
         .from("database_index_recommendations")
@@ -154,11 +326,14 @@ Deno.serve(async (req) => {
         })
         .eq("id", recommendationId);
 
+      await finishAudit(supabase, auditId, startedAt, "succeeded", { index_name: indexName, duration_ms: duration });
       return json({ ok: true, index_name: indexName, duration_ms: duration });
     }
 
     return json({ error: "unknown_action" }, 400);
   } catch (e: any) {
+    log("error", "unhandled_exception", { error: e?.message, stack: e?.stack });
+    await finishAudit(supabase, auditId, startedAt, "failed", {}, e?.message ?? String(e));
     return json({ error: e?.message ?? String(e) }, 500);
   } finally {
     if (sql) { try { await sql.end({ timeout: 1 }); } catch (_) {} }
