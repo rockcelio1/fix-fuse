@@ -57,18 +57,20 @@ async function logAuthAuditEvent(
       });
     }
     await client.from("system_audit_logs").insert({
+      user_id: params.userId,
       action: params.action,
-      resource_type: "auth",
-      resource_id: params.userId,
-      description,
-      metadata: {
+      entity_type: "auth_event",
+      entity_id: params.userId,
+      ip_address: ip,
+      user_agent: userAgent.slice(0, 500),
+      details: {
         email: params.email,
         email_sent: params.emailSent,
-        ip,
-        user_agent: userAgent,
+        description,
         ...(params.extra || {}),
       },
     });
+
   } catch (err) {
     console.error("Falha ao registrar auditoria (não bloqueante):", err);
   }
