@@ -48,6 +48,23 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Idempotência: um único client_request_id por sessão do consultor — qualquer caminho
+  // (resumo aprovado ou fallback após falha da IA) gera apenas um chamado no backend.
+  const clientRequestIdRef = useRef<string>(
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+  const approvalSentRef = useRef(false);
+  const fireApproval = useCallback(
+    (payload: { title: string; description: string }, source: "ai_summary" | "ai_fallback") => {
+      if (approvalSentRef.current) return;
+      approvalSentRef.current = true;
+      onApproval?.({ ...payload, clientRequestId: clientRequestIdRef.current, source });
+    },
+    [onApproval]
+  );
+
   const INACTIVITY_LIMIT = 5 * 60 * 1000;
   const WARNING_LIMIT = 4 * 60 * 1000;
 
