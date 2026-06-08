@@ -137,6 +137,19 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
+      {success && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-sm animate-in fade-in"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-8 py-6 shadow-2xl">
+            <CheckCircle2 className="h-14 w-14 text-green-600" strokeWidth={2.5} />
+            <p className="text-lg font-semibold text-foreground">Senha alterada com sucesso!</p>
+            <p className="text-sm text-muted-foreground">Entrando no sistema...</p>
+          </div>
+        </div>
+      )}
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
