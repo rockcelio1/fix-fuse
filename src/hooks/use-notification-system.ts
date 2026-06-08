@@ -16,9 +16,11 @@ const ENFORCED_DEFAULTS: NotificationSettings = {
 };
 
 export function useNotificationSystem() {
-  const { role } = useCurrentUser();
-  // Apenas administradores podem alterar as configurações de alerta crítico.
+  const { user, role } = useCurrentUser();
+  // Apenas administradores podem alterar tipo de som e volume mínimo do alerta crítico.
   const locked = role !== 'administrador';
+  // Preferência individual: qualquer usuário pode silenciar a sirene do próprio sino pelo perfil.
+  const userSoundEnabled = (user as any)?.notification_sound_enabled !== false;
 
   const [settings, setSettings] = useState<NotificationSettings>(() => {
     try {
