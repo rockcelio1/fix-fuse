@@ -120,6 +120,7 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
     if (!canSubmit || !user) return;
     setSubmitting(true);
     try {
+      const filesToUpload = [...files];
       const ctx = {
         reporter_user_id: user.id,
         reporter_name: user.full_name || user.email || null,
@@ -140,100 +141,18 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
         app_version: (import.meta as any).env?.VITE_APP_VERSION || "1.0.0",
       };
 
-      const { data: report, error: insertErr } = await supabase
-        .from("system_issue_reports")
-        .insert(ctx)
-        .select("id")
-        .single();
-
-      if (insertErr || !report) throw insertErr || new Error("Falha ao criar relato");
-
-      // Upload anexos
-      const uploadedAttachments: any[] = [];
-      for (const f of files) {
-        const ext = f.name.split(".").pop() || "png";
-        const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const path = `${user.id}/${report.id}/${safeName}`;
-        const { error: upErr } = await supabase.storage
-          .from("issue-reports")
-          .upload(path, f, { contentType: f.type, upsert: false });
-        if (upErr) {
-          console.error("Upload error", upErr);
-          toast.error(`Falha ao enviar "${f.name}".`);
-          continue;
-        }
-        uploadedAttachments.push({
-          report_id: report.id,
-          file_name: f.name,
-          file_path: path,
-          mime_type: f.type,
-          file_size: f.size,
-          uploaded_by: user.id,
-        });
-      }
-
-      if (uploadedAttachments.length) {
-        await supabase.from("system_issue_report_attachments").insert(uploadedAttachments);
-      }
-
-      // Histórico
-      await supabase.from("system_issue_report_history").insert({
-        report_id: report.id,
-        event_type: "report_created",
-        description: `Relato criado por ${ctx.reporter_name ?? "usuário"}`,
-        new_value: "novo",
-        created_by: user.id,
+      const { data, error } = await supabase.functions.invoke("submit-issue-report", {
+        body: ctx,
       });
 
-      // Log do sistema (best-effort)
-      try {
-        await supabase.from("system_logs").insert({
-          module: "issue_reports",
-          event_type: "issue_report_created",
-          severity: "info",
-          status: "success",
-          description: `Relato "${ctx.title}" enviado por ${ctx.reporter_email}`,
-          user_id: user.id,
-          user_email: ctx.reporter_email,
-          payload: { report_id: report.id, type: reportType, priority, route: location.pathname },
-        });
-      } catch (_) { /* ignore */ }
-
-      // Notificações para administradores
-      try {
-        const { data: admins } = await supabase
-          .from("user_roles")
-          .select("user_id")
-          .eq("role", "administrador");
-        if (admins?.length) {
-          await supabase.from("in_app_notifications").insert(
-            admins.map((a: any) => ({
-              user_id: a.user_id,
-              title: "Novo relatório de erro recebido",
-              content: `${ctx.reporter_name ?? "Usuário"} enviou um relato: ${ctx.title}`,
-              related_id: report.id,
-            }))
-          );
-        }
-      } catch (e) {
-        console.warn("Falha ao notificar admins", e);
+      if (error) throw error;
+      if (!data?.success || !data?.reportId) {
+        throw new Error(data?.error || "Falha ao criar relato");
       }
 
-      // Enviar e-mail de relato de problema via appEmailService
-      import("@/services/appEmailService").then(({ appEmailService }) => {
-        appEmailService.send({
-          to: "cpd@facom.com.br",
-          subject: `[Relato Erro] ${ctx.title}`,
-          templateName: "issue-report",
-          payload: {
-            title: ctx.title,
-            description: ctx.description,
-            reporter: ctx.reporter_name || ctx.reporter_email,
-            priority: ctx.priority,
-            route: ctx.current_route
-          }
-        }).catch(err => console.error("Falha ao enviar e-mail de relato:", err));
-      });
+      if (filesToUpload.length) {
+        uploadAttachmentsInBackground(user.id, data.reportId, filesToUpload);
+      }
 
 
       toast.success("Obrigado por contribuir com o bom funcionamento do sistema.", {
@@ -243,9 +162,42 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
       onOpenChange(false);
     } catch (e: any) {
       console.error(e);
-      toast.error("Não foi possível enviar o relato.", { description: e.message });
+      toast.error("Não foi possível enviar o relato.", { description: e.message || "Falha de conexão" });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const uploadAttachmentsInBackground = async (userId: string, reportId: string, selectedFiles: File[]) => {
+    try {
+      const uploadedAttachments: any[] = [];
+      for (const f of selectedFiles) {
+        const ext = f.name.split(".").pop() || "png";
+        const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${userId}/${reportId}/${safeName}`;
+        const { error: upErr } = await supabase.storage
+          .from("issue-reports")
+          .upload(path, f, { contentType: f.type, upsert: false });
+        if (upErr) {
+          console.warn("Falha ao anexar print do relato", upErr);
+          continue;
+        }
+        uploadedAttachments.push({
+          report_id: reportId,
+          file_name: f.name,
+          file_path: path,
+          mime_type: f.type,
+          file_size: f.size,
+          uploaded_by: userId,
+        });
+      }
+
+      if (uploadedAttachments.length) {
+        const { error } = await supabase.from("system_issue_report_attachments").insert(uploadedAttachments);
+        if (error) console.warn("Falha ao registrar anexos do relato", error);
+      }
+    } catch (error) {
+      console.warn("Falha ao enviar anexos em segundo plano", error);
     }
   };
 

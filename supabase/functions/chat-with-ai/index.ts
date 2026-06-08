@@ -45,8 +45,11 @@ async function requireAuthLocal(
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const FALLBACK_MODEL = "google/gemini-3-flash-preview";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -91,9 +94,10 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
       ? `${basePrompt}\n\n[INSTRUÇÃO IMPORTANTE PARA ESTA MENSAGEM]:\n${bodySystemPrompt}`
       : basePrompt;
 
+    const safeHistory = Array.isArray(history) ? history.slice(-12) : [];
     const messages = [
       { role: "system", content: systemPrompt },
-      ...(history || []).map((m: any) => {
+      ...safeHistory.map((m: any) => {
         if (m.image_url) {
           return {
             role: m.role,
@@ -157,32 +161,36 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
     }
 
     if (!reply) {
-      // Fallback to Lovable Gateway if configured, or return error
+      // Fallback to Lovable AI Gateway if configured.
       console.log("No active provider with key found or provider failed, falling back to Lovable Gateway");
       const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
       if (!lovableApiKey) {
-        throw new Error("Nenhum provedor de IA configurado corretamente e falha no fallback.");
-      }
+        reply = buildTicketFallbackReply(message, safeHistory);
+      } else {
+        const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Lovable-API-Key": lovableApiKey,
+            "X-Lovable-AIG-SDK": "edge-function-fetch",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: FALLBACK_MODEL,
+            messages,
+            temperature: 0.2,
+            max_tokens: 700,
+          }),
+        });
 
-      const response = await fetch("https://api.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${lovableApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages,
-        }),
-      });
-      
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Lovable Gateway Error: ${response.status} ${errText}`);
+        if (!response.ok) {
+          const errText = await response.text();
+          console.error(`Lovable Gateway Error: ${response.status} ${errText}`);
+          reply = buildTicketFallbackReply(message, safeHistory);
+        } else {
+          const data = await response.json();
+          reply = data.choices?.[0]?.message?.content || "";
+        }
       }
-
-      const data = await response.json();
-      reply = data.choices?.[0]?.message?.content;
     }
 
     if (!reply) reply = "Desculpe, não consegui processar sua dúvida agora.";
@@ -195,7 +203,7 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
         ai_response: reply,
         system_prompt: systemPrompt,
         metadata: {
-          history_length: history?.length || 0,
+          history_length: safeHistory.length,
           has_image: !!image_url,
           provider: aiSettings?.active_provider || "lovable"
         }
@@ -210,9 +218,24 @@ Contexto: Sistemas FACOM, suporte interno de TI e infraestrutura corporativa.`;
     });
   } catch (error) {
     console.error("AI Function Error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
+    return new Response(JSON.stringify({
+      reply: buildTicketFallbackReply("", []),
+      fallback: true,
+      error: "Falha temporária no provedor de IA.",
+    }), {
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
+
+function buildTicketFallbackReply(message: string, history: any[]) {
+  const lastUserMessages = [...history, { role: "user", content: message }]
+    .filter((m) => m?.role === "user" && typeof m?.content === "string")
+    .map((m) => m.content.trim())
+    .filter(Boolean)
+    .slice(-4);
+  const text = lastUserMessages.join("\n").slice(0, 1200) || "Usuário solicitou abertura de chamado pelo assistente.";
+  const title = text.split(/[.!?\n]/)[0]?.slice(0, 80) || "Solicitação de suporte técnico";
+  return `Não consegui concluir a análise automática agora, mas preparei a abertura do chamado para não atrasar seu atendimento.\n\n[SOLICITAR_APROVACAO]\nTítulo: ${title}\nDescrição: ${text}`;
+}
