@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -58,14 +58,29 @@ export default function AdminHealthAndBackupPage() {
   const [showInstallerModal, setShowInstallerModal] = useState(false);
   const [installerType, setInstallerType] = useState<string>("both");
 
+  const activeJobRef = useRef<any>(null);
+  useEffect(() => { activeJobRef.current = activeJob; }, [activeJob]);
+
   const checkHealth = async () => {
     setIsChecking(true);
     try {
-      const { data, error } = await supabase.rpc("get_system_health_stats");
+      // Timeout para evitar travamento da UI se a rede falhar
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Tempo esgotado ao consultar saúde do sistema.")), 8000)
+      );
+      const { data, error } = await Promise.race([
+        supabase.rpc("get_system_health_stats"),
+        timeout,
+      ]) as any;
       if (error) throw error;
       setHealthData(data);
     } catch (e: any) {
-      toast.error("Erro ao carregar saúde: " + e.message);
+      // Falha silenciosa no UI principal: apenas log + aviso curto
+      console.warn("[health] falha ao carregar saúde:", e?.message ?? e);
+      toast.error("Não foi possível carregar a saúde do sistema.", {
+        description: e?.message ?? "Erro de rede. Tente novamente.",
+        action: { label: "Tentar novamente", onClick: () => checkHealth() },
+      });
     } finally {
       setIsChecking(false);
     }
@@ -87,37 +102,57 @@ export default function AdminHealthAndBackupPage() {
     }
   };
 
-  useEffect(() => { 
-    checkHealth(); 
+  // Realtime: subscribe ONCE; use ref para acompanhar o job atual sem re-subscrever
+  useEffect(() => {
+    checkHealth();
     fetchPackages();
-    
-    // Subscribe to job updates
+
     const channel = supabase
       .channel('export_jobs_updates')
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'export_jobs' 
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'export_jobs'
       }, (payload: any) => {
-        if (activeJob && payload.new.id === activeJob.id) {
-          setActiveJob(payload.new);
-          if (payload.new.status === 'completed' || payload.new.status === 'failed') {
-            fetchPackages();
-            if (payload.new.status === 'completed') {
-              toast.success("Exportação concluída com sucesso!");
-            } else {
-              toast.error("Erro na exportação: " + payload.new.error_message);
-            }
-            // Re-ativar botões imediatamente ao concluir ou falhar
-            setActiveJob(null);
-            fetchPackages(); // Garantir atualização imediata do histórico
+        const current = activeJobRef.current;
+        if (!current || payload.new?.id !== current.id) return;
+        setActiveJob(payload.new);
+        if (payload.new.status === 'completed' || payload.new.status === 'failed') {
+          if (payload.new.status === 'completed') {
+            toast.success("Exportação concluída com sucesso!");
+          } else {
+            toast.error("Erro na exportação: " + (payload.new.error_message ?? "falha desconhecida"));
           }
+          setActiveJob(null);
+          fetchPackages();
         }
       })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [activeJob]);
+  }, []);
+
+  // Polling de segurança: se realtime falhar, atualiza progresso a cada 3s
+  useEffect(() => {
+    if (!activeJob?.id) return;
+    const interval = setInterval(async () => {
+      const { data } = await supabase
+        .from("export_jobs")
+        .select("*")
+        .eq("id", activeJob.id)
+        .maybeSingle();
+      if (!data) return;
+      setActiveJob((prev: any) => (prev && prev.id === data.id ? data : prev));
+      if (data.status === 'completed' || data.status === 'failed') {
+        if (data.status === 'completed') toast.success("Exportação concluída com sucesso!");
+        else toast.error("Erro na exportação: " + (data.error_message ?? "falha desconhecida"));
+        setActiveJob(null);
+        fetchPackages();
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [activeJob?.id]);
+
 
   const handleExport = async (type: string, manualInstallerType?: string) => {
     if (!user) return;
@@ -194,7 +229,7 @@ export default function AdminHealthAndBackupPage() {
       </div>
 
       {activeJob && (
-        <Card className="border-primary/30 bg-primary/5 animate-pulse">
+        <Card className="border-primary/30 bg-primary/5">
           <CardContent className="pt-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
