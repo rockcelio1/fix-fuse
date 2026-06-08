@@ -72,11 +72,39 @@ function normalizeJobType(rawType: string, rawAction: string): string | null {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
-  const correlationId = globalThis.crypto?.randomUUID?.() ?? `cid-${Date.now()}`
+  const correlationId = req.headers.get('x-correlation-id') ?? (globalThis.crypto?.randomUUID?.() ?? `cid-${Date.now()}`)
   const log = (level: 'info' | 'warn' | 'error', msg: string, extra: Record<string, unknown> = {}) => {
     const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log
     try { fn(JSON.stringify({ fn: 'export-system', correlationId, level, msg, ...extra })) } catch { /* noop */ }
   }
+  const respHeaders = { ...corsHeaders, 'Content-Type': 'application/json', 'x-correlation-id': correlationId }
+
+  // Audit log helpers (use service-role client)
+  const auditClient = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  )
+  const startedAt = Date.now()
+  let auditId: string | null = null
+  const startAudit = async (operation: string, userId: string, params: Record<string, unknown>) => {
+    const { data } = await auditClient
+      .from('maintenance_audit_log')
+      .insert({ operation, correlation_id: correlationId, initiated_by: userId, params, status: 'started' })
+      .select('id').single()
+    auditId = data?.id ?? null
+  }
+  const finishAudit = async (
+    status: 'succeeded' | 'failed' | 'forbidden',
+    result: Record<string, unknown>,
+    errorMessage?: string | null,
+  ) => {
+    if (!auditId) return
+    await auditClient.from('maintenance_audit_log').update({
+      status, result, error_message: errorMessage ?? null,
+      finished_at: new Date().toISOString(), duration_ms: Date.now() - startedAt,
+    }).eq('id', auditId)
+  }
+
 
   try {
     const guard = await requireAuth(req, { requireAdmin: true });
