@@ -427,15 +427,13 @@ export function NotificationBell() {
                         <div 
                           key={notification.id} 
                           onClick={() => {
-                            // Ao clicar: marca como lida, remove da central e silencia alertas/realertas
-                            markAsRead(notification.id);
+                            // Abre o popup detalhado e marca como lida imediatamente
+                            setDetail(notification);
+                            if (!notification.read_at) markAsRead(notification.id);
                             lastAlertedRef.current[notification.id] = Date.now();
                             stopAllSounds();
-                            setNotifications(prev => prev.filter(n => n.id !== notification.id));
-                            if (notification.related_id) {
-                              navigate(`/chamados/${notification.related_id}`);
-                            }
                           }}
+
                           className={`p-6 transition-colors group relative cursor-pointer ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'} ${isPulsing ? 'ring-2 ring-destructive animate-pulse bg-destructive/10' : ''}`}
                         >
                           <div className="flex items-start gap-4">
