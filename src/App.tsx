@@ -17,7 +17,7 @@ import { safeLazy } from "./lib/safe-lazy";
 import { Toaster } from "@/components/ui/sonner";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,14 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 30,
       retry: 1,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      refetchOnMount: false,
+    },
+    mutations: {
+      retry: 0,
     },
   },
 });
@@ -149,22 +156,33 @@ function CustomCursor() {
   const isFetching = useIsFetching();
   const isMutating = useIsMutating();
   const count = isFetching + isMutating;
-  const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isVisible, setIsVisible] = useState(false);
+  const cursorRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastPos = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      setPosition({ x: e.clientX, y: e.clientY });
+      lastPos.current = { x: e.clientX, y: e.clientY };
+      if (rafRef.current != null) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        const el = cursorRef.current;
+        if (el) {
+          el.style.transform = `translate3d(${lastPos.current.x - 15}px, ${lastPos.current.y - 15}px, 0)`;
+        }
+      });
     };
-    
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    };
   }, []);
 
   useEffect(() => {
     if (count > 0) {
       setIsVisible(true);
-      // Ocultar o cursor padrão quando estiver processando
       document.body.style.cursor = 'none';
     } else {
       setIsVisible(false);
@@ -178,21 +196,20 @@ function CustomCursor() {
   const duration = Math.max(0.3, 1.5 / (1 + count));
 
   return (
-    <motion.div
+    <div
+      ref={cursorRef}
       style={{
         position: 'fixed',
-        left: position.x,
-        top: position.y,
+        left: 0,
+        top: 0,
         pointerEvents: 'none',
         zIndex: 9999,
-        marginLeft: -15,
-        marginTop: -15,
+        willChange: 'transform',
+        animation: `spin ${duration}s linear infinite`,
       }}
-      animate={{ rotate: 360 }}
-      transition={{ repeat: Infinity, duration, ease: "linear" }}
     >
       <img src={facomLogo} className="w-8 h-8 drop-shadow-lg" alt="" />
-    </motion.div>
+    </div>
   );
 }
 
@@ -395,10 +412,10 @@ function Layout() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={location.pathname}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -15 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.12, ease: "easeOut" }}
                 >
                   <Outlet />
                 </motion.div>
