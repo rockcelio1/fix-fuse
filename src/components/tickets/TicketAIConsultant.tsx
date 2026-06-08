@@ -394,6 +394,16 @@ ${catalog}`;
               <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Título Sugerido</p>
               <p className="font-bold text-lg">{summaryData?.title}</p>
             </div>
+            {(summaryData?.categoryName || summaryData?.subcategoryName) && (
+              <div className="bg-orange-500/10 p-4 rounded-xl border border-orange-500/30">
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-1">Classificação Sugerida</p>
+                <p className="text-sm font-bold">
+                  {summaryData?.categoryName || "—"}
+                  {summaryData?.subcategoryName ? ` › ${summaryData.subcategoryName}` : ""}
+                </p>
+                <p className="text-[10px] mt-1 opacity-70">Você poderá confirmar a subcategoria no formulário.</p>
+              </div>
+            )}
             <div className="bg-muted/30 p-4 rounded-xl border border-border/50">
               <p className="text-[10px] font-black uppercase tracking-widest opacity-50 mb-1">Resumo das Suas Falas</p>
               <div className="text-sm leading-relaxed whitespace-pre-line">{summaryData?.description}</div>
