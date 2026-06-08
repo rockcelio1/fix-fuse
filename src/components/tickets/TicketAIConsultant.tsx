@@ -241,11 +241,35 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
     setLastInteraction(Date.now());
     setIsWarningSent(false);
     try {
+      // Monta o catálogo de categorias/subcategorias para a IA classificar
+      const catalog = categoriesList
+        .map((c) => {
+          const subs = subcategoriesList
+            .filter((s) => s.category_id === c.id)
+            .map((s) => `- ${s.name}`)
+            .join("\n");
+          return `* ${c.name}\n${subs || "- (sem subcategorias)"}`;
+        })
+        .join("\n");
+
+      const systemPrompt = `Você é o assistente técnico da FACOM. Objetivo: Fazer uma triagem.
+1. Se o problema for simples, tente resolver.
+2. Se o problema exigir um técnico, gere um resumo e inclua [SOLICITAR_APROVACAO] seguido EXATAMENTE no formato:
+Título: <título curto>
+Categoria: <nome exato da categoria escolhida>
+Subcategoria: <nome exato da subcategoria que melhor se enquadra>
+Descrição: <descrição detalhada>
+
+Use OBRIGATORIAMENTE uma categoria e subcategoria do catálogo abaixo (copie o nome exatamente). Se nenhuma subcategoria parecer adequada, escolha a mais próxima — o usuário poderá ajustar.
+
+CATÁLOGO:
+${catalog}`;
+
       const { data, error } = await supabase.functions.invoke("chat-with-ai", {
-        body: { 
+        body: {
           message: userMessage,
           history: messages.slice(-10),
-          systemPrompt: `Você é o assistente técnico da FACOM. Objetivo: Fazer uma triagem. 1. Se o problema for simples, tente resolver. 2. Se o problema exigir um técnico, gere um resumo e inclua [SOLICITAR_APROVACAO] seguido do resumo.`
+          systemPrompt,
         }
       });
       if (error) throw error;
@@ -256,10 +280,39 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         const assistantText = parts[0].trim();
         const summary = parts[1].trim();
         setMessages(prev => [...prev, { role: "assistant", content: assistantText || "Entendido. Preparei um resumo do seu chamado para aprovação:" }]);
-        const lines = summary.split("\n");
-        const title = lines[0].replace(/Título:|Assunto:/i, "").trim() || userMessage.slice(0, 50);
-        const description = summary.replace(/^Título:.*\n?/i, "").trim() || userMessage;
-        setSummaryData({ title, description });
+
+        const extract = (label: string) => {
+          const m = summary.match(new RegExp(`^\\s*${label}\\s*:\\s*(.+)$`, "im"));
+          return m?.[1]?.trim() || "";
+        };
+        const title = extract("T[íi]tulo") || extract("Assunto") || userMessage.slice(0, 50);
+        const categoryName = extract("Categoria");
+        const subcategoryName = extract("Subcategoria");
+        const descriptionRaw = extract("Descri[çc][ãa]o");
+        const description = descriptionRaw || summary
+          .replace(/^\s*(T[íi]tulo|Assunto|Categoria|Subcategoria|Descri[çc][ãa]o)\s*:.*$/gim, "")
+          .trim() || userMessage;
+
+        // Mapeia nomes -> IDs (case-insensitive, com fallback por includes)
+        const norm = (s: string) => s.toLowerCase().trim();
+        const matchedCategory = categoriesList.find(
+          (c) => norm(c.name) === norm(categoryName)
+        ) || categoriesList.find((c) => categoryName && norm(c.name).includes(norm(categoryName)));
+        const candidateSubs = matchedCategory
+          ? subcategoriesList.filter((s) => s.category_id === matchedCategory.id)
+          : subcategoriesList;
+        const matchedSubcategory = candidateSubs.find(
+          (s) => norm(s.name) === norm(subcategoryName)
+        ) || candidateSubs.find((s) => subcategoryName && norm(s.name).includes(norm(subcategoryName)));
+
+        setSummaryData({
+          title,
+          description,
+          categoryId: matchedCategory?.id,
+          subcategoryId: matchedSubcategory?.id,
+          categoryName: matchedCategory?.name,
+          subcategoryName: matchedSubcategory?.name,
+        });
         setShowApprovalDialog(true);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
