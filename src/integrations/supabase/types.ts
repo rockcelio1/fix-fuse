@@ -1638,6 +1638,48 @@ export type Database = {
           },
         ]
       }
+      maintenance_audit_log: {
+        Row: {
+          correlation_id: string
+          duration_ms: number | null
+          error_message: string | null
+          finished_at: string | null
+          id: string
+          initiated_by: string | null
+          operation: string
+          params: Json
+          result: Json
+          started_at: string
+          status: string
+        }
+        Insert: {
+          correlation_id: string
+          duration_ms?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          initiated_by?: string | null
+          operation: string
+          params?: Json
+          result?: Json
+          started_at?: string
+          status: string
+        }
+        Update: {
+          correlation_id?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          initiated_by?: string | null
+          operation?: string
+          params?: Json
+          result?: Json
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       microsoft_365_group_mappings: {
         Row: {
           created_at: string | null
@@ -3488,6 +3530,7 @@ export type Database = {
         Returns: boolean
       }
       db_maint_analyze_table: { Args: { p_table: string }; Returns: Json }
+      db_maint_check_grants: { Args: { p_tables: string[] }; Returns: Json }
       db_maint_count_critical: { Args: never; Returns: Json }
       db_maint_diagnose: { Args: never; Returns: Json }
       db_maint_recommend_indexes: { Args: never; Returns: Json }

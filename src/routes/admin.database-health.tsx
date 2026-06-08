@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import {
   Database, Activity, ShieldCheck, AlertTriangle, RefreshCw, PlayCircle,
   HardDrive, GitBranch, Loader2, Download, FileText, History as HistoryIcon, Clock,
@@ -61,10 +62,51 @@ export default function DatabaseHealthPage() {
   const [running, setRunning] = useState(false);
   const [creatingBackup, setCreatingBackup] = useState(false);
   const [includeStorage, setIncludeStorage] = useState(false);
+  const [activeRun, setActiveRun] = useState<any>(null);
+  const [auditLog, setAuditLog] = useState<any[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+
 
   const refreshAll = async () => {
-    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations()]);
+    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations(), loadAudit()]);
   };
+
+  const loadAudit = async () => {
+    setLoadingAudit(true);
+    try {
+      const { data, error } = await supabase
+        .from("maintenance_audit_log" as any)
+        .select("*")
+        .order("started_at", { ascending: false })
+        .limit(200);
+      if (!error) setAuditLog((data as any) ?? []);
+    } finally {
+      setLoadingAudit(false);
+    }
+  };
+
+  // Realtime: acompanha a execução ativa
+  useEffect(() => {
+    if (!activeRun?.id) return;
+    const channel = supabase
+      .channel(`maint_run_${activeRun.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "database_maintenance_runs", filter: `id=eq.${activeRun.id}` },
+        (payload: any) => {
+          setActiveRun(payload.new);
+          if (payload.new.status !== "running") {
+            // run terminou; recarrega histórico e auditoria
+            loadRuns();
+            loadAudit();
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [activeRun?.id]);
+
+
 
   const loadDiag = async () => {
     setLoadingDiag(true);
@@ -205,6 +247,30 @@ export default function DatabaseHealthPage() {
   };
 
   // ---------- RUN MAINTENANCE ----------
+  const classifyError = (e: any, structured?: any): { title: string; description: string } => {
+    if (structured?.error === "missing_grants") {
+      const tables = (structured.details ?? []).map((d: any) => d.table).join(", ");
+      return {
+        title: "Permissões insuficientes (RLS/Data API)",
+        description: `Faltam GRANTs no Data API para: ${tables}. Aplique o SQL sugerido via migração.`,
+      };
+    }
+    if (structured?.error === "table_not_found") {
+      return { title: "Tabela não encontrada", description: "A tabela alvo não existe mais no schema public." };
+    }
+    const msg = (e?.message ?? structured?.error ?? "").toString();
+    if (msg === "timeout" || /timeout|timed out/i.test(msg)) {
+      return { title: "Tempo esgotado", description: "A operação demorou demais. Tente novamente — o banco pode estar sob carga." };
+    }
+    if (/Failed to fetch|NetworkError|ECONN|EAI_AGAIN/i.test(msg)) {
+      return { title: "Falha de rede ao chamar o backend", description: "Verifique sua conexão e tente novamente. Se persistir, pode haver GRANT faltando no Data API." };
+    }
+    if (structured?.error === "forbidden" || /403|forbidden/i.test(msg)) {
+      return { title: "Acesso negado", description: "Sua conta não possui permissão de administrador para executar esta manutenção." };
+    }
+    return { title: "Falha ao iniciar manutenção", description: msg || "Erro desconhecido." };
+  };
+
   const runMaintenance = async (mode: "analyze" | "vacuum") => {
     if (!selectedBackupId) {
       toast.error("Selecione um backup validado antes de executar.");
@@ -217,6 +283,7 @@ export default function DatabaseHealthPage() {
     setRunning(true);
     const tables = Array.from(selectedTables);
     const startedAt = new Date().toISOString();
+    const correlationId = (crypto as any)?.randomUUID?.() ?? `cid-${Date.now()}`;
 
     // Cria run
     const { data: runRow, error: runErr } = await supabase
@@ -228,14 +295,21 @@ export default function DatabaseHealthPage() {
         created_by: user?.id ?? null,
         backup_id: selectedBackupId,
         database_size_before: diag?.database_size ?? null,
+        report_json: { correlation_id: correlationId, tables_targeted: tables, mode, progress_log: [] },
       } as any)
       .select()
       .single();
     if (runErr || !runRow) {
-      toast.error("Falha ao iniciar manutenção: " + runErr?.message);
+      const { title, description } = classifyError(runErr);
+      toast.error(title, {
+        description: `${description} • ID: ${correlationId}`,
+        action: { label: "Tentar novamente", onClick: () => runMaintenance(mode) },
+      });
       setRunning(false);
+      setConfirmRun(null);
       return;
     }
+    setActiveRun(runRow);
 
     try {
       const countsBefore = await supabase.rpc("db_maint_count_critical");
@@ -250,17 +324,30 @@ export default function DatabaseHealthPage() {
             if (error) throw error;
             analyzed.push(data);
           } else {
-            // VACUUM via edge function (precisa rodar fora de transação)
-            const { data, error } = await supabase.functions.invoke("db-maintenance-exec", {
-              body: { action: "vacuum_table", table: t },
+            // VACUUM via edge function — timeout de 60s por tabela
+            const invokePromise = supabase.functions.invoke("db-maintenance-exec", {
+              body: { action: "vacuum_table", table: t, run_id: runRow.id },
+              headers: { "x-correlation-id": correlationId },
             });
-            if (error || (data as any)?.error) throw new Error(error?.message ?? (data as any)?.error);
-            vacuumed.push(data);
+            const timeoutPromise = new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("timeout")), 60000)
+            );
+            const { data, error } = (await Promise.race([invokePromise, timeoutPromise])) as any;
+            const structured = (data as any) ?? {};
+            if (error || structured?.error) {
+              const { title, description } = classifyError(error, structured);
+              warnings.push(`${t}: ${title} — ${description}`);
+              continue;
+            }
+            vacuumed.push(structured);
           }
         } catch (e: any) {
-          warnings.push(`${t}: ${e?.message ?? "erro"}`);
+          const { title, description } = classifyError(e);
+          warnings.push(`${t}: ${title} — ${description}`);
         }
       }
+
+
 
       // Recoleta diagnóstico
       const { data: diagAfter } = await supabase.rpc("db_maint_diagnose");
@@ -299,6 +386,8 @@ export default function DatabaseHealthPage() {
             ? null
             : `Falha de integridade: ${integrityIssues.join("; ")}. Restaurar backup ${selectedBackupId}.`,
           report_json: {
+            ...((runRow.report_json as any) ?? {}),
+            correlation_id: correlationId,
             counts_before: before,
             counts_after: after,
             integrity_ok: integrityOk,
@@ -309,34 +398,41 @@ export default function DatabaseHealthPage() {
         .eq("id", runRow.id);
 
       if (!integrityOk) {
-        toast.error(
-          "Falha de integridade detectada. Backup #" +
-            selectedBackupId.slice(0, 8) +
-            " disponível para restauração."
-        );
+        toast.error("Falha de integridade detectada", {
+          description: `Backup #${selectedBackupId.slice(0, 8)} disponível para restauração. • ID: ${correlationId}`,
+        });
       } else if (warnings.length) {
-        toast.warning(`Manutenção concluída com avisos (${warnings.length}).`);
+        toast.warning(`Manutenção concluída com avisos (${warnings.length}).`, {
+          description: `ID: ${correlationId}`,
+          action: { label: "Tentar novamente", onClick: () => runMaintenance(mode) },
+        });
       } else {
-        toast.success(
-          "Manutenção concluída com segurança. Nenhuma tabela foi removida e nenhum dado foi apagado."
-        );
+        toast.success("Manutenção concluída com segurança.", {
+          description: `Nenhuma tabela removida ou dado apagado. • ID: ${correlationId}`,
+        });
       }
       await refreshAll();
     } catch (e: any) {
+      const { title, description } = classifyError(e);
       await supabase
         .from("database_maintenance_runs")
         .update({
           status: "failed",
           finished_at: new Date().toISOString(),
-          error_message: e?.message ?? "erro desconhecido",
+          error_message: `${title}: ${description}`,
         } as any)
         .eq("id", runRow.id);
-      toast.error("Falha na manutenção: " + (e?.message ?? "erro"));
+      toast.error(title, {
+        description: `${description} • ID: ${correlationId}`,
+        action: { label: "Tentar novamente", onClick: () => runMaintenance(mode) },
+      });
     } finally {
       setRunning(false);
       setConfirmRun(null);
+      setActiveRun(null);
     }
   };
+
 
   // ---------- INDEX ----------
   const recommendIndexes = async () => {
@@ -451,6 +547,10 @@ export default function DatabaseHealthPage() {
         </AlertDescription>
       </Alert>
 
+      {activeRun && (
+        <ActiveRunCard run={activeRun} />
+      )}
+
       <Tabs defaultValue="overview" className="w-full">
         <TabsList>
           <TabsTrigger value="overview">Visão geral</TabsTrigger>
@@ -459,7 +559,9 @@ export default function DatabaseHealthPage() {
           <TabsTrigger value="maintenance">Manutenção segura</TabsTrigger>
           <TabsTrigger value="indexes">Índices</TabsTrigger>
           <TabsTrigger value="history">Histórico</TabsTrigger>
+          <TabsTrigger value="audit">Auditoria</TabsTrigger>
         </TabsList>
+
 
         {/* OVERVIEW */}
         <TabsContent value="overview" className="space-y-4">
@@ -858,7 +960,13 @@ export default function DatabaseHealthPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* AUDIT */}
+        <TabsContent value="audit" className="space-y-4">
+          <AuditTab entries={auditLog} loading={loadingAudit} onRefresh={loadAudit} />
+        </TabsContent>
       </Tabs>
+
 
       {/* CONFIRMATION DIALOG */}
       <Dialog open={!!confirmRun} onOpenChange={(v) => !v && setConfirmRun(null)}>
@@ -904,3 +1012,130 @@ function StatCard({
     </Card>
   );
 }
+
+function ActiveRunCard({ run }: { run: any }) {
+  const targeted: string[] = (run?.report_json?.tables_targeted as string[]) ?? [];
+  const progressLog: any[] = (run?.report_json?.progress_log as any[]) ?? [];
+  const completedTables = (run?.tables_analyzed ?? []).length + (run?.tables_vacuumed ?? []).length;
+  const total = Math.max(targeted.length, completedTables, 1);
+  const pct = run.status === "running"
+    ? Math.min(99, Math.round((completedTables / total) * 100))
+    : 100;
+  const startedAt = run.started_at ? new Date(run.started_at) : null;
+  const finishedAt = run.finished_at ? new Date(run.finished_at) : null;
+  const elapsedMs = (finishedAt ?? new Date()).getTime() - (startedAt?.getTime() ?? Date.now());
+  const elapsed = `${Math.floor(elapsedMs / 1000)}s`;
+  const correlationId = run?.report_json?.correlation_id;
+
+  return (
+    <Card className="border-primary/40 bg-primary/5">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          {run.status === "running" ? (
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          ) : (
+            <ShieldCheck className="h-4 w-4 text-green-600" />
+          )}
+          {run.status === "running" ? "VACUUM ANALYZE em execução" : "VACUUM ANALYZE concluído"}
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Início: {startedAt ? format(startedAt, "dd/MM HH:mm:ss", { locale: ptBR }) : "—"} •
+          {finishedAt ? ` Fim: ${format(finishedAt, "dd/MM HH:mm:ss", { locale: ptBR })} • Duração: ${elapsed}` : ` Decorrido: ${elapsed}`}
+          {correlationId ? ` • ID: ${correlationId.slice(0, 8)}` : ""}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>{completedTables} de {targeted.length || total} tabelas processadas</span>
+          <span className="text-primary">{pct}%</span>
+        </div>
+        <Progress value={pct} className="h-2" />
+        <div className="rounded-md bg-background/60 border border-border/50 p-2 max-h-40 overflow-auto font-mono text-[11px] space-y-0.5">
+          {progressLog.length === 0 && <p className="text-muted-foreground">Aguardando primeiro log…</p>}
+          {progressLog.slice(-20).map((line, i) => (
+            <div key={i} className="flex gap-2">
+              <span className="text-muted-foreground shrink-0">
+                {line.ts ? format(new Date(line.ts), "HH:mm:ss") : "--:--:--"}
+              </span>
+              <span className={line.level === "error" ? "text-destructive" : line.level === "warn" ? "text-facom-yellow" : ""}>
+                {line.msg}
+              </span>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AuditTab({ entries, loading, onRefresh }: { entries: any[]; loading: boolean; onRefresh: () => void }) {
+  const statusVariant = (s: string) => {
+    if (s === "succeeded") return "default" as const;
+    if (s === "failed") return "destructive" as const;
+    if (s === "forbidden") return "destructive" as const;
+    return "secondary" as const;
+  };
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Auditoria de manutenção e exportação</CardTitle>
+          <CardDescription>Últimas 200 execuções com correlação, parâmetros e resultado.</CardDescription>
+        </div>
+        <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+          Atualizar
+        </Button>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Quando</TableHead>
+              <TableHead>Operação</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Quem iniciou</TableHead>
+              <TableHead>CorrelationId</TableHead>
+              <TableHead>Duração</TableHead>
+              <TableHead>Parâmetros / Resultado</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map((a) => (
+              <TableRow key={a.id}>
+                <TableCell className="text-xs whitespace-nowrap">
+                  {a.started_at ? format(new Date(a.started_at), "dd/MM HH:mm:ss", { locale: ptBR }) : "—"}
+                </TableCell>
+                <TableCell className="text-xs font-mono">{a.operation}</TableCell>
+                <TableCell>
+                  <Badge variant={statusVariant(a.status)} className={a.status === "succeeded" ? "bg-green-600" : ""}>
+                    {a.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-xs font-mono">{a.initiated_by ? String(a.initiated_by).slice(0, 8) : "—"}</TableCell>
+                <TableCell className="text-xs font-mono">{a.correlation_id ? a.correlation_id.slice(0, 12) : "—"}</TableCell>
+                <TableCell className="text-xs">{a.duration_ms != null ? `${a.duration_ms} ms` : "—"}</TableCell>
+                <TableCell className="text-xs max-w-[420px]">
+                  <details>
+                    <summary className="cursor-pointer text-muted-foreground">ver detalhes</summary>
+                    <pre className="mt-1 whitespace-pre-wrap break-all text-[10px]">
+{JSON.stringify({ params: a.params, result: a.result, error: a.error_message }, null, 2)}
+                    </pre>
+                  </details>
+                </TableCell>
+              </TableRow>
+            ))}
+            {entries.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
+                  {loading ? "Carregando…" : "Nenhum registro de auditoria ainda."}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}
+

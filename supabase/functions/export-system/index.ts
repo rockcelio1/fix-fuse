@@ -4,7 +4,7 @@ import JSZip from "https://esm.sh/jszip@3.10.1"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-correlation-id',
 }
 
 type GuardResult =
@@ -72,18 +72,46 @@ function normalizeJobType(rawType: string, rawAction: string): string | null {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders })
 
-  const correlationId = globalThis.crypto?.randomUUID?.() ?? `cid-${Date.now()}`
+  const correlationId = req.headers.get('x-correlation-id') ?? (globalThis.crypto?.randomUUID?.() ?? `cid-${Date.now()}`)
   const log = (level: 'info' | 'warn' | 'error', msg: string, extra: Record<string, unknown> = {}) => {
     const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log
     try { fn(JSON.stringify({ fn: 'export-system', correlationId, level, msg, ...extra })) } catch { /* noop */ }
   }
+  const respHeaders = { ...corsHeaders, 'Content-Type': 'application/json', 'x-correlation-id': correlationId }
+
+  // Audit log helpers (use service-role client)
+  const auditClient = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  )
+  const startedAt = Date.now()
+  let auditId: string | null = null
+  const startAudit = async (operation: string, userId: string, params: Record<string, unknown>) => {
+    const { data } = await auditClient
+      .from('maintenance_audit_log')
+      .insert({ operation, correlation_id: correlationId, initiated_by: userId, params, status: 'started' })
+      .select('id').single()
+    auditId = data?.id ?? null
+  }
+  const finishAudit = async (
+    status: 'succeeded' | 'failed' | 'forbidden',
+    result: Record<string, unknown>,
+    errorMessage?: string | null,
+  ) => {
+    if (!auditId) return
+    await auditClient.from('maintenance_audit_log').update({
+      status, result, error_message: errorMessage ?? null,
+      finished_at: new Date().toISOString(), duration_ms: Date.now() - startedAt,
+    }).eq('id', auditId)
+  }
+
 
   try {
     const guard = await requireAuth(req, { requireAdmin: true });
     if (!guard.ok) {
       log('warn', 'auth_failed', { status: guard.status })
       return new Response(JSON.stringify({ error: guard.error, correlationId }), {
-        status: guard.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        status: guard.status, headers: respHeaders
       });
     }
 
@@ -105,13 +133,20 @@ serve(async (req) => {
       resolvedJobType: jobType, installerType, bodyKeys: Object.keys(body),
     })
 
+    await startAudit(
+      jobType === 'database' ? 'export_database' : 'export_full',
+      guard.userId,
+      { rawType, rawAction, installerType, resolvedJobType: jobType },
+    )
+
     if (!jobType || !ALLOWED_JOB_TYPES.has(jobType)) {
       log('warn', 'invalid_job_type', { rawType, rawAction, resolved: jobType })
+      await finishAudit('failed', { received: { type: rawType, action: rawAction } }, 'invalid_job_type')
       return new Response(JSON.stringify({
         error: "Parâmetro obrigatório ausente ou inválido: informe 'type' como 'full' ou 'database'.",
         correlationId,
         received: { type: rawType || null, action: rawAction || null },
-      }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }), { status: 400, headers: respHeaders })
     }
 
     // Always derive userId from verified JWT, never trust the body
@@ -131,9 +166,13 @@ serve(async (req) => {
 
     if (jobError) {
       log('error', 'export_jobs_insert_failed', { error: jobError.message, jobType, installerType })
+      await finishAudit('failed', { jobType, installerType }, jobError.message)
       throw jobError
     }
     log('info', 'job_created', { jobId: job.id, jobType, installerType })
+    // Marca auditoria como sucesso ao agendar — o resultado final do job é rastreado em export_jobs
+    await finishAudit('succeeded', { jobId: job.id, jobType, installerType, scheduled: true })
+
 
     const processExport = async () => {
       try {
@@ -247,16 +286,17 @@ serve(async (req) => {
     }
 
     return new Response(JSON.stringify({ success: true, jobId: job.id, correlationId }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      headers: respHeaders
     })
 
   } catch (error: any) {
     log('error', 'unhandled_exception', { error: error?.message, stack: error?.stack })
+    await finishAudit('failed', {}, error?.message ?? String(error))
     return new Response(JSON.stringify({
       error: error?.message ?? 'Erro inesperado ao iniciar exportação.',
       correlationId,
     }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      status: 500, headers: respHeaders
     })
   }
 })
