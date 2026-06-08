@@ -32,7 +32,17 @@ import { ptBR } from "date-fns/locale";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { format } from "date-fns";
 import { HelpTooltip } from "./HelpTooltip";
+
 
 
 export function NotificationBell() {
@@ -58,6 +68,8 @@ export function NotificationBell() {
   // Per-notification re-alert state (id -> last alert timestamp)
   const lastAlertedRef = useRef<Record<string, number>>({});
   const [pulsingId, setPulsingId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<any | null>(null);
+
 
 
   // Auto-hide the custom notification after 5 seconds as requested by user
@@ -155,7 +167,8 @@ export function NotificationBell() {
     // interval (configurable in /settings). Clicking an alert stops it for that item;
     // it re-alerts only if the admin doesn't take action within the interval.
     const reAlertInterval = window.setInterval(async () => {
-      if (!intervals.enabled || pausedRef.current) return;
+      if (pausedRef.current) return;
+
       try {
         const { data } = await supabase
           .from('in_app_notifications')
@@ -168,7 +181,7 @@ export function NotificationBell() {
         const now = Date.now();
         let triggered = false;
         for (const n of data || []) {
-          const minutes = pickIntervalMinutes(n, intervals);
+          const minutes = intervals.enabled ? pickIntervalMinutes(n, intervals) : 5;
           const baseline = lastAlertedRef.current[n.id] || new Date(n.created_at || Date.now()).getTime();
           if (now - baseline >= minutes * 60 * 1000) {
             lastAlertedRef.current[n.id] = now;
@@ -414,15 +427,13 @@ export function NotificationBell() {
                         <div 
                           key={notification.id} 
                           onClick={() => {
-                            // Ao clicar: marca como lida, remove da central e silencia alertas/realertas
-                            markAsRead(notification.id);
+                            // Abre o popup detalhado e marca como lida imediatamente
+                            setDetail(notification);
+                            if (!notification.read_at) markAsRead(notification.id);
                             lastAlertedRef.current[notification.id] = Date.now();
                             stopAllSounds();
-                            setNotifications(prev => prev.filter(n => n.id !== notification.id));
-                            if (notification.related_id) {
-                              navigate(`/chamados/${notification.related_id}`);
-                            }
                           }}
+
                           className={`p-6 transition-colors group relative cursor-pointer ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'} ${isPulsing ? 'ring-2 ring-destructive animate-pulse bg-destructive/10' : ''}`}
                         >
                           <div className="flex items-start gap-4">
@@ -568,6 +579,43 @@ export function NotificationBell() {
           </Tabs>
         </PopoverContent>
       </Popover>
+
+      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black leading-tight">
+              {detail?.title || "Notificação"}
+            </DialogTitle>
+            <DialogDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              {detail?.type_id ? `${detail.type_id} · ` : ""}
+              {detail?.created_at
+                ? format(new Date(detail.created_at), "dd/MM/yyyy 'às' HH:mm")
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="text-sm text-foreground leading-relaxed whitespace-pre-wrap py-2">
+            {detail?.content || "Sem conteúdo adicional."}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDetail(null)}>
+              Fechar
+            </Button>
+            {detail?.related_id && (
+              <Button
+                onClick={() => {
+                  const id = detail.related_id;
+                  setDetail(null);
+                  setIsOpen(false);
+                  navigate(`/chamados/${id}`);
+                }}
+              >
+                Abrir chamado
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
