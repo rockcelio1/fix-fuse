@@ -24,7 +24,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export default function SettingsPage() {
   const { user, role } = useCurrentUser();
-  const { settings, updateSettings, playNotificationSound, locked: notificationLocked } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, locked: notificationLocked, soundEnabled, setSoundEnabled } = useNotificationSystem();
   const isAdministrator = role === 'administrador';
   const navigate = useNavigate();
   const brandingRelease = useFeatureRelease("settings.branding");
@@ -138,19 +138,20 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             {notificationLocked && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
-                🚨 Os alertas críticos e a sirene são obrigatórios por política do sistema e não podem ser desativados pelo seu perfil.
+              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                ⚠️ O tipo de som e o volume mínimo da sirene são definidos pelo administrador. Você ainda pode silenciar completamente os alertas do chamado abaixo.
               </div>
             )}
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label>Alertas Ativados</Label>
-                <p className="text-xs text-muted-foreground">Ativar ou desativar sons de notificação.</p>
+                <Label>Som de Notificação do Chamado</Label>
+                <p className="text-xs text-muted-foreground">
+                  Reproduzir alerta sonoro quando chegar uma notificação (abertura, andamento, fechamento ou comentário) em tempo real.
+                </p>
               </div>
               <Switch
-                checked={settings.enabled}
-                disabled={notificationLocked}
-                onCheckedChange={(checked) => updateSettings({ enabled: checked })}
+                checked={soundEnabled}
+                onCheckedChange={(checked) => setSoundEnabled(checked)}
               />
             </div>
 

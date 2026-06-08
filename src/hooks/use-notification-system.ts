@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { audioSynth, type SoundType } from '@/lib/audio-synth';
 import { useCurrentUser } from '@/hooks/use-current-user';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface NotificationSettings {
   soundType: SoundType;
@@ -16,9 +18,11 @@ const ENFORCED_DEFAULTS: NotificationSettings = {
 };
 
 export function useNotificationSystem() {
-  const { role } = useCurrentUser();
-  // Apenas administradores podem alterar as configurações de alerta crítico.
+  const { user, role } = useCurrentUser();
+  // Apenas administradores podem alterar tipo de som e volume mínimo do alerta crítico.
   const locked = role !== 'administrador';
+  // Preferência individual: qualquer usuário pode silenciar a sirene do próprio sino pelo perfil.
+  const userSoundEnabled = (user as any)?.notification_sound_enabled !== false;
 
   const [settings, setSettings] = useState<NotificationSettings>(() => {
     try {
@@ -43,17 +47,18 @@ export function useNotificationSystem() {
     return { ...ENFORCED_DEFAULTS };
   });
 
-  // Garante que usuários não-admin sempre operem com alerta crítico forçado
+  // Garante que usuários não-admin sempre operem com alerta crítico forçado,
+  // mas respeita a preferência individual de som (notification_sound_enabled).
   const effectiveSettings = useMemo<NotificationSettings>(() => {
     if (locked) {
       return {
         soundType: 'police',
         volume: Math.max(settings.volume ?? 0.8, 0.6),
-        enabled: true,
+        enabled: userSoundEnabled,
       };
     }
-    return settings;
-  }, [locked, settings]);
+    return { ...settings, enabled: settings.enabled && userSoundEnabled };
+  }, [locked, settings, userSoundEnabled]);
 
   useEffect(() => {
     localStorage.setItem('notification-settings', JSON.stringify(effectiveSettings));
@@ -87,11 +92,31 @@ export function useNotificationSystem() {
     setSettings(prev => ({ ...prev, ...newSettings }));
   };
 
+  const setSoundEnabled = useCallback(async (enabled: boolean) => {
+    if (!user?.id) return;
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ notification_sound_enabled: enabled } as any)
+        .eq('id', user.id);
+      if (error) throw error;
+      if (!enabled) audioSynth.stopAll();
+      toast.success(enabled ? 'Som de notificação ativado.' : 'Som de notificação silenciado.');
+      // O hook useCurrentUser reflete na próxima sessão; força refresh leve aqui:
+      setTimeout(() => window.dispatchEvent(new Event('profile:refresh')), 100);
+    } catch (err: any) {
+      console.error('Erro ao salvar preferência de som:', err);
+      toast.error('Não foi possível salvar a preferência de som.');
+    }
+  }, [user?.id]);
+
   return {
     settings: effectiveSettings,
     updateSettings,
     playNotificationSound,
     stopAllSounds,
     locked,
+    soundEnabled: userSoundEnabled,
+    setSoundEnabled,
   };
 }
