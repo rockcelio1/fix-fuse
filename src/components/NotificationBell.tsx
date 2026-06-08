@@ -469,14 +469,15 @@ export function NotificationBell() {
               </ScrollArea>
               
               <div className="p-4 bg-primary/5 border-t border-primary/5">
-                <Button 
-                  variant="ghost" 
-                  className="w-full h-10 rounded-xl text-[10px] font-black uppercase tracking-widest opacity-50 hover:opacity-100"
+                <Button
+                  variant="ghost"
+                  className="w-full h-10 rounded-xl text-[11px] font-black uppercase tracking-widest text-white bg-orange-500 hover:bg-orange-600 hover:text-white shadow-[0_0_20px_rgba(249,115,22,0.6)] border-2 border-orange-300 animate-pulse"
                   onClick={() => navigate("/notificacoes")}
                 >
                   Ver todas as atividades
                 </Button>
               </div>
+
             </TabsContent>
 
             <TabsContent value="settings" className="m-0 focus-visible:outline-none p-6 space-y-6">
