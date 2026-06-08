@@ -68,6 +68,8 @@ export function NotificationBell() {
   // Per-notification re-alert state (id -> last alert timestamp)
   const lastAlertedRef = useRef<Record<string, number>>({});
   const [pulsingId, setPulsingId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<any | null>(null);
+
 
 
   // Auto-hide the custom notification after 5 seconds as requested by user
