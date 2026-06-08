@@ -22,6 +22,58 @@ async function isLockedAdmin(client: any, userId: string): Promise<boolean> {
   }
 }
 
+// Helper: captura IP e user-agent para auditoria
+function getRequestContext(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim()
+    || req.headers.get("cf-connecting-ip")
+    || req.headers.get("x-real-ip")
+    || "unknown";
+  const userAgent = req.headers.get("user-agent") || "unknown";
+  return { ip, userAgent };
+}
+
+// Helper: registra evento de auditoria sem quebrar fluxo principal em caso de erro
+async function logAuthAuditEvent(
+  client: any,
+  params: {
+    userId: string | null;
+    action: string;
+    email: string;
+    emailSent: boolean;
+    req: Request;
+    extra?: Record<string, unknown>;
+  }
+) {
+  try {
+    const { ip, userAgent } = getRequestContext(params.req);
+    const description = `[${params.action}] email=${params.email} | email_enviado=${params.emailSent ? "sim" : "nao"} | ip=${ip} | ua=${userAgent.slice(0, 200)}${
+      params.extra ? " | " + Object.entries(params.extra).map(([k, v]) => `${k}=${v}`).join(" | ") : ""
+    }`;
+    if (params.userId) {
+      await client.from("user_audit_logs").insert({
+        user_id: params.userId,
+        action: params.action,
+        description,
+      });
+    }
+    await client.from("system_audit_logs").insert({
+      action: params.action,
+      resource_type: "auth",
+      resource_id: params.userId,
+      description,
+      metadata: {
+        email: params.email,
+        email_sent: params.emailSent,
+        ip,
+        user_agent: userAgent,
+        ...(params.extra || {}),
+      },
+    });
+  } catch (err) {
+    console.error("Falha ao registrar auditoria (não bloqueante):", err);
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -35,6 +87,7 @@ serve(async (req) => {
 
     const body = await req.json();
     const { action, email, password, fullName, phone, code, role } = body;
+
 
     if (action === "register") {
       let userId: string | null = null;
