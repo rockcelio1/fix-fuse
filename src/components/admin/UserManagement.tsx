@@ -1217,7 +1217,7 @@ export function UserManagement() {
                           )}
                           <DropdownMenuItem onClick={() => {
                             setSelectedUser(user);
-                            setNewPasswordManual("@@@123a");
+                            setNewPasswordManual("@@@123Ab");
                             setForceChangeManual(true);
                             setIsResettingPassword(true);
                             setIsDetailsOpen(true);
