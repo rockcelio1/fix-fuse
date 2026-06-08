@@ -31,6 +31,31 @@ export default function SettingsPage() {
   const usersRelease = useFeatureRelease("settings.users");
   const [preferences, setPreferences] = useState<any[]>([]);
   const [loadingPrefs, setLoadingPrefs] = useState(true);
+  const [testStatus, setTestStatus] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+
+  // Tocar o som de teste e devolver feedback visual (sucesso ou erro de permissão do navegador).
+  const handlePlayTest = async () => {
+    setTestStatus(null);
+    try {
+      // Garante o desbloqueio do AudioContext em navegadores que exigem gesto do usuário.
+      const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        if (ctx.state === 'suspended') await ctx.resume();
+        ctx.close?.();
+      }
+      playNotificationSound(settings.soundType, false);
+      setTestStatus({ kind: 'ok', message: 'Som disparado com sucesso.' });
+    } catch (err: any) {
+      console.error('Erro ao tocar som de teste:', err);
+      setTestStatus({
+        kind: 'error',
+        message: 'Não foi possível reproduzir o som. Verifique as permissões de áudio do navegador.',
+      });
+    }
+    setTimeout(() => setTestStatus(null), 4000);
+  };
 
   useEffect(() => {
     if (user?.id) {
