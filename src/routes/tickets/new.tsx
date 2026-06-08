@@ -119,6 +119,10 @@ export default function NewTicketPage() {
   // Idempotência: client_request_id da sessão atual (gerado pela IA ou no submit manual).
   // Permite ao backend deduplicar caso o usuário clique "Abrir chamado" mais de uma vez.
   const clientRequestIdRef = useRef<string | null>(null);
+  // Subcategoria pendente vinda da IA (aplicada após o carregamento das subcategorias)
+  const [pendingSubcategoryId, setPendingSubcategoryId] = useState<string | null>(null);
+  const [subcategoryOpen, setSubcategoryOpen] = useState(false);
+  const [pulseSubcategory, setPulseSubcategory] = useState(false);
 
 
   useEffect(() => {
