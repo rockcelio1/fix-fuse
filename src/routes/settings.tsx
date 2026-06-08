@@ -142,17 +142,32 @@ export default function SettingsPage() {
                 ⚠️ O tipo de som e o volume mínimo da sirene são definidos pelo administrador. Você ainda pode silenciar completamente os alertas do chamado abaixo.
               </div>
             )}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <Label>Som de Notificação do Chamado</Label>
                 <p className="text-xs text-muted-foreground">
                   Reproduzir alerta sonoro quando chegar uma notificação (abertura, andamento, fechamento ou comentário) em tempo real.
                 </p>
               </div>
-              <Switch
-                checked={soundEnabled}
-                onCheckedChange={(checked) => setSoundEnabled(checked)}
-              />
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => playNotificationSound(settings.soundType, false)}
+                  title="Tocar som de teste"
+                >
+                  <Play className="h-4 w-4 mr-1" /> Tocar teste
+                </Button>
+                <Switch
+                  checked={soundEnabled}
+                  onCheckedChange={(checked) => {
+                    setSoundEnabled(checked);
+                    // Tocar amostra imediata ao ligar para confirmar o som ativo.
+                    if (checked) setTimeout(() => playNotificationSound(settings.soundType, false), 200);
+                  }}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
