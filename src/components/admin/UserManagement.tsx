@@ -1877,7 +1877,7 @@ export function UserManagement() {
             </div>
             <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
               <Lock className="h-4 w-4 shrink-0" />
-              <p>A senha padrão será <strong>@@@123a</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
+              <p>A senha padrão será <strong>@@@123Ab</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
             </div>
           </div>
           <DialogFooter>
