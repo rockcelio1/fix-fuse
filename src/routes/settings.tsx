@@ -24,7 +24,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export default function SettingsPage() {
   const { user, role } = useCurrentUser();
-  const { settings, updateSettings, playNotificationSound, locked: notificationLocked } = useNotificationSystem();
+  const { settings, updateSettings, playNotificationSound, locked: notificationLocked, soundEnabled, setSoundEnabled } = useNotificationSystem();
   const isAdministrator = role === 'administrador';
   const navigate = useNavigate();
   const brandingRelease = useFeatureRelease("settings.branding");
