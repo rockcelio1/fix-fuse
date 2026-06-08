@@ -111,7 +111,7 @@ serve(async (req) => {
     if (!guard.ok) {
       log('warn', 'auth_failed', { status: guard.status })
       return new Response(JSON.stringify({ error: guard.error, correlationId }), {
-        status: guard.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        status: guard.status, headers: respHeaders
       });
     }
 
@@ -133,13 +133,20 @@ serve(async (req) => {
       resolvedJobType: jobType, installerType, bodyKeys: Object.keys(body),
     })
 
+    await startAudit(
+      jobType === 'database' ? 'export_database' : 'export_full',
+      guard.userId,
+      { rawType, rawAction, installerType, resolvedJobType: jobType },
+    )
+
     if (!jobType || !ALLOWED_JOB_TYPES.has(jobType)) {
       log('warn', 'invalid_job_type', { rawType, rawAction, resolved: jobType })
+      await finishAudit('failed', { received: { type: rawType, action: rawAction } }, 'invalid_job_type')
       return new Response(JSON.stringify({
         error: "Parâmetro obrigatório ausente ou inválido: informe 'type' como 'full' ou 'database'.",
         correlationId,
         received: { type: rawType || null, action: rawAction || null },
-      }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      }), { status: 400, headers: respHeaders })
     }
 
     // Always derive userId from verified JWT, never trust the body
@@ -159,9 +166,13 @@ serve(async (req) => {
 
     if (jobError) {
       log('error', 'export_jobs_insert_failed', { error: jobError.message, jobType, installerType })
+      await finishAudit('failed', { jobType, installerType }, jobError.message)
       throw jobError
     }
     log('info', 'job_created', { jobId: job.id, jobType, installerType })
+    // Marca auditoria como sucesso ao agendar — o resultado final do job é rastreado em export_jobs
+    await finishAudit('succeeded', { jobId: job.id, jobType, installerType, scheduled: true })
+
 
     const processExport = async () => {
       try {
