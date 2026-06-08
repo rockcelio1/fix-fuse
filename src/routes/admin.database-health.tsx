@@ -959,7 +959,13 @@ export default function DatabaseHealthPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* AUDIT */}
+        <TabsContent value="audit" className="space-y-4">
+          <AuditTab entries={auditLog} loading={loadingAudit} onRefresh={loadAudit} />
+        </TabsContent>
       </Tabs>
+
 
       {/* CONFIRMATION DIALOG */}
       <Dialog open={!!confirmRun} onOpenChange={(v) => !v && setConfirmRun(null)}>
