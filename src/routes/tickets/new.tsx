@@ -393,6 +393,8 @@ export default function NewTicketPage() {
       } else {
         toast.success("Chamado aberto com sucesso!");
       }
+      // Limpa o client_request_id para que próximas aberturas usem novo identificador
+      clientRequestIdRef.current = null;
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -401,6 +403,7 @@ export default function NewTicketPage() {
     },
     onError: (e: any) => toast.error("Erro ao abrir chamado: " + e.message),
   });
+
 
   const onInvalid = () => {
     const firstMsg = Object.values(errors)[0]?.message as string | undefined;
