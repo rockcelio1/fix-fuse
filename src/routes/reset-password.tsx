@@ -86,7 +86,10 @@ export default function ResetPasswordPage() {
       }
 
       toast.success("Senha alterada com sucesso!");
-      navigate("/dashboard");
+      // Hard reload para garantir que o useCurrentUser refaça o fetch do profile
+      // (force_password_change agora é false). Sem isso, o ProtectedRoute usa
+      // o estado em cache e redireciona o usuário de volta para esta tela.
+      window.location.replace("/dashboard");
     } catch (error: any) {
       toast.error(error.message || "Erro ao alterar a senha.");
     } finally {
