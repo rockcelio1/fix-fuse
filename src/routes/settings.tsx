@@ -179,7 +179,7 @@ export default function SettingsPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => playNotificationSound(settings.soundType, false)}
+                  onClick={handlePlayTest}
                   title="Tocar som de teste"
                 >
                   <Play className="h-4 w-4 mr-1" /> Tocar teste
@@ -188,12 +188,29 @@ export default function SettingsPage() {
                   checked={soundEnabled}
                   onCheckedChange={(checked) => {
                     setSoundEnabled(checked);
-                    // Tocar amostra imediata ao ligar para confirmar o som ativo.
                     if (checked) setTimeout(() => playNotificationSound(settings.soundType, false), 200);
                   }}
                 />
               </div>
             </div>
+            {testStatus && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={
+                  testStatus.kind === 'ok'
+                    ? 'flex items-center gap-2 rounded-md border border-green-500/30 bg-green-500/10 px-3 py-2 text-xs font-semibold text-green-700 dark:text-green-400'
+                    : 'flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive'
+                }
+              >
+                {testStatus.kind === 'ok' ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <AlertCircle className="h-4 w-4" />
+                )}
+                {testStatus.message}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label>Tipo de Som</Label>
