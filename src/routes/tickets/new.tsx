@@ -997,19 +997,42 @@ export default function NewTicketPage() {
                         name="subcategory_id"
                         render={({ field, fieldState }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                            <FormLabel
+                              className={cn(
+                                "text-xs font-bold uppercase opacity-70",
+                                pulseSubcategory && "text-orange-600 opacity-100"
+                              )}
+                            >
                               Subcategoria <span className="text-destructive">*</span>
+                              {pulseSubcategory && (
+                                <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
+                                  ← Confirme a sugestão da IA
+                                </span>
+                              )}
                             </FormLabel>
                             <Select
                               onValueChange={(v) => {
                                 field.onChange(v);
+                                setPulseSubcategory(false);
                                 focusNext("field-problem-description", 200);
                               }}
                               value={field.value}
                               disabled={!selectedCategory}
+                              open={subcategoryOpen}
+                              onOpenChange={(o) => {
+                                setSubcategoryOpen(o);
+                                if (!o) setPulseSubcategory(false);
+                              }}
                             >
                               <FormControl>
-                                <SelectTrigger id="field-subcategory-trigger" className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger
+                                  id="field-subcategory-trigger"
+                                  className={cn(
+                                    fieldState.invalid && errorRing,
+                                    pulseSubcategory &&
+                                      "border-orange-500 ring-2 ring-orange-500/70 animate-pulse focus-visible:ring-orange-500"
+                                  )}
+                                >
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
