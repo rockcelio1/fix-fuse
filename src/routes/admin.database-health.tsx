@@ -168,7 +168,7 @@ export default function DatabaseHealthPage() {
           .eq("id", backupRow.id);
         toast.error("Não foi possível gerar o backup.", {
           description: `${respErr ?? "Erro desconhecido"}${correlationId ? ` • ID: ${correlationId}` : ""}`,
-          action: { label: "Tentar novamente", onClick: () => createBackup() },
+          action: { label: "Tentar novamente", onClick: () => generateBackup() },
         });
         throw new Error(
           "Manutenção cancelada. Não foi possível gerar backup seguro do banco de dados."
