@@ -9,11 +9,16 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   const NEW_PASSWORD = "@@@123Ab";
+  const urlObj = new URL(req.url);
+  const limit = parseInt(urlObj.searchParams.get("limit") || "30");
+  const offset = parseInt(urlObj.searchParams.get("offset") || "0");
 
   const { data: targets, error } = await admin
     .from("profiles")
     .select("id, email")
-    .eq("force_password_change", true);
+    .eq("force_password_change", true)
+    .order("id")
+    .range(offset, offset + limit - 1);
 
   if (error) {
     return new Response(JSON.stringify({ error: error.message }), {
@@ -32,26 +37,17 @@ Deno.serve(async (req) => {
       results.push({ id: u.id, email: u.email, ok: false, error: updErr.message });
       continue;
     }
-    // Keep force_password_change = true so they must change on next login.
-    await admin
-      .from("profiles")
-      .update({ updated_at: new Date().toISOString() })
-      .eq("id", u.id);
-
     await admin.from("user_audit_logs").insert({
       user_id: u.id,
       action: "admin_bulk_password_reset",
-      description: `Senha padrão definida em massa (@@@123Ab) — usuário ainda deverá trocar no próximo login.`,
+      description: "Senha padrão definida em massa (@@@123Ab) — usuário ainda deverá trocar no próximo login.",
     });
-
     results.push({ id: u.id, email: u.email, ok: true });
   }
 
   const ok = results.filter((r) => r.ok).length;
-  const fail = results.length - ok;
-
   return new Response(
-    JSON.stringify({ total: results.length, ok, fail, results }, null, 2),
+    JSON.stringify({ total: results.length, ok, fail: results.length - ok, offset, limit, results }, null, 2),
     { headers: { ...corsHeaders, "Content-Type": "application/json" } },
   );
 });
