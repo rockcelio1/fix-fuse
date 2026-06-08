@@ -47,13 +47,20 @@ import {
   Trash2,
   ShieldCheck,
   UserPlus,
-  ThumbsUp
+  ThumbsUp,
+  FileDown,
+  FileText,
+  Filter,
+  Eye
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
 
 const LOCKED_ADMIN_EMAIL = "cpd@facom.com.br";
 
