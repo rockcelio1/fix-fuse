@@ -237,10 +237,13 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
       }]);
       setIsApproved(true);
       setTimeout(() => {
-        if (onApproval) onApproval({
-          title: fallbackDescription.slice(0, 70) || "Solicitação de suporte técnico",
-          description: fallbackDescription || "Falha temporária na triagem por IA. Usuário solicitou abertura de chamado.",
-        });
+        fireApproval(
+          {
+            title: fallbackDescription.slice(0, 70) || "Solicitação de suporte técnico",
+            description: fallbackDescription || "Falha temporária na triagem por IA. Usuário solicitou abertura de chamado.",
+          },
+          "ai_fallback"
+        );
       }, 1500);
     } finally {
       setIsLoading(false);
@@ -248,16 +251,17 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
   };
 
   const confirmApproval = () => {
-    if (summaryData && onApproval) {
-      setIsApproved(true);
-      setShowApprovalDialog(false);
-      setMessages(prev => [...prev, { 
-        role: "assistant", 
-        content: "Excelente! O conteúdo foi aprovado e o formulário de chamado foi liberado." 
-      }]);
-      setTimeout(() => onApproval(summaryData), 1500);
-    }
+    if (!summaryData) return;
+    if (approvalSentRef.current) return;
+    setIsApproved(true);
+    setShowApprovalDialog(false);
+    setMessages(prev => [...prev, {
+      role: "assistant",
+      content: "Excelente! O conteúdo foi aprovado e o formulário de chamado foi liberado."
+    }]);
+    setTimeout(() => fireApproval(summaryData, "ai_summary"), 1500);
   };
+
 
   if (!isOpen) {
     return (
