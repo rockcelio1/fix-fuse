@@ -22,6 +22,7 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const [forced, setForced] = useState(false);
