@@ -617,6 +617,173 @@ export type Database = {
           },
         ]
       }
+      database_index_recommendations: {
+        Row: {
+          columns: string[]
+          created_at: string
+          created_index_name: string | null
+          estimated_impact: string | null
+          existing_similar_index: string | null
+          id: string
+          index_type: string
+          reason: string
+          related_query: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          risk_level: string
+          status: string
+          table_name: string
+        }
+        Insert: {
+          columns: string[]
+          created_at?: string
+          created_index_name?: string | null
+          estimated_impact?: string | null
+          existing_similar_index?: string | null
+          id?: string
+          index_type?: string
+          reason: string
+          related_query?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          risk_level?: string
+          status?: string
+          table_name: string
+        }
+        Update: {
+          columns?: string[]
+          created_at?: string
+          created_index_name?: string | null
+          estimated_impact?: string | null
+          existing_similar_index?: string | null
+          id?: string
+          index_type?: string
+          reason?: string
+          related_query?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          risk_level?: string
+          status?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
+      database_maintenance_backups: {
+        Row: {
+          backup_type: string
+          checksum_sha256: string | null
+          created_at: string
+          created_by: string | null
+          error_message: string | null
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          finished_at: string | null
+          id: string
+          include_storage: boolean
+          related_export_package_id: string | null
+          status: string
+        }
+        Insert: {
+          backup_type?: string
+          checksum_sha256?: string | null
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          finished_at?: string | null
+          id?: string
+          include_storage?: boolean
+          related_export_package_id?: string | null
+          status?: string
+        }
+        Update: {
+          backup_type?: string
+          checksum_sha256?: string | null
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          finished_at?: string | null
+          id?: string
+          include_storage?: boolean
+          related_export_package_id?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      database_maintenance_runs: {
+        Row: {
+          backup_id: string | null
+          created_by: string | null
+          database_size_after: number | null
+          database_size_before: number | null
+          error_message: string | null
+          finished_at: string | null
+          id: string
+          indexes_created: Json
+          maintenance_type: string
+          report_json: Json | null
+          reusable_space_after: number | null
+          reusable_space_before: number | null
+          started_at: string
+          status: string
+          tables_analyzed: Json
+          tables_vacuumed: Json
+          warnings: Json
+        }
+        Insert: {
+          backup_id?: string | null
+          created_by?: string | null
+          database_size_after?: number | null
+          database_size_before?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          indexes_created?: Json
+          maintenance_type: string
+          report_json?: Json | null
+          reusable_space_after?: number | null
+          reusable_space_before?: number | null
+          started_at?: string
+          status?: string
+          tables_analyzed?: Json
+          tables_vacuumed?: Json
+          warnings?: Json
+        }
+        Update: {
+          backup_id?: string | null
+          created_by?: string | null
+          database_size_after?: number | null
+          database_size_before?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          indexes_created?: Json
+          maintenance_type?: string
+          report_json?: Json | null
+          reusable_space_after?: number | null
+          reusable_space_before?: number | null
+          started_at?: string
+          status?: string
+          tables_analyzed?: Json
+          tables_vacuumed?: Json
+          warnings?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "database_maintenance_runs_backup_id_fkey"
+            columns: ["backup_id"]
+            isOneToOne: false
+            referencedRelation: "database_maintenance_backups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       departments: {
         Row: {
           created_at: string
@@ -3320,6 +3487,10 @@ export type Database = {
         Args: { _roles: Database["public"]["Enums"]["app_role"][] }
         Returns: boolean
       }
+      db_maint_analyze_table: { Args: { p_table: string }; Returns: Json }
+      db_maint_count_critical: { Args: never; Returns: Json }
+      db_maint_diagnose: { Args: never; Returns: Json }
+      db_maint_recommend_indexes: { Args: never; Returns: Json }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
