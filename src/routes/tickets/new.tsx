@@ -116,6 +116,10 @@ export default function NewTicketPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [hasPendingEvaluation, setHasPendingEvaluation] = useState(false);
   const [lastClosedTicketId, setLastClosedTicketId] = useState<string | null>(null);
+  // Idempotência: client_request_id da sessão atual (gerado pela IA ou no submit manual).
+  // Permite ao backend deduplicar caso o usuário clique "Abrir chamado" mais de uma vez.
+  const clientRequestIdRef = useRef<string | null>(null);
+
 
   useEffect(() => {
     if (!user) return;
