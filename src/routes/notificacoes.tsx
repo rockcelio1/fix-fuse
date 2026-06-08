@@ -8,6 +8,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -24,6 +32,7 @@ import {
   Inbox,
   ExternalLink,
   RefreshCw,
+  MailOpen,
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -50,6 +59,9 @@ export default function NotificacoesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<FilterStatus>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [detail, setDetail] = useState<Notification | null>(null);
+  // IDs cujo destaque (piscar) foi pausado temporariamente apenas com um clique simples
+  const [tempDismissed, setTempDismissed] = useState<Set<string>>(new Set());
 
   const fetchAll = async () => {
     if (!user?.id) return;
@@ -115,6 +127,15 @@ export default function NotificacoesPage() {
 
   const unreadCount = items.filter((n) => !n.read_at).length;
 
+  // Identifica a notificação mais recente ainda não lida (entre todas, não só as filtradas)
+  // para receber o destaque laranja discreto até ser aberta.
+  const latestUnreadId = useMemo(() => {
+    const unread = items
+      .filter((n) => !n.read_at)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return unread[0]?.id ?? null;
+  }, [items]);
+
   const markAsRead = async (id: string) => {
     const { error } = await supabase
       .from("in_app_notifications")
@@ -142,6 +163,22 @@ export default function NotificacoesPage() {
     const { error } = await supabase.from("in_app_notifications").delete().eq("id", id);
     if (error) return toast.error("Erro ao excluir notificação");
     setItems((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  // Clique simples na linha: pausa o destaque temporariamente, mas não marca como lida.
+  const handleRowClick = (n: Notification) => {
+    if (n.id !== latestUnreadId || n.read_at) return;
+    setTempDismissed((prev) => {
+      const next = new Set(prev);
+      next.add(n.id);
+      return next;
+    });
+  };
+
+  // Abrir a mensagem: exibe o conteúdo completo e marca como lida de forma definitiva.
+  const openMessage = (n: Notification) => {
+    setDetail(n);
+    if (!n.read_at) markAsRead(n.id);
   };
 
   const openRelated = (n: Notification) => {
@@ -229,11 +266,18 @@ export default function NotificacoesPage() {
             <ul className="divide-y">
               {filtered.map((n) => {
                 const isUnread = !n.read_at;
+                const isLatestUnread =
+                  isUnread && n.id === latestUnreadId && !tempDismissed.has(n.id);
                 return (
                   <li
                     key={n.id}
-                    className={`p-5 group transition-colors hover:bg-muted/40 ${
+                    onClick={() => handleRowClick(n)}
+                    className={`p-5 group transition-colors hover:bg-muted/40 cursor-pointer ${
                       isUnread ? "bg-primary/5" : ""
+                    } ${
+                      isLatestUnread
+                        ? "border-l-4 border-orange-400 bg-orange-50/60 dark:bg-orange-500/5 animate-pulse"
+                        : ""
                     }`}
                   >
                     <div className="flex items-start gap-4">
@@ -265,7 +309,7 @@ export default function NotificacoesPage() {
                           )}
                         </div>
                         {n.content && (
-                          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                          <p className="text-sm text-muted-foreground mt-1 leading-relaxed line-clamp-2">
                             {n.content}
                           </p>
                         )}
@@ -283,15 +327,27 @@ export default function NotificacoesPage() {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div
+                        className="flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openMessage(n)}
+                          title="Abrir mensagem"
+                        >
+                          <MailOpen className="h-3.5 w-3.5 mr-1" />
+                          Abrir
+                        </Button>
                         {n.related_id && (
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="ghost"
                             onClick={() => openRelated(n)}
+                            title="Abrir chamado relacionado"
                           >
-                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                            Abrir
+                            <ExternalLink className="h-4 w-4" />
                           </Button>
                         )}
                         {isUnread && (
@@ -322,6 +378,38 @@ export default function NotificacoesPage() {
           </ScrollArea>
         )}
       </Card>
+
+      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="pr-8">{detail?.title}</DialogTitle>
+            <DialogDescription>
+              {detail
+                ? format(new Date(detail.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
+                : ""}
+              {detail?.type_id ? ` · ${detail.type_id}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 max-h-[50vh] overflow-y-auto">
+            {detail?.content || "Sem conteúdo adicional."}
+          </div>
+          <DialogFooter>
+            {detail?.related_id && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (detail) openRelated(detail);
+                  setDetail(null);
+                }}
+              >
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Abrir chamado
+              </Button>
+            )}
+            <Button onClick={() => setDetail(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
