@@ -191,7 +191,8 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         }
       });
       if (error) throw error;
-      let reply = data.reply;
+      let reply = typeof data?.reply === "string" ? data.reply : "";
+      if (!reply) throw new Error("Resposta vazia do assistente.");
       if (reply.includes("[SOLICITAR_APROVACAO]")) {
         const parts = reply.split("[SOLICITAR_APROVACAO]");
         const assistantText = parts[0].trim();
@@ -199,22 +200,29 @@ export function TicketAIConsultant({ onApproval }: TicketAIConsultantProps) {
         setMessages(prev => [...prev, { role: "assistant", content: assistantText || "Entendido. Preparei um resumo do seu chamado para aprovação:" }]);
         const lines = summary.split("\n");
         const title = lines[0].replace(/Título:|Assunto:/i, "").trim() || userMessage.slice(0, 50);
-        setSummaryData({ title, description: summary });
+        const description = summary.replace(/^Título:.*\n?/i, "").trim() || userMessage;
+        setSummaryData({ title, description });
         setShowApprovalDialog(true);
       } else {
         setMessages(prev => [...prev, { role: "assistant", content: reply }]);
       }
     } catch (error: any) {
       console.error("AI Error:", error);
-      const errorMessage = error?.message || "O assistente de IA está temporariamente indisponível.";
-      toast.error(errorMessage);
+      toast.warning("A IA oscilou, mas a abertura do chamado foi liberada.");
+      const fallbackDescription = userMessage.trim() || messages
+        .filter((m) => m.role === "user")
+        .map((m) => m.content)
+        .join("\n");
       setMessages(prev => [...prev, { 
         role: "assistant", 
         content: "Desculpe, tive um problema técnico. Vou liberar a abertura do chamado para você." 
       }]);
       setIsApproved(true);
       setTimeout(() => {
-        if (onApproval) onApproval({ title: "Abertura de Chamado Direta", description: "" });
+        if (onApproval) onApproval({
+          title: fallbackDescription.slice(0, 70) || "Solicitação de suporte técnico",
+          description: fallbackDescription || "Falha temporária na triagem por IA. Usuário solicitou abertura de chamado.",
+        });
       }, 1500);
     } finally {
       setIsLoading(false);
