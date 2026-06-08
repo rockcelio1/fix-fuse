@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import {
   Database, Activity, ShieldCheck, AlertTriangle, RefreshCw, PlayCircle,
   HardDrive, GitBranch, Loader2, Download, FileText, History as HistoryIcon, Clock,
