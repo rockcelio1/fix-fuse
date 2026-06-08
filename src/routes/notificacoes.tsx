@@ -416,9 +416,9 @@ export default function NotificacoesPage() {
             <Bell className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Central de Notificações</h1>
+            <h1 className="text-2xl font-black tracking-tight">Central de Alertas · Mensagens</h1>
             <p className="text-sm text-muted-foreground">
-              {items.length} total · {unreadCount} não lidas
+              {items.length} total · {unreadCount} não lidas · cada mensagem só é removida após ser clicada e lida
               {reduceMotion && " · modo sem animação"}
             </p>
           </div>
@@ -427,10 +427,6 @@ export default function NotificacoesPage() {
           <Button variant="outline" onClick={fetchAll} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Atualizar
-          </Button>
-          <Button onClick={markAllRead} disabled={unreadCount === 0}>
-            <CheckCheck className="h-4 w-4 mr-2" />
-            Marcar todas como lidas
           </Button>
         </div>
       </div>

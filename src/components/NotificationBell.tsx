@@ -402,11 +402,9 @@ export function NotificationBell() {
                 <span className="text-[10px] font-black opacity-50 uppercase tracking-widest">
                   {unreadCount} novas notificações
                 </span>
-                {unreadCount > 0 && (
-                  <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-6 text-[10px] font-bold uppercase hover:bg-primary/5">
-                    Marcar tudo como lido
-                  </Button>
-                )}
+                <span className="text-[9px] font-bold opacity-40 uppercase tracking-wider">
+                  Clique em cada mensagem para ler
+                </span>
               </div>
 
               <ScrollArea className="h-[400px]">
