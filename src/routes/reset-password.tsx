@@ -50,16 +50,17 @@ export default function ResetPasswordPage() {
   }, []);
 
   const validate = () => {
+    if (!isPasswordValid(newPassword)) {
+      toast.error("A senha não atende a todos os requisitos.");
+      return false;
+    }
     if (newPassword !== confirmPassword) {
       toast.error("As senhas não coincidem.");
       return false;
     }
-    if (newPassword.length < 8) {
-      toast.error("A senha deve ter no mínimo 8 caracteres.");
-      return false;
-    }
     return true;
   };
+
 
   const handleAuthenticatedChange = async (e: React.FormEvent) => {
     e.preventDefault();
