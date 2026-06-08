@@ -31,9 +31,14 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const body = await req.json().catch(() => ({}))
-    const { type, installerType = "both" } = body
-    const jobType = (typeof type === 'string' && type.trim()) ? type.trim() : 'full_backup'
+    const parsedBody = await req.json().catch(() => ({}))
+    const body = parsedBody && typeof parsedBody === 'object' ? parsedBody : {}
+    const rawType = typeof body.type === 'string' ? body.type.trim() : ''
+    const rawAction = typeof body.action === 'string' ? body.action.trim() : ''
+    const jobType = rawType || (rawAction === 'export_full' ? 'full_backup' : 'full_backup')
+    const installerType = typeof body.installerType === 'string' && body.installerType.trim()
+      ? body.installerType.trim()
+      : 'both'
     // Always derive userId from verified JWT, never trust the body
     const userId = guard.userId
 
@@ -140,7 +145,7 @@ serve(async (req) => {
           file_url: publicUrl,
           file_path: filePath,
           file_size: zipBlob.length,
-          package_type: type,
+          package_type: jobType,
           installer_type: installerType,
           status: 'completed',
           validation_status: (appIncluded && tablesCount > 0) ? 'valid' : 'incomplete',
@@ -162,7 +167,7 @@ serve(async (req) => {
       processExport();
     }
 
-    return new Response(JSON.stringify({ jobId: job.id }), {
+    return new Response(JSON.stringify({ success: true, jobId: job.id }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })
 
