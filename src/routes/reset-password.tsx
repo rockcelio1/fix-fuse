@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Eye, EyeOff, ShieldAlert } from "lucide-react";
+import { PasswordRequirements, isPasswordValid } from "@/components/auth/PasswordRequirements";
+
 
 export default function ResetPasswordPage() {
   const location = useLocation();
@@ -18,7 +20,9 @@ export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const [forced, setForced] = useState(false);
   const navigate = useNavigate();
@@ -46,16 +50,17 @@ export default function ResetPasswordPage() {
   }, []);
 
   const validate = () => {
+    if (!isPasswordValid(newPassword)) {
+      toast.error("A senha não atende a todos os requisitos.");
+      return false;
+    }
     if (newPassword !== confirmPassword) {
       toast.error("As senhas não coincidem.");
       return false;
     }
-    if (newPassword.length < 8) {
-      toast.error("A senha deve ter no mínimo 8 caracteres.");
-      return false;
-    }
     return true;
   };
+
 
   const handleAuthenticatedChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,12 +178,14 @@ export default function ResetPasswordPage() {
                   type={showPassword ? "text" : "password"}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
+                  className="pr-10"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -186,19 +193,36 @@ export default function ResetPasswordPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  type={showConfirm ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="pr-10"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(!showConfirm)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showConfirm ? "Ocultar confirmação" : "Mostrar confirmação"}
+                >
+                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
+            <PasswordRequirements password={newPassword} confirmPassword={confirmPassword} />
           </CardContent>
           <CardFooter className="flex flex-col gap-2">
-            <Button className="w-full" type="submit" disabled={loading}>
+            <Button
+              className="w-full"
+              type="submit"
+              disabled={loading || !isPasswordValid(newPassword) || newPassword !== confirmPassword}
+            >
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Alterar Senha"}
             </Button>
+
             {forced && (
               <p className="text-[10px] text-center text-muted-foreground">
                 Você não conseguirá acessar o sistema enquanto não definir uma nova senha.
