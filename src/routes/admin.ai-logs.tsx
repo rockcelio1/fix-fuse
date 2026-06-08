@@ -373,12 +373,33 @@ export default function AdminHealthAndBackupPage() {
                         variant="ghost" 
                         size="icon" 
                         className="h-9 w-9 text-primary hover:bg-primary/10" 
-                        onClick={() => {
+                        onClick={async () => {
                           if (pkg.validation_status !== 'valid' && pkg.status === 'completed') {
                             toast.error("Pacote de instalação incompleto. Corrija os itens pendentes.");
                             return;
                           }
-                          window.open(pkg.file_url, '_blank')
+                          try {
+                            // Extrai o caminho do arquivo dentro do bucket "backups"
+                            // file_url tem formato .../object/public/backups/<path> ou .../object/backups/<path>
+                            const url: string = pkg.file_url || "";
+                            const match = url.match(/\/object\/(?:public\/)?backups\/(.+)$/);
+                            const path = match ? decodeURIComponent(match[1]) : null;
+                            if (!path) {
+                              toast.error("Caminho do arquivo inválido.");
+                              return;
+                            }
+                            const { data, error } = await supabase
+                              .storage
+                              .from("backups")
+                              .createSignedUrl(path, 300, { download: pkg.file_name });
+                            if (error || !data?.signedUrl) {
+                              toast.error("Arquivo não encontrado no armazenamento. Gere novamente o pacote.");
+                              return;
+                            }
+                            window.open(data.signedUrl, "_blank");
+                          } catch (e: any) {
+                            toast.error("Falha ao preparar download: " + (e?.message || "erro desconhecido"));
+                          }
                         }}
                       >
                         <Download className="h-4 w-4" />
