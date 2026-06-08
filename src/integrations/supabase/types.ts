@@ -1874,6 +1874,7 @@ export type Database = {
           last_ticket_titles: string[]
           location_unit: string | null
           microsoft_user_id: string | null
+          notification_sound_enabled: boolean
           patrimony: string | null
           phone: string | null
           provider: string | null
@@ -1904,6 +1905,7 @@ export type Database = {
           last_ticket_titles?: string[]
           location_unit?: string | null
           microsoft_user_id?: string | null
+          notification_sound_enabled?: boolean
           patrimony?: string | null
           phone?: string | null
           provider?: string | null
@@ -1934,6 +1936,7 @@ export type Database = {
           last_ticket_titles?: string[]
           location_unit?: string | null
           microsoft_user_id?: string | null
+          notification_sound_enabled?: boolean
           patrimony?: string | null
           phone?: string | null
           provider?: string | null
