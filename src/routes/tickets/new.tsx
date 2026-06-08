@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useForm } from "react-hook-form";
@@ -116,6 +116,10 @@ export default function NewTicketPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [hasPendingEvaluation, setHasPendingEvaluation] = useState(false);
   const [lastClosedTicketId, setLastClosedTicketId] = useState<string | null>(null);
+  // Idempotência: client_request_id da sessão atual (gerado pela IA ou no submit manual).
+  // Permite ao backend deduplicar caso o usuário clique "Abrir chamado" mais de uma vez.
+  const clientRequestIdRef = useRef<string | null>(null);
+
 
   useEffect(() => {
     if (!user) return;
@@ -284,6 +288,14 @@ export default function NewTicketPage() {
       const phoneFull = `(27) ${values.phone}`;
       const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
+      // Garante um client_request_id para esta tentativa de submissão
+      if (!clientRequestIdRef.current) {
+        clientRequestIdRef.current =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      }
+
       const { data, error } = await supabase.rpc("create_ticket_with_notification", {
         p_title: values.title,
         p_description: description,
@@ -297,8 +309,13 @@ export default function NewTicketPage() {
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
         p_requester_phone: phoneFull,
-      });
+        p_client_request_id: clientRequestIdRef.current,
+      } as any);
       if (error) throw error;
+      if ((data as any)?.deduplicated) {
+        toast.info("Já havíamos registrado esse chamado — abrindo o existente.");
+      }
+
 
       // Atualiza perfil com dados persistentes e últimos títulos
       const nextTitles = [
@@ -376,6 +393,8 @@ export default function NewTicketPage() {
       } else {
         toast.success("Chamado aberto com sucesso!");
       }
+      // Limpa o client_request_id para que próximas aberturas usem novo identificador
+      clientRequestIdRef.current = null;
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -385,27 +404,36 @@ export default function NewTicketPage() {
     onError: (e: any) => toast.error("Erro ao abrir chamado: " + e.message),
   });
 
+
   const onInvalid = () => {
     const firstMsg = Object.values(errors)[0]?.message as string | undefined;
     toast.error(firstMsg || "Verifique os campos destacados em vermelho.");
   };
 
-  const handleAIApproval = (data: { title: string; description: string }) => {
+  const handleAIApproval = (data: { title: string; description: string; clientRequestId: string; source: "ai_summary" | "ai_fallback" }) => {
     if (hasPendingEvaluation) {
       toast.error("Erro ao abrir chamado: Você possui um chamado pendente de avaliação. Por favor, avalie o chamado anterior antes de abrir um novo.");
       return;
     }
+
+    // Reaproveita o client_request_id da sessão da IA para garantir idempotência no submit.
+    clientRequestIdRef.current = data.clientRequestId;
 
     form.setValue("title", data.title);
     // Removemos prefixos repetitivos ou mensagens de erro da IA antes de preencher o formulário
     const cleanDescription = data.description
       .replace(/^RELATO DO PROBLEMA:\n/i, "")
       .replace(/^Falha na IA\.$/i, "");
-    
+
     form.setValue("problem_description", cleanDescription);
     setShowForm(true);
-    toast.info("Formulário liberado. Por favor, preencha os detalhes.");
+    toast.info(
+      data.source === "ai_fallback"
+        ? "A IA oscilou, mas o formulário foi liberado. Confira os campos antes de enviar."
+        : "Formulário liberado. Por favor, preencha os detalhes."
+    );
   };
+
 
   const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
 
