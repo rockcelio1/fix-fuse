@@ -154,7 +154,7 @@ export function UserManagement() {
   const [newUser, setNewUser] = useState({
     full_name: "",
     email: "",
-    password: "@@@123a",
+    password: "@@@123Ab",
     role: "solicitante"
   });
 
