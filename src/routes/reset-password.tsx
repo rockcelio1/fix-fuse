@@ -63,6 +63,24 @@ export default function ResetPasswordPage() {
   };
 
 
+  const translateAuthError = (error: any): string => {
+    const code = error?.code || error?.error_code;
+    const msg: string = error?.message || "";
+    if (code === "same_password" || /different from the old password/i.test(msg)) {
+      return "A nova senha precisa ser diferente da sua senha atual. Escolha uma senha que você ainda não usou nesta conta.";
+    }
+    if (code === "weak_password" || /weak.?password/i.test(msg)) {
+      return "Senha muito fraca ou já vazada em incidentes públicos. Use uma combinação mais forte e única.";
+    }
+    if (code === "over_request_rate_limit" || /rate limit/i.test(msg)) {
+      return "Muitas tentativas em pouco tempo. Aguarde alguns segundos e tente novamente.";
+    }
+    if (/session.*(missing|expired|not.?found)/i.test(msg)) {
+      return "Sua sessão expirou. Faça login novamente para alterar a senha.";
+    }
+    return msg || "Não foi possível alterar a senha. Tente novamente.";
+  };
+
   const handleAuthenticatedChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
@@ -72,10 +90,16 @@ export default function ResetPasswordPage() {
       if (error) throw error;
 
       if (sessionUserId) {
-        await supabase
+        const { error: profileError } = await supabase
           .from("profiles")
           .update({ force_password_change: false, updated_at: new Date().toISOString() })
           .eq("id", sessionUserId);
+
+        if (profileError) {
+          // Senha foi alterada com sucesso no auth, mas não conseguimos atualizar o flag.
+          // Logamos mas não bloqueamos o usuário.
+          console.warn("[reset-password] profiles update failed:", profileError);
+        }
 
         await supabase.from("user_audit_logs").insert({
           user_id: sessionUserId,
@@ -96,7 +120,13 @@ export default function ResetPasswordPage() {
       }, 1500);
       return;
     } catch (error: any) {
-      toast.error(error.message || "Erro ao alterar a senha.");
+      const friendly = translateAuthError(error);
+      toast.error(friendly, { duration: 6000 });
+      // Limpa os campos quando o erro for "mesma senha" para forçar nova escolha
+      if (error?.code === "same_password" || /different from the old password/i.test(error?.message || "")) {
+        setNewPassword("");
+        setConfirmPassword("");
+      }
     } finally {
       setLoading(false);
     }
