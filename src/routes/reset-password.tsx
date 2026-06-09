@@ -90,15 +90,11 @@ export default function ResetPasswordPage() {
       if (error) throw error;
 
       if (sessionUserId) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .update({ force_password_change: false, updated_at: new Date().toISOString() })
-          .eq("id", sessionUserId);
-
-        if (profileError) {
-          // Senha foi alterada com sucesso no auth, mas não conseguimos atualizar o flag.
-          // Logamos mas não bloqueamos o usuário.
-          console.warn("[reset-password] profiles update failed:", profileError);
+        // Usa RPC SECURITY DEFINER porque o trigger prevent_profile_privilege_escalation
+        // impede o próprio usuário de alterar diretamente force_password_change.
+        const { error: rpcError } = await supabase.rpc("clear_own_force_password_change" as any);
+        if (rpcError) {
+          console.warn("[reset-password] clear_own_force_password_change failed:", rpcError);
         }
 
         await supabase.from("user_audit_logs").insert({

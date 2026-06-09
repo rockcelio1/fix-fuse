@@ -3475,6 +3475,7 @@ export type Database = {
     Functions: {
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
       check_recovery_quota: { Args: { user_email: string }; Returns: Json }
+      clear_own_force_password_change: { Args: never; Returns: undefined }
       create_admin_notification: {
         Args: {
           p_body: string
