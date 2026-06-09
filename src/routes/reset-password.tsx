@@ -106,6 +106,11 @@ export default function ResetPasswordPage() {
         });
       }
 
+      // Desativa o bloqueio de saída ANTES de redirecionar — caso contrário,
+      // o navegador exibe o alerta padrão ("É possível que as alterações não
+      // tenham sido efetuadas") ao sair desta página.
+      setForced(false);
+
       // Mostra aviso centralizado e redireciona após breve confirmação visual.
       // Hard reload garante que o useCurrentUser refaça o fetch do profile
       // (force_password_change agora é false). Sem isso, o ProtectedRoute usa
