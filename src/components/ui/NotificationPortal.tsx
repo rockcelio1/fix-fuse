@@ -11,9 +11,10 @@ export const NotificationPortal: React.FC = () => {
 
   return (
     <div 
-      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] flex flex-col gap-3 w-full max-w-[90%] sm:max-w-[400px] pointer-events-none"
+      className="fixed inset-0 pointer-events-none z-[9999] flex items-center justify-center p-4"
       style={{ isolation: 'isolate' }}
     >
+      <div className="flex flex-col gap-3 w-full max-w-[90%] sm:max-w-[400px]">
       <AnimatePresence mode="popLayout">
         {notifications.map((n) => (
           <div key={n.id} className="pointer-events-auto">
@@ -25,6 +26,7 @@ export const NotificationPortal: React.FC = () => {
           </div>
         ))}
       </AnimatePresence>
+      </div>
     </div>
   );
 };

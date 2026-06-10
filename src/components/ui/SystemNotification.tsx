@@ -108,25 +108,25 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
         initial: { opacity: 0 },
         animate: { opacity: 1 },
         exit: { opacity: 0 },
-        transition: { duration: 0.3 }
+        transition: { duration: 0.15 }
       },
       slide: {
-        initial: { opacity: 0, y: 20 },
+        initial: { opacity: 0, y: 15 },
         animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: -20 },
-        transition: { type: "spring" as const, stiffness: 300, damping: 25 }
+        exit: { opacity: 0, y: -15 },
+        transition: { type: "spring" as const, stiffness: 400, damping: 30 }
       },
       smooth: {
-        initial: { opacity: 0, scale: 0.9, y: 10 },
+        initial: { opacity: 0, scale: 0.92, y: 5 },
         animate: { opacity: 1, scale: 1, y: 0 },
-        exit: { opacity: 0, scale: 0.95, y: -10 },
-        transition: { type: "spring" as const, stiffness: 200, damping: 20 }
+        exit: { opacity: 0, scale: 0.95, y: -5 },
+        transition: { type: "spring" as const, stiffness: 350, damping: 25 }
       },
       zoom: {
-        initial: { opacity: 0, scale: 0.5 },
+        initial: { opacity: 0, scale: 0.7 },
         animate: { opacity: 1, scale: 1 },
-        exit: { opacity: 0, scale: 0.5 },
-        transition: { type: "spring" as const, stiffness: 250, damping: 20 }
+        exit: { opacity: 0, scale: 0.7 },
+        transition: { type: "spring" as const, stiffness: 450, damping: 30 }
       }
     };
     return transitions[animationStyle] || transitions.smooth;
@@ -140,7 +140,7 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
       exit={anim.exit}
       transition={anim.transition}
       className={cn(
-        "flex w-full max-w-[400px] overflow-hidden rounded-xl shadow-sm border-none",
+        "flex w-full max-w-[400px] overflow-hidden rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-white/20 backdrop-blur-md",
         config.bg,
         config.text
       )}
