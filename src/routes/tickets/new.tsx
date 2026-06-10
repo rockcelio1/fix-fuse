@@ -309,7 +309,7 @@ export default function NewTicketPage() {
         p_impact: values.impact,
         p_user_id: user.id,
         p_location: values.location || (values.location_unit === "vale" ? "Vale" : "Sede"),
-        p_tried_solutions: null,
+        p_tried_solutions: "",
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
         p_requester_phone: phoneFull,
