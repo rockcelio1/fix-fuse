@@ -26,12 +26,13 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText, Save, Loader2, Trash2, History } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFormDraft } from "@/hooks/use-persistence";
+import { showSystemMessage } from "@/lib/system-messages";
 import {
   Dialog,
   DialogContent,
@@ -104,7 +105,7 @@ export default function NewTicketPage() {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [showAIPrompt, setShowAIPrompt] = useState(true);
-  const { draft, saveDraft, discardDraft } = useFormDraft<Partial<TicketFormValues>>(
+  const { draft, saveDraft, discardDraft, isSaving, lastSaved, saveError } = useFormDraft<Partial<TicketFormValues>>(
     "new_ticket",
     {},
   );
@@ -116,13 +117,11 @@ export default function NewTicketPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [hasPendingEvaluation, setHasPendingEvaluation] = useState(false);
   const [lastClosedTicketId, setLastClosedTicketId] = useState<string | null>(null);
-  // Idempotência: client_request_id da sessão atual (gerado pela IA ou no submit manual).
-  // Permite ao backend deduplicar caso o usuário clique "Abrir chamado" mais de uma vez.
   const clientRequestIdRef = useRef<string | null>(null);
-  // Subcategoria pendente vinda da IA (aplicada após o carregamento das subcategorias)
   const [pendingSubcategoryId, setPendingSubcategoryId] = useState<string | null>(null);
   const [subcategoryOpen, setSubcategoryOpen] = useState(false);
   const [pulseSubcategory, setPulseSubcategory] = useState(false);
+  const [autoSaveTimer, setAutoSaveTimer] = useState<number | null>(null);
 
 
   useEffect(() => {
@@ -238,19 +237,45 @@ export default function NewTicketPage() {
 
   useEffect(() => {
     if (draft && Object.keys(draft).length > 0 && !showForm) {
-      setShowDraftDialog(true);
+      // Redirecionamento automático para o rascunho se houver dados
+      handleRestoreDraft();
+      showSystemMessage({
+        title: "Rascunho Recuperado",
+        description: "Seu trabalho anterior foi restaurado automaticamente para evitar perda de dados.",
+        type: "info",
+        animation: "curtain"
+      });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Salvamento automático em intervalos (a cada 5 segundos)
   useEffect(() => {
-    const sub = form.watch((v) => saveDraft(v as Partial<TicketFormValues>));
-    return () => sub.unsubscribe();
-  }, [form, saveDraft]);
+    if (!showForm) return;
+
+    const interval = setInterval(() => {
+      const values = form.getValues();
+      if (Object.keys(values).length > 0) {
+        saveDraft(values as Partial<TicketFormValues>);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [showForm, form, saveDraft]);
+
+  // Toast para erros de salvamento
+  useEffect(() => {
+    if (saveError) {
+      showSystemMessage({
+        title: "Erro de Salvamento",
+        description: saveError,
+        type: "error",
+        animation: "cascade"
+      });
+    }
+  }, [saveError]);
 
   const handleRestoreDraft = () => {
     if (draft) {
-      // Merge current values with draft, giving priority to draft fields that exist
       const currentValues = form.getValues();
       form.reset({ 
         ...currentValues, 
@@ -258,7 +283,6 @@ export default function NewTicketPage() {
       });
       setShowForm(true);
       setShowAIPrompt(false);
-      toast.success("Rascunho restaurado com sucesso!");
     }
     setShowDraftDialog(false);
   };
@@ -266,7 +290,12 @@ export default function NewTicketPage() {
   const handleDiscardDraft = () => {
     discardDraft();
     setShowDraftDialog(false);
-    toast.info("Rascunho descartado.");
+    showSystemMessage({
+      title: "Rascunho Excluído",
+      description: "O rascunho salvo foi removido permanentemente.",
+      type: "warning",
+      animation: "slide"
+    });
   };
 
   const { data: categories } = useQuery({
@@ -596,7 +625,7 @@ export default function NewTicketPage() {
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between"
+        className="flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
         <div className="flex items-center gap-4">
           <Button
@@ -616,7 +645,55 @@ export default function NewTicketPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="flex items-center gap-2">
+          <AnimatePresence>
+            {isSaving && (
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="flex items-center gap-2 text-xs text-blue-600 font-medium bg-blue-50 px-3 py-1 rounded-full border border-blue-100"
+              >
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Salvando rascunho...
+              </motion.div>
+            )}
+            {!isSaving && lastSaved && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-xs text-muted-foreground flex items-center gap-1 bg-muted/30 px-3 py-1 rounded-full"
+              >
+                <Save className="h-3 w-3" />
+                Salvo às {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {draft && Object.keys(draft).length > 0 && (
+            <div className="flex items-center gap-2 border-l pl-2 ml-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRestoreDraft}
+                className="h-8 gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+              >
+                <History className="h-4 w-4" />
+                Restaurar
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDiscardDraft}
+                className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
+              >
+                <Trash2 className="h-4 w-4" />
+                Limpar
+              </Button>
+            </div>
+          )}
+
           {showForm && (
             <Button
               variant="outline"

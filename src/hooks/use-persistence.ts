@@ -42,6 +42,9 @@ export function usePersistedState<T>(key: string, initialValue: T) {
 export function useFormDraft<T>(key: string, initialValue: T) {
   const [draft, setDraft] = useState<T | null>(null);
   const [hasChecked, setHasChecked] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem(`draft_${key}`);
@@ -56,14 +59,26 @@ export function useFormDraft<T>(key: string, initialValue: T) {
   }, [key]);
 
   const saveDraft = (value: T) => {
-    localStorage.setItem(`draft_${key}`, JSON.stringify(value));
-    setDraft(value);
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      localStorage.setItem(`draft_${key}`, JSON.stringify(value));
+      setDraft(value);
+      setLastSaved(new Date());
+    } catch (e) {
+      setSaveError("Erro ao salvar rascunho localmente");
+      console.error("Error saving draft", e);
+    } finally {
+      // Pequeno delay para o feedback visual não ser instantâneo demais
+      setTimeout(() => setIsSaving(false), 500);
+    }
   };
 
   const discardDraft = () => {
     localStorage.removeItem(`draft_${key}`);
     setDraft(null);
+    setLastSaved(null);
   };
 
-  return { draft, saveDraft, discardDraft, hasChecked };
+  return { draft, saveDraft, discardDraft, hasChecked, isSaving, lastSaved, saveError };
 }
