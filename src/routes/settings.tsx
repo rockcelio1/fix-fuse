@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { User, Bell, Shield, Palette, Volume2, VolumeX, Play, LogOut, Key, Mail, Monitor, Loader2, CheckCircle2, AlertCircle, MessageSquare } from "lucide-react";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -20,6 +20,7 @@ import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { SystemMessageAdmin } from "@/components/admin/SystemMessageAdmin";
 
 
 export default function SettingsPage() {
