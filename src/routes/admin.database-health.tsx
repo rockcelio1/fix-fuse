@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,6 +19,8 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { notificationUIService } from "@/services/notificationUIService";
+
 
 const fmtBytes = (n?: number | null) => {
   if (!n && n !== 0) return "—";
@@ -179,6 +181,18 @@ export default function DatabaseHealthPage() {
   // ---------- BACKUP ----------
   const generateBackup = async () => {
     setCreatingBackup(true);
+    const useNewUI = import.meta.env.VITE_USE_NEW_NOTIFICATION_UI === 'true';
+    let loadingNotificationId: string | null = null;
+
+    if (useNewUI) {
+      loadingNotificationId = notificationUIService.show({
+        type: 'loading',
+        title: 'Gerando Backup',
+        message: 'O sistema está gerando um backup completo. Por favor, aguarde.',
+        persistent: true
+      });
+    }
+
     try {
       // Cria registro pre-existente
       const { data: backupRow, error: insErr } = await supabase
@@ -199,7 +213,10 @@ export default function DatabaseHealthPage() {
       });
       const respErr = error?.message ?? (data as any)?.error;
       const correlationId = (data as any)?.correlationId;
+      
       if (error || !(data as any)?.success) {
+        if (loadingNotificationId) notificationUIService.close(loadingNotificationId);
+        
         await supabase
           .from("database_maintenance_backups")
           .update({
@@ -208,10 +225,22 @@ export default function DatabaseHealthPage() {
             finished_at: new Date().toISOString(),
           })
           .eq("id", backupRow.id);
-        toast.error("Não foi possível gerar o backup.", {
-          description: `${respErr ?? "Erro desconhecido"}${correlationId ? ` • ID: ${correlationId}` : ""}`,
-          action: { label: "Tentar novamente", onClick: () => generateBackup() },
-        });
+
+        if (useNewUI) {
+          notificationUIService.show({
+            type: 'error',
+            title: 'Falha ao gerar backup',
+            message: `${respErr ?? "Erro desconhecido"}${correlationId ? ` • ID: ${correlationId}` : ""}`,
+            actionLabel: 'Ver detalhes',
+            onAction: () => console.log('Detalhes do erro:', respErr),
+            priority: 'high'
+          });
+        } else {
+          toast.error("Não foi possível gerar o backup.", {
+            description: `${respErr ?? "Erro desconhecido"}${correlationId ? ` • ID: ${correlationId}` : ""}`,
+            action: { label: "Tentar novamente", onClick: () => generateBackup() },
+          });
+        }
         throw new Error(
           "Manutenção cancelada. Não foi possível gerar backup seguro do banco de dados."
         );
@@ -237,14 +266,40 @@ export default function DatabaseHealthPage() {
         })
         .eq("id", backupRow.id);
 
-      toast.success("Backup gerado e validado com sucesso.");
+      if (loadingNotificationId) notificationUIService.close(loadingNotificationId);
+      
+      if (useNewUI) {
+        notificationUIService.show({
+          type: 'success',
+          title: 'Backup concluído',
+          message: 'O backup do banco de dados foi gerado e validado com sucesso.',
+          actionLabel: 'Ver histórico',
+          onAction: () => {
+             const tabsElement = document.querySelector('[value="backups"]') as HTMLButtonElement;
+             if (tabsElement) tabsElement.click();
+          }
+        });
+      } else {
+        toast.success("Backup gerado e validado com sucesso.");
+      }
       await loadBackups();
     } catch (e: any) {
-      toast.error(e?.message ?? "Falha ao gerar backup.");
+      if (loadingNotificationId) notificationUIService.close(loadingNotificationId);
+      if (useNewUI) {
+        notificationUIService.show({
+          type: 'error',
+          title: 'Erro de Backup',
+          message: e?.message ?? "Falha ao gerar backup.",
+          priority: 'high'
+        });
+      } else {
+        toast.error(e?.message ?? "Falha ao gerar backup.");
+      }
     } finally {
       setCreatingBackup(false);
     }
   };
+
 
   // ---------- RUN MAINTENANCE ----------
   const classifyError = (e: any, structured?: any): { title: string; description: string } => {

@@ -1,0 +1,160 @@
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  CheckCircle, 
+  AlertCircle, 
+  AlertTriangle, 
+  Info, 
+  Loader2, 
+  X,
+  History,
+  FileText
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'loading' | 'critical';
+
+export interface SystemNotificationProps {
+  id: string;
+  type: NotificationType;
+  title?: string;
+  message: string;
+  duration?: number;
+  persistent?: boolean;
+  actionLabel?: string;
+  onAction?: () => void;
+  onClose: (id: string) => void;
+  icon?: React.ReactNode;
+  timestamp?: number;
+  source?: string;
+  priority?: 'low' | 'medium' | 'high';
+}
+
+const typeConfig = {
+  success: {
+    bg: 'bg-[#EDF3EC]',
+    border: 'border-[#EAEAEA]',
+    text: 'text-[#18181B]',
+    icon: <CheckCircle className="w-5 h-5 text-green-600" />,
+    role: 'status',
+  },
+  error: {
+    bg: 'bg-[#FDEBEC]',
+    border: 'border-[#EAEAEA]',
+    text: 'text-[#18181B]',
+    icon: <AlertCircle className="w-5 h-5 text-red-600" />,
+    role: 'alert',
+  },
+  critical: {
+    bg: 'bg-[#FDEBEC]',
+    border: 'border-[#EAEAEA]',
+    text: 'text-[#18181B]',
+    icon: <AlertCircle className="w-5 h-5 text-red-700" />,
+    role: 'alert',
+  },
+  warning: {
+    bg: 'bg-[#FBF3DB]',
+    border: 'border-[#EAEAEA]',
+    text: 'text-[#18181B]',
+    icon: <AlertTriangle className="w-5 h-5 text-yellow-600" />,
+    role: 'alert',
+  },
+  info: {
+    bg: 'bg-[#E1F3FE]',
+    border: 'border-[#EAEAEA]',
+    text: 'text-[#18181B]',
+    icon: <Info className="w-5 h-5 text-blue-600" />,
+    role: 'status',
+  },
+  loading: {
+    bg: 'bg-[#F9FAFB]',
+    border: 'border-[#EAEAEA]',
+    text: 'text-[#18181B]',
+    icon: <Loader2 className="w-5 h-5 text-[#18181B] animate-spin" />,
+    role: 'status',
+  },
+};
+
+export const SystemNotification: React.FC<SystemNotificationProps> = ({
+  id,
+  type,
+  title,
+  message,
+  duration = 5000,
+  persistent = false,
+  actionLabel,
+  onAction,
+  onClose,
+  icon,
+  timestamp = Date.now(),
+}) => {
+  const config = typeConfig[type];
+
+  useEffect(() => {
+    if (!persistent && type !== 'loading') {
+      const timer = setTimeout(() => onClose(id), duration);
+      return () => clearTimeout(timer);
+    }
+  }, [id, duration, persistent, type, onClose]);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose(id);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [id, onClose]);
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: -20, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
+      className={cn(
+        "flex w-full max-w-[400px] overflow-hidden rounded-xl border shadow-sm",
+        config.bg,
+        config.border,
+        config.text
+      )}
+      role={config.role}
+    >
+      <div className="flex w-full p-4 gap-3">
+        <div className="shrink-0 pt-0.5">
+          {icon || config.icon}
+        </div>
+        
+        <div className="flex-1 flex flex-col gap-1 min-w-0">
+          {title && (
+            <h4 className="font-semibold text-sm leading-tight truncate">
+              {title}
+            </h4>
+          )}
+          <p className="text-sm font-normal leading-normal opacity-90">
+            {message}
+          </p>
+          
+          {actionLabel && (
+            <button
+              onClick={() => {
+                onAction?.();
+                onClose(id);
+              }}
+              className="mt-2 text-xs font-semibold text-left underline hover:opacity-80 transition-opacity"
+            >
+              {actionLabel}
+            </button>
+          )}
+        </div>
+
+        <button
+          onClick={() => onClose(id)}
+          className="shrink-0 h-6 w-6 flex items-center justify-center rounded-md hover:bg-black/5 transition-colors"
+          aria-label="Fechar"
+        >
+          <X className="w-4 h-4 opacity-50" />
+        </button>
+      </div>
+    </motion.div>
+  );
+};
