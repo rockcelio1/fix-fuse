@@ -309,12 +309,12 @@ export default function NewTicketPage() {
         p_impact: values.impact,
         p_user_id: user.id,
         p_location: values.location || (values.location_unit === "vale" ? "Vale" : "Sede"),
-        p_tried_solutions: undefined,
+        p_tried_solutions: null,
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
         p_requester_phone: phoneFull,
         p_client_request_id: clientRequestIdRef.current,
-      } as any);
+      });
       if (error) throw error;
       if ((data as any)?.deduplicated) {
         toast.info("Já havíamos registrado esse chamado — abrindo o existente.");
