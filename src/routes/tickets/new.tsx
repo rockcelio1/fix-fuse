@@ -327,17 +327,21 @@ export default function NewTicketPage() {
         ...recentTitles.filter((t) => t.toLowerCase() !== values.title.toLowerCase()),
       ].slice(0, 10);
 
-      await supabase
-        .from("profiles")
-        .update({
-          full_name: values.full_name,
-          job_title: values.job_title,
-          phone: phoneFull,
-          patrimony: values.patrimony,
-          location_unit: values.location_unit,
-          last_ticket_titles: nextTitles,
-        } as any)
-        .eq("id", user.id);
+      try {
+        await supabase
+          .from("profiles")
+          .update({
+            full_name: values.full_name,
+            job_title: values.job_title,
+            phone: phoneFull,
+            patrimony: values.patrimony,
+            location_unit: values.location_unit,
+            last_ticket_titles: nextTitles,
+          } as any)
+          .eq("id", user.id);
+      } catch (profileErr) {
+        console.error("Falha ao atualizar perfil (não bloqueante):", profileErr);
+      }
 
       // Upload de anexos (até 5 MB cada) no bucket privado ticket-attachments
       const ticketId = (data as any)?.id as string | undefined;
