@@ -309,12 +309,12 @@ export default function NewTicketPage() {
         p_impact: values.impact,
         p_user_id: user.id,
         p_location: values.location || (values.location_unit === "vale" ? "Vale" : "Sede"),
-        p_tried_solutions: undefined,
+        p_tried_solutions: "",
         p_requester_full_name: values.full_name,
         p_requester_job_title: values.job_title,
         p_requester_phone: phoneFull,
         p_client_request_id: clientRequestIdRef.current,
-      } as any);
+      });
       if (error) throw error;
       if ((data as any)?.deduplicated) {
         toast.info("Já havíamos registrado esse chamado — abrindo o existente.");
@@ -327,17 +327,21 @@ export default function NewTicketPage() {
         ...recentTitles.filter((t) => t.toLowerCase() !== values.title.toLowerCase()),
       ].slice(0, 10);
 
-      await supabase
-        .from("profiles")
-        .update({
-          full_name: values.full_name,
-          job_title: values.job_title,
-          phone: phoneFull,
-          patrimony: values.patrimony,
-          location_unit: values.location_unit,
-          last_ticket_titles: nextTitles,
-        } as any)
-        .eq("id", user.id);
+      try {
+        await supabase
+          .from("profiles")
+          .update({
+            full_name: values.full_name,
+            job_title: values.job_title,
+            phone: phoneFull,
+            patrimony: values.patrimony,
+            location_unit: values.location_unit,
+            last_ticket_titles: nextTitles,
+          } as any)
+          .eq("id", user.id);
+      } catch (profileErr) {
+        console.error("Falha ao atualizar perfil (não bloqueante):", profileErr);
+      }
 
       // Upload de anexos (até 5 MB cada) no bucket privado ticket-attachments
       const ticketId = (data as any)?.id as string | undefined;
@@ -364,30 +368,8 @@ export default function NewTicketPage() {
         }
       }
 
-      // Enviar e-mail de novo chamado via appEmailService (em background)
-      if (ticketId) {
-        (async () => {
-          try {
-            const { appEmailService } = await import("@/services/appEmailService");
-            await appEmailService.send({
-              to: "cpd@facom.com.br",
-              subject: `[Novo Chamado] #${ticketId.substring(0,8)} - ${values.title}`,
-              templateName: "new-ticket",
-              payload: {
-                ticketId: ticketId.substring(0,8),
-                userName: values.full_name,
-                title: values.title,
-                priority: values.urgency,
-                link: `${window.location.origin}/chamados/${ticketId}`
-              },
-              fromName: "FACOM Service Desk",
-              fromEmail: "noreply@resend.chamado.facom.com.br"
-            });
-          } catch (err) {
-            console.error("Falha ao enviar e-mail de novo chamado:", err);
-          }
-        })();
-      }
+      // O e-mail para o CPD e para o usuário já é enviado automaticamente via trigger no banco (handle_ticket_notification)
+      // Não é necessário chamar appEmailService.send aqui no frontend para evitar redundância e erros de rede.
 
       return data;
     },
