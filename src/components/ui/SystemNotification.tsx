@@ -19,7 +19,7 @@ export interface SystemNotificationProps {
   id: string;
   type: NotificationType;
   title?: string;
-  message: string;
+  message?: string;
   duration?: number;
   persistent?: boolean;
   actionLabel?: string;

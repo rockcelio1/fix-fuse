@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { SystemNotification } from '@/components/ui/SystemNotification';
 import { useNotification } from '@/hooks/useNotification';
 

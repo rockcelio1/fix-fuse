@@ -165,7 +165,7 @@ const item = {
         import("@/lib/system-messages").then(({ showSystemMessage }) => {
           showSystemMessage({
             title: `Seja bem-vindo, ${user.full_name || user.email}!`,
-            message: "Estamos à disposição para ajudar no que for necessário.",
+            description: "Estamos à disposição para ajudar no que for necessário.",
             type: "info",
             animation: "zoom"
           });
