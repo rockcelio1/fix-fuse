@@ -250,11 +250,23 @@ export default function NewTicketPage() {
 
   const handleRestoreDraft = () => {
     if (draft) {
-      form.reset({ ...form.getValues(), ...draft });
+      // Merge current values with draft, giving priority to draft fields that exist
+      const currentValues = form.getValues();
+      form.reset({ 
+        ...currentValues, 
+        ...draft 
+      });
       setShowForm(true);
       setShowAIPrompt(false);
+      toast.success("Rascunho restaurado com sucesso!");
     }
     setShowDraftDialog(false);
+  };
+
+  const handleDiscardDraft = () => {
+    discardDraft();
+    setShowDraftDialog(false);
+    toast.info("Rascunho descartado.");
   };
 
   const { data: categories } = useQuery({
@@ -488,17 +500,17 @@ export default function NewTicketPage() {
             <DialogTitle>Encontramos um rascunho</DialogTitle>
             <DialogDescription>Deseja continuar de onde parou?</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex gap-2">
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button
-              variant="outline"
-              onClick={() => {
-                discardDraft();
-                setShowDraftDialog(false);
-              }}
+              variant="ghost"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={handleDiscardDraft}
             >
-              Descartar
+              Descartar e iniciar novo
             </Button>
-            <Button onClick={handleRestoreDraft}>Continuar</Button>
+            <Button onClick={handleRestoreDraft} className="btn-3d-ai">
+              Continuar preenchimento
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
