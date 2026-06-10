@@ -58,9 +58,9 @@ const typeConfig = {
     role: 'alert',
   },
   info: {
-    bg: 'bg-[#E1F3FE]',
-    text: 'text-[#18181B]',
-    icon: <Info className="w-5 h-5 text-blue-600" />,
+    bg: 'bg-primary/10',
+    text: 'text-primary',
+    icon: <Info className="w-5 h-5 text-primary" />,
     role: 'status',
   },
   loading: {
@@ -108,25 +108,25 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
         initial: { opacity: 0 },
         animate: { opacity: 1 },
         exit: { opacity: 0 },
-        transition: { duration: 0.15 }
+        transition: { duration: 0.1 }
       },
       slide: {
         initial: { opacity: 0, y: 15 },
         animate: { opacity: 1, y: 0 },
         exit: { opacity: 0, y: -15 },
-        transition: { type: "spring" as const, stiffness: 400, damping: 30 }
+        transition: { type: "spring" as const, stiffness: 600, damping: 35 }
       },
       smooth: {
-        initial: { opacity: 0, scale: 0.92, y: 5 },
+        initial: { opacity: 0, scale: 0.8, y: 5 },
         animate: { opacity: 1, scale: 1, y: 0 },
-        exit: { opacity: 0, scale: 0.95, y: -5 },
-        transition: { type: "spring" as const, stiffness: 350, damping: 25 }
+        exit: { opacity: 0, scale: 0.8, y: -5 },
+        transition: { type: "spring" as const, stiffness: 500, damping: 30 }
       },
       zoom: {
-        initial: { opacity: 0, scale: 0.7 },
+        initial: { opacity: 0, scale: 0.5 },
         animate: { opacity: 1, scale: 1 },
-        exit: { opacity: 0, scale: 0.7 },
-        transition: { type: "spring" as const, stiffness: 450, damping: 30 }
+        exit: { opacity: 0, scale: 0.5 },
+        transition: { type: "spring" as const, stiffness: 700, damping: 35 }
       }
     };
     return transitions[animationStyle] || transitions.smooth;
