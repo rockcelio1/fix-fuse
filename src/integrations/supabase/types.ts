@@ -2081,6 +2081,7 @@ export type Database = {
           last_login_at: string | null
           last_recovery_request_at: string | null
           last_ticket_titles: string[]
+          last_welcome_viewed_at: string | null
           location_unit: string | null
           microsoft_user_id: string | null
           notification_sound_enabled: boolean
@@ -2113,6 +2114,7 @@ export type Database = {
           last_login_at?: string | null
           last_recovery_request_at?: string | null
           last_ticket_titles?: string[]
+          last_welcome_viewed_at?: string | null
           location_unit?: string | null
           microsoft_user_id?: string | null
           notification_sound_enabled?: boolean
@@ -2145,6 +2147,7 @@ export type Database = {
           last_login_at?: string | null
           last_recovery_request_at?: string | null
           last_ticket_titles?: string[]
+          last_welcome_viewed_at?: string | null
           location_unit?: string | null
           microsoft_user_id?: string | null
           notification_sound_enabled?: boolean

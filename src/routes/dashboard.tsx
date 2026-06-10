@@ -175,6 +175,7 @@ const item = {
             animation: "zoom"
           });
           sessionStorage.setItem(`welcome_${user.id}`, "true");
+          supabase.from("profiles").update({ last_welcome_viewed_at: new Date().toISOString() }).eq("id", user.id).then();
         });
       }
     } else if (user) {
