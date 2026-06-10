@@ -289,11 +289,11 @@ export default function NewTicketPage() {
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       const values = form.getValues();
-      const hasContent = values.title || values.problem_description;
-      if (hasContent) {
-        // We can't use async saveDraft here reliably, but we can try to save to localStorage
+      const problemDescription = values.problem_description?.trim();
+      
+      // Only save draft if problem description is filled
+      if (problemDescription && problemDescription.length > 0) {
         localStorage.setItem("draft_new_ticket", JSON.stringify(values));
-        // Browsers might ignore this, but it's our best shot at "on exit" save
       }
     };
 
@@ -303,6 +303,16 @@ export default function NewTicketPage() {
 
   const handleManualSave = async () => {
     const values = form.getValues();
+    const problemDescription = values.problem_description?.trim();
+
+    if (!problemDescription || problemDescription.length === 0) {
+      toast.error("O campo 'Relate o problema' deve estar preenchido para salvar um rascunho.");
+      return;
+    }
+
+    const confirmSave = window.confirm("Deseja salvar este chamado como rascunho?");
+    if (!confirmSave) return;
+
     const currentTitle = values.title || "Rascunho manual";
     await saveDraft(values as Partial<TicketFormValues>, currentTitle, selectedDraftId);
     refetchDrafts();
