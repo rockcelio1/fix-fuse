@@ -264,6 +264,13 @@
   box-shadow: 0 0 40px rgba(0,0,0,0.2) !important;
 }
 
+[data-sonner-toaster][data-position="top-center"] {
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+}
+
+
 
 
 
