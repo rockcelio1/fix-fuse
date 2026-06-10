@@ -25,7 +25,8 @@ import {
   CheckCircle2,
   Trash2,
   Edit,
-  RefreshCw
+  RefreshCw,
+  History
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -38,6 +39,7 @@ import { ptBR } from "date-fns/locale";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { showSystemMessage } from "@/lib/system-messages";
 
 import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
