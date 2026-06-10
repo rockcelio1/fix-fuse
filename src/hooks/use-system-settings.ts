@@ -1,5 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useCurrentUser } from './use-current-user';
+
+export interface UserNotificationPrefs {
+  animation_speed: number;
+  animation_style: 'fade' | 'slide' | 'smooth' | 'zoom';
+}
 
 export interface NotificationSettings {
   position: 'center' | 'top' | 'bottom';
@@ -16,6 +22,8 @@ export interface WelcomeSettings {
 }
 
 export const useSystemSettings = () => {
+  const { user } = useCurrentUser();
+  const [userPrefs, setUserPrefs] = useState<UserNotificationPrefs | null>(null);
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>({
     position: 'center',
     speed_factor: 1.0,
@@ -30,6 +38,9 @@ export const useSystemSettings = () => {
   });
 
   useEffect(() => {
+    if (user && (user as any).user_notification_prefs) {
+      setUserPrefs((user as any).user_notification_prefs as UserNotificationPrefs);
+    }
     const fetchSettings = async () => {
       const [notifRes, welcomeRes] = await Promise.all([
         supabase.from('system_notification_settings').select('*').maybeSingle(),
@@ -58,5 +69,17 @@ export const useSystemSettings = () => {
     fetchSettings();
   }, []);
 
-  return { notificationSettings, welcomeSettings };
+  const updateLocalUserPrefs = (newPrefs: UserNotificationPrefs) => {
+    setUserPrefs(newPrefs);
+  };
+
+  return { 
+    notificationSettings: userPrefs ? {
+      ...notificationSettings,
+      speed_factor: userPrefs.animation_speed
+    } : notificationSettings, 
+    welcomeSettings,
+    userPrefs,
+    updateLocalUserPrefs
+  };
 };

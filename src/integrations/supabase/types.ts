@@ -2094,6 +2094,7 @@ export type Database = {
           status: string | null
           tenant_id: string | null
           updated_at: string
+          user_notification_prefs: Json | null
         }
         Insert: {
           avatar_url?: string | null
@@ -2125,6 +2126,7 @@ export type Database = {
           status?: string | null
           tenant_id?: string | null
           updated_at?: string
+          user_notification_prefs?: Json | null
         }
         Update: {
           avatar_url?: string | null
@@ -2156,6 +2158,7 @@ export type Database = {
           status?: string | null
           tenant_id?: string | null
           updated_at?: string
+          user_notification_prefs?: Json | null
         }
         Relationships: [
           {
