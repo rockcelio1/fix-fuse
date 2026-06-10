@@ -26,7 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText, Save, Loader2, Trash2, History } from "lucide-react";
+import { ArrowLeft, Bot, Sparkles, AlertCircle, RefreshCw, Users, Paperclip, X as XIcon, FileText, Save, Loader2, Trash2, History, Download, Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
