@@ -250,11 +250,23 @@ export default function NewTicketPage() {
 
   const handleRestoreDraft = () => {
     if (draft) {
-      form.reset({ ...form.getValues(), ...draft });
+      // Merge current values with draft, giving priority to draft fields that exist
+      const currentValues = form.getValues();
+      form.reset({ 
+        ...currentValues, 
+        ...draft 
+      });
       setShowForm(true);
       setShowAIPrompt(false);
+      toast.success("Rascunho restaurado com sucesso!");
     }
     setShowDraftDialog(false);
+  };
+
+  const handleDiscardDraft = () => {
+    discardDraft();
+    setShowDraftDialog(false);
+    toast.info("Rascunho descartado.");
   };
 
   const { data: categories } = useQuery({
