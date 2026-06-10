@@ -11,7 +11,7 @@ export const NotificationPortal: React.FC = () => {
 
   return (
     <div 
-      className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col gap-3 w-full max-w-[90%] sm:max-w-[400px] pointer-events-none"
+      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] flex flex-col gap-3 w-full max-w-[90%] sm:max-w-[400px] pointer-events-none"
       style={{ isolation: 'isolate' }}
     >
       <AnimatePresence mode="popLayout">

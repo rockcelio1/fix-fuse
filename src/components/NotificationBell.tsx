@@ -341,10 +341,10 @@ export function NotificationBell() {
             <AnimatePresence>
               {hasNew && (
                 <motion.div 
-                  initial={{ opacity: 0, scale: 0.5, y: -50, x: "-50%" }}
-                  animate={{ opacity: 1, scale: 1, y: 0, x: "-50%" }}
-                  exit={{ opacity: 0, scale: 0.5, y: -50, x: "-50%" }}
-                  className="fixed top-10 left-1/2 -translate-x-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] border-[6px] border-primary z-[100] flex items-center gap-6 min-w-[450px] toast-system-attention"
+                  initial={{ opacity: 0, scale: 0.5, y: -100, x: "-50%" }}
+                  animate={{ opacity: 1, scale: 1, y: "-50%", x: "-50%" }}
+                  exit={{ opacity: 0, scale: 0.5, y: -100, x: "-50%" }}
+                  className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[100] flex items-center gap-6 min-w-[450px]"
                 >
                   <div className="bg-white p-3 rounded-xl shadow-inner">
                     <Siren className="h-10 w-10 text-destructive animate-bounce" />
