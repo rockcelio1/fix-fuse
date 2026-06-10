@@ -108,6 +108,7 @@ export default function NewTicketPage() {
   const { draft, saveDraft, discardDraft, isSaving, lastSaved, saveError } = useFormDraft<Partial<TicketFormValues>>(
     "new_ticket",
     {},
+    user?.id
   );
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [recentTitles, setRecentTitles] = useState<string[]>([]);
@@ -122,6 +123,39 @@ export default function NewTicketPage() {
   const [subcategoryOpen, setSubcategoryOpen] = useState(false);
   const [pulseSubcategory, setPulseSubcategory] = useState(false);
   const [autoSaveTimer, setAutoSaveTimer] = useState<number | null>(null);
+  const [showDraftsList, setShowDraftsList] = useState(false);
+  const [selectedDraftId, setSelectedDraftId] = useState<string | undefined>();
+  const [isRenaming, setIsRenaming] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+
+  const { data: dbDrafts, refetch: refetchDrafts } = useQuery({
+    queryKey: ["db_drafts", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("ticket_drafts" as any)
+        .select("*")
+        .order("last_modified", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
+
+  const { data: draftLogs } = useQuery({
+    queryKey: ["draft_logs", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("ticket_draft_logs" as any)
+        .select("*")
+        .limit(5)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
 
 
   useEffect(() => {
@@ -252,15 +286,18 @@ export default function NewTicketPage() {
   useEffect(() => {
     if (!showForm) return;
 
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       const values = form.getValues();
       if (Object.keys(values).length > 0) {
-        saveDraft(values as Partial<TicketFormValues>);
+        // Pega o título atual ou um nome padrão
+        const currentTitle = values.title || "Rascunho em edição";
+        await saveDraft(values as Partial<TicketFormValues>, currentTitle, selectedDraftId);
+        refetchDrafts();
       }
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [showForm, form, saveDraft]);
+  }, [showForm, form, saveDraft, selectedDraftId, refetchDrafts]);
 
   // Toast para erros de salvamento
   useEffect(() => {
@@ -274,28 +311,67 @@ export default function NewTicketPage() {
     }
   }, [saveError]);
 
-  const handleRestoreDraft = () => {
-    if (draft) {
+  const handleRestoreDraft = (targetDraft?: any) => {
+    const dataToRestore = targetDraft ? targetDraft.data : draft;
+    if (dataToRestore) {
       const currentValues = form.getValues();
       form.reset({ 
         ...currentValues, 
-        ...draft 
+        ...dataToRestore 
       });
+      if (targetDraft) {
+        setSelectedDraftId(targetDraft.id);
+      }
       setShowForm(true);
       setShowAIPrompt(false);
     }
     setShowDraftDialog(false);
+    setShowDraftsList(false);
+  };
+
+  const handleRenameDraft = async (id: string) => {
+    if (!newName.trim()) return;
+    const { error } = await supabase
+      .from("ticket_drafts" as any)
+      .update({ name: newName.trim() })
+      .eq("id", id);
+    
+    if (error) {
+      toast.error("Erro ao renomear: " + error.message);
+    } else {
+      toast.success("Rascunho renomeado!");
+      setIsRenaming(null);
+      refetchDrafts();
+    }
+  };
+
+  const handleDeleteDraft = async (id: string) => {
+    const { error } = await supabase
+      .from("ticket_drafts" as any)
+      .delete()
+      .eq("id", id);
+    
+    if (error) {
+      toast.error("Erro ao excluir: " + error.message);
+    } else {
+      toast.success("Rascunho excluído!");
+      if (selectedDraftId === id) {
+        setSelectedDraftId(undefined);
+      }
+      refetchDrafts();
+    }
   };
 
   const handleDiscardDraft = () => {
-    discardDraft();
+    discardDraft(selectedDraftId);
     setShowDraftDialog(false);
+    setSelectedDraftId(undefined);
     showSystemMessage({
       title: "Rascunho Excluído",
       description: "O rascunho salvo foi removido permanentemente.",
-      type: "warning",
-      animation: "slide"
+      type: "warning"
     });
+    refetchDrafts();
   };
 
   const { data: categories } = useQuery({
@@ -671,26 +747,110 @@ export default function NewTicketPage() {
             )}
           </AnimatePresence>
 
-          {draft && Object.keys(draft).length > 0 && (
+          {(draft || (dbDrafts && dbDrafts.length > 0)) && (
             <div className="flex items-center gap-2 border-l pl-2 ml-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRestoreDraft}
-                className="h-8 gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
-              >
-                <History className="h-4 w-4" />
-                Restaurar
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleDiscardDraft}
-                className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
-              >
-                <Trash2 className="h-4 w-4" />
-                Limpar
-              </Button>
+              <Dialog open={showDraftsList} onOpenChange={setShowDraftsList}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowDraftsList(true)}
+                  className="h-8 gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                >
+                  <History className="h-4 w-4" />
+                  Rascunhos ({dbDrafts?.length || 0})
+                </Button>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Seus Rascunhos Salvos</DialogTitle>
+                    <DialogDescription>
+                      Recupere ou gerencie seus rascunhos salvos no servidor.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                    {dbDrafts && dbDrafts.length > 0 ? (
+                      dbDrafts.map((d: any) => (
+                        <div key={d.id} className="flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-border group hover:border-blue-300 transition-colors">
+                          <div className="flex-1 min-w-0 mr-4">
+                            {isRenaming === d.id ? (
+                              <div className="flex items-center gap-2">
+                                <Input 
+                                  value={newName} 
+                                  onChange={(e) => setNewName(e.target.value)}
+                                  className="h-8 py-1"
+                                  autoFocus
+                                />
+                                <Button size="sm" onClick={() => handleRenameDraft(d.id)}>OK</Button>
+                                <Button size="sm" variant="ghost" onClick={() => setIsRenaming(null)}>X</Button>
+                              </div>
+                            ) : (
+                              <>
+                                <h4 className="font-bold text-sm truncate">{d.name}</h4>
+                                <p className="text-xs text-muted-foreground">
+                                  Modificado em {new Date(d.last_modified).toLocaleString()}
+                                </p>
+                              </>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="h-8 w-8 p-0"
+                              onClick={() => { setIsRenaming(d.id); setNewName(d.name); }}
+                            >
+                              <Sparkles className="h-4 w-4 text-blue-500" />
+                            </Button>
+                            <Button size="sm" onClick={() => handleRestoreDraft(d)}>Carregar</Button>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="text-destructive h-8 w-8 p-0"
+                              onClick={() => handleDeleteDraft(d.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-muted-foreground">
+                        Nenhum rascunho salvo no servidor.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4 pt-4 border-t border-border">
+                    <h5 className="text-xs font-bold uppercase mb-2 opacity-50">Log de Sincronização</h5>
+                    <div className="space-y-1">
+                      {draftLogs?.map((log: any) => (
+                        <div key={log.id} className="flex justify-between text-[10px] items-center">
+                          <span className={cn(
+                            log.status === 'success' ? "text-green-600" : "text-red-600",
+                            "font-medium"
+                          )}>
+                            ● {log.message}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {new Date(log.created_at).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+
+              {showForm && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDiscardDraft}
+                  className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Limpar Atual
+                </Button>
+              )}
             </div>
           )}
 
