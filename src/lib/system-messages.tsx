@@ -21,14 +21,19 @@ export const showSystemMessage = async ({
   let selectedAnimation = animation;
   if (!selectedAnimation) {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("system_message_settings" as any)
         .select("animation_type")
         .eq("message_type", type)
         .maybeSingle();
-      if (data) selectedAnimation = (data as any).animation_type as MessageAnimationType;
+      
+      if (error) {
+        console.warn("Error fetching animation settings, using default", error);
+      } else if (data) {
+        selectedAnimation = (data as any).animation_type as MessageAnimationType;
+      }
     } catch (e) {
-      console.warn("Could not fetch animation settings", e);
+      console.warn("Could not fetch animation settings due to network or other error", e);
     }
   }
 
