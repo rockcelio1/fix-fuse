@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { 
   CheckCircle, 
   AlertCircle, 
@@ -86,6 +86,7 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
   animationStyle = 'smooth'
 }) => {
   const config = typeConfig[type];
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (!persistent && type !== 'loading') {
@@ -103,6 +104,15 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
   }, [id, onClose]);
 
   const anim = useMemo(() => {
+    if (prefersReducedMotion) {
+      return {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+        transition: { duration: 0.1 }
+      };
+    }
+
     const transitions = {
       fade: {
         initial: { opacity: 0 },
@@ -130,7 +140,7 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
       }
     };
     return transitions[animationStyle] || transitions.smooth;
-  }, [animationStyle]);
+  }, [animationStyle, prefersReducedMotion]);
 
   return (
     <motion.div
