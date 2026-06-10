@@ -15,6 +15,8 @@ import { safeLazy } from "./lib/safe-lazy";
 
 
 import { Toaster } from "@/components/ui/sonner";
+import { Toaster as Toast } from "@/components/ui/toast";
+import { NotificationPortal } from "@/components/ui/NotificationPortal";
 import { Footer } from "@/components/Footer";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +35,7 @@ import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
 import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Lazy load components with error handling for chunk load failures
 const LoginComponent = safeLazy(() => import("./routes/login"));
@@ -408,103 +411,72 @@ function Layout() {
               </div>
             </header>
             
-            <div className="p-8 flex-1 relative">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={location.pathname}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.12, ease: "easeOut" }}
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
+            <div className="flex-1 p-8">
+              <Suspense fallback={
+                <div className="flex h-full items-center justify-center">
+                  <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+                </div>
+              }>
+                <Outlet />
+              </Suspense>
             </div>
-            
-            <div className="mt-auto">
-              <Footer />
-            </div>
+            <Footer />
           </main>
-          <HelpAssistant />
-
         </div>
-        <Toaster closeButton position="top-center" expand={false} richColors duration={5000} />
+        <CustomCursor />
+        <HelpAssistant />
       </SidebarProvider>
       </div>
     </ErrorBoundary>
   );
 }
 
-export default function App() {
-  return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <CustomCursor />
-        <BrowserRouter>
-          <Suspense fallback={
-            <div className="flex h-screen w-full items-center justify-center bg-background">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            </div>
-          }>
-            <Routes>
-              <Route path="/status" element={<StatusPage />} />
-              <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Toast />
+      <NotificationPortal />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
+          <Route path="/verify-email" element={<PublicRoute><VerifyEmailComponent /></PublicRoute>} />
+          <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
+          <Route path="/reset-password" element={<ProtectedRoute><ResetPasswordPage /></ProtectedRoute>} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          
+          <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardComponent />} />
+            <Route path="/chamados" element={<TicketListPage />} />
+            <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
+            <Route path="/chamados/novo" element={<NewTicketPage />} />
+            <Route path="/chamados/editar/:ticketId" element={<EditTicketPage />} />
+            <Route path="/configuracoes" element={<SettingsPage />} />
+            <Route path="/status" element={<StatusPage />} />
+            <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
+            <Route path="/email" element={<EmailSettingsPage />} />
+            <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+            <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
+            <Route path="/admin/health" element={<HealthAndBackupPage />} />
+            <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
+            <Route path="/admin/consistency" element={<ConsistencyPage />} />
+            <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
+            <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
+            <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
+            <Route path="/assets" element={<AssetListPage />} />
+            <Route path="/assets/new" element={<NewAssetPage />} />
+            <Route path="/assets/:assetId" element={<AssetDetailPage />} />
+            <Route path="/conhecimento" element={<KnowledgeBasePage />} />
+            <Route path="/conhecimento/:articleId" element={<KnowledgeArticlePage />} />
+            <Route path="/notificacoes" element={<NotificacoesPage />} />
+            <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
 
-              <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/verify-email" element={<VerifyEmailComponent />} />
-              <Route path="/auth/callback" element={<AuthCallback />} />
-              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-                <Route path="/dashboard" element={<DashboardComponent />} />
-                
-                {/* Standardized Ticket Routes */}
-                <Route path="/chamados" element={<TicketListPage />} />
-                <Route path="/chamados/novo" element={<NewTicketPage />} />
-                <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
-                <Route path="/chamados/editar/:ticketId" element={<EditTicketPage />} />
-                
-                {/* Legacy/Redirect Ticket Routes */}
-                <Route path="/tickets" element={<Navigate to="/chamados" replace />} />
-                <Route path="/tickets/new" element={<Navigate to="/chamados/novo" replace />} />
-                <Route path="/tickets/:ticketId" element={<Navigate to="/chamados/:ticketId" replace />} />
-                
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/configuracoes" element={<Navigate to="/settings" replace />} />
-                
-                <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
-                <Route path="/admin/email-settings" element={<EmailSettingsPage />} />
-                <Route path="/email" element={<Navigate to="/admin/email-settings" replace />} />
-                
-                <Route path="/admin/email-logs" element={<EmailLogsPage />} />
-                <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
-                
-                <Route path="/admin/health" element={<HealthAndBackupPage />} />
-                <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
-                <Route path="/admin/consistency" element={<ConsistencyPage />} />
-                <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
-                <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
-                <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
-                <Route path="/notificacoes" element={<NotificacoesPage />} />
-                <Route path="/notifications" element={<Navigate to="/notificacoes" replace />} />
-                <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
-                
-                <Route path="/assets" element={<AssetListPage />} />
-                <Route path="/assets/:assetId" element={<AssetDetailPage />} />
-                <Route path="/knowledge" element={<KnowledgeBasePage />} />
-                <Route path="/knowledge/:articleId" element={<KnowledgeArticlePage />} />
-                <Route path="/conhecimento" element={<Navigate to="/knowledge" replace />} />
-                
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              </Route>
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-
-        
-      </QueryClientProvider>
-    </ErrorBoundary>
-  );
-}
+export default App;
