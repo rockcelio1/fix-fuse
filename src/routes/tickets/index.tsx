@@ -18,9 +18,7 @@ import {
   Filter, 
   MoreVertical, 
   Eye,
-  Clock,
   Ticket,
-  Bot,
   ArrowUpDown,
   CheckCircle2,
   Trash2,
@@ -39,7 +37,6 @@ import { ptBR } from "date-fns/locale";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
-import { showSystemMessage } from "@/lib/system-messages";
 
 import { canReopenTicket } from "@/utils/businessDays";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -77,6 +74,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [searchTerm, setSearchTerm] = useState(searchParam || "");
   const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
 
   useEffect(() => {
     const channel = supabase
@@ -111,6 +110,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
   const handleSearchChange = (val: string) => {
     setSearchTerm(val);
+    setPage(0); // Reset to first page on search
     updateFilters({ search: val });
   };
 
@@ -120,9 +120,6 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     setSortDirection(newDir);
     updateFilters({ sortField: field, sortDirection: newDir });
   };
-
-  const [page, setPage] = useState(0);
-  const pageSize = 20;
 
   const { data: ticketsData, isLoading } = useQuery({
     queryKey: ["tickets", searchTerm, sortField, sortDirection, page],
@@ -135,7 +132,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           .select("id")
           .eq("user_id", user.id)
           .eq("status", "resolvido")
-          .is("rating", null) // Corrigido de evaluation_rating para rating
+          .is("rating", null)
           .limit(1);
         hasPending = !!pendingData && pendingData.length > 0;
       }
@@ -218,7 +215,6 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           title: "Chamado Resolvido",
           body: `Seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
           link: `/chamados/${ticket.id}`
-
         });
       }
     },
@@ -267,28 +263,6 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       toast.error("Erro ao reabrir chamado: " + error.message);
     },
   });
-
-  const getSortValue = (ticket: any, field: string) => {
-    switch (field) {
-      case "ticket_number": return ticket.ticket_number;
-      case "title": return ticket.title;
-      case "category": return ticket.ticket_categories?.name || "";
-      case "priority": return ticket.priority;
-      case "status": return ticket.status;
-      case "created_at": return new Date(ticket.created_at).getTime();
-      case "actions": return ticket.id;
-      default: return "";
-    }
-  };
-
-  const sortedTickets = tickets ? [...tickets].sort((a, b) => {
-    const valA = getSortValue(a, sortField);
-    const valB = getSortValue(b, sortField);
-    
-    if (valA < valB) return sortDirection === "asc" ? -1 : 1;
-    if (valA > valB) return sortDirection === "asc" ? 1 : -1;
-    return 0;
-  }) : [];
 
   const filteredTickets = tickets;
 
@@ -356,198 +330,212 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           ) : (
             <div className="space-y-4">
               <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[120px] cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
-                      <div className="flex items-center gap-2">
-                        Número <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("title")}>
-                      <div className="flex items-center gap-2">
-                        Assunto <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category")}>
-                      <div className="flex items-center gap-2">
-                        Categoria <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
-                      <div className="flex items-center gap-2">
-                        Prioridade <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("status")}>
-                      <div className="flex items-center gap-2">
-                        Status <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                    <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("created_at")}>
-                      <div className="flex items-center gap-2">
-                        Abertura <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                    <TableHead className="text-right cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("actions")}>
-                      <div className="flex items-center justify-end gap-2">
-                        Ações <ArrowUpDown className="h-3 w-3" />
-                      </div>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredTickets?.map((ticket) => {
-                    const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
-                    const closedLabel = ticket.status === 'fechado'
-                      ? 'Chamado FECHADO'
-                      : ticket.status === 'resolvido'
-                      ? 'Chamado RESOLVIDO — aguardando avaliação'
-                      : 'Chamado CANCELADO';
-                    return (
-                    <TableRow
-                      key={ticket.id}
-                      className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
-                      onClick={() => navigate(`/chamados/${ticket.id}`)}
-                      title={isClosed ? closedLabel : undefined}
-                    >
-                      <TableCell className="font-mono text-xs font-bold">
-                        {ticket.ticket_number}
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium truncate max-w-[200px] lg:max-w-md">
-                          {ticket.title}
-                          {isClosed && (
-                            <span className="ml-2 inline-block text-[10px] font-bold uppercase text-muted-foreground border border-muted-foreground/30 rounded px-1.5 py-0.5 align-middle">
-                              {ticket.status === 'fechado' ? 'Fechado' : ticket.status === 'resolvido' ? 'Resolvido' : 'Cancelado'}
-                            </span>
-                          )}
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[120px] cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
+                        <div className="flex items-center gap-2">
+                          Número <ArrowUpDown className="h-3 w-3" />
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        {ticket.ticket_categories?.name || "Não definida"}
-                      </TableCell>
-                      <TableCell>
-                        <span className={`px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
-                          {priorityMap[ticket.priority]?.label || ticket.priority}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={statusMap[ticket.status]?.color}>
-                          {statusMap[ticket.status]?.label || ticket.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground text-sm">
-                        {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                      </TableCell>
-
-                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-2">
-                          <div className="hidden lg:flex items-center gap-1">
-                            {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
-                                title="Alterar chamado"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50"
-                                onClick={() => closeTicketMutation.mutate(ticket.id)}
-                                title="Fechar Chamado"
-                              >
-                                <CheckCircle2 className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className={`h-8 w-8 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
-                                onClick={() => {
-                                  if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
-                                    reopenTicketMutation.mutate(ticket.id);
-                                  } else {
-                                    toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
-                                  }
-                                }}
-                                title={canReopenTicket(ticket.resolved_at || ticket.closed_at) ? "Reabrir Chamado" : "Prazo de reabertura expirado"}
-                              >
-                                <RefreshCw className={`h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
-                              </Button>
-                            )}
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-red-50"
-                              onClick={() => {
-                                if (confirm("Tem certeza que deseja excluir este chamado?")) {
-                                  deleteTicketMutation.mutate(ticket.id);
-                                }
-                              }}
-                              title="Excluir"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
-                                <Eye className="mr-2 h-4 w-4" /> Visualizar
-                              </DropdownMenuItem>
-                              {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
-                                <DropdownMenuItem onClick={() => navigate(`/chamados/editar/${ticket.id}`)}>
-                                  <Edit className="mr-2 h-4 w-4" /> Alterar
-                                </DropdownMenuItem>
-                              )}
-                              {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
-                                <DropdownMenuItem 
-                                  className="text-green-600 focus:text-green-600 focus:bg-green-50"
-                                  onClick={() => closeTicketMutation.mutate(ticket.id)}
-                                >
-                                  <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
-                                </DropdownMenuItem>
-                                )}
-                               {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
-                                 <DropdownMenuItem 
-                                   className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
-                                   onClick={() => reopenTicketMutation.mutate(ticket.id)}
-                                 >
-                                   <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
-                                 </DropdownMenuItem>
-                               )}
-                              <DropdownMenuItem 
-                                className="text-destructive focus:text-destructive focus:bg-destructive/10"
-                                onClick={() => {
-                                  if (confirm("Tem certeza que deseja excluir este chamado?")) {
-                                    deleteTicketMutation.mutate(ticket.id);
-                                  }
-                                }}
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" /> Excluir
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                      </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("title")}>
+                        <div className="flex items-center gap-2">
+                          Assunto <ArrowUpDown className="h-3 w-3" />
                         </div>
-                      </TableCell>
+                      </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category_id")}>
+                        <div className="flex items-center gap-2">
+                          Categoria <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                      </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
+                        <div className="flex items-center gap-2">
+                          Prioridade <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                      </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("status")}>
+                        <div className="flex items-center gap-2">
+                          Status <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                      </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("created_at")}>
+                        <div className="flex items-center gap-2">
+                          Abertura <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        Ações
+                      </TableHead>
                     </TableRow>
-                  );
-                  })}
+                  </TableHeader>
+                  <TableBody>
+                    {filteredTickets?.map((ticket) => {
+                      const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
+                      return (
+                        <TableRow
+                          key={ticket.id}
+                          className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
+                          onClick={() => navigate(`/chamados/${ticket.id}`)}
+                        >
+                          <TableCell className="font-mono text-xs font-bold">
+                            {ticket.ticket_number}
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium truncate max-w-[200px] lg:max-w-md">
+                              {ticket.title}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {ticket.ticket_categories?.name || "Não definida"}
+                          </TableCell>
+                          <TableCell>
+                            <span className={`px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                              {priorityMap[ticket.priority]?.label || ticket.priority}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={statusMap[ticket.status]?.color}>
+                              {statusMap[ticket.status]?.label || ticket.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                          </TableCell>
 
-                </TableBody>
-              </Table>
+                          <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-end gap-2">
+                              <div className="hidden lg:flex items-center gap-1">
+                                {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                    onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
+                                    title="Alterar chamado"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                    onClick={() => closeTicketMutation.mutate(ticket.id)}
+                                    title="Fechar Chamado"
+                                  >
+                                    <CheckCircle2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className={`h-8 w-8 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
+                                    onClick={() => {
+                                      if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
+                                        reopenTicketMutation.mutate(ticket.id);
+                                      } else {
+                                        toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
+                                      }
+                                    }}
+                                    title={canReopenTicket(ticket.resolved_at || ticket.closed_at) ? "Reabrir Chamado" : "Prazo de reabertura expirado"}
+                                  >
+                                    <RefreshCw className={`h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
+                                  </Button>
+                                )}
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-red-50"
+                                  onClick={() => {
+                                    if (confirm("Tem certeza que deseja excluir este chamado?")) {
+                                      deleteTicketMutation.mutate(ticket.id);
+                                    }
+                                  }}
+                                  title="Excluir"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48">
+                                  <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
+                                    <Eye className="mr-2 h-4 w-4" /> Visualizar
+                                  </DropdownMenuItem>
+                                  {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                    <DropdownMenuItem onClick={() => navigate(`/chamados/editar/${ticket.id}`)}>
+                                      <Edit className="mr-2 h-4 w-4" /> Alterar
+                                    </DropdownMenuItem>
+                                  )}
+                                  {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                    <DropdownMenuItem 
+                                      className="text-green-600 focus:text-green-600 focus:bg-green-50"
+                                      onClick={() => closeTicketMutation.mutate(ticket.id)}
+                                    >
+                                      <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
+                                    </DropdownMenuItem>
+                                  )}
+                                  {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
+                                    <DropdownMenuItem 
+                                      className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
+                                      onClick={() => reopenTicketMutation.mutate(ticket.id)}
+                                    >
+                                      <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
+                                    </DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuItem 
+                                    className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                                    onClick={() => {
+                                      if (confirm("Tem certeza que deseja excluir este chamado?")) {
+                                        deleteTicketMutation.mutate(ticket.id);
+                                      }
+                                    }}
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className="flex items-center justify-between mt-4">
+                <p className="text-sm text-muted-foreground">
+                  Mostrando {tickets.length} de {totalCount} chamados
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setPage(p => Math.max(0, p - 1))}
+                    disabled={page === 0}
+                  >
+                    Anterior
+                  </Button>
+                  <span className="text-sm font-medium">
+                    Página {page + 1} de {totalPages || 1}
+                  </span>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setPage(p => p + 1)}
+                    disabled={page + 1 >= totalPages}
+                  >
+                    Próxima
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
