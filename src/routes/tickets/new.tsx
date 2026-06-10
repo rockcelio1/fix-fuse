@@ -625,7 +625,7 @@ export default function NewTicketPage() {
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between"
+        className="flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
         <div className="flex items-center gap-4">
           <Button
@@ -645,6 +645,56 @@ export default function NewTicketPage() {
             </p>
           </div>
         </div>
+
+        <div className="flex items-center gap-2">
+          <AnimatePresence>
+            {isSaving && (
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="flex items-center gap-2 text-xs text-blue-600 font-medium bg-blue-50 px-3 py-1 rounded-full border border-blue-100"
+              >
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Salvando rascunho...
+              </motion.div>
+            )}
+            {!isSaving && lastSaved && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-xs text-muted-foreground flex items-center gap-1 bg-muted/30 px-3 py-1 rounded-full"
+              >
+                <Save className="h-3 w-3" />
+                Salvo às {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {draft && Object.keys(draft).length > 0 && (
+            <div className="flex items-center gap-2 border-l pl-2 ml-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRestoreDraft}
+                className="h-8 gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+              >
+                <History className="h-4 w-4" />
+                Restaurar
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDiscardDraft}
+                className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
+              >
+                <Trash2 className="h-4 w-4" />
+                Limpar
+              </Button>
+            </div>
+          )}
+        </div>
+      </motion.div>
         <div className="flex items-center gap-3">
           {showForm && (
             <Button
