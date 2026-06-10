@@ -293,9 +293,14 @@ const priorityMap: Record<string, { label: string; color: string }> = {
             Visualize e acompanhe o andamento de suas solicitações.
           </p>
         </div>
-        <Button onClick={() => navigate("/chamados/novo")}>
-          <Plus className="mr-2 h-4 w-4" /> Novo Chamado
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => navigate("/chamados/novo")} className="gap-2 text-blue-600 border-blue-200">
+            <History className="h-4 w-4" /> Rascunhos
+          </Button>
+          <Button onClick={() => navigate("/chamados/novo")}>
+            <Plus className="mr-2 h-4 w-4" /> Novo Chamado
+          </Button>
+        </div>
       </div>
 
       <TicketAIConsultant />
