@@ -3490,42 +3490,24 @@ export type Database = {
         }
         Returns: undefined
       }
-      create_ticket_with_notification:
-        | {
-            Args: {
-              p_category_id: string
-              p_description: string
-              p_impact: string
-              p_location?: string
-              p_requester_full_name?: string
-              p_requester_job_title?: string
-              p_requester_phone?: string
-              p_subcategory_id: string
-              p_title: string
-              p_tried_solutions?: string
-              p_urgency: string
-              p_user_id: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_category_id: string
-              p_client_request_id?: string
-              p_description: string
-              p_impact: string
-              p_location?: string
-              p_requester_full_name?: string
-              p_requester_job_title?: string
-              p_requester_phone?: string
-              p_subcategory_id: string
-              p_title: string
-              p_tried_solutions?: string
-              p_urgency: string
-              p_user_id: string
-            }
-            Returns: Json
-          }
+      create_ticket_with_notification: {
+        Args: {
+          p_category_id: string
+          p_client_request_id?: string
+          p_description: string
+          p_impact: string
+          p_location?: string
+          p_requester_full_name?: string
+          p_requester_job_title?: string
+          p_requester_phone?: string
+          p_subcategory_id: string
+          p_title: string
+          p_tried_solutions?: string
+          p_urgency: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       current_user_has_any_role: {
         Args: { _roles: Database["public"]["Enums"]["app_role"][] }
         Returns: boolean
