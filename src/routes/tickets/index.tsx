@@ -290,10 +290,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     return 0;
   }) : [];
 
-  const filteredTickets = sortedTickets?.filter((ticket) => 
-    ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    ticket.ticket_number.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredTickets = tickets;
 
   return (
     <div className="space-y-6">
