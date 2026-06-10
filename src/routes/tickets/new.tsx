@@ -324,9 +324,30 @@ export default function NewTicketPage() {
       }
       setShowForm(true);
       setShowAIPrompt(false);
+      
+      showSystemMessage({
+        title: "Rascunho Carregado",
+        description: `O rascunho "${targetDraft?.name || 'local'}" foi aplicado com sucesso.`,
+        type: "success"
+      });
     }
     setShowDraftDialog(false);
     setShowDraftsList(false);
+  };
+
+  const handleExportDrafts = () => {
+    if (!dbDrafts || dbDrafts.length === 0) {
+      toast.error("Nenhum rascunho para exportar.");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(dbDrafts, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rascunhos_chamados_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Rascunhos exportados com sucesso!");
   };
 
   const handleRenameDraft = async (id: string) => {
@@ -339,13 +360,19 @@ export default function NewTicketPage() {
     if (error) {
       toast.error("Erro ao renomear: " + error.message);
     } else {
-      toast.success("Rascunho renomeado!");
+      showSystemMessage({
+        title: "Renomeado",
+        description: "Rascunho renomeado com sucesso.",
+        type: "info"
+      });
       setIsRenaming(null);
       refetchDrafts();
     }
   };
 
   const handleDeleteDraft = async (id: string) => {
+    if (!confirm("Tem certeza que deseja excluir este rascunho permanentemente?")) return;
+
     const { error } = await supabase
       .from("ticket_drafts" as any)
       .delete()
@@ -354,7 +381,11 @@ export default function NewTicketPage() {
     if (error) {
       toast.error("Erro ao excluir: " + error.message);
     } else {
-      toast.success("Rascunho excluído!");
+      showSystemMessage({
+        title: "Excluído",
+        description: "Rascunho removido com sucesso.",
+        type: "warning"
+      });
       if (selectedDraftId === id) {
         setSelectedDraftId(undefined);
       }
@@ -363,12 +394,13 @@ export default function NewTicketPage() {
   };
 
   const handleDiscardDraft = () => {
+    if (!confirm("Isso limpará os dados atuais do formulário. Continuar?")) return;
     discardDraft(selectedDraftId);
     setShowDraftDialog(false);
     setSelectedDraftId(undefined);
     showSystemMessage({
-      title: "Rascunho Excluído",
-      description: "O rascunho salvo foi removido permanentemente.",
+      title: "Limpo",
+      description: "Os dados atuais foram descartados.",
       type: "warning"
     });
     refetchDrafts();
