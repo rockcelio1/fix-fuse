@@ -354,7 +354,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
               </Button>
             </div>
           ) : (
-            <div className="rounded-md border">
+            <div className="space-y-4">
+              <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
