@@ -121,8 +121,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     updateFilters({ sortField: field, sortDirection: newDir });
   };
 
-  const { data: tickets, isLoading } = useQuery({
-    queryKey: ["tickets"],
+  const [page, setPage] = useState(0);
+  const pageSize = 20;
+
+  const { data: ticketsData, isLoading } = useQuery({
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -132,7 +135,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           .select("id")
           .eq("user_id", user.id)
           .eq("status", "resolvido")
-          .is("evaluation_rating", null)
+          .is("rating", null) // Corrigido de evaluation_rating para rating
           .limit(1);
         hasPending = !!pendingData && pendingData.length > 0;
       }
@@ -143,26 +146,34 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           *,
           profiles!tickets_user_id_fkey (full_name),
           ticket_categories (name)
-        `);
+        `, { count: 'exact' });
 
       if (role === 'solicitante' && user) {
         query = query.eq("user_id", user.id);
         
-        // Se houver avaliação pendente, filtrar rascunhos ou novos chamados
-        // para forçar a avaliação antes de ver os novos
         if (hasPending) {
-          // Apenas ocultar chamados "novo" do solicitante até ele avaliar
-          // Isso simula o comportamento de "bloqueio"
           query = query.neq("status", "novo");
         }
       }
 
-      const { data, error } = await query;
+      if (searchTerm) {
+        query = query.or(`title.ilike.%${searchTerm}%,ticket_number.ilike.%${searchTerm}%`);
+      }
+
+      query = query
+        .order(sortField, { ascending: sortDirection === "asc" })
+        .range(page * pageSize, (page + 1) * pageSize - 1);
+
+      const { data, error, count } = await query;
 
       if (error) throw error;
-      return data;
+      return { data, count };
     },
   });
+
+  const tickets = ticketsData?.data ?? [];
+  const totalCount = ticketsData?.count ?? 0;
+  const totalPages = Math.ceil(totalCount / pageSize);
 
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: string) => {
