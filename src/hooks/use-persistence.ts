@@ -39,45 +39,78 @@ export function usePersistedState<T>(key: string, initialValue: T) {
 /**
  * Hook for form drafts with "Continue/Discard" logic
  */
-export function useFormDraft<T>(key: string, initialValue: T) {
+import { supabase } from "@/integrations/supabase/client";
+
+export function useFormDraft<T>(key: string, initialValue: T, userId?: string) {
   const [draft, setDraft] = useState<T | null>(null);
   const [hasChecked, setHasChecked] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Load from local storage on init
   useEffect(() => {
     const saved = localStorage.getItem(`draft_${key}`);
     if (saved) {
       try {
         setDraft(JSON.parse(saved));
       } catch (e) {
-        console.error("Error parsing draft", e);
+        console.error("Error parsing local draft", e);
       }
     }
     setHasChecked(true);
   }, [key]);
 
-  const saveDraft = (value: T) => {
+  const saveDraft = async (value: T, name: string = "Rascunho sem nome", draftId?: string) => {
     setIsSaving(true);
     setSaveError(null);
     try {
+      // Local save
       localStorage.setItem(`draft_${key}`, JSON.stringify(value));
       setDraft(value);
       setLastSaved(new Date());
-    } catch (e) {
-      setSaveError("Erro ao salvar rascunho localmente");
-      console.error("Error saving draft", e);
+
+      // Remote save (Backend log and persistence)
+      if (userId) {
+        // Log attempt
+        await supabase.from("ticket_draft_logs").insert({
+          user_id: userId,
+          status: 'success',
+          message: `Rascunho "${name}" salvo com sucesso.`
+        });
+
+        // Persist draft in DB
+        const { error: dbError } = await supabase.from("ticket_draft_drafts").upsert({
+          id: draftId,
+          user_id: userId,
+          name: name,
+          data: value as any,
+          last_modified: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+        if (dbError) throw dbError;
+      }
+    } catch (e: any) {
+      setSaveError("Erro ao salvar rascunho: " + e.message);
+      if (userId) {
+        await supabase.from("ticket_draft_logs").insert({
+          user_id: userId,
+          status: 'error',
+          message: `Falha ao salvar rascunho: ${e.message}`
+        });
+      }
     } finally {
-      // Pequeno delay para o feedback visual não ser instantâneo demais
       setTimeout(() => setIsSaving(false), 500);
     }
   };
 
-  const discardDraft = () => {
+  const discardDraft = (draftId?: string) => {
     localStorage.removeItem(`draft_${key}`);
     setDraft(null);
     setLastSaved(null);
+    if (draftId) {
+      supabase.from("ticket_draft_drafts").delete().eq("id", draftId);
+    }
   };
 
   return { draft, saveDraft, discardDraft, hasChecked, isSaving, lastSaved, saveError };
