@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Save, RefreshCw } from "lucide-react";
+import { Save, RefreshCw, Play, Eye } from "lucide-react";
+import { showSystemMessage, MessageAnimationType } from "@/lib/system-messages";
 
 export function SystemMessageAdmin() {
   const { user } = useCurrentUser();
@@ -45,18 +46,48 @@ export function SystemMessageAdmin() {
     }
   };
 
+  const handlePreview = (type: string, animation: string) => {
+    const messages = {
+      success: "Operação realizada com sucesso!",
+      error: "Ocorreu um erro inesperado.",
+      warning: "Atenção: verifique os dados informados.",
+      info: "Nova atualização disponível no sistema.",
+      draft: "Rascunho salvo automaticamente."
+    };
+
+    showSystemMessage({
+      title: `Teste: ${type.toUpperCase()}`,
+      description: messages[type as keyof typeof messages] || "Mensagem de teste do sistema.",
+      type: type as any,
+      animation: animation as MessageAnimationType
+    });
+  };
+
   if (loading) return <div className="flex justify-center p-12"><RefreshCw className="animate-spin h-8 w-8 text-primary" /></div>;
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold">Administração de Mensagens</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">Administração de Mensagens</h2>
+        <Button variant="outline" size="sm" onClick={fetchSettings} className="gap-2">
+          <RefreshCw className="h-4 w-4" /> Atualizar
+        </Button>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {settings.map((s) => (
-          <Card key={s.message_type} className="border-2 border-blue-100 shadow-md">
-            <CardHeader className="bg-blue-50 py-3">
+          <Card key={s.message_type} className="border-2 border-blue-100 shadow-md hover:shadow-lg transition-shadow">
+            <CardHeader className="bg-blue-50 py-3 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-bold uppercase text-blue-800">
-                Tipo: {s.message_type}
+                {s.message_type}
               </CardTitle>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-7 px-2 text-blue-600 hover:bg-blue-100"
+                onClick={() => handlePreview(s.message_type, s.animation_type)}
+              >
+                <Eye className="h-4 w-4 mr-1" /> Testar
+              </Button>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div className="space-y-2">
