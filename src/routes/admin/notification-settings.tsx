@@ -227,21 +227,21 @@ export default function NotificationSettingsPage() {
 
               <div className="space-y-4 border-l pl-6">
                 <Label>Pré-visualização ao Vivo</Label>
-              justifyContent: notifSettings.position === 'center' ? 'center' : notifSettings.position === 'top' ? 'flex-start' : 'flex-end',
-              animationDuration: `${1 / notifSettings.speed_factor}s`
-            }}>
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary">
-                {welcomeSettings.icon_name === 'Sparkles' && <Sparkles size={20} />}
-                {welcomeSettings.icon_name === 'Bell' && <Bell size={20} />}
-                {welcomeSettings.icon_name === 'Star' && <Star size={20} />}
-                {welcomeSettings.icon_name === 'Smile' && <Smile size={20} />}
-              </div>
-              <div>
-                <p className="font-bold">{welcomeSettings.title}</p>
-                <p className="text-sm opacity-80">{welcomeSettings.description}</p>
-              </div>
-            </div>
-            
+                <div className="p-4 rounded-lg bg-background border flex items-center gap-4 animate-in fade-in zoom-in" style={{
+                  justifyContent: notifSettings.position === 'center' ? 'center' : notifSettings.position === 'top' ? 'flex-start' : 'flex-end',
+                  animationDuration: `${1 / notifSettings.speed_factor}s`
+                }}>
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary">
+                    {welcomeSettings.icon_name === 'Sparkles' && <Sparkles size={20} />}
+                    {welcomeSettings.icon_name === 'Bell' && <Bell size={20} />}
+                    {welcomeSettings.icon_name === 'Star' && <Star size={20} />}
+                    {welcomeSettings.icon_name === 'Smile' && <Smile size={20} />}
+                    {welcomeSettings.icon_name === 'Info' && <Bell size={20} />}
+                  </div>
+                  <div>
+                    <p className="font-bold">{welcomeSettings.title}</p>
+                    <p className="text-sm opacity-80">{welcomeSettings.description}</p>
+                  </div>
                 </div>
                 
                 <Button className="w-full mt-4" variant="outline" onClick={() => {
