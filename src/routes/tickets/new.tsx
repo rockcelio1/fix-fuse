@@ -793,7 +793,12 @@ export default function NewTicketPage() {
                 </Button>
                 <DialogContent className="max-w-2xl">
                   <DialogHeader>
-                    <DialogTitle>Seus Rascunhos Salvos</DialogTitle>
+                    <div className="flex items-center justify-between">
+                      <DialogTitle>Seus Rascunhos Salvos</DialogTitle>
+                      <Button variant="outline" size="sm" onClick={handleExportDrafts} className="gap-2">
+                        <Download className="h-4 w-4" /> Exportar JSON
+                      </Button>
+                    </div>
                     <DialogDescription>
                       Recupere ou gerencie seus rascunhos salvos no servidor.
                     </DialogDescription>
