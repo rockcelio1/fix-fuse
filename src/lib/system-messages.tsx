@@ -75,6 +75,24 @@ export const showSystemMessage = async ({
 
   const finalAnim = animationVariants[selectedAnimation || "curtain"] || animationVariants.curtain;
 
+  // Usando o componente global de notificações se estiver ativado
+  const useNewUI = import.meta.env.VITE_USE_NEW_NOTIFICATION_UI === 'true';
+
+  if (useNewUI) {
+    try {
+      const { notificationUIService } = await import("@/hooks/useNotification");
+      notificationUIService.show({
+        title,
+        message: description,
+        type: type === 'draft' ? 'info' : type,
+        animationStyle: (animation === 'zoom' || animation === 'fade' || animation === 'slide') ? animation : 'smooth'
+      });
+      return;
+    } catch (e) {
+      console.warn("Could not use new notification UI, falling back to toast", e);
+    }
+  }
+
   toast.custom((t) => (
     <AnimatePresence mode="wait">
       <motion.div
@@ -97,6 +115,6 @@ export const showSystemMessage = async ({
     </AnimatePresence>
   ), {
     duration: 4000,
-    position: "top-center",
+    position: "bottom-center",
   });
 };
