@@ -103,8 +103,8 @@ export default function NewTicketPage() {
   const navigate = useNavigate();
   const { user } = useCurrentUser();
   const queryClient = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [showAIPrompt, setShowAIPrompt] = useState(true);
+  const [showForm, setShowForm] = useState(true);
+  const [showAIPrompt, setShowAIPrompt] = useState(false);
   const { draft, saveDraft, discardDraft, isSaving, lastSaved, saveError } = useFormDraft<Partial<TicketFormValues>>(
     "new_ticket",
     {},
