@@ -2570,6 +2570,30 @@ export type Database = {
         }
         Relationships: []
       }
+      system_notification_settings: {
+        Row: {
+          id: string
+          position: string | null
+          speed_factor: number | null
+          theme_mode: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          position?: string | null
+          speed_factor?: number | null
+          theme_mode?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          position?: string | null
+          speed_factor?: number | null
+          theme_mode?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       system_settings: {
         Row: {
           description: string | null
@@ -3427,6 +3451,36 @@ export type Database = {
           last_sent_at?: string | null
           type?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      welcome_message_settings: {
+        Row: {
+          description: string | null
+          duration_ms: number | null
+          icon_name: string | null
+          id: string
+          is_enabled: boolean | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          description?: string | null
+          duration_ms?: number | null
+          icon_name?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          description?: string | null
+          duration_ms?: number | null
+          icon_name?: string | null
+          id?: string
+          is_enabled?: boolean | null
+          title?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
