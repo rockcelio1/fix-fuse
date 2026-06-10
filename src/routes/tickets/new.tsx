@@ -311,28 +311,67 @@ export default function NewTicketPage() {
     }
   }, [saveError]);
 
-  const handleRestoreDraft = () => {
-    if (draft) {
+  const handleRestoreDraft = (targetDraft?: any) => {
+    const dataToRestore = targetDraft ? targetDraft.data : draft;
+    if (dataToRestore) {
       const currentValues = form.getValues();
       form.reset({ 
         ...currentValues, 
-        ...draft 
+        ...dataToRestore 
       });
+      if (targetDraft) {
+        setSelectedDraftId(targetDraft.id);
+      }
       setShowForm(true);
       setShowAIPrompt(false);
     }
     setShowDraftDialog(false);
+    setShowDraftsList(false);
+  };
+
+  const handleRenameDraft = async (id: string) => {
+    if (!newName.trim()) return;
+    const { error } = await supabase
+      .from("ticket_drafts" as any)
+      .update({ name: newName.trim() })
+      .eq("id", id);
+    
+    if (error) {
+      toast.error("Erro ao renomear: " + error.message);
+    } else {
+      toast.success("Rascunho renomeado!");
+      setIsRenaming(null);
+      refetchDrafts();
+    }
+  };
+
+  const handleDeleteDraft = async (id: string) => {
+    const { error } = await supabase
+      .from("ticket_drafts" as any)
+      .delete()
+      .eq("id", id);
+    
+    if (error) {
+      toast.error("Erro ao excluir: " + error.message);
+    } else {
+      toast.success("Rascunho excluído!");
+      if (selectedDraftId === id) {
+        setSelectedDraftId(undefined);
+      }
+      refetchDrafts();
+    }
   };
 
   const handleDiscardDraft = () => {
-    discardDraft();
+    discardDraft(selectedDraftId);
     setShowDraftDialog(false);
+    setSelectedDraftId(undefined);
     showSystemMessage({
       title: "Rascunho Excluído",
       description: "O rascunho salvo foi removido permanentemente.",
-      type: "warning",
-      animation: "slide"
+      type: "warning"
     });
+    refetchDrafts();
   };
 
   const { data: categories } = useQuery({
