@@ -815,6 +815,7 @@ export default function NewTicketPage() {
                                   onChange={(e) => setNewName(e.target.value)}
                                   className="h-8 py-1"
                                   autoFocus
+                                  onKeyDown={(e) => e.key === 'Enter' && handleRenameDraft(d.id)}
                                 />
                                 <Button size="sm" onClick={() => handleRenameDraft(d.id)}>OK</Button>
                                 <Button size="sm" variant="ghost" onClick={() => setIsRenaming(null)}>X</Button>
@@ -832,17 +833,26 @@ export default function NewTicketPage() {
                             <Button 
                               size="sm" 
                               variant="ghost" 
-                              className="h-8 w-8 p-0"
+                              className="h-8 w-8 p-0 hover:bg-blue-50 text-blue-500"
                               onClick={() => { setIsRenaming(d.id); setNewName(d.name); }}
+                              title="Renomear rascunho"
                             >
-                              <Sparkles className="h-4 w-4 text-blue-500" />
+                              <Edit className="h-4 w-4" />
                             </Button>
-                            <Button size="sm" onClick={() => handleRestoreDraft(d)}>Carregar</Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              className="h-8 border-blue-200 text-blue-600 hover:bg-blue-50"
+                              onClick={() => handleRestoreDraft(d)}
+                            >
+                              Carregar
+                            </Button>
                             <Button 
                               size="sm" 
                               variant="ghost" 
-                              className="text-destructive h-8 w-8 p-0"
+                              className="text-destructive h-8 w-8 p-0 hover:bg-destructive/10"
                               onClick={() => handleDeleteDraft(d.id)}
+                              title="Excluir rascunho"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
