@@ -282,22 +282,36 @@ export default function NewTicketPage() {
     }
   }, []);
 
-  // Salvamento automático em intervalos (a cada 5 segundos)
+  // Removed interval-based auto-save per user request. 
+  // Drafts will only be saved when explicitly triggered or on page exit/crash.
   useEffect(() => {
     if (!showForm) return;
 
-    const interval = setInterval(async () => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       const values = form.getValues();
-      if (Object.keys(values).length > 0) {
-        // Pega o título atual ou um nome padrão
-        const currentTitle = values.title || "Rascunho em edição";
-        await saveDraft(values as Partial<TicketFormValues>, currentTitle, selectedDraftId);
-        refetchDrafts();
+      const hasContent = values.title || values.problem_description;
+      if (hasContent) {
+        // We can't use async saveDraft here reliably, but we can try to save to localStorage
+        localStorage.setItem("draft_new_ticket", JSON.stringify(values));
+        // Browsers might ignore this, but it's our best shot at "on exit" save
       }
-    }, 5000);
+    };
 
-    return () => clearInterval(interval);
-  }, [showForm, form, saveDraft, selectedDraftId, refetchDrafts]);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [showForm, form]);
+
+  const handleManualSave = async () => {
+    const values = form.getValues();
+    const currentTitle = values.title || "Rascunho manual";
+    await saveDraft(values as Partial<TicketFormValues>, currentTitle, selectedDraftId);
+    refetchDrafts();
+    showSystemMessage({
+      title: "Rascunho Salvo",
+      description: "Seu rascunho foi salvo com sucesso.",
+      type: "success"
+    });
+  };
 
   // Toast para erros de salvamento
   useEffect(() => {
@@ -888,15 +902,27 @@ export default function NewTicketPage() {
               </Dialog>
 
               {showForm && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDiscardDraft}
-                  className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Limpar Atual
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleManualSave}
+                    disabled={isSaving}
+                    className="h-8 gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    {isSaving ? "Salvando..." : "Salvar Agora"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDiscardDraft}
+                    className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Limpar Atual
+                  </Button>
+                </div>
               )}
             </div>
           )}
