@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useSystemSettings } from '@/hooks/use-system-settings';
 import { 
   CheckCircle, 
   AlertCircle, 
@@ -87,6 +88,7 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
 }) => {
   const config = typeConfig[type];
   const prefersReducedMotion = useReducedMotion();
+  const { notificationSettings } = useSystemSettings();
 
   useEffect(() => {
     if (!persistent && type !== 'loading') {
@@ -109,7 +111,7 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
         initial: { opacity: 0 },
         animate: { opacity: 1 },
         exit: { opacity: 0 },
-        transition: { duration: 0.1 }
+        transition: { duration: 0.1 * (1 / (notificationSettings.speed_factor || 1)) }
       };
     }
 
@@ -118,25 +120,25 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
         initial: { opacity: 0 },
         animate: { opacity: 1 },
         exit: { opacity: 0 },
-        transition: { duration: 0.1 }
+        transition: { duration: 0.1 * (1 / (notificationSettings.speed_factor || 1)) }
       },
       slide: {
         initial: { opacity: 0, y: 15 },
         animate: { opacity: 1, y: 0 },
         exit: { opacity: 0, y: -15 },
-        transition: { type: "spring" as const, stiffness: 600, damping: 35 }
+        transition: { type: "spring" as const, stiffness: 600 * (notificationSettings.speed_factor || 1), damping: 35 }
       },
       smooth: {
         initial: { opacity: 0, scale: 0.8, y: 5 },
         animate: { opacity: 1, scale: 1, y: 0 },
         exit: { opacity: 0, scale: 0.8, y: -5 },
-        transition: { type: "spring" as const, stiffness: 500, damping: 30 }
+        transition: { type: "spring" as const, stiffness: 500 * (notificationSettings.speed_factor || 1), damping: 30 }
       },
       zoom: {
         initial: { opacity: 0, scale: 0.5 },
         animate: { opacity: 1, scale: 1 },
         exit: { opacity: 0, scale: 0.5 },
-        transition: { type: "spring" as const, stiffness: 700, damping: 35 }
+        transition: { type: "spring" as const, stiffness: 700 * (notificationSettings.speed_factor || 1), damping: 35 }
       }
     };
     return transitions[animationStyle] || transitions.smooth;
@@ -151,8 +153,9 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
       transition={anim.transition}
       className={cn(
         "flex w-full max-w-[400px] overflow-hidden rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] border border-white/20 backdrop-blur-md",
-        config.bg,
-        config.text
+        notificationSettings.theme_mode === 'high_contrast' ? "bg-black text-white border-2 border-white" : 
+        notificationSettings.theme_mode === 'glassmorphism' ? "bg-white/10 text-white border-white/10" : config.bg,
+        notificationSettings.theme_mode === 'high_contrast' ? "" : config.text
       )}
       role={config.role}
     >

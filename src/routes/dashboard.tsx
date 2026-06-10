@@ -1,9 +1,11 @@
 import { useNavigate } from "react-router-dom";
+import * as LucideIcons from "lucide-react";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useSystemSettings } from "@/hooks/use-system-settings";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -40,6 +42,7 @@ import facomLogo from "@/assets/logo-facom-transparent.png";
 import { JarvisIcon } from "@/components/JarvisIcon";
 
 export default function DashboardComponent() {
+  const { welcomeSettings } = useSystemSettings();
   const isFetching = useIsFetching();
   const isMutating = useIsMutating();
   const processingCount = isFetching + isMutating;
@@ -157,21 +160,25 @@ const item = {
       })
       .subscribe();
 
-    if (user) {
+    if (user && welcomeSettings.is_enabled) {
       fetchData();
       
       const hasWelcomed = sessionStorage.getItem(`welcome_${user.id}`);
       if (!hasWelcomed) {
         import("@/lib/system-messages").then(({ showSystemMessage }) => {
+          const IconComponent = (LucideIcons as any)[welcomeSettings.icon_name] || LucideIcons.Sparkles;
+          
           showSystemMessage({
-            title: `Seja bem-vindo, ${user.full_name || user.email}!`,
-            description: "Estamos à disposição para ajudar no que for necessário.",
+            title: welcomeSettings.title.replace('{name}', user.full_name || user.email),
+            description: welcomeSettings.description,
             type: "info",
             animation: "zoom"
           });
           sessionStorage.setItem(`welcome_${user.id}`, "true");
         });
       }
+    } else if (user) {
+      fetchData();
     }
 
     return () => {
