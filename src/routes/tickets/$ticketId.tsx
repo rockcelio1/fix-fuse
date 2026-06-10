@@ -1014,7 +1014,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                   placeholder="Descreva aqui os procedimentos tomados para este chamado..." 
                   value={procedimentos || ticket.atendimento_procedimentos || ""}
                   onChange={(e) => setProcedimentos(e.target.value)}
-                  className="min-h-[150px] bg-orange-50/10 border-orange-200/50 focus:border-orange-500"
+                  className="min-h-[150px] bg-blue-50/10 border-none focus:ring-0"
                 />
                 <Button 
                   className="w-full bg-orange-600 hover:bg-orange-700 text-white"
@@ -1107,7 +1107,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                         const actionLabels: Record<string, { label: string; color: string }> = {
                           chamado_fechado: { label: "Chamado Fechado", color: "bg-green-100 text-green-700 border-green-300" },
                           tecnico_atribuido: { label: "Técnico Atribuído", color: "bg-indigo-100 text-indigo-700 border-indigo-300" },
-                          atendimento_iniciado: { label: "Atendimento Iniciado", color: "bg-orange-100 text-orange-700 border-orange-300" },
+                          atendimento_iniciado: { label: "Atendimento Iniciado", color: "bg-blue-100 text-blue-700 border-none" },
                           comentario: { label: "Comentário", color: "bg-blue-100 text-blue-700 border-blue-300" },
                           comentario_falhou: { label: "Falha em Comentário", color: "bg-red-100 text-red-700 border-red-300" },
                           notificacao_enviada: { label: "Notificação Enviada", color: "bg-emerald-100 text-emerald-700 border-emerald-300" },

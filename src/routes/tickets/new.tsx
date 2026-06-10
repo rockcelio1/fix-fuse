@@ -1344,7 +1344,7 @@ export default function NewTicketPage() {
                                   className={cn(
                                     fieldState.invalid && errorRing,
                                     pulseSubcategory &&
-                                      "border-orange-500 ring-2 ring-orange-500/70 animate-pulse focus-visible:ring-orange-500"
+                                      "border-none ring-0 focus-visible:ring-0"
                                   )}
                                 >
                                   <SelectValue placeholder="Selecione" />

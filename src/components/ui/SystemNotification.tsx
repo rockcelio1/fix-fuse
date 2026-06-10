@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'loading' | 'critical';
+export type AnimationStyle = 'fade' | 'slide' | 'smooth' | 'zoom';
 
 export interface SystemNotificationProps {
   id: string;
@@ -28,6 +29,7 @@ export interface SystemNotificationProps {
   timestamp?: number;
   source?: string;
   priority?: 'low' | 'medium' | 'high';
+  animationStyle?: AnimationStyle;
 }
 
 const typeConfig = {
@@ -81,6 +83,7 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
   onClose,
   icon,
   timestamp = Date.now(),
+  animationStyle = 'smooth'
 }) => {
   const config = typeConfig[type];
 
@@ -99,14 +102,45 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [id, onClose]);
 
+  const anim = useMemo(() => {
+    const transitions = {
+      fade: {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+        transition: { duration: 0.3 }
+      },
+      slide: {
+        initial: { opacity: 0, y: 20 },
+        animate: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: -20 },
+        transition: { type: "spring" as const, stiffness: 300, damping: 25 }
+      },
+      smooth: {
+        initial: { opacity: 0, scale: 0.9, y: 10 },
+        animate: { opacity: 1, scale: 1, y: 0 },
+        exit: { opacity: 0, scale: 0.95, y: -10 },
+        transition: { type: "spring" as const, stiffness: 200, damping: 20 }
+      },
+      zoom: {
+        initial: { opacity: 0, scale: 0.5 },
+        animate: { opacity: 1, scale: 1 },
+        exit: { opacity: 0, scale: 0.5 },
+        transition: { type: "spring" as const, stiffness: 250, damping: 20 }
+      }
+    };
+    return transitions[animationStyle] || transitions.smooth;
+  }, [animationStyle]);
+
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
+      initial={anim.initial}
+      animate={anim.animate}
+      exit={anim.exit}
+      transition={anim.transition}
       className={cn(
-        "flex w-full max-w-[400px] overflow-hidden rounded-xl shadow-sm",
+        "flex w-full max-w-[400px] overflow-hidden rounded-xl shadow-sm border-none",
         config.bg,
         config.text
       )}
