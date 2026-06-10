@@ -286,15 +286,18 @@ export default function NewTicketPage() {
   useEffect(() => {
     if (!showForm) return;
 
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       const values = form.getValues();
       if (Object.keys(values).length > 0) {
-        saveDraft(values as Partial<TicketFormValues>);
+        // Pega o título atual ou um nome padrão
+        const currentTitle = values.title || "Rascunho em edição";
+        await saveDraft(values as Partial<TicketFormValues>, currentTitle, selectedDraftId);
+        refetchDrafts();
       }
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [showForm, form, saveDraft]);
+  }, [showForm, form, saveDraft, selectedDraftId, refetchDrafts]);
 
   // Toast para erros de salvamento
   useEffect(() => {
