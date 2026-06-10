@@ -25,8 +25,8 @@ export const showSystemMessage = async ({
         .from("system_message_settings" as any)
         .select("animation_type")
         .eq("message_type", type)
-        .single();
-      if (data) selectedAnimation = data.animation_type as MessageAnimationType;
+        .maybeSingle();
+      if (data) selectedAnimation = (data as any).animation_type as MessageAnimationType;
     } catch (e) {
       console.warn("Could not fetch animation settings", e);
     }
