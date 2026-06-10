@@ -1,17 +1,24 @@
 import React from 'react';
+import { cn } from '@/lib/utils';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SystemNotification } from '@/components/ui/SystemNotification';
 import { useNotification } from '@/hooks/useNotification';
+import { useSystemSettings } from '@/hooks/use-system-settings';
 
 export const NotificationPortal: React.FC = () => {
   const { notifications, close } = useNotification();
+  const { notificationSettings } = useSystemSettings();
 
   const isEnabled = import.meta.env.VITE_USE_NEW_NOTIFICATION_UI === 'true';
   if (!isEnabled) return null;
 
   return (
     <div 
-      className="fixed inset-0 pointer-events-none z-[9999] flex items-center justify-center p-4"
+      className={cn(
+        "fixed inset-0 pointer-events-none z-[9999] flex p-4",
+        notificationSettings.position === 'center' ? "items-center justify-center" : 
+        notificationSettings.position === 'top' ? "items-start justify-center pt-10" : "items-end justify-center pb-10"
+      )}
       style={{ isolation: 'isolate' }}
     >
       <div className="flex flex-col gap-3 w-full max-w-[90%] sm:max-w-[400px]">
