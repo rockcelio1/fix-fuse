@@ -902,15 +902,27 @@ export default function NewTicketPage() {
               </Dialog>
 
               {showForm && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDiscardDraft}
-                  className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Limpar Atual
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleManualSave}
+                    disabled={isSaving}
+                    className="h-8 gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    {isSaving ? "Salvando..." : "Salvar Agora"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDiscardDraft}
+                    className="h-8 gap-2 text-destructive border-destructive/20 hover:bg-destructive/5"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Limpar Atual
+                  </Button>
+                </div>
               )}
             </div>
           )}
