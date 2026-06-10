@@ -80,7 +80,7 @@ export const showSystemMessage = async ({
 
   if (useNewUI) {
     try {
-      const { notificationUIService } = await import("@/hooks/useNotification");
+      const { notificationUIService } = await import("@/services/notificationUIService");
       notificationUIService.show({
         title,
         message: description,
