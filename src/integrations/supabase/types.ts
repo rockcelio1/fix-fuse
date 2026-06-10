@@ -2552,6 +2552,24 @@ export type Database = {
         }
         Relationships: []
       }
+      system_message_settings: {
+        Row: {
+          animation_type: string
+          message_type: string
+          updated_at: string
+        }
+        Insert: {
+          animation_type?: string
+          message_type: string
+          updated_at?: string
+        }
+        Update: {
+          animation_type?: string
+          message_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       system_settings: {
         Row: {
           description: string | null
@@ -2735,6 +2753,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ticket_draft_logs: {
+        Row: {
+          created_at: string
+          id: string
+          message: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          status: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ticket_drafts: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          last_modified: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          id?: string
+          last_modified?: string
+          name?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          last_modified?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       ticket_evaluations: {
         Row: {
