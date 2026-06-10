@@ -15,9 +15,9 @@ import { safeLazy } from "./lib/safe-lazy";
 
 
 import { Toaster } from "@/components/ui/sonner";
-import { Toaster as Toast } from "@/components/ui/toast";
 import { NotificationPortal } from "@/components/ui/NotificationPortal";
 import { Footer } from "@/components/Footer";
+
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -435,9 +435,9 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
-      <Toast />
       <NotificationPortal />
       <BrowserRouter>
+
         <Routes>
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
