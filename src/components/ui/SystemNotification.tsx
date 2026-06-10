@@ -33,42 +33,36 @@ export interface SystemNotificationProps {
 const typeConfig = {
   success: {
     bg: 'bg-[#EDF3EC]',
-    border: 'border-[#EAEAEA]',
     text: 'text-[#18181B]',
     icon: <CheckCircle className="w-5 h-5 text-green-600" />,
     role: 'status',
   },
   error: {
     bg: 'bg-[#FDEBEC]',
-    border: 'border-[#EAEAEA]',
     text: 'text-[#18181B]',
     icon: <AlertCircle className="w-5 h-5 text-red-600" />,
     role: 'alert',
   },
   critical: {
     bg: 'bg-[#FDEBEC]',
-    border: 'border-[#EAEAEA]',
     text: 'text-[#18181B]',
     icon: <AlertCircle className="w-5 h-5 text-red-700" />,
     role: 'alert',
   },
   warning: {
     bg: 'bg-[#FBF3DB]',
-    border: 'border-[#EAEAEA]',
     text: 'text-[#18181B]',
     icon: <AlertTriangle className="w-5 h-5 text-yellow-600" />,
     role: 'alert',
   },
   info: {
     bg: 'bg-[#E1F3FE]',
-    border: 'border-[#EAEAEA]',
     text: 'text-[#18181B]',
     icon: <Info className="w-5 h-5 text-blue-600" />,
     role: 'status',
   },
   loading: {
     bg: 'bg-[#F9FAFB]',
-    border: 'border-[#EAEAEA]',
     text: 'text-[#18181B]',
     icon: <Loader2 className="w-5 h-5 text-[#18181B] animate-spin" />,
     role: 'status',
@@ -112,9 +106,8 @@ export const SystemNotification: React.FC<SystemNotificationProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
       className={cn(
-        "flex w-full max-w-[400px] overflow-hidden rounded-xl border shadow-sm",
+        "flex w-full max-w-[400px] overflow-hidden rounded-xl shadow-sm",
         config.bg,
-        config.border,
         config.text
       )}
       role={config.role}
