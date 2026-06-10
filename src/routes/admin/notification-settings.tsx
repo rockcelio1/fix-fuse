@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Save, Bell, Sparkles, Sliders, Star, Smile } from "lucide-react";
+import { Loader2, Save, Bell, Sparkles, Sliders, Star, Smile, AlertCircle } from "lucide-react";
 
 export default function NotificationSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -62,6 +63,17 @@ export default function NotificationSettingsPage() {
   }, []);
 
   const handleSave = async () => {
+    // Validações
+    if (notifSettings.speed_factor < 0.5 || notifSettings.speed_factor > 2.0) {
+      toast.error("O fator de velocidade deve estar entre 0.5 e 2.0");
+      return;
+    }
+
+    if (welcomeSettings.duration_ms < 1000 || welcomeSettings.duration_ms > 30000) {
+      toast.error("A duração da mensagem deve estar entre 1 e 30 segundos");
+      return;
+    }
+
     setSaving(true);
     try {
       const [notifRes, welcomeRes] = await Promise.all([
@@ -89,6 +101,26 @@ export default function NotificationSettingsPage() {
     }
   };
 
+  const [userViewInfo, setUserViewInfo] = useState<{ count: number, lastView?: string }>({ count: 0 });
+
+  useEffect(() => {
+    const fetchUserStats = async () => {
+      const { data, count } = await supabase
+        .from('profiles')
+        .select('last_welcome_viewed_at', { count: 'exact' })
+        .not('last_welcome_viewed_at', 'is', null)
+        .order('last_welcome_viewed_at', { ascending: false });
+      
+      if (data && data.length > 0) {
+        setUserViewInfo({
+          count: count || 0,
+          lastView: data[0].last_welcome_viewed_at
+        });
+      }
+    };
+    fetchUserStats();
+  }, []);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[400px]">
@@ -105,7 +137,14 @@ export default function NotificationSettingsPage() {
             <Bell className="h-8 w-8 text-primary" />
             Notificações do Sistema
           </h1>
-          <p className="text-muted-foreground mt-1">Configure o comportamento visual das mensagens e alertas.</p>
+          <div className="flex items-center gap-4 mt-1">
+            <p className="text-muted-foreground">Configure o comportamento visual das mensagens e alertas.</p>
+            {userViewInfo.lastView && (
+              <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-primary/5">
+                Visto por {userViewInfo.count} usuários • Último: {new Date(userViewInfo.lastView).toLocaleDateString()}
+              </Badge>
+            )}
+          </div>
         </div>
         <Button onClick={handleSave} disabled={saving} className="gap-2">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -140,7 +179,14 @@ export default function NotificationSettingsPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Fator de Velocidade (0.5 lento - 2.0 rápido)</Label>
+              <Label className="flex justify-between">
+                Fator de Velocidade (0.5 lento - 2.0 rápido)
+                { (notifSettings.speed_factor < 0.5 || notifSettings.speed_factor > 2.0) && (
+                  <span className="text-xs text-destructive flex items-center gap-1">
+                    <AlertCircle size={12} /> Inválido
+                  </span>
+                )}
+              </Label>
               <Input 
                 type="number" 
                 step="0.1" 
@@ -148,6 +194,7 @@ export default function NotificationSettingsPage() {
                 max="2.0"
                 value={notifSettings.speed_factor}
                 onChange={(e) => setNotifSettings({...notifSettings, speed_factor: parseFloat(e.target.value)})}
+                className={notifSettings.speed_factor < 0.5 || notifSettings.speed_factor > 2.0 ? "border-destructive" : ""}
               />
             </div>
             <div className="space-y-2">
@@ -186,12 +233,12 @@ export default function NotificationSettingsPage() {
                   <SelectItem value="Bell">Sino</SelectItem>
                   <SelectItem value="Star">Estrela</SelectItem>
                   <SelectItem value="Smile">Sorriso</SelectItem>
-                  <SelectItem value="Info">Info</SelectItem>
+                  <SelectItem value="Info">Informação</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <Label>Ativar Mensagem</Label>
@@ -215,12 +262,20 @@ export default function NotificationSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Duração (ms)</Label>
+                  <Label className="flex justify-between">
+                    Duração (ms)
+                    { (welcomeSettings.duration_ms < 1000 || welcomeSettings.duration_ms > 30000) && (
+                      <span className="text-xs text-destructive flex items-center gap-1">
+                        <AlertCircle size={12} /> Inválido (1s - 30s)
+                      </span>
+                    )}
+                  </Label>
                   <Input 
                     type="number"
                     step="500"
                     value={welcomeSettings.duration_ms}
                     onChange={(e) => setWelcomeSettings({...welcomeSettings, duration_ms: parseInt(e.target.value)})}
+                    className={welcomeSettings.duration_ms < 1000 || welcomeSettings.duration_ms > 30000 ? "border-destructive" : ""}
                   />
                 </div>
               </div>
