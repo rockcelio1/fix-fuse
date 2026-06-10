@@ -159,6 +159,19 @@ const item = {
 
     if (user) {
       fetchData();
+      
+      const hasWelcomed = sessionStorage.getItem(`welcome_${user.id}`);
+      if (!hasWelcomed) {
+        import("@/lib/system-messages").then(({ showSystemMessage }) => {
+          showSystemMessage({
+            title: `Seja bem-vindo, ${user.full_name || user.email}!`,
+            description: "Estamos à disposição para ajudar no que for necessário.",
+            type: "info",
+            animation: "zoom"
+          });
+          sessionStorage.setItem(`welcome_${user.id}`, "true");
+        });
+      }
     }
 
     return () => {
@@ -240,7 +253,7 @@ const item = {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight facom-text-shimmer">Painel do Solicitante</h1>
-          <p className="text-muted-foreground font-medium mt-1">Bem-vindo à sua central de chamados FACOM.</p>
+          <p className="text-muted-foreground font-medium mt-1">Seja bem-vindo à sua central de chamados FACOM.</p>
         </div>
         <div className="flex items-center gap-4">
           <HelpTooltip elementKey="monitor-btn">

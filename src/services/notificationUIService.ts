@@ -1,4 +1,4 @@
-import { NotificationType } from '../components/ui/SystemNotification';
+import { NotificationType, AnimationStyle } from '../components/ui/SystemNotification';
 
 export interface NotificationPayload {
   id?: string;
@@ -13,6 +13,7 @@ export interface NotificationPayload {
   source?: string;
   priority?: 'low' | 'medium' | 'high';
   notification_ui_key?: string;
+  animationStyle?: AnimationStyle;
 }
 
 type Listener = (notifications: NotificationPayload[]) => void;
