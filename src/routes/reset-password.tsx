@@ -117,7 +117,7 @@ export default function ResetPasswordPage() {
       // o estado em cache e redireciona o usuário de volta para esta tela.
       setSuccess(true);
       setTimeout(() => {
-        window.location.replace("/dashboard");
+        window.location.href = "/dashboard";
       }, 1500);
       return;
     } catch (error: any) {
