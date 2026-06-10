@@ -108,6 +108,7 @@ export default function NewTicketPage() {
   const { draft, saveDraft, discardDraft, isSaving, lastSaved, saveError } = useFormDraft<Partial<TicketFormValues>>(
     "new_ticket",
     {},
+    user?.id
   );
   const [showDraftDialog, setShowDraftDialog] = useState(false);
   const [recentTitles, setRecentTitles] = useState<string[]>([]);
@@ -122,6 +123,39 @@ export default function NewTicketPage() {
   const [subcategoryOpen, setSubcategoryOpen] = useState(false);
   const [pulseSubcategory, setPulseSubcategory] = useState(false);
   const [autoSaveTimer, setAutoSaveTimer] = useState<number | null>(null);
+  const [showDraftsList, setShowDraftsList] = useState(false);
+  const [selectedDraftId, setSelectedDraftId] = useState<string | undefined>();
+  const [isRenaming, setIsRenaming] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+
+  const { data: dbDrafts, refetch: refetchDrafts } = useQuery({
+    queryKey: ["db_drafts", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("ticket_drafts" as any)
+        .select("*")
+        .order("last_modified", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
+
+  const { data: draftLogs } = useQuery({
+    queryKey: ["draft_logs", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("ticket_draft_logs" as any)
+        .select("*")
+        .limit(5)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
 
 
   useEffect(() => {
