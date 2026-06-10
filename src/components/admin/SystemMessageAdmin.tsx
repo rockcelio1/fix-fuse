@@ -33,16 +33,21 @@ export function SystemMessageAdmin() {
   }, []);
 
   const handleUpdateAnimation = async (type: string, animation: string) => {
-    const { error } = await supabase
-      .from("system_message_settings" as any)
-      .update({ animation_type: animation, updated_at: new Date().toISOString() })
-      .eq("message_type", type);
+    try {
+      const { error } = await supabase
+        .from("system_message_settings" as any)
+        .update({ animation_type: animation, updated_at: new Date().toISOString() })
+        .eq("message_type", type);
 
-    if (error) {
-      toast.error("Erro ao atualizar: " + error.message);
-    } else {
-      toast.success(`Animação para "${type}" atualizada!`);
-      fetchSettings();
+      if (error) {
+        toast.error("Erro ao atualizar: " + error.message);
+      } else {
+        toast.success(`Animação para "${type}" atualizada!`);
+        fetchSettings();
+      }
+    } catch (e: any) {
+      console.error("Critical error updating animation:", e);
+      toast.error("Erro de conexão ao atualizar animação.");
     }
   };
 
