@@ -546,21 +546,30 @@ export default function NewTicketPage() {
 
       return data;
     },
-    onSuccess: () => {
-      if (hasPendingEvaluation) {
-        toast.warning("Chamado salvo como rascunho, mas você não poderá visualizá-lo na lista principal até concluir a avaliação pendente.");
-      } else {
-        toast.success("Chamado aberto com sucesso!");
+    onSuccess: (data: any) => {
+      // Limpar rascunho se salvo com sucesso
+      if (selectedDraftId) {
+        discardDraft(selectedDraftId);
       }
-      // Limpa o client_request_id para que próximas aberturas usem novo identificador
-      clientRequestIdRef.current = null;
+      localStorage.removeItem("draft_new_ticket");
+      
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard-metrics"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      discardDraft();
-      navigate("/chamados");
+
+      showSystemMessage({
+        title: "Chamado Criado!",
+        description: "Seu chamado foi registrado e nossa equipe técnica já foi notificada.",
+        type: "success"
+      });
+
+      // Redireciona com um pequeno delay para que o usuário veja a notificação de sucesso
+      setTimeout(() => navigate("/chamados"), 1500);
     },
-    onError: (e: any) => toast.error("Erro ao abrir chamado: " + e.message),
+    onError: (err: any) => {
+      clientRequestIdRef.current = null;
+      toast.error(err.message || "Erro ao criar chamado");
+    },
   });
 
 
