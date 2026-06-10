@@ -693,9 +693,7 @@ export default function NewTicketPage() {
               </Button>
             </div>
           )}
-        </div>
-      </motion.div>
-        <div className="flex items-center gap-3">
+
           {showForm && (
             <Button
               variant="outline"
