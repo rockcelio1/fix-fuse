@@ -78,7 +78,7 @@ export default function EmailSettingsPage() {
     };
 
     checkAdmin();
-    checkDns();
+    // checkDns(); // Removido do mount automático para evitar travamentos
     fetchExternalSettings();
   }, []);
 
