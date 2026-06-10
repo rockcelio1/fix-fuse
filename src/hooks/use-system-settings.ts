@@ -38,19 +38,19 @@ export const useSystemSettings = () => {
 
       if (notifRes.data) {
         setNotificationSettings({
-          position: notifRes.data.position as any,
-          speed_factor: notifRes.data.speed_factor,
-          theme_mode: notifRes.data.theme_mode
+          position: (notifRes.data.position as any) || 'center',
+          speed_factor: notifRes.data.speed_factor ?? 1.0,
+          theme_mode: notifRes.data.theme_mode || 'system_palette'
         });
       }
 
       if (welcomeRes.data) {
         setWelcomeSettings({
-          title: welcomeRes.data.title,
-          description: welcomeRes.data.description,
-          icon_name: welcomeRes.data.icon_name,
-          duration_ms: welcomeRes.data.duration_ms,
-          is_enabled: welcomeRes.data.is_enabled
+          title: welcomeRes.data.title || 'Seja bem-vindo!',
+          description: welcomeRes.data.description || '',
+          icon_name: welcomeRes.data.icon_name || 'Sparkles',
+          duration_ms: welcomeRes.data.duration_ms ?? 5000,
+          is_enabled: welcomeRes.data.is_enabled ?? true
         });
       }
     };
