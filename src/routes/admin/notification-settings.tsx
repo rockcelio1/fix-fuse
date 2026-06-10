@@ -169,45 +169,52 @@ export default function NotificationSettingsPage() {
           </CardContent>
         </Card>
 
-        <Card className="glass-card">
+          <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              Mensagem de Boas-vindas
+              Pré-visualização e Boas-vindas
             </CardTitle>
-            <CardDescription>Personalize a mensagem exibida no primeiro acesso.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label>Ativar Mensagem</Label>
-              <Switch 
-                checked={welcomeSettings.is_enabled}
-                onCheckedChange={(v) => setWelcomeSettings({...welcomeSettings, is_enabled: v})}
-              />
-            </div>
             <div className="space-y-2">
-              <Label>Título</Label>
-              <Input 
-                value={welcomeSettings.title}
-                onChange={(e) => setWelcomeSettings({...welcomeSettings, title: e.target.value})}
-              />
+              <Label>Ícone</Label>
+              <Select value={welcomeSettings.icon_name} onValueChange={(v) => setWelcomeSettings({...welcomeSettings, icon_name: v})}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Sparkles">Sparkles</SelectItem>
+                  <SelectItem value="Bell">Sino</SelectItem>
+                  <SelectItem value="Star">Estrela</SelectItem>
+                  <SelectItem value="Smile">Sorriso</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="space-y-2">
-              <Label>Descrição</Label>
-              <Input 
-                value={welcomeSettings.description}
-                onChange={(e) => setWelcomeSettings({...welcomeSettings, description: e.target.value})}
-              />
+            
+            <div className="p-4 rounded-lg bg-background border flex items-center gap-4 animate-in fade-in zoom-in" style={{
+              justifyContent: notifSettings.position === 'center' ? 'center' : notifSettings.position === 'top' ? 'flex-start' : 'flex-end',
+              animationDuration: `${1 / notifSettings.speed_factor}s`
+            }}>
+              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary">
+                {welcomeSettings.icon_name === 'Sparkles' && <Sparkles size={20} />}
+                {welcomeSettings.icon_name === 'Bell' && <Bell size={20} />}
+                {welcomeSettings.icon_name === 'Star' && <Star size={20} />}
+              </div>
+              <div>
+                <p className="font-bold">{welcomeSettings.title}</p>
+                <p className="text-sm opacity-80">{welcomeSettings.description}</p>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Duração (ms)</Label>
-              <Input 
-                type="number"
-                step="500"
-                value={welcomeSettings.duration_ms}
-                onChange={(e) => setWelcomeSettings({...welcomeSettings, duration_ms: parseInt(e.target.value)})}
-              />
-            </div>
+            
+            <Button className="w-full" onClick={() => {
+              import("@/lib/system-messages").then(({ showSystemMessage }) => {
+                showSystemMessage({
+                  title: welcomeSettings.title,
+                  description: welcomeSettings.description,
+                  type: 'info',
+                  animation: 'zoom'
+                });
+              });
+            }}>Testar Pré-visualização</Button>
           </CardContent>
         </Card>
       </div>
