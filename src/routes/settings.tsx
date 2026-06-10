@@ -322,6 +322,25 @@ export default function SettingsPage() {
 
 
         {isAdmin && (
+          <div className="md:col-span-2">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5 text-primary" />
+                  <CardTitle>Comunicação e Animações</CardTitle>
+                </div>
+                <CardDescription>
+                  Personalize as animações das mensagens do sistema para todos os usuários.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <SystemMessageAdmin />
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {isAdmin && (
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
