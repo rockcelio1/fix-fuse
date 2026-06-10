@@ -279,7 +279,7 @@ export default function EmailLogsPage() {
       </div>
 
       {stats.rateLimited > 0 && (
-        <Alert variant="destructive" className="bg-orange-500/10 border-orange-500/20 text-orange-600">
+        <Alert variant="destructive" className="bg-red-500/10 border-none text-red-600">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle className="font-bold">Limite de envio atingido!</AlertTitle>
           <AlertDescription>
