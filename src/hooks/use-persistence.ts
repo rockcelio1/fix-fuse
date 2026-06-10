@@ -73,14 +73,14 @@ export function useFormDraft<T>(key: string, initialValue: T, userId?: string) {
       // Remote save (Backend log and persistence)
       if (userId) {
         // Log attempt
-        await supabase.from("ticket_draft_logs").insert({
+        await supabase.from("ticket_draft_logs" as any).insert({
           user_id: userId,
           status: 'success',
           message: `Rascunho "${name}" salvo com sucesso.`
         });
 
         // Persist draft in DB
-        const { error: dbError } = await supabase.from("ticket_draft_drafts").upsert({
+        const { error: dbError } = await supabase.from("ticket_drafts" as any).upsert({
           id: draftId,
           user_id: userId,
           name: name,
@@ -93,7 +93,7 @@ export function useFormDraft<T>(key: string, initialValue: T, userId?: string) {
     } catch (e: any) {
       setSaveError("Erro ao salvar rascunho: " + e.message);
       if (userId) {
-        await supabase.from("ticket_draft_logs").insert({
+        await supabase.from("ticket_draft_logs" as any).insert({
           user_id: userId,
           status: 'error',
           message: `Falha ao salvar rascunho: ${e.message}`
@@ -109,7 +109,7 @@ export function useFormDraft<T>(key: string, initialValue: T, userId?: string) {
     setDraft(null);
     setLastSaved(null);
     if (draftId) {
-      supabase.from("ticket_draft_drafts").delete().eq("id", draftId);
+      supabase.from("ticket_drafts" as any).delete().eq("id", draftId);
     }
   };
 
