@@ -500,17 +500,17 @@ export default function NewTicketPage() {
             <DialogTitle>Encontramos um rascunho</DialogTitle>
             <DialogDescription>Deseja continuar de onde parou?</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex gap-2">
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button
-              variant="outline"
-              onClick={() => {
-                discardDraft();
-                setShowDraftDialog(false);
-              }}
+              variant="ghost"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={handleDiscardDraft}
             >
-              Descartar
+              Descartar e iniciar novo
             </Button>
-            <Button onClick={handleRestoreDraft}>Continuar</Button>
+            <Button onClick={handleRestoreDraft} className="btn-3d-ai">
+              Continuar preenchimento
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
