@@ -32,6 +32,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFormDraft } from "@/hooks/use-persistence";
+import { handleError } from "@/lib/errors";
 import { showSystemMessage } from "@/lib/system-messages";
 import {
   Dialog,
@@ -200,34 +201,52 @@ export default function NewTicketPage() {
     // Valida campos do solicitante antes de salvar
     const valid = await form.trigger(["full_name", "job_title", "phone", "patrimony", "location_unit"]);
     if (!valid) {
-      toast.error("Corrija os campos do solicitante destacados antes de salvar.");
+      toast.error("Erro na validação", {
+        description: "Corrija os campos do solicitante destacados antes de salvar."
+      });
       return;
     }
+    
     setSavingProfile(true);
+    const payload = {
+      full_name: v.full_name,
+      job_title: v.job_title,
+      phone: v.phone ? `(27) ${v.phone}` : null,
+      patrimony: v.patrimony,
+      location_unit: v.location_unit,
+    };
+    
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({
-          full_name: v.full_name,
-          job_title: v.job_title,
-          phone: v.phone ? `(27) ${v.phone}` : null,
-          patrimony: v.patrimony,
-          location_unit: v.location_unit,
-        } as any)
+        .update(payload as any)
         .eq("id", user.id);
         
       if (error) {
-        console.error("Erro ao salvar perfil:", error);
-        toast.error("Erro, dados não foram salvos: " + error.message);
+        // Log de erro no banco para auditoria
+        await supabase.rpc('log_profile_error', {
+          p_user_id: user.id,
+          p_error: error.message,
+          p_payload: payload
+        });
+        
+        handleError(error, { 
+          context: "tickets.new.save_profile",
+          fallbackMessage: "Erro, dados não foram salvos."
+        });
         return;
       }
       
-      toast.success("Dados salvos com sucesso!");
+      toast.success("Dados salvos com sucesso!", {
+        description: "Suas informações foram salvas no perfil para os próximos chamados."
+      });
       // Avança automaticamente para o campo Título
       focusNext("field-title", 100);
     } catch (err) {
-      console.error("Exceção ao salvar perfil:", err);
-      toast.error("Erro, dados não foram salvos.");
+      handleError(err, { 
+        context: "tickets.new.save_profile_exception",
+        fallbackMessage: "Erro, dados não foram salvos."
+      });
     } finally {
       setSavingProfile(false);
     }
