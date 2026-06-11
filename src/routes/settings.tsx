@@ -253,13 +253,29 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => playNotificationSound()}
-            >
-              <Play className="mr-2 h-4 w-4" /> Testar Som Selecionado
-            </Button>
+            <div className="pt-4 border-t space-y-4">
+              <div className="flex flex-col gap-2">
+                <Label className="text-xs font-bold uppercase opacity-60">Status de Notificações</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-primary/5 p-3 rounded-lg border border-primary/10">
+                    <p className="text-[10px] font-bold uppercase opacity-50">Visualizadas</p>
+                    <p className="text-xs font-black">{user?.last_notification_seen_at ? format(new Date(user.last_notification_seen_at), "HH:mm:ss") : "Nunca"}</p>
+                  </div>
+                  <div className="bg-primary/5 p-3 rounded-lg border border-primary/10">
+                    <p className="text-[10px] font-bold uppercase opacity-50">Último Som</p>
+                    <p className="text-xs font-black">{user?.last_notification_sound_at ? format(new Date(user.last_notification_sound_at), "HH:mm:ss") : "Nunca"}</p>
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => playNotificationSound()}
+              >
+                <Play className="mr-2 h-4 w-4" /> Testar Som Selecionado
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
