@@ -89,7 +89,8 @@ const item = {
       let ticketsQuery = supabase
         .from("tickets")
         .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(isStaff ? 500 : 100);
         
       let evaluationsQuery = supabase
         .from("ticket_evaluations")
