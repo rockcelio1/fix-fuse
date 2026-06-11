@@ -204,24 +204,33 @@ export default function NewTicketPage() {
       return;
     }
     setSavingProfile(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        full_name: v.full_name,
-        job_title: v.job_title,
-        phone: v.phone ? `(27) ${v.phone}` : null,
-        patrimony: v.patrimony,
-        location_unit: v.location_unit,
-      } as any)
-      .eq("id", user.id);
-    setSavingProfile(false);
-    if (error) {
-      toast.error("Não foi possível salvar: " + error.message);
-      return;
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: v.full_name,
+          job_title: v.job_title,
+          phone: v.phone ? `(27) ${v.phone}` : null,
+          patrimony: v.patrimony,
+          location_unit: v.location_unit,
+        } as any)
+        .eq("id", user.id);
+        
+      if (error) {
+        console.error("Erro ao salvar perfil:", error);
+        toast.error("Erro, dados não foram salvos: " + error.message);
+        return;
+      }
+      
+      toast.success("Dados salvos com sucesso!");
+      // Avança automaticamente para o campo Título
+      focusNext("field-title", 100);
+    } catch (err) {
+      console.error("Exceção ao salvar perfil:", err);
+      toast.error("Erro, dados não foram salvos.");
+    } finally {
+      setSavingProfile(false);
     }
-    toast.success("Dados do solicitante salvos no seu perfil. Serão usados nos próximos chamados.");
-    // Avança automaticamente para o campo Título
-    focusNext("field-title", 100);
   };
 
   const form = useForm<TicketFormValues>({
