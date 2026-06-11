@@ -625,6 +625,7 @@ export default function DatabaseHealthPage() {
           <TabsTrigger value="indexes">Índices</TabsTrigger>
           <TabsTrigger value="history">Histórico</TabsTrigger>
           <TabsTrigger value="audit">Auditoria</TabsTrigger>
+          <TabsTrigger value="pendencies" className="text-destructive font-bold">Pendências</TabsTrigger>
         </TabsList>
 
 
