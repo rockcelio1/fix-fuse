@@ -57,7 +57,7 @@ export function ProfileAuditPanel() {
                   </TableCell>
                 </TableRow>
               ) : (
-                logs?.map((log) => (
+                logs?.map((log: any) => (
                   <TableRow key={log.id}>
                     <TableCell className="text-xs">
                       {format(new Date(log.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
