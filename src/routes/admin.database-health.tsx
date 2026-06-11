@@ -117,7 +117,17 @@ export default function DatabaseHealthPage() {
       if (error) throw error;
       setDiag(data as unknown as Diagnostic);
     } catch (e: any) {
-      toast.error("Falha no diagnóstico: " + (e?.message ?? "erro"));
+      console.error("Erro no diagnóstico:", e);
+      const msg = e.message || "";
+      if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
+        toast.error("Erro de conexão", {
+          description: "Não foi possível carregar a saúde do sistema. Verifique sua rede."
+        });
+      } else {
+        toast.error("Falha no diagnóstico", {
+          description: "Ocorreu um erro ao tentar processar os dados de saúde do banco."
+        });
+      }
     } finally {
       setLoadingDiag(false);
     }
