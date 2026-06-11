@@ -69,6 +69,7 @@ const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution
 const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor"));
 const NotificationSettingsPage = safeLazy(() => import("./routes/admin/notification-settings"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
+const AdminAuditPage = safeLazy(() => import("./routes/admin/audit"));
 
 
 
@@ -464,6 +465,7 @@ const App = () => (
             <Route path="/admin/health" element={<HealthAndBackupPage />} />
             <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
             <Route path="/admin/consistency" element={<ConsistencyPage />} />
+            <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
             <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
