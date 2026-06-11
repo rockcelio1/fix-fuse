@@ -1602,6 +1602,18 @@ export default function NewTicketPage() {
                     "w-full h-16 btn-3d-ai text-xl font-black transition-all",
                     hasPendingEvaluation && "opacity-50 grayscale cursor-not-allowed"
                   )}
+                  onClick={(e) => {
+                    if (hasPendingEvaluation) {
+                      e.preventDefault();
+                      toast.error(`Avaliação pendente: Antes de abrir um novo chamado, avalie o atendimento concluído do chamado #${(window as any)._pendingTicketNumber || ''}.`, {
+                        action: {
+                          label: "Avaliar chamado agora",
+                          onClick: () => navigate(`/chamados/${lastClosedTicketId}`)
+                        },
+                        duration: 8000
+                      });
+                    }
+                  }}
                 >
                   {createTicketMutation.isPending ? (
                     <RefreshCw className="animate-spin" />
