@@ -246,28 +246,56 @@ export default function NewTicketPage() {
 
   // Carrega perfil persistido (cargo, telefone, patrimônio, unidade e últimos títulos)
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
+
+    // Função para atualizar os dados do formulário com as informações do perfil
+    const updateFormWithProfile = (profileData: any) => {
+      if (!profileData) return;
+      setRecentTitles(Array.isArray(profileData.last_ticket_titles) ? profileData.last_ticket_titles : []);
+      const cur = form.getValues();
+      form.reset({
+        ...cur,
+        full_name: cur.full_name || profileData.full_name || "",
+        job_title: cur.job_title || profileData.job_title || "",
+        phone: cur.phone || (profileData.phone ? formatLocalPhone(profileData.phone) : ""),
+        patrimony: cur.patrimony || profileData.patrimony || "",
+        location_unit: (cur.location_unit || (profileData.location_unit as any) || undefined) as any,
+      });
+    };
+
+    // Busca inicial
     (async () => {
       const { data } = await supabase
         .from("profiles")
         .select("full_name, job_title, phone, patrimony, location_unit, last_ticket_titles")
         .eq("id", user.id)
         .maybeSingle();
-      if (!data) return;
-      const p: any = data;
-      setRecentTitles(Array.isArray(p.last_ticket_titles) ? p.last_ticket_titles : []);
-      const cur = form.getValues();
-      form.reset({
-        ...cur,
-        full_name: cur.full_name || p.full_name || "",
-        job_title: cur.job_title || p.job_title || "",
-        phone: cur.phone || (p.phone ? formatLocalPhone(p.phone) : ""),
-        patrimony: cur.patrimony || p.patrimony || "",
-        location_unit: (cur.location_unit || (p.location_unit as any) || undefined) as any,
-      });
+      updateFormWithProfile(data);
     })();
+
+    // Inscrição em tempo real para atualizações imediatas quando o menu de dados pré-preenchidos for alterado
+    const channel = supabase
+      .channel(`profile-updates-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${user.id}`
+        },
+        (payload) => {
+          console.log('Dados pré-preenchidos atualizados em tempo real:', payload.new);
+          updateFormWithProfile(payload.new);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (draft && Object.keys(draft).length > 0 && !showForm) {
