@@ -1247,6 +1247,65 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             </CardContent>
           </Card>
 
+          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (
+            <Card className="border-2 border-primary/20 shadow-xl overflow-hidden bg-primary/5">
+              <CardHeader className="bg-primary/10">
+                <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
+                  <Star className="h-5 w-5 text-primary" /> Avaliação do Atendimento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                {!ticket.evaluation ? (
+                  <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-3">
+                      {ticket.ticket_number && (
+                        <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
+                          <span className="text-xs font-bold uppercase opacity-60">Chamado #</span>
+                          <span className="text-lg font-black tracking-tighter text-primary">{ticket.ticket_number}</span>
+                        </div>
+                      )}
+                      {ticket.technician && (
+                        <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
+                          <span className="text-xs font-bold uppercase opacity-60">Técnico Responsável</span>
+                          <div className="flex items-center gap-2">
+                             <Avatar className="h-6 w-6">
+                               <AvatarImage src={ticket.technician.avatar_url || ""} />
+                               <AvatarFallback className="text-[10px]">{ticket.technician.full_name?.charAt(0)}</AvatarFallback>
+                             </Avatar>
+                             <span className="text-sm font-bold">{ticket.technician.full_name}</span>
+                          </div>
+                        </div>
+                      )}
+                      {ticket.resolved_at && (
+                        <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
+                          <span className="text-xs font-bold uppercase opacity-60">Data de Fechamento</span>
+                          <span className="text-sm font-bold">{format(new Date(ticket.resolved_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</span>
+                        </div>
+                      )}
+                    </div>
+                    <TicketEvaluationForm 
+                      ticketId={ticketId!} 
+                      onSuccess={() => {
+                        queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+                        toast.success("Avaliação enviada com sucesso!");
+                      }} 
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
+                    <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center">
+                      <CheckCircle2 className="h-10 w-10 text-green-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-black uppercase tracking-tight text-green-700">Chamado Avaliado</h3>
+                      <p className="text-sm font-medium text-muted-foreground">Obrigado por nos ajudar a melhorar o sistema!</p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Atribuição</CardTitle>
