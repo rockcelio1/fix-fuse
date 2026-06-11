@@ -1076,12 +1076,12 @@ export default function NewTicketPage() {
                 className="flex-1 h-auto py-6 font-bold uppercase tracking-widest border-primary/20"
                 onClick={() => {
                   if (hasPendingEvaluation) {
-                    toast.error("Você possui avaliações pendentes. Avalie seu último chamado para abrir um novo.", {
+                    toast.error(`Avaliação pendente: Antes de abrir um novo chamado, avalie o atendimento concluído do chamado #${(window as any)._pendingTicketNumber || ''}.`, {
                       action: {
-                        label: "Avaliar agora",
+                        label: "Avaliar chamado agora",
                         onClick: () => navigate(`/chamados/${lastClosedTicketId}`)
                       },
-                      duration: 6000
+                      duration: 8000
                     });
                     return;
                   }
