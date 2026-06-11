@@ -53,6 +53,7 @@ type Diagnostic = {
 };
 
 export default function DatabaseHealthPage() {
+  const navigate = useNavigate();
   const { user } = useCurrentUser();
   const [diag, setDiag] = useState<Diagnostic | null>(null);
   const [loadingDiag, setLoadingDiag] = useState(false);
