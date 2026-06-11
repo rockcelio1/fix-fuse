@@ -162,18 +162,32 @@ export default function NewTicketPage() {
   useEffect(() => {
     if (!user) return;
     const checkPendingEvaluations = async () => {
+      const { data: flagData } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "VITE_REQUIRE_RATING_BEFORE_NEW_TICKET")
+        .maybeSingle();
+      
+      const isEnabled = flagData ? (flagData.value as any) === "true" || (flagData.value as any) === true : true;
+      if (!isEnabled) {
+        setHasPendingEvaluation(false);
+        return;
+      }
+
       const { data, error } = await supabase
         .from("tickets")
-        .select("id")
+        .select("id, ticket_number")
         .eq("user_id", user.id)
-        .eq("status", "resolvido")
-        .is("evaluation_rating", null)
+        .in("status", ["resolvido", "fechado"])
+        .is("rating", null)
         .order("resolved_at", { ascending: false })
         .limit(1);
       
       if (!error && data && data.length > 0) {
         setHasPendingEvaluation(true);
         setLastClosedTicketId(data[0].id);
+        // Armazenar o número do chamado para a mensagem amigável
+        (window as any)._pendingTicketNumber = data[0].ticket_number;
       } else {
         setHasPendingEvaluation(false);
         setLastClosedTicketId(null);
