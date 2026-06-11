@@ -458,33 +458,32 @@ export default function NewTicketPage() {
     refetchDrafts();
   };
 
-  const { data: categories } = useQuery({
-    queryKey: ["categories"],
+  const { data: allCategoriesAndSubs } = useQuery({
+    queryKey: ["all_categories_and_subs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ticket_categories")
-        .select("*")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const [{ data: cats, error: errCats }, { data: subs, error: errSubs }] = await Promise.all([
+        supabase.from("ticket_categories").select("*").order("name"),
+        supabase.from("ticket_subcategories").select("*").order("name")
+      ]);
+      
+      if (errCats) throw errCats;
+      if (errSubs) throw errSubs;
+
+      return {
+        categories: cats || [],
+        subcategories: subs || []
+      };
     },
+    staleTime: 1000 * 60 * 10, // 10 minutos
   });
 
+  const categories = allCategoriesAndSubs?.categories;
   const selectedCategory = form.watch("category_id");
-  const { data: subcategories } = useQuery({
-    queryKey: ["subcategories", selectedCategory],
-    queryFn: async () => {
-      if (!selectedCategory) return [];
-      const { data, error } = await supabase
-        .from("ticket_subcategories")
-        .select("*")
-        .eq("category_id", selectedCategory)
-        .order("name");
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!selectedCategory,
-  });
+  
+  const subcategories = useMemo(() => {
+    if (!selectedCategory || !allCategoriesAndSubs) return [];
+    return allCategoriesAndSubs.subcategories.filter(s => s.category_id === selectedCategory);
+  }, [selectedCategory, allCategoriesAndSubs]);
 
   const createTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
