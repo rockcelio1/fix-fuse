@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { UserCog, Save, Trash2, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { handleError } from "@/lib/errors";
 import { toast } from "sonner";
 
 function formatLocalPhone(value: string) {
@@ -62,16 +63,22 @@ export function PrefilledProfileCard() {
     if (form.full_name.trim()) {
       const words = form.full_name.trim().split(/\s+/).filter((w) => w.length >= 2);
       if (words.length < 2) {
-        toast.error("Informe pelo menos nome e sobrenome.");
+        toast.error("Erro na validação", {
+          description: "Informe pelo menos nome e sobrenome."
+        });
         return false;
       }
     }
     if (form.phone && !/^\d{5}-\d{4}$/.test(form.phone)) {
-      toast.error("Telefone deve estar no padrão xxxxx-xxxx (DDD 27 já incluso).");
+      toast.error("Erro na validação", {
+        description: "Telefone deve estar no padrão xxxxx-xxxx (DDD 27 já incluso)."
+      });
       return false;
     }
     if (form.patrimony && !/^\d{6}$/.test(form.patrimony)) {
-      toast.error("Patrimônio precisa ter exatamente 6 algarismos.");
+      toast.error("Erro na validação", {
+        description: "Patrimônio precisa ter exatamente 6 algarismos."
+      });
       return false;
     }
     return true;
@@ -87,13 +94,36 @@ export function PrefilledProfileCard() {
       patrimony: form.patrimony || null,
       location_unit: form.location_unit || null,
     };
-    const { error } = await supabase.from("profiles").update(payload).eq("id", user.id);
-    setSaving(false);
-    if (error) {
-      toast.error(error.message);
-      return;
+    
+    try {
+      const { error } = await supabase.from("profiles").update(payload).eq("id", user.id);
+      
+      if (error) {
+        // Log de erro no banco para auditoria
+        await supabase.rpc('log_profile_error', {
+          p_user_id: user.id,
+          p_error: error.message,
+          p_payload: payload
+        });
+        
+        handleError(error, { 
+          context: "profile.update_prefilled",
+          fallbackMessage: "Erro, dados não foram salvos." 
+        });
+        return;
+      }
+      
+      toast.success("Dados salvos com sucesso!", {
+        description: "Suas informações foram atualizadas e serão usadas nos novos chamados."
+      });
+    } catch (err) {
+      handleError(err, { 
+        context: "profile.update_prefilled_exception",
+        fallbackMessage: "Erro inesperado ao salvar os dados." 
+      });
+    } finally {
+      setSaving(false);
     }
-    toast.success("Dados pré-preenchidos atualizados.");
   };
 
   const handleClear = async () => {
