@@ -6,9 +6,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ShieldAlert, Search, Filter, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ShieldAlert, Search, Filter, AlertTriangle } from "lucide-react";
 
 export default function ProfileAuditPage() {
   const [userFilter, setUserFilter] = useState("");
@@ -20,8 +21,12 @@ export default function ProfileAuditPage() {
       let query = supabase
         .from("profile_save_logs")
         .select(`
-          *,
-          profiles:user_id (email, full_name)
+          id,
+          user_id,
+          error_message,
+          payload,
+          context,
+          created_at
         `)
         .order("created_at", { ascending: false });
 
@@ -34,13 +39,25 @@ export default function ProfileAuditPage() {
       const { data, error } = await query.limit(100);
       if (error) throw error;
 
+      // Busca perfis manualmente para evitar erro de relação no JS/TS
+      const userIds = [...new Set(data.map(d => d.user_id))].filter(Boolean);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, email, full_name")
+        .in("id", userIds as string[]);
+
+      const dataWithProfiles = data.map(log => ({
+        ...log,
+        profiles: profiles?.find(p => p.id === log.user_id)
+      }));
+
       if (userFilter) {
-        return data.filter(log => 
+        return dataWithProfiles.filter(log => 
           log.profiles?.full_name?.toLowerCase().includes(userFilter.toLowerCase()) ||
           log.profiles?.email?.toLowerCase().includes(userFilter.toLowerCase())
         );
       }
-      return data;
+      return dataWithProfiles;
     },
   });
 
@@ -49,11 +66,21 @@ export default function ProfileAuditPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("security_alerts")
-        .select(`*, profiles:user_id(full_name)`)
+        .select(`*`)
         .eq("resolved", false)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+
+      const userIds = [...new Set(data.map(d => d.user_id))].filter(Boolean);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", userIds as string[]);
+
+      return data.map(alert => ({
+        ...alert,
+        profiles: profiles?.find(p => p.id === alert.user_id)
+      }));
     }
   });
 
@@ -77,7 +104,7 @@ export default function ProfileAuditPage() {
                       Usuário: <strong>{alert.profiles?.full_name}</strong> detectado com falhas persistentes de RLS.
                     </p>
                     <div className="mt-2 text-[10px] text-destructive/60">
-                      Detectado em: {format(new Date(alert.created_at), "PPp", { locale: ptBR })}
+                      Detectado em: {format(new Date(alert.created_at || new Date()), "PPp", { locale: ptBR })}
                     </div>
                   </div>
                   <Button variant="outline" size="sm" className="border-destructive text-destructive hover:bg-destructive hover:text-white"
