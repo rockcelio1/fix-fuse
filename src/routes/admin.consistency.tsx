@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { ProfileAuditPanel } from "@/components/admin/ProfileAuditPanel";
 
 export default function ConsistencyPage() {
   const { role } = useCurrentUser();
@@ -84,19 +85,23 @@ export default function ConsistencyPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Auditoria de Dados</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            A auditoria verifica inconsistências entre chamados, históricos e notificações.
-          </p>
-          <Button variant="outline" className="w-full" onClick={() => toast.info("Auditoria detalhada em desenvolvimento")}>
-            Executar Auditoria Completa
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="grid gap-6">
+        <ProfileAuditPanel />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Auditoria de Dados</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              A auditoria verifica inconsistências entre chamados, históricos e notificações.
+            </p>
+            <Button variant="outline" className="w-full" onClick={() => toast.info("Auditoria detalhada em desenvolvimento")}>
+              Executar Auditoria Completa
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
