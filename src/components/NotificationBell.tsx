@@ -116,6 +116,8 @@ export function NotificationBell() {
 
     // Canais únicos por instância para evitar conflito de subscribe em StrictMode
     const uid = Math.random().toString(36).slice(2);
+    
+    // Assinar notificações (já existente)
     const channel = supabase
       .channel(`in_app_notifications:${user.id}:${uid}`)
       .on(
@@ -126,91 +128,115 @@ export function NotificationBell() {
           table: 'in_app_notifications', 
           filter: `user_id=eq.${user.id}` 
         },
-        (payload) => {
+        async (payload) => {
           console.log('Nova notificação in-app:', payload);
+          const newNotif = payload.new as any;
+          
           setNotifications(prev => {
-            if (prev.some(n => n.id === (payload.new as any).id)) return prev;
-            return [payload.new, ...prev];
+            if (prev.some(n => n.id === newNotif.id)) return prev;
+            return [newNotif, ...prev];
           });
           setUnreadCount(c => c + 1);
           setHasNew(true);
-          setLastNotification({ title: payload.new.title, content: payload.new.content });
+          setLastNotification({ title: newNotif.title, content: newNotif.content });
 
-          if (pausedRef.current) return; // processamento pausado pelo admin
-
-          // Toca a sirene do sistema de forma contínua para TODOS os alertas
-          // (não apenas críticos). Só para quando o admin abre/limpa a notificação.
-          playNotificationSound(undefined, true);
-          browserNotifications.notify(payload.new.title, payload.new.content);
-          // O usuário solicitou apenas uma notificação na tela.
-          // Removemos o toast da sonner para usar apenas o componente customizado
-          // que atende aos requisitos de borda grossa e piscando.
-        }
-      )
-      .subscribe();
-
-    const ticketChannel = supabase
-      .channel(`tickets_critical:${uid}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'tickets' },
-        (payload) => {
-          console.log('Novo chamado crítico detectado:', payload);
           if (pausedRef.current) return;
-          setHasNew(true);
-          playNotificationSound(undefined, true);
+
+          // Registro de log de recebimento visual e sonoro
+          if (newNotif.event_key) {
+             const { data: alreadyPlayed } = await supabase
+               .from('notification_logs')
+               .select('id')
+               .eq('event_key', newNotif.event_key)
+               .eq('event_type', 'notification_sound_played')
+               .maybeSingle();
+
+             if (!alreadyPlayed) {
+               playNotificationSound(undefined, false); // Toca som uma vez (não contínuo conforme novo requisito)
+               
+               await supabase.from('notification_logs').insert({
+                 user_id: user.id,
+                 event_key: newNotif.event_key,
+                 event_type: 'notification_sound_played',
+                 status: 'success'
+               });
+             } else {
+               console.log('Som já reproduzido para esta event_key:', newNotif.event_key);
+             }
+          } else {
+            playNotificationSound(undefined, false);
+          }
+
+          browserNotifications.notify(newNotif.title, newNotif.content);
+          
+          // Registrar último evento visualizado
+          await supabase.from('profiles').update({ 
+            last_notification_seen_at: new Date().toISOString() 
+          } as any).eq('id', user.id);
         }
       )
       .subscribe();
 
-    // Per-item re-alert: each unread notification re-alerts after its configured
-    // interval (configurable in /settings). Clicking an alert stops it for that item;
-    // it re-alerts only if the admin doesn't take action within the interval.
+    // Assinar mudanças nos chamados para Admin (cpd@facom.com.br)
+    let adminTicketsChannel: any = null;
+    if (user.email === 'cpd@facom.com.br') {
+      adminTicketsChannel = supabase
+        .channel(`admin_tickets:${uid}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'tickets' },
+          (payload) => {
+            console.log('Administrador detectou novo chamado:', payload);
+            if (pausedRef.current) return;
+            setHasNew(true);
+            setLastNotification({ 
+              title: "NOVO CHAMADO ABERTO", 
+              content: `Chamado #${(payload.new as any).ticket_number}: ${(payload.new as any).title}` 
+            });
+            playNotificationSound(undefined, false);
+          }
+        )
+        .subscribe();
+    }
+
+    // Fallback Polling (15 segundos)
+    const pollingInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+      }
+    }, 15000);
+
+    // Re-alert interval (modificado para evitar repetição excessiva)
     const reAlertInterval = window.setInterval(async () => {
-      if (pausedRef.current) return;
+      if (pausedRef.current || document.visibilityState !== 'visible') return;
 
       try {
         const { data } = await supabase
           .from('in_app_notifications')
-          .select('id,title,content,type_id,read_at,created_at')
+          .select('id,title,content,type_id,read_at,created_at,event_key')
           .eq('user_id', user.id)
           .is('read_at', null)
           .order('created_at', { ascending: false })
-          .limit(50);
+          .limit(10);
 
-        const now = Date.now();
-        let triggered = false;
-        for (const n of data || []) {
-          const minutes = intervals.enabled ? pickIntervalMinutes(n, intervals) : 5;
-          const baseline = lastAlertedRef.current[n.id] || new Date(n.created_at || Date.now()).getTime();
-          if (now - baseline >= minutes * 60 * 1000) {
-            lastAlertedRef.current[n.id] = now;
-            triggered = true;
-            setPulsingId(n.id);
-            setHasNew(true);
-            setLastNotification({ 
-              title: `RE-ALERTA: ${n.title}`, 
-              content: `Sem providência há ${minutes} min. ${n.content || ''}`.slice(0, 200) 
-            });
-            playNotificationSound(undefined, true);
-            // O usuário solicitou apenas uma notificação na tela.
-            // Removemos o toast da sonner para evitar duplicidade.
-            break; // re-alert one at a time
-          }
-        }
-        if (triggered) {
-          // refresh list so UI reflects ordering / state
-          fetchNotifications();
+        if (data && data.length > 0) {
+          // Apenas atualiza o estado visual se houver não lidas, mas não toca som se já tocou
+          setUnreadCount(data.length);
         }
       } catch (err) {
-        console.error('Falha no re-alerta por item:', err);
+        console.error('Falha no polling de notificações:', err);
       }
-    }, 30 * 1000); // check every 30s
+    }, 30 * 1000);
+
+    const handleFocus = () => fetchNotifications();
+    window.addEventListener('focus', handleFocus);
 
     return () => {
       supabase.removeChannel(channel);
-      supabase.removeChannel(ticketChannel);
+      if (adminTicketsChannel) supabase.removeChannel(adminTicketsChannel);
       window.clearInterval(reAlertInterval);
+      window.clearInterval(pollingInterval);
+      window.removeEventListener('focus', handleFocus);
     };
   }, [user?.id, playNotificationSound, intervals]);
 

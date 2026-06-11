@@ -162,18 +162,32 @@ export default function NewTicketPage() {
   useEffect(() => {
     if (!user) return;
     const checkPendingEvaluations = async () => {
+      const { data: flagData } = await supabase
+        .from("app_settings")
+        .select("value")
+        .eq("key", "VITE_REQUIRE_RATING_BEFORE_NEW_TICKET")
+        .maybeSingle();
+      
+      const isEnabled = flagData ? (flagData.value as any) === "true" || (flagData.value as any) === true : true;
+      if (!isEnabled) {
+        setHasPendingEvaluation(false);
+        return;
+      }
+
       const { data, error } = await supabase
         .from("tickets")
-        .select("id")
+        .select("id, ticket_number")
         .eq("user_id", user.id)
-        .eq("status", "resolvido")
-        .is("evaluation_rating", null)
+        .in("status", ["resolvido", "fechado"])
+        .is("rating", null)
         .order("resolved_at", { ascending: false })
         .limit(1);
       
       if (!error && data && data.length > 0) {
         setHasPendingEvaluation(true);
         setLastClosedTicketId(data[0].id);
+        // Armazenar o número do chamado para a mensagem amigável
+        (window as any)._pendingTicketNumber = data[0].ticket_number;
       } else {
         setHasPendingEvaluation(false);
         setLastClosedTicketId(null);
@@ -1062,12 +1076,12 @@ export default function NewTicketPage() {
                 className="flex-1 h-auto py-6 font-bold uppercase tracking-widest border-primary/20"
                 onClick={() => {
                   if (hasPendingEvaluation) {
-                    toast.error("Você possui avaliações pendentes. Avalie seu último chamado para abrir um novo.", {
+                    toast.error(`Avaliação pendente: Antes de abrir um novo chamado, avalie o atendimento concluído do chamado #${(window as any)._pendingTicketNumber || ''}.`, {
                       action: {
-                        label: "Avaliar agora",
+                        label: "Avaliar chamado agora",
                         onClick: () => navigate(`/chamados/${lastClosedTicketId}`)
                       },
-                      duration: 6000
+                      duration: 8000
                     });
                     return;
                   }
@@ -1588,6 +1602,18 @@ export default function NewTicketPage() {
                     "w-full h-16 btn-3d-ai text-xl font-black transition-all",
                     hasPendingEvaluation && "opacity-50 grayscale cursor-not-allowed"
                   )}
+                  onClick={(e) => {
+                    if (hasPendingEvaluation) {
+                      e.preventDefault();
+                      toast.error(`Avaliação pendente: Antes de abrir um novo chamado, avalie o atendimento concluído do chamado #${(window as any)._pendingTicketNumber || ''}.`, {
+                        action: {
+                          label: "Avaliar chamado agora",
+                          onClick: () => navigate(`/chamados/${lastClosedTicketId}`)
+                        },
+                        duration: 8000
+                      });
+                    }
+                  }}
                 >
                   {createTicketMutation.isPending ? (
                     <RefreshCw className="animate-spin" />
