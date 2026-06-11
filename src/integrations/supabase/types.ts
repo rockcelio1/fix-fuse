@@ -1396,6 +1396,7 @@ export type Database = {
         Row: {
           content: string
           created_at: string | null
+          event_key: string | null
           id: string
           read_at: string | null
           related_id: string | null
@@ -1406,6 +1407,7 @@ export type Database = {
         Insert: {
           content: string
           created_at?: string | null
+          event_key?: string | null
           id?: string
           read_at?: string | null
           related_id?: string | null
@@ -1416,6 +1418,7 @@ export type Database = {
         Update: {
           content?: string
           created_at?: string | null
+          event_key?: string | null
           id?: string
           read_at?: string | null
           related_id?: string | null
@@ -1901,6 +1904,50 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_logs: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          event_key: string | null
+          event_type: string
+          id: string
+          recipient: string | null
+          status: string | null
+          ticket_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          event_key?: string | null
+          event_type: string
+          id?: string
+          recipient?: string | null
+          status?: string | null
+          ticket_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          event_key?: string | null
+          event_type?: string
+          id?: string
+          recipient?: string | null
+          status?: string | null
+          ticket_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_logs_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_types: {
         Row: {
           description: string | null
@@ -2106,6 +2153,8 @@ export type Database = {
           is_technical: boolean | null
           job_title: string | null
           last_login_at: string | null
+          last_notification_seen_at: string | null
+          last_notification_sound_at: string | null
           last_recovery_request_at: string | null
           last_ticket_titles: string[]
           last_welcome_viewed_at: string | null
@@ -2139,6 +2188,8 @@ export type Database = {
           is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
+          last_notification_seen_at?: string | null
+          last_notification_sound_at?: string | null
           last_recovery_request_at?: string | null
           last_ticket_titles?: string[]
           last_welcome_viewed_at?: string | null
@@ -2172,6 +2223,8 @@ export type Database = {
           is_technical?: boolean | null
           job_title?: string | null
           last_login_at?: string | null
+          last_notification_seen_at?: string | null
+          last_notification_sound_at?: string | null
           last_recovery_request_at?: string | null
           last_ticket_titles?: string[]
           last_welcome_viewed_at?: string | null
