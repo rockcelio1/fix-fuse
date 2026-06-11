@@ -43,7 +43,8 @@ export default function EvaluationsDashboard() {
             requester:profiles!tickets_user_id_fkey(full_name)
           `)
           .eq("status", "resolvido")
-          .order("resolved_at", { ascending: false });
+          .order("resolved_at", { ascending: false })
+          .limit(200);
 
         if (!canSeeAll) {
           query = query.eq("user_id", user.id);

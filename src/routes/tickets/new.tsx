@@ -567,8 +567,18 @@ export default function NewTicketPage() {
       setTimeout(() => navigate("/chamados"), 1500);
     },
     onError: (err: any) => {
+      console.error("Erro ao criar chamado:", err);
       clientRequestIdRef.current = null;
-      toast.error(err.message || "Erro ao criar chamado");
+      const msg = err.message || "";
+      if (msg.includes("Failed to fetch")) {
+        toast.error("Erro de conexão", {
+          description: "Não foi possível enviar seu chamado. Verifique sua internet."
+        });
+      } else {
+        toast.error("Não foi possível abrir o chamado", {
+          description: "O sistema encontrou um erro ao processar sua solicitação. Tente novamente."
+        });
+      }
     },
   });
 

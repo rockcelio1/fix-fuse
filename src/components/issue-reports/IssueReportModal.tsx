@@ -178,8 +178,17 @@ export function IssueReportModal({ open, onOpenChange }: Props) {
       reset();
       onOpenChange(false);
     } catch (e: any) {
-      console.error(e);
-      toast.error("Não foi possível enviar o relato.", { description: e.message || "Falha de conexão" });
+      console.error("Erro ao enviar relato:", e);
+      const errorMessage = e.message || "";
+      if (errorMessage.includes("Failed to fetch")) {
+        toast.error("Não foi possível conectar ao servidor", { 
+          description: "Verifique sua internet ou tente novamente em alguns instantes." 
+        });
+      } else {
+        toast.error("Não foi possível concluir a operação", { 
+          description: "O sistema não conseguiu finalizar o envio. Tente novamente em alguns instantes." 
+        });
+      }
       // Mantém o clientRequestId para que um retry imediato não duplique o registro
     } finally {
       setSubmitting(false);

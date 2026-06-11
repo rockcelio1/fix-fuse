@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Progress } from "@/components/ui/progress";
 import {
   Database, Activity, ShieldCheck, AlertTriangle, RefreshCw, PlayCircle,
-  HardDrive, GitBranch, Loader2, Download, FileText, History as HistoryIcon, Clock,
+  HardDrive, GitBranch, Loader2, Download, FileText, History as HistoryIcon, Clock, Mail
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -52,6 +53,7 @@ type Diagnostic = {
 };
 
 export default function DatabaseHealthPage() {
+  const navigate = useNavigate();
   const { user } = useCurrentUser();
   const [diag, setDiag] = useState<Diagnostic | null>(null);
   const [loadingDiag, setLoadingDiag] = useState(false);
@@ -67,10 +69,64 @@ export default function DatabaseHealthPage() {
   const [activeRun, setActiveRun] = useState<any>(null);
   const [auditLog, setAuditLog] = useState<any[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
+  const [pendencies, setPendencies] = useState<{
+    failedLogs: any[];
+    failedEmails: any[];
+    draftsCount: number;
+    issueReportsCount: number;
+    edgeHealth: Record<string, 'ok' | 'error' | 'loading'>;
+  }>({
+    failedLogs: [],
+    failedEmails: [],
+    draftsCount: 0,
+    issueReportsCount: 0,
+    edgeHealth: {}
+  });
+  const [loadingPendencies, setLoadingPendencies] = useState(false);
 
 
   const refreshAll = async () => {
-    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations(), loadAudit()]);
+    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations(), loadAudit(), loadPendencies()]);
+  };
+
+  const loadPendencies = async () => {
+    setLoadingPendencies(true);
+    try {
+      const [logs, emails, drafts, reports] = await Promise.all([
+        supabase.from("system_logs").select("*").eq("status", "failed").order("created_at", { ascending: false }).limit(5),
+        supabase.from("email_send_logs").select("*").eq("status", "failed").order("created_at", { ascending: false }).limit(5),
+        supabase.from("ticket_drafts" as any).select("id", { count: 'exact', head: true }),
+        supabase.from("system_issue_reports").select("id", { count: 'exact', head: true }).eq("status", "novo")
+      ]);
+
+      setPendencies(prev => ({
+        ...prev,
+        failedLogs: logs.data || [],
+        failedEmails: emails.data || [],
+        draftsCount: drafts.count || 0,
+        issueReportsCount: reports.count || 0
+      }));
+
+      // Check Edge Functions Health
+      const functions = ["submit-issue-report", "db-maintenance-exec", "send-email"];
+      const health: Record<string, 'ok' | 'error'> = {};
+      
+      for (const fn of functions) {
+        try {
+          // Simple OPTIONS call to check connectivity
+          const res = await fetch(`${(supabase as any).functionsUrl}/${fn}`, { method: 'OPTIONS' });
+          health[fn] = res.ok || res.status === 200 ? 'ok' : 'error';
+        } catch {
+          health[fn] = 'error';
+        }
+      }
+      
+      setPendencies(prev => ({ ...prev, edgeHealth: health }));
+    } catch (e) {
+      console.error("Erro ao carregar pendências:", e);
+    } finally {
+      setLoadingPendencies(false);
+    }
   };
 
   const loadAudit = async () => {
@@ -117,7 +173,17 @@ export default function DatabaseHealthPage() {
       if (error) throw error;
       setDiag(data as unknown as Diagnostic);
     } catch (e: any) {
-      toast.error("Falha no diagnóstico: " + (e?.message ?? "erro"));
+      console.error("Erro no diagnóstico:", e);
+      const msg = e.message || "";
+      if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
+        toast.error("Erro de conexão", {
+          description: "Não foi possível carregar a saúde do sistema. Verifique sua rede."
+        });
+      } else {
+        toast.error("Falha no diagnóstico", {
+          description: "Ocorreu um erro ao tentar processar os dados de saúde do banco."
+        });
+      }
     } finally {
       setLoadingDiag(false);
     }
@@ -615,6 +681,7 @@ export default function DatabaseHealthPage() {
           <TabsTrigger value="indexes">Índices</TabsTrigger>
           <TabsTrigger value="history">Histórico</TabsTrigger>
           <TabsTrigger value="audit">Auditoria</TabsTrigger>
+          <TabsTrigger value="pendencies" className="text-destructive font-bold">Pendências</TabsTrigger>
         </TabsList>
 
 
@@ -1019,6 +1086,96 @@ export default function DatabaseHealthPage() {
         {/* AUDIT */}
         <TabsContent value="audit" className="space-y-4">
           <AuditTab entries={auditLog} loading={loadingAudit} onRefresh={loadAudit} />
+        </TabsContent>
+        <TabsContent value="pendencies" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Relatos Novos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black text-facom-orange">{pendencies.issueReportsCount}</div>
+                <Button variant="link" size="sm" className="p-0 h-auto text-xs" onClick={() => navigate("/admin/issue-reports")}>Ver relatos</Button>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Rascunhos Ativos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black">{pendencies.draftsCount}</div>
+                <p className="text-[10px] text-muted-foreground italic">Total de chamados não enviados</p>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Falhas de E-mail</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black text-destructive">{pendencies.failedEmails.length}</div>
+                <Button variant="link" size="sm" className="p-0 h-auto text-xs" onClick={() => navigate("/admin/email-logs")}>Ver logs</Button>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Falhas de Sistema</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black text-destructive">{pendencies.failedLogs.length}</div>
+                <p className="text-[10px] text-muted-foreground italic">Erros registrados no backend</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Saúde das Edge Functions</CardTitle>
+              <CardDescription>Status de conectividade dos endpoints do servidor.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {Object.entries(pendencies.edgeHealth).map(([name, status]) => (
+                  <div key={name} className="flex items-center justify-between p-3 rounded-xl border bg-muted/30">
+                    <span className="text-sm font-mono">{name}</span>
+                    <Badge variant={status === 'ok' ? 'default' : 'destructive'} className={status === 'ok' ? 'bg-green-600' : ''}>
+                      {status === 'ok' ? 'Online' : 'Erro/CORS'}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Falhas Recentes Registradas</CardTitle>
+              <CardDescription>Últimos 5 erros de sistema e e-mail.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {pendencies.failedLogs.length === 0 && pendencies.failedEmails.length === 0 ? (
+                  <p className="text-center py-8 text-muted-foreground italic text-sm">Nenhuma falha crítica registrada recentemente.</p>
+                ) : (
+                  <>
+                    {pendencies.failedLogs.map((log) => (
+                      <Alert key={log.id} variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle className="text-xs uppercase font-bold">{log.module} - {log.event_type}</AlertTitle>
+                        <AlertDescription className="text-xs">{log.description}</AlertDescription>
+                      </Alert>
+                    ))}
+                    {pendencies.failedEmails.map((email) => (
+                      <Alert key={email.id} variant="destructive" className="bg-red-50/50">
+                        <Mail className="h-4 w-4" />
+                        <AlertTitle className="text-xs uppercase font-bold">E-mail: {email.subject}</AlertTitle>
+                        <AlertDescription className="text-xs">Para: {email.recipient_email} - {email.error_message}</AlertDescription>
+                      </Alert>
+                    ))}
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
