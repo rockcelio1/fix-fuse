@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { ProfileAuditPanel } from "@/components/admin/ProfileAuditPanel";
 
 export default function ConsistencyPage() {
   const { role } = useCurrentUser();
+  const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -46,10 +48,16 @@ export default function ConsistencyPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Saúde do Sistema</h1>
-        <Button onClick={fetchStats} disabled={loading}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          Atualizar Diagnóstico
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate("/admin/audit")}>
+            <ShieldAlert className="mr-2 h-4 w-4" />
+            Auditoria Avançada
+          </Button>
+          <Button onClick={fetchStats} disabled={loading}>
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            Atualizar Diagnóstico
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

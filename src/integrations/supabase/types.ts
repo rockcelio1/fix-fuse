@@ -2224,6 +2224,36 @@ export type Database = {
         }
         Relationships: []
       }
+      security_alerts: {
+        Row: {
+          created_at: string | null
+          details: Json | null
+          id: string
+          reason: string
+          resolved: boolean | null
+          severity: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          reason: string
+          resolved?: boolean | null
+          severity?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          details?: Json | null
+          id?: string
+          reason?: string
+          resolved?: boolean | null
+          severity?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       sso_settings: {
         Row: {
           acs_url: string
