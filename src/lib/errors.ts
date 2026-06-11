@@ -35,9 +35,12 @@ const SUPABASE_CODE_MESSAGES: Record<string, string> = {
   "23505": "Já existe um registro com esses dados.",
   "23503": "Operação inválida: registro relacionado não encontrado.",
   "23502": "Campo obrigatório não preenchido.",
-  "42501": "Você não tem permissão para executar essa ação.",
-  PGRST301: "Sessão expirada. Faça login novamente.",
-  PGRST116: "Registro não encontrado.",
+  "23514": "Os dados informados não atendem aos critérios de validação (ex: nome incompleto ou telefone inválido).",
+  "42501": "Permissão negada (RLS): Você não tem autorização para alterar estes dados.",
+  "PGRST301": "Sessão expirada. Faça login novamente.",
+  "PGRST116": "Registro não encontrado.",
+  "TypeError": "Erro de conexão: Verifique sua internet ou a estabilidade do servidor.",
+  "Failed to fetch": "Erro de rede: Não foi possível alcançar o servidor. Verifique sua conexão.",
 };
 
 /** Converte qualquer erro em uma mensagem segura para exibir ao usuário. */
