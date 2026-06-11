@@ -84,7 +84,47 @@ export default function DatabaseHealthPage() {
 
 
   const refreshAll = async () => {
-    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations(), loadAudit()]);
+    await Promise.all([loadDiag(), loadBackups(), loadRuns(), loadRecommendations(), loadAudit(), loadPendencies()]);
+  };
+
+  const loadPendencies = async () => {
+    setLoadingPendencies(true);
+    try {
+      const [logs, emails, drafts, reports] = await Promise.all([
+        supabase.from("system_logs").select("*").eq("status", "failed").order("created_at", { ascending: false }).limit(5),
+        supabase.from("email_send_logs").select("*").eq("status", "failed").order("created_at", { ascending: false }).limit(5),
+        supabase.from("ticket_drafts" as any).select("id", { count: 'exact', head: true }),
+        supabase.from("system_issue_reports").select("id", { count: 'exact', head: true }).eq("status", "novo")
+      ]);
+
+      setPendencies(prev => ({
+        ...prev,
+        failedLogs: logs.data || [],
+        failedEmails: emails.data || [],
+        draftsCount: drafts.count || 0,
+        issueReportsCount: reports.count || 0
+      }));
+
+      // Check Edge Functions Health
+      const functions = ["submit-issue-report", "db-maintenance-exec", "send-email"];
+      const health: Record<string, 'ok' | 'error'> = {};
+      
+      for (const fn of functions) {
+        try {
+          // Simple OPTIONS call to check connectivity
+          const res = await fetch(`${(supabase as any).functionsUrl}/${fn}`, { method: 'OPTIONS' });
+          health[fn] = res.ok || res.status === 200 ? 'ok' : 'error';
+        } catch {
+          health[fn] = 'error';
+        }
+      }
+      
+      setPendencies(prev => ({ ...prev, edgeHealth: health }));
+    } catch (e) {
+      console.error("Erro ao carregar pendências:", e);
+    } finally {
+      setLoadingPendencies(false);
+    }
   };
 
   const loadAudit = async () => {
