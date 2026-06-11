@@ -1085,6 +1085,96 @@ export default function DatabaseHealthPage() {
         <TabsContent value="audit" className="space-y-4">
           <AuditTab entries={auditLog} loading={loadingAudit} onRefresh={loadAudit} />
         </TabsContent>
+        <TabsContent value="pendencies" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Relatos Novos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black text-facom-orange">{pendencies.issueReportsCount}</div>
+                <Button variant="link" size="sm" className="p-0 h-auto text-xs" onClick={() => navigate("/admin/issue-reports")}>Ver relatos</Button>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Rascunhos Ativos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black">{pendencies.draftsCount}</div>
+                <p className="text-[10px] text-muted-foreground italic">Total de chamados não enviados</p>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Falhas de E-mail</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black text-destructive">{pendencies.failedEmails.length}</div>
+                <Button variant="link" size="sm" className="p-0 h-auto text-xs" onClick={() => navigate("/admin/email-logs")}>Ver logs</Button>
+              </CardContent>
+            </Card>
+            <Card className="glass-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Falhas de Sistema</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-black text-destructive">{pendencies.failedLogs.length}</div>
+                <p className="text-[10px] text-muted-foreground italic">Erros registrados no backend</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Saúde das Edge Functions</CardTitle>
+              <CardDescription>Status de conectividade dos endpoints do servidor.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {Object.entries(pendencies.edgeHealth).map(([name, status]) => (
+                  <div key={name} className="flex items-center justify-between p-3 rounded-xl border bg-muted/30">
+                    <span className="text-sm font-mono">{name}</span>
+                    <Badge variant={status === 'ok' ? 'default' : 'destructive'} className={status === 'ok' ? 'bg-green-600' : ''}>
+                      {status === 'ok' ? 'Online' : 'Erro/CORS'}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold">Falhas Recentes Registradas</CardTitle>
+              <CardDescription>Últimos 5 erros de sistema e e-mail.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {pendencies.failedLogs.length === 0 && pendencies.failedEmails.length === 0 ? (
+                  <p className="text-center py-8 text-muted-foreground italic text-sm">Nenhuma falha crítica registrada recentemente.</p>
+                ) : (
+                  <>
+                    {pendencies.failedLogs.map((log) => (
+                      <Alert key={log.id} variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle className="text-xs uppercase font-bold">{log.module} - {log.event_type}</AlertTitle>
+                        <AlertDescription className="text-xs">{log.description}</AlertDescription>
+                      </Alert>
+                    ))}
+                    {pendencies.failedEmails.map((email) => (
+                      <Alert key={email.id} variant="destructive" className="bg-red-50/50">
+                        <Mail className="h-4 w-4" />
+                        <AlertTitle className="text-xs uppercase font-bold">E-mail: {email.subject}</AlertTitle>
+                        <AlertDescription className="text-xs">Para: {email.recipient_email} - {email.error_message}</AlertDescription>
+                      </Alert>
+                    ))}
+                  </>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
 
 
