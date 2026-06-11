@@ -67,6 +67,20 @@ export default function DatabaseHealthPage() {
   const [activeRun, setActiveRun] = useState<any>(null);
   const [auditLog, setAuditLog] = useState<any[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
+  const [pendencies, setPendencies] = useState<{
+    failedLogs: any[];
+    failedEmails: any[];
+    draftsCount: number;
+    issueReportsCount: number;
+    edgeHealth: Record<string, 'ok' | 'error' | 'loading'>;
+  }>({
+    failedLogs: [],
+    failedEmails: [],
+    draftsCount: 0,
+    issueReportsCount: 0,
+    edgeHealth: {}
+  });
+  const [loadingPendencies, setLoadingPendencies] = useState(false);
 
 
   const refreshAll = async () => {
