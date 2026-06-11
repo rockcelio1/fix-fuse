@@ -596,14 +596,16 @@ export default function NewTicketPage() {
     onError: (err: any) => {
       console.error("Erro ao criar chamado:", err);
       clientRequestIdRef.current = null;
-      const msg = err.message || "";
-      if (msg.includes("Failed to fetch")) {
-        toast.error("Erro de conexão", {
-          description: "Não foi possível enviar seu chamado. Verifique sua internet."
+      const msg = err?.message || "";
+      const isNetworkError = msg.includes("Failed to fetch") || (err?.name === "TypeError" && !msg);
+      
+      if (isNetworkError) {
+        toast.error("Erro de conexão ou permissão", {
+          description: "O servidor não respondeu. Verifique sua internet ou tente sair e entrar novamente no sistema."
         });
       } else {
         toast.error("Não foi possível abrir o chamado", {
-          description: "O sistema encontrou um erro ao processar sua solicitação. Tente novamente."
+          description: `Erro: ${msg || "O sistema encontrou uma falha ao processar sua solicitação. Tente novamente."}`
         });
       }
     },
