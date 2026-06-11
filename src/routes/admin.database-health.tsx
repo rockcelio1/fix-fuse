@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Progress } from "@/components/ui/progress";
 import {
   Database, Activity, ShieldCheck, AlertTriangle, RefreshCw, PlayCircle,
-  HardDrive, GitBranch, Loader2, Download, FileText, History as HistoryIcon, Clock,
+  HardDrive, GitBranch, Loader2, Download, FileText, History as HistoryIcon, Clock, Mail
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
