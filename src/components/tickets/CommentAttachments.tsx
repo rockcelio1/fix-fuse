@@ -58,10 +58,13 @@ function AttachmentItem({ att }: { att: Att }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="group relative block overflow-hidden rounded border bg-background"
+          className="group relative block overflow-hidden rounded border bg-background cursor-pointer"
           title={att.file_name}
         >
           <img src={url} alt={att.file_name} className="h-20 w-20 object-cover transition group-hover:opacity-90" />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/20">
+            <ImageIcon className="h-5 w-5 text-white opacity-0 transition group-hover:opacity-100" />
+          </div>
         </button>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="max-w-3xl">

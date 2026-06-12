@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Paperclip, X, ImageIcon, FileText, FileSpreadsheet, File as FileIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 /**
  * Tipos aceitos:
@@ -149,6 +150,8 @@ export function AttachmentComposer({
 }: AttachmentComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewName, setPreviewName] = useState<string>("");
 
   const addFiles = useCallback(
     (files: File[], opts?: { silent?: boolean }) => {
@@ -286,7 +289,14 @@ export function AttachmentComposer({
               className="group relative flex items-center gap-2 rounded-md border bg-muted/40 px-2 py-1 text-xs"
             >
               {a.previewUrl ? (
-                <img src={a.previewUrl} alt={a.file.name} className="h-10 w-10 rounded object-cover" />
+                <button
+                  type="button"
+                  onClick={() => { setPreviewUrl(a.previewUrl!); setPreviewName(a.file.name); }}
+                  className="relative block h-10 w-10 overflow-hidden rounded object-cover cursor-pointer"
+                  title="Clique para visualizar"
+                >
+                  <img src={a.previewUrl} alt={a.file.name} className="h-full w-full object-cover" />
+                </button>
               ) : (
                 <span className="flex h-10 w-10 items-center justify-center rounded bg-background">{iconFor(a.file)}</span>
               )}
@@ -307,6 +317,19 @@ export function AttachmentComposer({
           ))}
         </ul>
       )}
+
+      <Dialog open={!!previewUrl} onOpenChange={(open) => { if (!open) setPreviewUrl(null); }}>
+        <DialogContent className="max-w-3xl">
+          {previewUrl && (
+            <>
+              <img src={previewUrl} alt={previewName} className="max-h-[80vh] w-full object-contain" />
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="truncate">{previewName}</span>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
