@@ -315,13 +315,35 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         console.warn("[ticket] history insert falhou:", historyError);
       }
 
-      return body;
+      // Upload de anexos vinculados ao comentário (best-effort, não derruba o comentário já salvo)
+      let uploadFailures: { name: string; error: string }[] = [];
+      if (pendingAttachments.length > 0 && inserted) {
+        try {
+          const res = await uploadCommentAttachments({
+            ticketId: ticketId!,
+            commentId: inserted.id,
+            uploaderId: user.id,
+            attachments: pendingAttachments,
+          });
+          uploadFailures = res.failed;
+        } catch (e: any) {
+          uploadFailures = pendingAttachments.map((a) => ({ name: a.file.name, error: e?.message || String(e) }));
+        }
+      }
+
+      return { body, uploadFailures };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
+      // Limpa pré-visualizações
+      pendingAttachments.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
+      setPendingAttachments([]);
       toast.success("Comentário adicionado");
+      if (res?.uploadFailures && res.uploadFailures.length > 0) {
+        res.uploadFailures.forEach((f) => toast.error(`Falha no anexo ${f.name}: ${f.error}`));
+      }
 
       try {
         browserNotifications.notify(
@@ -338,6 +360,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       toast.error(err?.message || "Erro ao adicionar comentário");
     },
   });
+
 
 
   const handleSendComment = () => {
