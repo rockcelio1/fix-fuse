@@ -75,6 +75,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const { user } = useCurrentUser();
   const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
+  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+
 
   useEffect(() => {
     // Parar alertas sonoros ao visualizar qualquer detalhe de chamado
