@@ -11,7 +11,7 @@ export async function getEmailProviderConfig(supabase: any) {
     return {
       provider: "lovable",
       from_email: "noreply@notify.chamado.facom.com.br",
-      from_name: "FACOM Service Desk"
+      from_name: "Sistema de chamados FACOM"
     };
   }
   

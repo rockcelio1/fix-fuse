@@ -9,13 +9,13 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Código de confirmação - FACOM Service Desk',
-  invite: "Você foi convidado - FACOM Service Desk",
-  magiclink: 'Seu link de acesso - FACOM Service Desk',
-  recovery: 'Recuperação de senha - FACOM Service Desk',
-  email_change: 'Confirmação de alteração de e-mail - FACOM Service Desk',
-  reauthentication: 'Seu código de verificação - FACOM Service Desk',
-  welcome: 'Bem-vindo ao FACOM Service Desk',
+  signup: 'Código de confirmação - Sistema de chamados FACOM',
+  invite: "Você foi convidado - Sistema de chamados FACOM",
+  magiclink: 'Seu link de acesso - Sistema de chamados FACOM',
+  recovery: 'Recuperação de senha - Sistema de chamados FACOM',
+  email_change: 'Confirmação de alteração de e-mail - Sistema de chamados FACOM',
+  reauthentication: 'Seu código de verificação - Sistema de chamados FACOM',
+  welcome: 'Bem-vindo ao Sistema de chamados FACOM',
 }
 
 // Configuration

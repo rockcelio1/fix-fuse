@@ -25,7 +25,7 @@ export const appEmailService = {
       subject, 
       templateName, 
       payload, 
-      fromName = "FACOM Service Desk",
+      fromName = "Sistema de chamados FACOM",
       fromEmail = "noreply@resend.chamado.facom.com.br"
     } = options;
 

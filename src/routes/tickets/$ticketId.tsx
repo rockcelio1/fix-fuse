@@ -354,6 +354,36 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         // Notificação desktop é opcional; não deve afetar o fluxo.
         console.warn("[ticket] browserNotifications falhou:", e);
       }
+
+      // Notificação por e-mail do comentário (best-effort, não derruba a UI)
+      try {
+        if (ticket && user) {
+          const isAuthorRequester = user.id === ticket.user_id;
+          const recipientEmail = isAuthorRequester
+            ? "cpd@facom.com.br"
+            : (ticket.requester?.email || null);
+          if (recipientEmail) {
+            import("@/services/appEmailService").then(({ appEmailService }) => {
+              appEmailService.send({
+                to: recipientEmail,
+                subject: `[Comentário Chamado] #${ticket.ticket_number} - ${ticket.title}`,
+                templateName: isAuthorRequester ? "ticket-comment-to-admin" : "ticket-comment-to-user",
+                payload: {
+                  ticketNumber: ticket.ticket_number,
+                  title: ticket.title,
+                  authorName: user.full_name || user.email,
+                  message: res?.body || "",
+                  link: `${window.location.origin}/chamados/${ticket.id}`,
+                },
+                fromName: "Sistema de chamados FACOM",
+                fromEmail: "noreply@resend.chamado.facom.com.br",
+              }).catch((err) => console.error("Erro no envio do e-mail de comentário:", err));
+            });
+          }
+        }
+      } catch (e) {
+        console.warn("[ticket] envio de e-mail de comentário falhou:", e);
+      }
     },
     onError: (err: any) => {
       console.error("[ticket] erro ao adicionar comentário:", err);
@@ -414,7 +444,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               message: "O técnico começou a atender o seu chamado.",
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
         });
@@ -580,7 +610,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               solution: resolution,
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
           
@@ -648,7 +678,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               techName: tech.full_name,
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
         });
@@ -701,7 +731,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               message: "Seu chamado foi reaberto e voltará para a fila de atendimento.",
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de reabertura:", err));
         });

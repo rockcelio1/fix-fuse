@@ -39,7 +39,7 @@ const DEFAULTS = {
   acs_url: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/acs",
   entity_id: "https://rmdqzwqbdgatbjwdgzge.supabase.co/auth/v1/sso/saml/metadata",
   domain: "facom.com.br",
-  app_name: "FACOM Service Desk",
+  app_name: "Sistema de chamados FACOM",
   app_id: "1e9b3801-414a-4274-b4a6-9ee173503ac4",
   tenant_id: "4239dd58-b43f-4ce6-b683-427b5122c559",
   metadata_url: "https://login.microsoftonline.com/4239dd58-b43f-4ce6-b683-427b5122c559/federationmetadata/2007-06/federationmetadata.xml?appid=1e9b3801-414a-4274-b4a6-9ee173503ac4"
@@ -595,7 +595,7 @@ App ID: ${DEFAULTS.app_id}
                     {[
                       "Acesse https://entra.microsoft.com",
                       "Vá em Identidade > Aplicativos > Aplicativos corporativos",
-                      "Abra o aplicativo 'FACOM Service Desk'",
+                      "Abra o aplicativo 'Sistema de chamados FACOM'",
                       "Vá em Logon único > Escolha SAML",
                       "Em 'Configuração básica do SAML', clique em Editar",
                       "Em Identifier / Entity ID, cole o valor abaixo",

@@ -1000,7 +1000,7 @@ async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown
 
     await sendLovableEmail({
       to: String(body.to),
-      from: `FACOM Service Desk <noreply@${senderDomain}>`,
+      from: `Sistema de chamados FACOM <noreply@${senderDomain}>`,
       sender_domain: senderDomain,
       subject: String(body.subject),
       html,
@@ -1167,8 +1167,8 @@ export function buildEmailPayload(params: {
 }) {
   assertValidOtp(params.code);
   const subjects: Record<string, string> = {
-    confirmacao_cadastro: "Código de confirmação - FACOM Service Desk",
-    recuperacao_senha: "Recuperação de senha - FACOM Service Desk",
+    confirmacao_cadastro: "Código de confirmação - Sistema de chamados FACOM",
+    recuperacao_senha: "Recuperação de senha - Sistema de chamados FACOM",
   };
   const subject = subjects[params.type];
   if (!subject) throw new Error("Tipo de e-mail desconhecido.");
