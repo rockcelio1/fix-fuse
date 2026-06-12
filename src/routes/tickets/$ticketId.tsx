@@ -46,6 +46,11 @@ import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm"
 import { browserNotifications } from "@/utils/browserNotifications";
 import { RefreshCw, Star, UserPlus } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
+import { AttachmentComposer, type PendingAttachment } from "@/components/tickets/AttachmentComposer";
+import { uploadCommentAttachments } from "@/services/comment-attachments.service";
+import { CommentAttachments } from "@/components/tickets/CommentAttachments";
+
+
 
 
 export default function TicketDetailsPage() {
