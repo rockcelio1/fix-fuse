@@ -1094,7 +1094,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                                 ? 'bg-primary text-primary-foreground rounded-tr-none' 
                                 : 'bg-muted rounded-tl-none'
                             }`}>
-                              {c.body}
+                              <div className="whitespace-pre-wrap">{c.body}</div>
+                              <CommentAttachments commentId={c.id} />
                             </div>
                           </div>
                         </div>
@@ -1105,21 +1106,39 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                   {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                     <div className="pt-4 border-t space-y-3">
                       <Textarea 
-                        placeholder="Escreva um comentário ou tire uma dúvida..." 
+                        placeholder="Escreva um comentário ou tire uma dúvida... (cole prints com Ctrl+V)" 
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         className="min-h-[100px] resize-none"
+                        onPaste={(e) => {
+                          // Permite que o AttachmentComposer capture imagens do clipboard mesmo quando
+                          // o foco está no textarea. Se houver arquivo, redireciona o evento.
+                          const items = e.clipboardData?.items;
+                          if (!items) return;
+                          for (let i = 0; i < items.length; i++) {
+                            if (items[i].kind === "file") {
+                              // Deixa o handler do composer (no container) processar
+                              return;
+                            }
+                          }
+                        }}
+                      />
+                      <AttachmentComposer
+                        attachments={pendingAttachments}
+                        onChange={setPendingAttachments}
+                        uploading={addCommentMutation.isPending}
                       />
                       <div className="flex justify-end">
                         <Button 
                           onClick={handleSendComment} 
-                          disabled={!comment.trim() || addCommentMutation.isPending}
+                          disabled={(!comment.trim() && pendingAttachments.length === 0) || addCommentMutation.isPending}
                         >
                           <Send className="mr-2 h-4 w-4" /> Enviar Mensagem
                         </Button>
                       </div>
                     </div>
                   )}
+
                 </CardContent>
               </Card>
             </TabsContent>
