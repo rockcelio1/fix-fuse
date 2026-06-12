@@ -1116,17 +1116,18 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                         onChange={(e) => setComment(e.target.value)}
                         className="min-h-[100px] resize-none"
                         onPaste={(e) => {
-                          // Permite que o AttachmentComposer capture imagens do clipboard mesmo quando
-                          // o foco está no textarea. Se houver arquivo, redireciona o evento.
-                          const items = e.clipboardData?.items;
-                          if (!items) return;
-                          for (let i = 0; i < items.length; i++) {
-                            if (items[i].kind === "file") {
-                              // Deixa o handler do composer (no container) processar
-                              return;
-                            }
+                          const files = extractClipboardFiles(e.clipboardData);
+                          if (files.length === 0) return; // texto normal: deixa colar
+                          e.preventDefault();
+                          const { next, errors, added } = appendPendingAttachments(pendingAttachments, files);
+                          if (added > 0) {
+                            setPendingAttachments(next);
+                            const isPrint = files.some((f) => f.type.startsWith("image/"));
+                            toast.success(isPrint ? "Print colado! Veja a miniatura abaixo." : `${added} arquivo(s) anexado(s).`);
                           }
+                          errors.forEach((msg) => toast.error(msg));
                         }}
+
                       />
                       <AttachmentComposer
                         attachments={pendingAttachments}
