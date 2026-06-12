@@ -48,7 +48,7 @@ serve(async (req) => {
       }
       callerUserId = claimsData.claims.sub as string
 
-      // Require staff role (administrador, coordenador or tecnico) to send app email
+      // Permitir staff sempre; usuários comuns somente para templates relacionados a chamados.
       const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
       const { data: roleRows } = await supabaseAdmin
         .from('user_roles')
@@ -57,7 +57,16 @@ serve(async (req) => {
 
       const roles = (roleRows || []).map((r: any) => r.role)
       const isStaff = roles.some((r) => ['administrador', 'coordenador', 'tecnico'].includes(r))
-      if (!isStaff) {
+
+      const peekBody = await req.clone().json().catch(() => ({})) as any
+      const ticketTemplates = new Set([
+        'new-ticket', 'ticket-updated', 'ticket-resolved',
+        'ticket-assigned', 'ticket-reopened', 'ticket-comment',
+        'ticket-comment-to-admin', 'ticket-comment-to-user',
+      ])
+      const isTicketTemplate = ticketTemplates.has(peekBody?.templateName)
+
+      if (!isStaff && !isTicketTemplate) {
         return new Response(JSON.stringify({ error: 'Forbidden: staff role required' }), {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
