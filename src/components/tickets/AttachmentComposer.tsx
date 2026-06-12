@@ -87,9 +87,7 @@ export function appendPendingAttachments(
   return { next, errors, added };
 }
 
-  "exe","msi","bat","cmd","ps1","sh","js","html","htm","zip","rar","7z",
-  "img","iso","docm","xlsm","xlsb","xltm","dotm","jar","apk","app",
-]);
+
 
 export const MAX_FILES = 10;
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
