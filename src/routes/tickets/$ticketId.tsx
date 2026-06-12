@@ -46,6 +46,11 @@ import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm"
 import { browserNotifications } from "@/utils/browserNotifications";
 import { RefreshCw, Star, UserPlus } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
+import { AttachmentComposer, type PendingAttachment } from "@/components/tickets/AttachmentComposer";
+import { uploadCommentAttachments } from "@/services/comment-attachments.service";
+import { CommentAttachments } from "@/components/tickets/CommentAttachments";
+
+
 
 
 export default function TicketDetailsPage() {
@@ -70,6 +75,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const { user } = useCurrentUser();
   const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
+  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+
 
   useEffect(() => {
     // Parar alertas sonoros ao visualizar qualquer detalhe de chamado
@@ -308,13 +315,35 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         console.warn("[ticket] history insert falhou:", historyError);
       }
 
-      return body;
+      // Upload de anexos vinculados ao comentário (best-effort, não derruba o comentário já salvo)
+      let uploadFailures: { name: string; error: string }[] = [];
+      if (pendingAttachments.length > 0 && inserted) {
+        try {
+          const res = await uploadCommentAttachments({
+            ticketId: ticketId!,
+            commentId: inserted.id,
+            uploaderId: user.id,
+            attachments: pendingAttachments,
+          });
+          uploadFailures = res.failed;
+        } catch (e: any) {
+          uploadFailures = pendingAttachments.map((a) => ({ name: a.file.name, error: e?.message || String(e) }));
+        }
+      }
+
+      return { body, uploadFailures };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
+      // Limpa pré-visualizações
+      pendingAttachments.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
+      setPendingAttachments([]);
       toast.success("Comentário adicionado");
+      if (res?.uploadFailures && res.uploadFailures.length > 0) {
+        res.uploadFailures.forEach((f) => toast.error(`Falha no anexo ${f.name}: ${f.error}`));
+      }
 
       try {
         browserNotifications.notify(
@@ -333,10 +362,16 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   });
 
 
+
   const handleSendComment = () => {
-    if (!comment.trim()) return;
-    addCommentMutation.mutate(comment);
+    const hasText = comment.trim().length > 0;
+    const hasAttachments = pendingAttachments.length > 0;
+    if (!hasText && !hasAttachments) return;
+    // Permite enviar somente anexos (body recebe um marcador discreto)
+    const body = hasText ? comment : "[anexos]";
+    addCommentMutation.mutate(body);
   };
+
 
   const startServiceMutation = useMutation({
     mutationFn: async () => {
@@ -1064,7 +1099,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                                 ? 'bg-primary text-primary-foreground rounded-tr-none' 
                                 : 'bg-muted rounded-tl-none'
                             }`}>
-                              {c.body}
+                              <div className="whitespace-pre-wrap">{c.body}</div>
+                              <CommentAttachments commentId={c.id} />
                             </div>
                           </div>
                         </div>
@@ -1075,21 +1111,39 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                   {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                     <div className="pt-4 border-t space-y-3">
                       <Textarea 
-                        placeholder="Escreva um comentário ou tire uma dúvida..." 
+                        placeholder="Escreva um comentário ou tire uma dúvida... (cole prints com Ctrl+V)" 
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         className="min-h-[100px] resize-none"
+                        onPaste={(e) => {
+                          // Permite que o AttachmentComposer capture imagens do clipboard mesmo quando
+                          // o foco está no textarea. Se houver arquivo, redireciona o evento.
+                          const items = e.clipboardData?.items;
+                          if (!items) return;
+                          for (let i = 0; i < items.length; i++) {
+                            if (items[i].kind === "file") {
+                              // Deixa o handler do composer (no container) processar
+                              return;
+                            }
+                          }
+                        }}
+                      />
+                      <AttachmentComposer
+                        attachments={pendingAttachments}
+                        onChange={setPendingAttachments}
+                        uploading={addCommentMutation.isPending}
                       />
                       <div className="flex justify-end">
                         <Button 
                           onClick={handleSendComment} 
-                          disabled={!comment.trim() || addCommentMutation.isPending}
+                          disabled={(!comment.trim() && pendingAttachments.length === 0) || addCommentMutation.isPending}
                         >
                           <Send className="mr-2 h-4 w-4" /> Enviar Mensagem
                         </Button>
                       </div>
                     </div>
                   )}
+
                 </CardContent>
               </Card>
             </TabsContent>

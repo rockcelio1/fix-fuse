@@ -2768,6 +2768,7 @@ export type Database = {
       }
       ticket_attachments: {
         Row: {
+          comment_id: string | null
           created_at: string
           file_name: string
           file_size: number | null
@@ -2779,6 +2780,7 @@ export type Database = {
           uploader_id: string
         }
         Insert: {
+          comment_id?: string | null
           created_at?: string
           file_name: string
           file_size?: number | null
@@ -2790,6 +2792,7 @@ export type Database = {
           uploader_id: string
         }
         Update: {
+          comment_id?: string | null
           created_at?: string
           file_name?: string
           file_size?: number | null
@@ -2801,6 +2804,13 @@ export type Database = {
           uploader_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "ticket_attachments_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ticket_attachments_ticket_id_fkey"
             columns: ["ticket_id"]
