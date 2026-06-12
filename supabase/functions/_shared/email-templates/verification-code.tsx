@@ -5,7 +5,7 @@ import { Signature } from './Signature.tsx'
 
 interface Props { siteName?: string; userName?: string; code?: string; type?: 'signup' | 'recovery' }
 
-export const VerificationCodeEmail = ({ siteName = 'FACOM Service Desk', userName = 'Usuário', code, type = 'signup' }: Props) => (
+export const VerificationCodeEmail = ({ siteName = 'Sistema de chamados FACOM', userName = 'Usuário', code, type = 'signup' }: Props) => (
   <Html lang="pt-BR">
     <Head>
       <meta name="color-scheme" content="light only" />

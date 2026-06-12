@@ -20,7 +20,7 @@ export const ReauthenticationEmail = ({ token, code }: ReauthEmailProps) => {
       <Body style={main}>
         <Container style={container}>
           <Heading style={h1}>Código de verificação</Heading>
-          <Text style={text}>Use o código abaixo para confirmar sua identidade no FACOM Service Desk.</Text>
+          <Text style={text}>Use o código abaixo para confirmar sua identidade no Sistema de chamados FACOM.</Text>
           <Section style={codeBox}>
             <Text style={codeStyle}>{value}</Text>
           </Section>

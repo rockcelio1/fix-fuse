@@ -152,7 +152,7 @@ export function HelpTutorial({ open, onOpenChange }: { open?: boolean; onOpenCha
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl font-bold">
               <PlayCircle className="h-6 w-6 text-primary" />
-              Bem-vindo ao FACOM Service Desk!
+              Bem-vindo ao Sistema de chamados FACOM!
             </DialogTitle>
             <DialogDescription className="text-base">
               Deseja fazer um tour rápido pelo sistema para aprender como usá-lo? É rapidinho!

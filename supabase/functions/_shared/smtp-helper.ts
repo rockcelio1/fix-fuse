@@ -38,7 +38,7 @@ export async function sendEmail({
 }: SendEmailOptions) {
   const senderDomain = "notify.chamado.facom.com.br";
   const fromEmail = `noreply@${senderDomain}`;
-  const siteName = "FACOM Service Desk";
+  const siteName = "Sistema de chamados FACOM";
   const from = `${siteName} <${fromEmail}>`;
   const finalTemplateName = template_name || context;
 

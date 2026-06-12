@@ -14,12 +14,12 @@ export const WelcomeEmail = ({
 }: WelcomeEmailProps) => (
   <Html lang="pt-BR">
     <Head />
-    <Preview>Bem-vindo ao FACOM Service Desk</Preview>
+    <Preview>Bem-vindo ao Sistema de chamados FACOM</Preview>
     <Body style={main}>
       <Container style={container}>
         <Text style={text}>Olá, {name}.</Text>
         <Text style={text}>Seu cadastro foi confirmado com sucesso.</Text>
-        <Text style={text}>Agora você já pode acessar o FACOM Service Desk para abrir chamados, acompanhar atendimentos e consultar a base de conhecimento.</Text>
+        <Text style={text}>Agora você já pode acessar o Sistema de chamados FACOM para abrir chamados, acompanhar atendimentos e consultar a base de conhecimento.</Text>
         <Signature />
       </Container>
     </Body>

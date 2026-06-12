@@ -33,12 +33,12 @@ export const TransactionalEmail = ({
   type = 'teste_envio',
   code
 }: Props) => {
-  let previewText = "Notificação - FACOM Service Desk";
+  let previewText = "Notificação - Sistema de chamados FACOM";
   let content = null;
 
   switch (type) {
     case 'confirmacao_cadastro':
-      previewText = "Código de confirmação - FACOM Service Desk";
+      previewText = "Código de confirmação - Sistema de chamados FACOM";
       content = (
         <>
           <Text style={text}>Olá, {name}.</Text>
@@ -52,17 +52,17 @@ export const TransactionalEmail = ({
       );
       break;
     case 'boas_vindas':
-      previewText = "Bem-vindo ao FACOM Service Desk";
+      previewText = "Bem-vindo ao Sistema de chamados FACOM";
       content = (
         <>
           <Text style={text}>Olá, {name}.</Text>
           <Text style={text}>Seu cadastro foi confirmado com sucesso.</Text>
-          <Text style={text}>Agora você já pode acessar o FACOM Service Desk para abrir chamados, acompanhar atendimentos e consultar a base de conhecimento.</Text>
+          <Text style={text}>Agora você já pode acessar o Sistema de chamados FACOM para abrir chamados, acompanhar atendimentos e consultar a base de conhecimento.</Text>
         </>
       );
       break;
     case 'recuperacao_senha':
-      previewText = "Recuperação de senha - FACOM Service Desk";
+      previewText = "Recuperação de senha - Sistema de chamados FACOM";
       content = (
         <>
           <Text style={text}>Olá, {name}.</Text>
@@ -77,11 +77,11 @@ export const TransactionalEmail = ({
       );
       break;
     case 'teste_envio':
-      previewText = "Teste de envio - FACOM Service Desk";
+      previewText = "Teste de envio - Sistema de chamados FACOM";
       content = (
         <>
           <Text style={text}>Olá.</Text>
-          <Text style={text}>Este é um e-mail de teste do FACOM Service Desk.</Text>
+          <Text style={text}>Este é um e-mail de teste do Sistema de chamados FACOM.</Text>
           <Text style={text}>Se você recebeu esta mensagem, o envio de e-mails pelo Lovable Emails está funcionando corretamente.</Text>
         </>
       );

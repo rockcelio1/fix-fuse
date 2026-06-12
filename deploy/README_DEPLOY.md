@@ -32,4 +32,4 @@ Este guia explica como instalar o sistema Chamados FACOM em um servidor Linux pr
 - Os backups são salvos na pasta `./backups`
 
 ---
-Desenvolvido para FACOM Service Desk.
+Desenvolvido para Sistema de chamados FACOM.

@@ -414,7 +414,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               message: "O técnico começou a atender o seu chamado.",
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
         });
@@ -580,7 +580,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               solution: resolution,
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
           
@@ -648,7 +648,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               techName: tech.full_name,
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
         });
@@ -701,7 +701,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               message: "Seu chamado foi reaberto e voltará para a fila de atendimento.",
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de reabertura:", err));
         });

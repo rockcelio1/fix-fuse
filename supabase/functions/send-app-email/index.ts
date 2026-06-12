@@ -123,7 +123,7 @@ serve(async (req) => {
           </div>
           <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Visualizar Chamado</a></p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #666;">FACOM Service Desk - Sistema de Chamados</p>
+          <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Sistema de Chamados</p>
         </div>
       `
     } else if (templateName === 'ticket-resolved') {
@@ -139,7 +139,7 @@ serve(async (req) => {
           <p><strong>Importante:</strong> Por favor, verifique se o problema foi efetivamente sanado.</p>
           <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px;">Avaliar e Confirmar Resolução</a></p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #666;">FACOM Service Desk - Por favor, não responda a este e-mail.</p>
+          <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Por favor, não responda a este e-mail.</p>
         </div>
       `
     }

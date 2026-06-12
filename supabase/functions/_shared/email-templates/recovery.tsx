@@ -23,7 +23,7 @@ export const RecoveryEmail = ({
       <meta name="color-scheme" content="light only" />
       <meta name="supported-color-schemes" content="light" />
     </Head>
-    <Preview>{hasCode ? `Código de recuperação: ${normalizedCode}` : 'Recuperação de senha - FACOM Service Desk'}</Preview>
+    <Preview>{hasCode ? `Código de recuperação: ${normalizedCode}` : 'Recuperação de senha - Sistema de chamados FACOM'}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Text style={text}>Olá, {name}.</Text>

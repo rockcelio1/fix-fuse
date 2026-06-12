@@ -167,7 +167,7 @@ export default function EditTicketPage() {
               message: `O chamado foi alterado pelo usuário ${user?.full_name || user?.email}.`,
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
-            fromName: "FACOM Service Desk",
+            fromName: "Sistema de chamados FACOM",
             fromEmail: "noreply@resend.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de alteração:", err));
         });
