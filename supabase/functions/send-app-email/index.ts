@@ -151,6 +151,20 @@ serve(async (req) => {
           <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Por favor, não responda a este e-mail.</p>
         </div>
       `
+    } else if (templateName === 'ticket-comment' || templateName === 'ticket-comment-to-admin' || templateName === 'ticket-comment-to-user') {
+      const who = payload.authorName || 'Usuário';
+      const ticketNum = payload.ticketNumber || payload.ticketId || '';
+      htmlContent = `
+        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
+          <h2 style="color: #004a8d;">Novo comentário no chamado #${ticketNum}</h2>
+          <p>Olá,</p>
+          <p><strong>${who}</strong> adicionou um novo comentário no chamado <strong>"${payload.title || ''}"</strong>.</p>
+          <div style="background-color: #f9f9f9; padding: 15px; border-left: 4px solid #004a8d; margin: 20px 0; white-space: pre-wrap;">${(payload.message || '').toString().replace(/</g,'&lt;')}</div>
+          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Abrir Chamado</a></p>
+          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM</p>
+        </div>
+      `
     }
 
     const res = await fetch('https://api.resend.com/emails', {
