@@ -364,9 +364,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
 
   const handleSendComment = () => {
-    if (!comment.trim()) return;
-    addCommentMutation.mutate(comment);
+    const hasText = comment.trim().length > 0;
+    const hasAttachments = pendingAttachments.length > 0;
+    if (!hasText && !hasAttachments) return;
+    // Permite enviar somente anexos (body recebe um marcador discreto)
+    const body = hasText ? comment : "[anexos]";
+    addCommentMutation.mutate(body);
   };
+
 
   const startServiceMutation = useMutation({
     mutationFn: async () => {
