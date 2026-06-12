@@ -30,6 +30,65 @@ const BLOCKED_EXT = new Set<string>([
   "img","iso","docm","xlsm","xlsb","xltm","dotm","jar","apk","app",
 ]);
 
+/**
+ * Extrai arquivos colados (clipboard) renomeando prints sem nome para
+ * `print_AAAAMMDD_HHMMSS.png`. Retorna array vazio se não houver arquivos.
+ */
+export function extractClipboardFiles(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  const items = data.items;
+  const files: File[] = [];
+  if (items) {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it.kind === "file") {
+        const f = it.getAsFile();
+        if (!f) continue;
+        if (!f.name || f.name === "image.png" || f.name === "") {
+          const ts = new Date();
+          const pad = (n: number) => String(n).padStart(2, "0");
+          const name = `print_${ts.getFullYear()}${pad(ts.getMonth() + 1)}${pad(ts.getDate())}_${pad(ts.getHours())}${pad(ts.getMinutes())}${pad(ts.getSeconds())}.png`;
+          files.push(new File([f], name, { type: f.type || "image/png" }));
+        } else {
+          files.push(f);
+        }
+      }
+    }
+  }
+  return files;
+}
+
+/**
+ * Aplica validação e adiciona arquivos a uma lista existente de anexos pendentes.
+ * Pode ser usado fora do componente (ex.: paste direto em um textarea).
+ */
+export function appendPendingAttachments(
+  current: PendingAttachment[],
+  files: File[],
+): { next: PendingAttachment[]; errors: string[]; added: number } {
+  const next = [...current];
+  const errors: string[] = [];
+  let added = 0;
+  for (const file of files) {
+    if (next.length >= MAX_FILES) { errors.push("Máximo de 10 arquivos por envio."); break; }
+    const ext = (file.name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1]) || "";
+    if (BLOCKED_EXT.has(ext)) { errors.push(`${file.name}: Formato não permitido por segurança.`); continue; }
+    if (!ALLOWED_EXT.has(ext) && !ALLOWED_MIME.has(file.type)) {
+      errors.push(`${file.name}: Formato não permitido. Utilize imagem, PDF, Word ou Excel.`); continue;
+    }
+    if (file.size > MAX_FILE_SIZE) { errors.push(`${file.name}: Acima de 10 MB.`); continue; }
+    if (next.some((a) => a.file.name === file.name && a.file.size === file.size)) continue;
+    const total = next.reduce((s, a) => s + a.file.size, 0) + file.size;
+    if (total > MAX_TOTAL_SIZE) { errors.push("Total acima de 50 MB por comentário."); break; }
+    const previewUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
+    next.push({ id: crypto.randomUUID(), file, previewUrl });
+    added++;
+  }
+  return { next, errors, added };
+}
+
+
+
 export const MAX_FILES = 10;
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 export const MAX_TOTAL_SIZE = 50 * 1024 * 1024; // 50 MB
