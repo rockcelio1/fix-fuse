@@ -75,11 +75,20 @@ serve(async (req) => {
     }
     // ===== END AUTH GUARD =====
 
-    const { to, subject, templateName, payload, fromName, fromEmail, provider } = await req.json()
+    const { to, cc, subject, templateName, payload, fromName, fromEmail, provider, idempotencyKey } = await req.json()
 
     if (!to || !subject) {
       throw new Error('Destinatário e assunto são obrigatórios')
     }
+
+    // Normaliza/dedup CC: aceita string ou array, remove o destinatário principal e duplicatas
+    const toLower = String(to).toLowerCase().trim()
+    const ccRaw: string[] = Array.isArray(cc) ? cc : (cc ? [cc] : [])
+    const ccList = Array.from(new Set(
+      ccRaw
+        .map((e) => String(e).toLowerCase().trim())
+        .filter((e) => e && e !== toLower && /.+@.+\..+/.test(e))
+    ))
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
 
@@ -186,7 +195,53 @@ serve(async (req) => {
           <p style="font-size:12px; color:#666;">Esta é uma mensagem automática do Sistema de chamados FACOM.</p>
         </div>
       `
+    } else if (templateName === 'ticket-evaluation') {
+      const esc = (s: any) => (s ?? '').toString().replace(/[&<>"']/g, (c: string) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] as string));
+      const stars = '★'.repeat(Number(payload.rating) || 0) + '☆'.repeat(Math.max(0, 5 - (Number(payload.rating) || 0)));
+      const resolved = payload.isResolved ? 'Sim' : 'Não';
+      const pending = payload.pendingReason ? `<div style="background:#fff3f3;padding:12px;border-left:4px solid #ef4444;margin:10px 0;white-space:pre-wrap;"><strong>Pendência relatada:</strong><br/>${esc(payload.pendingReason)}</div>` : '';
+      htmlContent = `
+        <div style="font-family: sans-serif; padding:20px; border:1px solid #eee; border-radius:8px; max-width:680px;">
+          <h2 style="color:#004a8d; margin:0 0 8px;">Avaliação registrada — Chamado #${esc(payload.ticketNumber)}</h2>
+          <p style="margin:4px 0;"><strong>Título:</strong> ${esc(payload.title)}</p>
+          <p style="margin:4px 0;"><strong>Solicitante:</strong> ${esc(payload.requesterName || '')}</p>
+          <p style="margin:4px 0;"><strong>Avaliação:</strong> <span style="color:#f5a623;font-size:18px;letter-spacing:2px;">${stars}</span> (${esc(payload.classification || '')})</p>
+          <p style="margin:4px 0;"><strong>Resolvido:</strong> ${resolved}</p>
+          ${pending}
+          <div style="background:#eef5ff;padding:15px;border-left:4px solid #004a8d;margin:10px 0;white-space:pre-wrap;"><strong>Comentário do solicitante:</strong><br/>${esc(payload.feedback || '')}</div>
+          <p><a href="${esc(payload.link)}" style="display:inline-block;padding:10px 20px;background:#004a8d;color:#fff;text-decoration:none;border-radius:5px;">Abrir chamado</a></p>
+          <hr style="border:none;border-top:1px solid #eee;margin:20px 0;"/>
+          <p style="font-size:12px;color:#666;">Mensagem automática do Sistema de chamados FACOM.</p>
+        </div>`
     }
+
+    // Idempotência: evita reenviar o mesmo e-mail (mesma chave + destinatário) em janela curta
+    if (idempotencyKey) {
+      const { data: dup } = await supabase
+        .from('email_send_logs')
+        .select('id')
+        .eq('recipient_email', toLower)
+        .eq('template_name', templateName)
+        .eq('context', idempotencyKey)
+        .eq('status', 'sent')
+        .gte('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())
+        .limit(1)
+        .maybeSingle()
+      if (dup?.id) {
+        return new Response(JSON.stringify({ skipped: true, reason: 'duplicate', id: dup.id }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200,
+        })
+      }
+    }
+
+    const resendBody: Record<string, any> = {
+      from: `${fromName} <${fromEmail}>`,
+      to: [to],
+      subject: subject,
+      html: htmlContent,
+    }
+    if (ccList.length > 0) resendBody.cc = ccList
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -194,12 +249,7 @@ serve(async (req) => {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${finalApiKey}`,
       },
-      body: JSON.stringify({
-        from: `${fromName} <${fromEmail}>`,
-        to: [to],
-        subject: subject,
-        html: htmlContent,
-      }),
+      body: JSON.stringify(resendBody),
     })
 
     const resData = await res.json()
@@ -207,8 +257,8 @@ serve(async (req) => {
     try {
       await supabase.from('email_send_logs').insert({
         provider: provider || 'resend',
-        recipient_email: to,
-        email_to: to,
+        recipient_email: toLower,
+        email_to: ccList.length > 0 ? `${to}; cc: ${ccList.join(', ')}` : to,
         from_email: fromEmail,
         subject: subject,
         template_name: templateName,
@@ -217,6 +267,7 @@ serve(async (req) => {
         error_message: res.ok ? null : JSON.stringify(resData),
         sent_at: res.ok ? new Date().toISOString() : null,
         related_user_id: callerUserId,
+        context: idempotencyKey || null,
       })
     } catch (logError) {
       console.error('Erro ao gravar log:', logError)
