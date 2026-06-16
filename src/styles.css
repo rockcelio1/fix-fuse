@@ -554,3 +554,6 @@
   z-index: -1;
 }
 
+#lovable-badge {
+  display: none !important;
+}
