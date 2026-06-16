@@ -329,7 +329,7 @@ export default function AdminHealthAndBackupPage() {
           </CardHeader>
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/email-logs"}>
+              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/email/fila"}>
                 <div className="flex items-center gap-3">
                   <Mail className="h-5 w-5 text-muted-foreground" />
                   <span className="font-bold">Logs de E-mail</span>
