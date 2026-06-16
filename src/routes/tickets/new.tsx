@@ -72,11 +72,11 @@ const ticketSchema = z.object({
   job_title: z.string().trim().min(2, "Informe o cargo exercido"),
   ddd: z
     .string()
-    .regex(/^\d{2}$/, "DDD deve ter 2 dígitos")
-    .default("27"),
+    .regex(/^\d{2}$/, "DDD deve ter 2 dígitos"),
   phone: z
     .string()
     .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx"),
+
 
   patrimony: z
     .string()
