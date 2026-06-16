@@ -43,7 +43,7 @@ export default function EmailSettingsPage() {
   const [smtpHost, setSmtpHost] = useState("");
   const [smtpPort, setSmtpPort] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [provider, setProvider] = useState("lovable");
+  const [provider, setProvider] = useState("resend");
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
 
   const [dnsStatus, setDnsStatus] = useState({
@@ -95,7 +95,7 @@ export default function EmailSettingsPage() {
         const host = data.find(s => s.key_name === "smtp_host")?.key_value || "";
         const port = data.find(s => s.key_name === "smtp_port")?.key_value || "";
         const key = data.find(s => s.key_name === "api_key")?.key_value || "";
-        const activeProvider = data.find(s => s.key_name === "active_provider")?.key_value || "lovable";
+        const activeProvider = data.find(s => s.key_name === "active_provider")?.key_value || "resend";
 
         setSmtpHost(host);
         setSmtpPort(port);
@@ -265,11 +265,11 @@ export default function EmailSettingsPage() {
         <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configuração de e-mail</h1>
         <Button 
           variant="outline" 
-          onClick={() => navigate("/email/fila")}
+          onClick={() => navigate("/admin/email-logs")}
           className="font-bold"
         >
           <History className="w-4 h-4 mr-2" />
-          Ver fila de e-mails
+          Ver Logs de Envio
         </Button>
       </div>
       
@@ -286,8 +286,8 @@ export default function EmailSettingsPage() {
               </Badge>
             </div>
             <CardDescription className="space-y-2">
-              <p>Domínio verificado: <strong>notify.chamado.facom.com.br</strong></p>
-              <p>Remetente padrão: <strong>Sistema de chamados FACOM &lt;noreply@notify.chamado.facom.com.br&gt;</strong></p>
+              <p>Domínio verificado: <strong>resend.chamado.facom.com.br</strong></p>
+              <p>Remetente padrão: <strong>Sistema de chamados FACOM &lt;noreply@resend.chamado.facom.com.br&gt;</strong></p>
               <Alert className="bg-amber-50 border-amber-200 mt-2 py-2">
                 <AlertTriangle className="h-4 w-4 text-amber-600" />
                 <AlertDescription className="text-[11px] text-amber-700 font-medium">
@@ -324,7 +324,7 @@ export default function EmailSettingsPage() {
               
               <div className="space-y-2">
                 <DnsItem 
-                  label="Registro DNS (notify.chamado.facom.com.br)" 
+                  label="Registro DNS (resend.chamado.facom.com.br)" 
                   status={dnsStatus.txt_verification} 
                   loading={dnsStatus.loading || isCheckingDns} 
                   expected="lovable_email_verify=..."
@@ -394,7 +394,7 @@ export default function EmailSettingsPage() {
                         {diagnostics.lastError.error_message?.includes('sender_domain_mismatch') && (
                           <div className="mt-2 p-2 bg-amber-500/10 border border-amber-500/20 rounded text-amber-600 font-bold">
                             ALERTA: O domínio do remetente não corresponde ao domínio configurado no Lovable Emails. 
-                            Use noreply@notify.chamado.facom.com.br.
+                            Use noreply@resend.chamado.facom.com.br.
                           </div>
                         )}
                       </div>
@@ -451,11 +451,11 @@ export default function EmailSettingsPage() {
             <Button 
               variant="ghost" 
               size="sm" 
-               onClick={() => navigate("/email/fila")}
+              onClick={() => navigate("/admin/email-logs")}
               className="w-full text-[10px] h-auto py-1"
             >
               <ExternalLink className="w-3 h-3 mr-1" />
-               Ver fila detalhada de e-mails
+              Ver logs detalhados do sistema
             </Button>
           </CardContent>
         </Card>
@@ -573,7 +573,7 @@ export default function EmailSettingsPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Provedor Atual:</span>
-                    <span className="font-bold">Lovable Emails</span>
+                    <span className="font-bold">Resend</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Ambiente:</span>

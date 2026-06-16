@@ -264,7 +264,7 @@ function Layout() {
                   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
                   { key: "chamados", label: "Chamados", icon: Ticket, to: "/chamados" },
                   { key: "avaliacoes", label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { key: "email", label: "E-mail", icon: Mail, to: "/email/fila", adminOnly: true },
+                  { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { key: "saude_db", label: "Saúde do Banco", icon: Database, to: "/admin/database-health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
@@ -460,8 +460,7 @@ const App = () => (
             <Route path="/status" element={<StatusPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/email" element={<EmailSettingsPage />} />
-            <Route path="/email/fila" element={<EmailLogsPage />} />
-            <Route path="/admin/email-logs" element={<Navigate to="/email/fila" replace />} />
+            <Route path="/admin/email-logs" element={<EmailLogsPage />} />
             <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
             <Route path="/admin/health" element={<HealthAndBackupPage />} />
             <Route path="/admin/database-health" element={<DatabaseHealthPage />} />

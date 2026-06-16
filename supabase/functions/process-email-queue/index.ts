@@ -52,66 +52,6 @@ function parseJwtClaims(token: string): Record<string, unknown> | null {
   }
 }
 
-function toStringOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value.trim() : null
-}
-
-async function getOrCreateUnsubscribeToken(
-  supabase: ReturnType<typeof createClient>,
-  email: unknown
-): Promise<string | null> {
-  const normalizedEmail = toStringOrNull(email)?.toLowerCase()
-  if (!normalizedEmail) return null
-
-  const { data: existing, error: readError } = await supabase
-    .from('email_unsubscribe_tokens')
-    .select('token')
-    .eq('email', normalizedEmail)
-    .maybeSingle()
-
-  if (readError) {
-    console.error('Failed to read unsubscribe token', { email: normalizedEmail, error: readError })
-  }
-  if (existing?.token) return existing.token
-
-  const token = crypto.randomUUID()
-  const { error: upsertError } = await supabase
-    .from('email_unsubscribe_tokens')
-    .upsert({ email: normalizedEmail, token }, { onConflict: 'email' })
-
-  if (upsertError) {
-    console.error('Failed to create unsubscribe token', { email: normalizedEmail, error: upsertError })
-    return null
-  }
-
-  return token
-}
-
-async function updateEmailSendLogs(
-  supabase: ReturnType<typeof createClient>,
-  payload: Record<string, unknown>,
-  status: 'sent' | 'failed' | 'dlq' | 'rate_limited',
-  errorMessage?: string
-): Promise<void> {
-  const messageId = toStringOrNull(payload.message_id)
-  if (!messageId) return
-
-  const updatePayload: Record<string, unknown> = {
-    status,
-    error_message: errorMessage ? errorMessage.slice(0, 1000) : null,
-  }
-  if (status === 'sent') updatePayload.sent_at = new Date().toISOString()
-
-  const { error } = await supabase
-    .from('email_send_logs')
-    .update(updatePayload)
-    .eq('message_id', messageId)
-
-  if (error) {
-    console.error('Failed to update operational email log', { message_id: messageId, status, error })
-  }
-}
-
 // Move a message to the dead letter queue and log the reason.
 async function moveToDlq(
   supabase: ReturnType<typeof createClient>,
@@ -127,7 +67,6 @@ async function moveToDlq(
     status: 'dlq',
     error_message: reason,
   })
-  await updateEmailSendLogs(supabase, payload, 'dlq', reason)
   const { error } = await supabase.rpc('move_to_dlq', {
     source_queue: queue,
     dlq_name: `${queue}_dlq`,
@@ -310,9 +249,6 @@ Deno.serve(async (req) => {
       }
 
       try {
-        const unsubscribeToken =
-          toStringOrNull(payload.unsubscribe_token) ??
-          await getOrCreateUnsubscribeToken(supabase, payload.to)
         const textFallback =
           (typeof payload.text === 'string' && payload.text.trim()) ||
           (typeof payload.html === 'string'
@@ -344,7 +280,7 @@ Deno.serve(async (req) => {
             purpose: payload.purpose,
             label: payload.label,
             idempotency_key: payload.idempotency_key,
-            unsubscribe_token: unsubscribeToken ?? payload.unsubscribe_token,
+            unsubscribe_token: payload.unsubscribe_token,
             message_id: payload.message_id,
           },
           { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
@@ -357,7 +293,6 @@ Deno.serve(async (req) => {
           recipient_email: payload.to,
           status: 'sent',
         })
-        await updateEmailSendLogs(supabase, payload, 'sent')
 
         // Delete from queue
         const { error: delError } = await supabase.rpc('delete_email', {
@@ -386,7 +321,6 @@ Deno.serve(async (req) => {
             status: 'rate_limited',
             error_message: errorMsg.slice(0, 1000),
           })
-          await updateEmailSendLogs(supabase, payload, 'rate_limited', errorMsg)
 
           const retryAfterSecs = getRetryAfterSeconds(error)
           await supabase
@@ -424,7 +358,6 @@ Deno.serve(async (req) => {
           status: 'failed',
           error_message: errorMsg.slice(0, 1000),
         })
-        await updateEmailSendLogs(supabase, payload, 'failed', errorMsg)
         if (payload?.message_id && typeof payload.message_id === 'string') {
           failedAttemptsByMessageId.set(payload.message_id, failedAttempts + 1)
         }

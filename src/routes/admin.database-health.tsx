@@ -1130,7 +1130,7 @@ export default function DatabaseHealthPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-black text-destructive">{pendencies.failedEmails.length}</div>
-                <Button variant="link" size="sm" className="p-0 h-auto text-xs" onClick={() => navigate("/email/fila")}>Ver logs</Button>
+                <Button variant="link" size="sm" className="p-0 h-auto text-xs" onClick={() => navigate("/admin/email-logs")}>Ver logs</Button>
               </CardContent>
             </Card>
             <Card className="glass-card">
