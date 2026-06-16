@@ -70,9 +70,14 @@ const ticketSchema = z.object({
       "Informe pelo menos nome e sobrenome",
     ),
   job_title: z.string().trim().min(2, "Informe o cargo exercido"),
+  ddd: z
+    .string()
+    .regex(/^\d{2}$/, "DDD deve ter 2 dígitos"),
   phone: z
     .string()
-    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx (DDD 27 já incluso)"),
+    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx"),
+
+
   patrimony: z
     .string()
     .regex(
@@ -250,7 +255,7 @@ export default function NewTicketPage() {
     const payload = {
       full_name: v.full_name,
       job_title: v.job_title,
-      phone: v.phone ? `(27) ${v.phone}` : null,
+      phone: v.phone ? `(${v.ddd || "27"}) ${v.phone}` : null,
       patrimony: v.patrimony,
       location_unit: v.location_unit,
     };
@@ -302,7 +307,9 @@ export default function NewTicketPage() {
       location: "",
       full_name: "",
       job_title: "",
+      ddd: "27",
       phone: "",
+
       patrimony: "",
       location_unit: undefined as any,
     },
@@ -556,7 +563,7 @@ export default function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      const phoneFull = `(27) ${values.phone}`;
+      const phoneFull = `(${values.ddd || "27"}) ${values.phone}`;
       const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
       // Garante um client_request_id para esta tentativa de submissão
@@ -810,7 +817,7 @@ export default function NewTicketPage() {
             <div className="space-y-2 text-sm bg-muted/40 rounded-md p-3 max-h-64 overflow-auto">
               <p><b>Título:</b> {pendingValues.title}</p>
               <p><b>Solicitante:</b> {pendingValues.full_name} — {pendingValues.job_title}</p>
-              <p><b>Telefone:</b> (27) {pendingValues.phone}</p>
+              <p><b>Telefone:</b> ({pendingValues.ddd || "27"}) {pendingValues.phone}</p>
               <p><b>Patrimônio:</b> {pendingValues.patrimony}</p>
               <p><b>Unidade:</b> {pendingValues.location_unit === "vale" ? "Vale" : "Sede"}</p>
               <p><b>Urgência:</b> {pendingValues.urgency} | <b>Impacto:</b> {pendingValues.impact}</p>
@@ -1214,8 +1221,22 @@ export default function NewTicketPage() {
                                     "border-destructive ring-2 ring-destructive/50 animate-pulse",
                                 )}
                               >
-                                <span className="px-3 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
-                                  (27)
+                                <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
+                                  (
+                                </span>
+                                <input
+                                  inputMode="numeric"
+                                  aria-label="DDD"
+                                  maxLength={2}
+                                  value={form.watch("ddd") || ""}
+                                  onChange={(e) => {
+                                    const d = e.target.value.replace(/\D/g, "").slice(0, 2);
+                                    form.setValue("ddd", d, { shouldValidate: true, shouldDirty: true });
+                                  }}
+                                  className="w-10 bg-transparent px-1 py-2 text-sm font-semibold text-center outline-none border-r border-input"
+                                />
+                                <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
+                                  )
                                 </span>
                                 <input
                                   id="field-phone"
@@ -1236,8 +1257,9 @@ export default function NewTicketPage() {
                               </div>
                             </FormControl>
                             <FormDescription className="text-[10px] uppercase opacity-60">
-                              O DDD (27) já está preenchido. Digite no padrão xxxxx-xxxx.
+                              O DDD vem preenchido como 27. Você pode alterá-lo se necessário.
                             </FormDescription>
+
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1482,14 +1504,32 @@ export default function NewTicketPage() {
                     <FormField
                       control={form.control}
                       name="problem_description"
-                      render={({ field, fieldState }) => (
+                      render={({ field, fieldState }) => {
+                        const wordCount = (field.value || "").trim().split(/\s+/).filter((w) => w.length > 0).length;
+                        const pct = Math.min(100, (wordCount / 10) * 100);
+                        const ok = wordCount >= 10;
+                        return (
                         <FormItem>
                           <FormLabel className="text-xs font-bold uppercase text-primary">
                             Relate o problema ou sugestão
                           </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 10 palavras para um relato detalhado.
+                            Informe pelo menos 10 palavras descrevendo o problema.
                           </FormDescription>
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className={cn(
+                                  "h-full transition-all duration-300",
+                                  ok ? "bg-emerald-500" : "bg-primary/60",
+                                )}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className={cn("text-[11px] font-mono tabular-nums font-bold", ok ? "text-emerald-600" : "text-muted-foreground")}>
+                              {Math.min(wordCount, 10)}/10 palavras
+                            </span>
+                          </div>
                           <FormControl>
                             <Textarea
                               {...field}
@@ -1503,26 +1543,56 @@ export default function NewTicketPage() {
                           </FormControl>
                           <FormMessage />
                         </FormItem>
-                      )}
+                        );
+                      }}
                     />
+
 
                   </CardContent>
                 </Card>
 
                 {/* ANEXOS */}
-                <Card className="glass-card border-none shadow-xl">
+                <Card
+                  className="glass-card border-none shadow-xl"
+                  tabIndex={0}
+                  onPaste={(e) => {
+                    const items = Array.from(e.clipboardData?.items || []);
+                    const imageFiles: File[] = [];
+                    for (const it of items) {
+                      if (it.kind === "file" && it.type.startsWith("image/")) {
+                        const f = it.getAsFile();
+                        if (f) {
+                          // Renomeia print sem nome para evitar colisão
+                          const ext = (f.type.split("/")[1] || "png").toLowerCase();
+                          imageFiles.push(new File([f], f.name || `print-${Date.now()}.${ext}`, { type: f.type }));
+                        }
+                      }
+                    }
+                    if (imageFiles.length === 0) return;
+                    e.preventDefault();
+                    const tooBig = imageFiles.filter((f) => f.size > 5 * 1024 * 1024);
+                    if (tooBig.length) toast.error("Print acima de 5 MB ignorado.");
+                    const ok = imageFiles.filter((f) => f.size <= 5 * 1024 * 1024);
+                    if (ok.length) {
+                      setAttachments((prev) => [...prev, ...ok]);
+                      toast.success(`${ok.length} print(s) colado(s) com sucesso. Veja a miniatura abaixo.`);
+                    }
+                  }}
+                >
                   <CardHeader>
                     <CardTitle className="text-xl font-bold flex items-center gap-3">
                       <Paperclip className="h-6 w-6 text-primary" /> Anexos (opcional)
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
+
                     <label
                       htmlFor="attachments-input"
                       className="flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 transition px-4 py-6 text-sm font-medium"
                     >
                       <Paperclip className="h-4 w-4" />
-                      Clique para anexar arquivos (até 5 MB cada)
+                      Clique para anexar arquivos ou cole um print com Ctrl+V (até 5 MB cada)
+
                     </label>
                     <input
                       id="attachments-input"
