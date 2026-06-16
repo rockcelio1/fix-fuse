@@ -75,11 +75,20 @@ serve(async (req) => {
     }
     // ===== END AUTH GUARD =====
 
-    const { to, subject, templateName, payload, fromName, fromEmail, provider } = await req.json()
+    const { to, cc, subject, templateName, payload, fromName, fromEmail, provider, idempotencyKey } = await req.json()
 
     if (!to || !subject) {
       throw new Error('Destinatário e assunto são obrigatórios')
     }
+
+    // Normaliza/dedup CC: aceita string ou array, remove o destinatário principal e duplicatas
+    const toLower = String(to).toLowerCase().trim()
+    const ccRaw: string[] = Array.isArray(cc) ? cc : (cc ? [cc] : [])
+    const ccList = Array.from(new Set(
+      ccRaw
+        .map((e) => String(e).toLowerCase().trim())
+        .filter((e) => e && e !== toLower && /.+@.+\..+/.test(e))
+    ))
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
 
