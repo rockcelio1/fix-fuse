@@ -40,6 +40,7 @@ import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
 import { JarvisIcon } from "@/components/JarvisIcon";
+import { BrasiliaClock } from "@/components/BrasiliaClock";
 
 export default function DashboardComponent() {
   const { welcomeSettings } = useSystemSettings();
@@ -265,6 +266,7 @@ const item = {
           <p className="text-muted-foreground font-medium mt-1">Seja bem-vindo à sua central de chamados FACOM.</p>
         </div>
         <div className="flex items-center gap-4">
+          <BrasiliaClock />
           <HelpTooltip elementKey="monitor-btn">
             <Button variant="outline" className="h-12 px-6 rounded-xl glass-card border-primary/20 hover:bg-primary/5" onClick={() => navigate("/chamados")}>
               Meus Atendimentos
