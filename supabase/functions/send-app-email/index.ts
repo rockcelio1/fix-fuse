@@ -152,17 +152,38 @@ serve(async (req) => {
         </div>
       `
     } else if (templateName === 'ticket-comment' || templateName === 'ticket-comment-to-admin' || templateName === 'ticket-comment-to-user') {
-      const who = payload.authorName || 'Usuário';
-      const ticketNum = payload.ticketNumber || payload.ticketId || '';
+      const escape = (s: any) => (s ?? '').toString().replace(/[&<>"']/g, (c: string) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] as string));
+      const who = escape(payload.authorName || 'Usuário');
+      const ticketNum = escape(payload.ticketNumber || payload.ticketId || '');
+      const status = escape(payload.status || '');
+      const priority = escape(payload.priority || '');
+      const requester = escape(payload.requesterName || '');
+      const fmtDate = (d: any) => {
+        if (!d) return '';
+        try { return new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }); } catch { return String(d); }
+      };
+      const history = Array.isArray(payload.history) ? payload.history : [];
+      const historyHtml = history.length
+        ? history.map((h: any) => `
+            <div style="border-bottom:1px solid #eee; padding:10px 0;">
+              <div style="font-size:12px;color:#666;">${fmtDate(h.createdAt)} • <strong>${escape(h.authorName || 'Usuário')}</strong>${h.role ? ' (' + escape(h.role) + ')' : ''}</div>
+              <div style="white-space:pre-wrap; margin-top:4px;">${escape(h.body || '')}</div>
+            </div>`).join('')
+        : '<p style="color:#888;font-size:12px;">Sem comentários anteriores.</p>';
       htmlContent = `
-        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-          <h2 style="color: #004a8d;">Novo comentário no chamado #${ticketNum}</h2>
-          <p>Olá,</p>
-          <p><strong>${who}</strong> adicionou um novo comentário no chamado <strong>"${payload.title || ''}"</strong>.</p>
-          <div style="background-color: #f9f9f9; padding: 15px; border-left: 4px solid #004a8d; margin: 20px 0; white-space: pre-wrap;">${(payload.message || '').toString().replace(/</g,'&lt;')}</div>
-          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Abrir Chamado</a></p>
-          <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM</p>
+        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px; max-width:680px;">
+          <h2 style="color: #004a8d; margin:0 0 8px;">Novo comentário no chamado #${ticketNum}</h2>
+          <p style="margin:4px 0;"><strong>Título:</strong> ${escape(payload.title || '')}</p>
+          ${status ? `<p style="margin:4px 0;"><strong>Status:</strong> ${status}</p>` : ''}
+          ${priority ? `<p style="margin:4px 0;"><strong>Prioridade:</strong> ${priority}</p>` : ''}
+          ${requester ? `<p style="margin:4px 0;"><strong>Solicitante:</strong> ${requester}</p>` : ''}
+          <p style="margin:12px 0 4px;"><strong>${who}</strong> adicionou um novo comentário:</p>
+          <div style="background-color:#eef5ff; padding:15px; border-left:4px solid #004a8d; margin:8px 0 20px; white-space:pre-wrap;">${escape(payload.message || '')}</div>
+          <p><a href="${escape(payload.link)}" style="display:inline-block; padding:10px 20px; background-color:#004a8d; color:white; text-decoration:none; border-radius:5px;">Abrir chamado</a></p>
+          <h3 style="margin-top:24px; color:#004a8d; font-size:16px;">Histórico de comentários</h3>
+          <div style="background:#fafafa; padding:10px 14px; border-radius:6px;">${historyHtml}</div>
+          <hr style="border:none; border-top:1px solid #eee; margin:20px 0;" />
+          <p style="font-size:12px; color:#666;">Esta é uma mensagem automática do Sistema de chamados FACOM.</p>
         </div>
       `
     }

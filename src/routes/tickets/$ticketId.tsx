@@ -359,25 +359,59 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       try {
         if (ticket && user) {
           const isAuthorRequester = user.id === ticket.user_id;
-          const recipientEmail = isAuthorRequester
-            ? "cpd@facom.com.br"
-            : (ticket.requester?.email || null);
-          if (recipientEmail) {
+          const ADMIN_EMAIL = "cpd@facom.com.br";
+          const requesterEmail = ticket.requester?.email || null;
+          const technicianEmail = (ticket as any).technician?.email || null;
+
+          // Monta lista de destinatários (titular sempre incluso; admin se autor for titular; técnico se atribuído)
+          const recipients = new Set<string>();
+          if (requesterEmail) recipients.add(requesterEmail.toLowerCase());
+          if (isAuthorRequester) recipients.add(ADMIN_EMAIL.toLowerCase());
+          if (technicianEmail) recipients.add(technicianEmail.toLowerCase());
+
+          // Histórico cronológico (comentários antigos + o novo)
+          const historyPayload = [
+            ...((comments || []).map((c: any) => ({
+              createdAt: c.created_at,
+              authorName: c.author?.full_name || c.author?.email || "Usuário",
+              role: c.author?.role || "",
+              body: c.body || "",
+            }))),
+            {
+              createdAt: new Date().toISOString(),
+              authorName: user.full_name || user.email,
+              role: (user as any).role || "",
+              body: res?.body || "",
+            },
+          ];
+
+          if (recipients.size > 0) {
             import("@/services/appEmailService").then(({ appEmailService }) => {
-              appEmailService.send({
-                to: recipientEmail,
-                subject: `[Comentário Chamado] #${ticket.ticket_number} - ${ticket.title}`,
-                templateName: isAuthorRequester ? "ticket-comment-to-admin" : "ticket-comment-to-user",
-                payload: {
-                  ticketNumber: ticket.ticket_number,
-                  title: ticket.title,
-                  authorName: user.full_name || user.email,
-                  message: res?.body || "",
-                  link: `${window.location.origin}/chamados/${ticket.id}`,
-                },
-                fromName: "Sistema de chamados FACOM",
-                fromEmail: "noreply@resend.chamado.facom.com.br",
-              }).catch((err) => console.error("Erro no envio do e-mail de comentário:", err));
+              const basePayload = {
+                ticketNumber: ticket.ticket_number,
+                title: ticket.title,
+                status: ticket.status,
+                priority: ticket.priority,
+                requesterName: ticket.requester?.full_name || ticket.requester?.email || "",
+                authorName: user.full_name || user.email,
+                message: res?.body || "",
+                history: historyPayload,
+                link: `${window.location.origin}/chamados/${ticket.id}`,
+              };
+              const subject = `[Chamados FACOM] Novo comentário no chamado #${ticket.ticket_number}`;
+              recipients.forEach((recipient) => {
+                const templateName = recipient === ADMIN_EMAIL.toLowerCase()
+                  ? "ticket-comment-to-admin"
+                  : "ticket-comment-to-user";
+                appEmailService.send({
+                  to: recipient,
+                  subject,
+                  templateName,
+                  payload: basePayload,
+                  fromName: "Sistema de chamados FACOM",
+                  fromEmail: "noreply@resend.chamado.facom.com.br",
+                }).catch((err) => console.error("Erro no envio do e-mail de comentário:", err));
+              });
             });
           }
         }
