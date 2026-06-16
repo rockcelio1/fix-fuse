@@ -102,12 +102,53 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         });
         toast.info("O chamado está sendo reaberto...");
       }
-      
+
+      // E-mail de avaliação (item 2) — best-effort, não bloqueia o sucesso da avaliação
+      (async () => {
+        try {
+          const { data: t } = await supabase
+            .from("tickets")
+            .select("id, ticket_number, title, user_id, assigned_to, requester:user_id(email, full_name), technician:assigned_to(email, full_name)")
+            .eq("id", ticketId)
+            .maybeSingle();
+          if (!t) return;
+          const ADMIN_EMAIL = "cpd@facom.com.br";
+          const requesterEmail = ((t as any).requester?.email || "").toLowerCase();
+          const technicianEmail = ((t as any).technician?.email || "").toLowerCase();
+          const involved = Array.from(new Set(
+            [technicianEmail, ADMIN_EMAIL.toLowerCase(), requesterEmail].filter(Boolean)
+          ));
+          if (involved.length === 0) return;
+          const [primary, ...rest] = involved;
+          const { appEmailService } = await import("@/services/appEmailService");
+          await appEmailService.send({
+            to: primary,
+            cc: rest,
+            subject: `[Chamados FACOM] Avaliação recebida — Chamado #${(t as any).ticket_number}`,
+            templateName: "ticket-evaluation",
+            payload: {
+              ticketNumber: (t as any).ticket_number,
+              title: (t as any).title,
+              requesterName: (t as any).requester?.full_name || (t as any).requester?.email || "",
+              rating,
+              classification,
+              isResolved: isResolved === "sim",
+              pendingReason: isResolved === "nao" ? pendingReason : "",
+              feedback,
+              link: `${window.location.origin}/chamados/${ticketId}`,
+            },
+            idempotencyKey: `evaluation:${ticketId}`,
+          });
+        } catch (mailErr) {
+          console.warn("[evaluation] envio de e-mail falhou:", mailErr);
+        }
+      })();
+
       // Notificar navegador (disparar e esquecer para evitar bloqueio por permissão)
       browserNotifications.notify("Avaliação Recebida", "Sua avaliação foi enviada com sucesso. Obrigado!").catch(() => {});
-      
+
       toast.success("Obrigado pela sua avaliação!");
-      
+
       // Pequeno delay para o usuário ver o feedback antes de fechar
       setTimeout(() => {
         onSuccess();
