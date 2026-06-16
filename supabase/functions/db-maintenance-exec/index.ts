@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
 
       // 3) Atualiza progresso (UI em tempo real)
       if (body?.run_id && typeof body.run_id === "string") {
-        await supabase.rpc("noop").catch(() => undefined); // no-op safe-call
+        try { await supabase.rpc("noop"); } catch { /* no-op safe-call */ }
         const { data: currentRun } = await supabase
           .from("database_maintenance_runs")
           .select("report_json")
