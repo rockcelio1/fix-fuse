@@ -1200,9 +1200,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                       />
                       <div className="flex justify-end gap-2">
                         {isTechnician &&
-                          ticket.status !== 'fechado' &&
-                          ticket.status !== 'resolvido' &&
-                          ticket.status !== 'cancelado' && (
+                          !(['fechado', 'resolvido', 'cancelado'] as string[]).includes(ticket.status as string) && (
                             <Button
                               variant="outline"
                               onClick={() => setIsCloseDialogOpen(true)}
@@ -1211,6 +1209,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                               Fechar chamado
                             </Button>
                           )}
+
                         <Button 
                           onClick={handleSendComment} 
                           disabled={(!comment.trim() && pendingAttachments.length === 0) || addCommentMutation.isPending}
