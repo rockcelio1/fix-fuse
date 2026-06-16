@@ -1541,8 +1541,12 @@ export default function NewTicketPage() {
                               )}
                             />
                           </FormControl>
-
+                          <FormMessage />
+                        </FormItem>
+                        );
+                      }}
                     />
+
 
                   </CardContent>
                 </Card>
