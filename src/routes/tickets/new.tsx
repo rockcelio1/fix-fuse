@@ -1552,13 +1552,40 @@ export default function NewTicketPage() {
                 </Card>
 
                 {/* ANEXOS */}
-                <Card className="glass-card border-none shadow-xl">
+                <Card
+                  className="glass-card border-none shadow-xl"
+                  tabIndex={0}
+                  onPaste={(e) => {
+                    const items = Array.from(e.clipboardData?.items || []);
+                    const imageFiles: File[] = [];
+                    for (const it of items) {
+                      if (it.kind === "file" && it.type.startsWith("image/")) {
+                        const f = it.getAsFile();
+                        if (f) {
+                          // Renomeia print sem nome para evitar colisão
+                          const ext = (f.type.split("/")[1] || "png").toLowerCase();
+                          imageFiles.push(new File([f], f.name || `print-${Date.now()}.${ext}`, { type: f.type }));
+                        }
+                      }
+                    }
+                    if (imageFiles.length === 0) return;
+                    e.preventDefault();
+                    const tooBig = imageFiles.filter((f) => f.size > 5 * 1024 * 1024);
+                    if (tooBig.length) toast.error("Print acima de 5 MB ignorado.");
+                    const ok = imageFiles.filter((f) => f.size <= 5 * 1024 * 1024);
+                    if (ok.length) {
+                      setAttachments((prev) => [...prev, ...ok]);
+                      toast.success(`${ok.length} print(s) colado(s) com sucesso. Veja a miniatura abaixo.`);
+                    }
+                  }}
+                >
                   <CardHeader>
                     <CardTitle className="text-xl font-bold flex items-center gap-3">
                       <Paperclip className="h-6 w-6 text-primary" /> Anexos (opcional)
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
+
                     <label
                       htmlFor="attachments-input"
                       className="flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 transition px-4 py-6 text-sm font-medium"
