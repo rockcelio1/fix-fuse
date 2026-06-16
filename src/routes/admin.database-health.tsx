@@ -438,7 +438,12 @@ export default function DatabaseHealthPage() {
       const vacuumed: any[] = [];
       const warnings: string[] = [];
 
+      let forbiddenAbort = false;
       for (const t of tables) {
+        if (forbiddenAbort) {
+          warnings.push(`${t}: ignorada — execução interrompida após permissão negada (vacuum_table forbidden).`);
+          continue;
+        }
         try {
           if (mode === "analyze") {
             const { data, error } = await supabase.rpc("db_maint_analyze_table", { p_table: t });
@@ -455,9 +460,20 @@ export default function DatabaseHealthPage() {
             );
             const { data, error } = (await Promise.race([invokePromise, timeoutPromise])) as any;
             const structured = (data as any) ?? {};
+            const errMsg = (error?.message ?? structured?.error ?? "").toString();
+            const isForbidden =
+              structured?.error === "missing_grants" ||
+              structured?.error === "forbidden" ||
+              /403|forbidden|missing_grants/i.test(errMsg);
             if (error || structured?.error) {
               const { title, description } = classifyError(error, structured);
               warnings.push(`${t}: ${title} — ${description}`);
+              if (isForbidden) {
+                forbiddenAbort = true;
+                toast.error("VACUUM bloqueado", {
+                  description: "Permissão negada (vacuum_table forbidden). Execução interrompida para evitar loop. Contate o administrador.",
+                });
+              }
               continue;
             }
             vacuumed.push(structured);
@@ -467,6 +483,7 @@ export default function DatabaseHealthPage() {
           warnings.push(`${t}: ${title} — ${description}`);
         }
       }
+
 
 
 
