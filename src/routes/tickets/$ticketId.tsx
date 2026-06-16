@@ -1198,7 +1198,18 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                         onChange={setPendingAttachments}
                         uploading={addCommentMutation.isPending}
                       />
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
+                        {isTechnician &&
+                          !(['fechado', 'resolvido', 'cancelado'] as string[]).includes(ticket.status as string) && (
+                            <Button
+                              variant="outline"
+                              onClick={() => setIsCloseDialogOpen(true)}
+                              disabled={addCommentMutation.isPending}
+                            >
+                              Fechar chamado
+                            </Button>
+                          )}
+
                         <Button 
                           onClick={handleSendComment} 
                           disabled={(!comment.trim() && pendingAttachments.length === 0) || addCommentMutation.isPending}
@@ -1206,6 +1217,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                           <Send className="mr-2 h-4 w-4" /> Enviar Mensagem
                         </Button>
                       </div>
+
                     </div>
                   )}
 
