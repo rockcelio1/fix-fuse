@@ -307,7 +307,9 @@ export default function NewTicketPage() {
       location: "",
       full_name: "",
       job_title: "",
+      ddd: "27",
       phone: "",
+
       patrimony: "",
       location_unit: undefined as any,
     },
