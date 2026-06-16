@@ -292,18 +292,6 @@ serve(async (req) => {
     }
 
     const resendBody: Record<string, any> = {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
-
-      return new Response(JSON.stringify(enqueueResult), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
-      })
-    }
-
-    const resendBody: Record<string, any> = {
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject: subject,
