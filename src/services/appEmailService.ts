@@ -14,12 +14,12 @@ export interface SendEmailOptions {
 /**
  * appEmailService
  *
- * Serviço centralizado para envio de e-mails transacionais do aplicativo via Resend.
- * Não envia e-mails de autenticação (mantido no Lovable Emails).
+ * Serviço centralizado para envio de e-mails do aplicativo pela infraestrutura de e-mail do Lovable Cloud.
+ * Não envia e-mails de autenticação.
  */
 export const appEmailService = {
   /**
-   * Envia um e-mail transacional via Edge Function do Supabase (que usa Resend).
+   * Envia um e-mail via Edge Function.
    * Suporta CC (deduplicado server-side) e idempotencyKey para evitar duplicatas.
    */
   async send(options: SendEmailOptions) {
@@ -30,7 +30,7 @@ export const appEmailService = {
       templateName,
       payload,
       fromName = "Sistema de chamados FACOM",
-      fromEmail = "noreply@resend.chamado.facom.com.br",
+      fromEmail = "noreply@notify.chamado.facom.com.br",
       idempotencyKey,
     } = options;
 
@@ -44,7 +44,7 @@ export const appEmailService = {
           payload,
           fromName,
           fromEmail,
-          provider: "resend",
+          provider: "lovable",
           idempotencyKey,
         }
       });

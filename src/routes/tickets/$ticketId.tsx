@@ -480,7 +480,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
             fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
+            fromEmail: "noreply@notify.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
         });
       }
@@ -646,7 +646,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
             fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
+            fromEmail: "noreply@notify.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
           
           // Notificar Administrador CPD sobre o fechamento
@@ -662,7 +662,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
             fromName: "Sistema de Chamados",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
+            fromEmail: "noreply@notify.chamado.facom.com.br"
           }).catch(err => console.error("Erro ao notificar CPD sobre fechamento:", err));
         });
 
@@ -714,7 +714,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
             fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
+            fromEmail: "noreply@notify.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
         });
       }
@@ -767,7 +767,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
             fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
+            fromEmail: "noreply@notify.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de reabertura:", err));
         });
       }

@@ -168,7 +168,7 @@ export default function EditTicketPage() {
               link: `${window.location.origin}/chamados/${ticket.id}`
             },
             fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
+            fromEmail: "noreply@notify.chamado.facom.com.br"
           }).catch(err => console.error("Erro no envio do e-mail de alteração:", err));
         });
       }
