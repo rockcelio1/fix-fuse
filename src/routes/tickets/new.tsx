@@ -1591,7 +1591,8 @@ export default function NewTicketPage() {
                       className="flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 hover:bg-primary/10 transition px-4 py-6 text-sm font-medium"
                     >
                       <Paperclip className="h-4 w-4" />
-                      Clique para anexar arquivos (até 5 MB cada)
+                      Clique para anexar arquivos ou cole um print com Ctrl+V (até 5 MB cada)
+
                     </label>
                     <input
                       id="attachments-input"
