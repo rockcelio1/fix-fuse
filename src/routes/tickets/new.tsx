@@ -1221,8 +1221,22 @@ export default function NewTicketPage() {
                                     "border-destructive ring-2 ring-destructive/50 animate-pulse",
                                 )}
                               >
-                                <span className="px-3 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
-                                  (27)
+                                <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
+                                  (
+                                </span>
+                                <input
+                                  inputMode="numeric"
+                                  aria-label="DDD"
+                                  maxLength={2}
+                                  value={form.watch("ddd") || ""}
+                                  onChange={(e) => {
+                                    const d = e.target.value.replace(/\D/g, "").slice(0, 2);
+                                    form.setValue("ddd", d, { shouldValidate: true, shouldDirty: true });
+                                  }}
+                                  className="w-10 bg-transparent px-1 py-2 text-sm font-semibold text-center outline-none border-r border-input"
+                                />
+                                <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
+                                  )
                                 </span>
                                 <input
                                   id="field-phone"
@@ -1243,8 +1257,9 @@ export default function NewTicketPage() {
                               </div>
                             </FormControl>
                             <FormDescription className="text-[10px] uppercase opacity-60">
-                              O DDD (27) já está preenchido. Digite no padrão xxxxx-xxxx.
+                              O DDD vem preenchido como 27. Você pode alterá-lo se necessário.
                             </FormDescription>
+
                             <FormMessage />
                           </FormItem>
                         )}
