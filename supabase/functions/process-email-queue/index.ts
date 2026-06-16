@@ -312,9 +312,7 @@ Deno.serve(async (req) => {
       try {
         const unsubscribeToken =
           toStringOrNull(payload.unsubscribe_token) ??
-          (queue === 'transactional_emails'
-            ? await getOrCreateUnsubscribeToken(supabase, payload.to)
-            : null)
+          await getOrCreateUnsubscribeToken(supabase, payload.to)
         const textFallback =
           (typeof payload.text === 'string' && payload.text.trim()) ||
           (typeof payload.html === 'string'
