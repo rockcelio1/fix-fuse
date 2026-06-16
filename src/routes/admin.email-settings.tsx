@@ -265,11 +265,11 @@ export default function EmailSettingsPage() {
         <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configuração de e-mail</h1>
         <Button 
           variant="outline" 
-          onClick={() => navigate("/admin/email-logs")}
+          onClick={() => navigate("/email/fila")}
           className="font-bold"
         >
           <History className="w-4 h-4 mr-2" />
-          Ver Logs de Envio
+          Ver fila de e-mails
         </Button>
       </div>
       
@@ -451,11 +451,11 @@ export default function EmailSettingsPage() {
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={() => navigate("/admin/email-logs")}
+               onClick={() => navigate("/email/fila")}
               className="w-full text-[10px] h-auto py-1"
             >
               <ExternalLink className="w-3 h-3 mr-1" />
-              Ver logs detalhados do sistema
+               Ver fila detalhada de e-mails
             </Button>
           </CardContent>
         </Card>
