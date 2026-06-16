@@ -1504,14 +1504,32 @@ export default function NewTicketPage() {
                     <FormField
                       control={form.control}
                       name="problem_description"
-                      render={({ field, fieldState }) => (
+                      render={({ field, fieldState }) => {
+                        const wordCount = (field.value || "").trim().split(/\s+/).filter((w) => w.length > 0).length;
+                        const pct = Math.min(100, (wordCount / 10) * 100);
+                        const ok = wordCount >= 10;
+                        return (
                         <FormItem>
                           <FormLabel className="text-xs font-bold uppercase text-primary">
                             Relate o problema ou sugestão
                           </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
-                            Mínimo de 10 palavras para um relato detalhado.
+                            Informe pelo menos 10 palavras descrevendo o problema.
                           </FormDescription>
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className={cn(
+                                  "h-full transition-all duration-300",
+                                  ok ? "bg-emerald-500" : "bg-primary/60",
+                                )}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className={cn("text-[11px] font-mono tabular-nums font-bold", ok ? "text-emerald-600" : "text-muted-foreground")}>
+                              {Math.min(wordCount, 10)}/10 palavras
+                            </span>
+                          </div>
                           <FormControl>
                             <Textarea
                               {...field}
@@ -1523,9 +1541,7 @@ export default function NewTicketPage() {
                               )}
                             />
                           </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+
                     />
 
                   </CardContent>
