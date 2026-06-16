@@ -174,27 +174,52 @@ export default function NewTicketPage() {
         return;
       }
 
-      const { data, error } = await supabase
+      // Considera "pendente" apenas chamados resolvidos/fechados SEM linha em
+      // ticket_evaluations. A coluna tickets.rating pode não ser atualizada
+      // após o submit, então usar a tabela de avaliações como fonte da verdade.
+      const { data: closedTickets, error } = await supabase
         .from("tickets")
-        .select("id, ticket_number")
+        .select("id, ticket_number, ticket_evaluations(id)")
         .eq("user_id", user.id)
         .in("status", ["resolvido", "fechado"])
-        .is("rating", null)
-        .order("resolved_at", { ascending: false })
-        .limit(1);
-      
-      if (!error && data && data.length > 0) {
+        .order("resolved_at", { ascending: false });
+
+      const firstPending = !error && closedTickets
+        ? closedTickets.find((t: any) => !t.ticket_evaluations || t.ticket_evaluations.length === 0)
+        : null;
+
+      if (firstPending) {
         setHasPendingEvaluation(true);
-        setLastClosedTicketId(data[0].id);
-        // Armazenar o número do chamado para a mensagem amigável
-        (window as any)._pendingTicketNumber = data[0].ticket_number;
+        setLastClosedTicketId(firstPending.id);
+        (window as any)._pendingTicketNumber = firstPending.ticket_number;
       } else {
         setHasPendingEvaluation(false);
         setLastClosedTicketId(null);
+        (window as any)._pendingTicketNumber = undefined;
       }
     };
 
     checkPendingEvaluations();
+
+    // Re-checa quando a tab volta ao foco (ex.: usuário avalia em outra aba)
+    const onFocus = () => checkPendingEvaluations();
+    window.addEventListener("focus", onFocus);
+
+    // Realtime: qualquer nova avaliação re-dispara a checagem
+    const channel = supabase
+      .channel("pending-eval-watch-" + user.id)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "ticket_evaluations", filter: `user_id=eq.${user.id}` },
+        () => checkPendingEvaluations()
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      supabase.removeChannel(channel);
+    };
+
   }, [user]);
 
   // Foca o próximo campo do formulário automaticamente
