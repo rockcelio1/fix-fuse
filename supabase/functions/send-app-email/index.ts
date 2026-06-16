@@ -11,6 +11,21 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+function htmlToText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -62,7 +77,7 @@ serve(async (req) => {
       const ticketTemplates = new Set([
         'new-ticket', 'ticket-updated', 'ticket-resolved',
         'ticket-assigned', 'ticket-reopened', 'ticket-comment',
-        'ticket-comment-to-admin', 'ticket-comment-to-user',
+        'ticket-comment-to-admin', 'ticket-comment-to-user', 'ticket-evaluation',
       ])
       const isTicketTemplate = ticketTemplates.has(peekBody?.templateName)
 
@@ -93,16 +108,19 @@ serve(async (req) => {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!)
 
     let finalApiKey = RESEND_API_KEY
-    if (provider === 'resend') {
-      const { data: dbSettings } = await supabase
+    const { data: providerSettings } = await supabase
+      .from('external_settings')
+      .select('key_value')
+      .eq('key_name', 'active_provider')
+      .maybeSingle()
+    const activeProvider = provider || providerSettings?.key_value || 'lovable'
+    if (activeProvider === 'resend') {
+      const { data: apiSettings } = await supabase
         .from('external_settings')
         .select('key_value')
         .eq('key_name', 'api_key')
         .maybeSingle()
-      
-      if (dbSettings?.key_value) {
-        finalApiKey = dbSettings.key_value
-      }
+      if (apiSettings?.key_value) finalApiKey = apiSettings.key_value
     }
 
     let htmlContent = `<div><h1>${subject}</h1><p>Template: ${templateName}</p><pre>${JSON.stringify(payload, null, 2)}</pre></div>`
@@ -235,11 +253,45 @@ serve(async (req) => {
       }
     }
 
+    const textContent = htmlToText(htmlContent) || subject || 'FACOM Service Desk'
+
+    if (activeProvider !== 'resend' || !finalApiKey) {
+      const { data: enqueueResult, error: enqueueError } = await supabase.rpc('enqueue_email', {
+        message: {
+          to,
+          recipient_email: to,
+          subject,
+          html: htmlContent,
+          text: textContent,
+          context: templateName,
+          label: templateName,
+          related_user_id: callerUserId,
+          purpose: 'transactional',
+          idempotency_key: idempotencyKey,
+          ...(payload?.ticketId ? { related_ticket_id: payload.ticketId } : {}),
+          metadata: { source: 'send-app-email', cc: ccList, payload },
+        },
+      })
+
+      if (enqueueError || enqueueResult?.success === false) {
+        return new Response(JSON.stringify({ error: enqueueError?.message || enqueueResult?.error || 'Falha ao enfileirar e-mail' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
+      return new Response(JSON.stringify(enqueueResult), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      })
+    }
+
     const resendBody: Record<string, any> = {
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject: subject,
       html: htmlContent,
+      text: textContent,
     }
     if (ccList.length > 0) resendBody.cc = ccList
 
@@ -256,7 +308,7 @@ serve(async (req) => {
     
     try {
       await supabase.from('email_send_logs').insert({
-        provider: provider || 'resend',
+        provider: activeProvider || 'resend',
         recipient_email: toLower,
         email_to: ccList.length > 0 ? `${to}; cc: ${ccList.join(', ')}` : to,
         from_email: fromEmail,
@@ -268,6 +320,7 @@ serve(async (req) => {
         sent_at: res.ok ? new Date().toISOString() : null,
         related_user_id: callerUserId,
         context: idempotencyKey || null,
+        metadata: { source: 'send-app-email', cc: ccList, payload, html: htmlContent, text: textContent },
       })
     } catch (logError) {
       console.error('Erro ao gravar log:', logError)
