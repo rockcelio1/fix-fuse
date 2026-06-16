@@ -255,7 +255,7 @@ export default function NewTicketPage() {
     const payload = {
       full_name: v.full_name,
       job_title: v.job_title,
-      phone: v.phone ? `(27) ${v.phone}` : null,
+      phone: v.phone ? `(${v.ddd || "27"}) ${v.phone}` : null,
       patrimony: v.patrimony,
       location_unit: v.location_unit,
     };
@@ -563,7 +563,7 @@ export default function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      const phoneFull = `(27) ${values.phone}`;
+      const phoneFull = `(${values.ddd || "27"}) ${values.phone}`;
       const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
       // Garante um client_request_id para esta tentativa de submissão
@@ -817,7 +817,7 @@ export default function NewTicketPage() {
             <div className="space-y-2 text-sm bg-muted/40 rounded-md p-3 max-h-64 overflow-auto">
               <p><b>Título:</b> {pendingValues.title}</p>
               <p><b>Solicitante:</b> {pendingValues.full_name} — {pendingValues.job_title}</p>
-              <p><b>Telefone:</b> (27) {pendingValues.phone}</p>
+              <p><b>Telefone:</b> ({pendingValues.ddd || "27"}) {pendingValues.phone}</p>
               <p><b>Patrimônio:</b> {pendingValues.patrimony}</p>
               <p><b>Unidade:</b> {pendingValues.location_unit === "vale" ? "Vale" : "Sede"}</p>
               <p><b>Urgência:</b> {pendingValues.urgency} | <b>Impacto:</b> {pendingValues.impact}</p>
