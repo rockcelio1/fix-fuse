@@ -1379,7 +1379,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           </Card>
 
           {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (
-            <Card className="border-2 border-primary/20 shadow-xl overflow-hidden bg-primary/5">
+            <Card className={`border-2 border-primary/20 shadow-xl overflow-hidden bg-primary/5 transition-opacity ${ticket.evaluation ? 'opacity-60 hover:opacity-100' : ''}`}>
+
               <CardHeader className="bg-primary/10">
                 <CardTitle className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
                   <Star className="h-5 w-5 text-primary" /> Avaliação do Atendimento
