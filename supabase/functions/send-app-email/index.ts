@@ -257,8 +257,8 @@ serve(async (req) => {
     try {
       await supabase.from('email_send_logs').insert({
         provider: provider || 'resend',
-        recipient_email: to,
-        email_to: to,
+        recipient_email: toLower,
+        email_to: ccList.length > 0 ? `${to}; cc: ${ccList.join(', ')}` : to,
         from_email: fromEmail,
         subject: subject,
         template_name: templateName,
@@ -267,6 +267,7 @@ serve(async (req) => {
         error_message: res.ok ? null : JSON.stringify(resData),
         sent_at: res.ok ? new Date().toISOString() : null,
         related_user_id: callerUserId,
+        context: idempotencyKey || null,
       })
     } catch (logError) {
       console.error('Erro ao gravar log:', logError)
