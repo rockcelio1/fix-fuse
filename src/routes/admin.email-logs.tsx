@@ -108,11 +108,13 @@ export default function EmailLogsPage() {
       if (technicalResult.error) throw technicalResult.error;
 
       const operational = ((operationalResult.data ?? []) as any[]).map((row) => ({ ...row, source: "operational" as const }));
-      const operationalByMessage = new Map(operational.map((row) => [row.message_id || row.id, row]));
+      const mergedByMessage = new Map<string, EmailRow>();
+      operational.forEach((row) => mergedByMessage.set(row.message_id || row.id, row));
 
-      const technical = ((technicalResult.data ?? []) as any[]).map((row) => {
-        const matching = operationalByMessage.get(row.message_id);
-        return {
+      ((technicalResult.data ?? []) as any[]).forEach((row) => {
+        const key = row.message_id || row.id;
+        const matching = mergedByMessage.get(key);
+        mergedByMessage.set(key, {
           ...(matching ?? {}),
           ...row,
           id: row.id,
@@ -121,10 +123,10 @@ export default function EmailLogsPage() {
           context: matching?.context ?? row.template_name,
           email_to: matching?.email_to ?? row.recipient_email,
           metadata: matching?.metadata ?? row.metadata,
-        };
+        });
       });
 
-      const merged = [...operational, ...technical]
+      const merged = Array.from(mergedByMessage.values())
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 100);
 
