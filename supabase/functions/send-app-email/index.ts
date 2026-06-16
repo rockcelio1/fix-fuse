@@ -256,25 +256,42 @@ serve(async (req) => {
     const textContent = htmlToText(htmlContent) || subject || 'FACOM Service Desk'
 
     if (activeProvider !== 'resend' || !finalApiKey) {
-      const { data: enqueueResult, error: enqueueError } = await supabase.rpc('enqueue_email', {
-        message: {
-          to,
-          recipient_email: to,
-          subject,
-          html: htmlContent,
-          text: textContent,
-          context: templateName,
-          label: templateName,
-          related_user_id: callerUserId,
-          purpose: 'transactional',
-          idempotency_key: idempotencyKey,
-          ...(payload?.ticketId ? { related_ticket_id: payload.ticketId } : {}),
-          metadata: { source: 'send-app-email', cc: ccList, payload },
-        },
-      })
+      const recipients = [to, ...ccList]
+      const results = []
+      for (const recipient of recipients) {
+        const { data: enqueueResult, error: enqueueError } = await supabase.rpc('enqueue_email', {
+          message: {
+            to: recipient,
+            recipient_email: recipient,
+            subject,
+            html: htmlContent,
+            text: textContent,
+            context: templateName,
+            label: templateName,
+            related_user_id: callerUserId,
+            purpose: 'transactional',
+            idempotency_key: `${idempotencyKey || crypto.randomUUID()}:${recipient}`,
+            ...(payload?.ticketId ? { related_ticket_id: payload.ticketId } : {}),
+            metadata: { source: 'send-app-email', primary_to: to, cc: ccList, payload },
+          },
+        })
 
-      if (enqueueError || enqueueResult?.success === false) {
-        return new Response(JSON.stringify({ error: enqueueError?.message || enqueueResult?.error || 'Falha ao enfileirar e-mail' }), {
+        if (enqueueError || enqueueResult?.success === false) {
+          return new Response(JSON.stringify({ error: enqueueError?.message || enqueueResult?.error || 'Falha ao enfileirar e-mail' }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+        results.push({ recipient, result: enqueueResult })
+      }
+
+      return new Response(JSON.stringify({ success: true, status: 'queued', results }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      })
+    }
+
+    const resendBody: Record<string, any> = {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })
