@@ -43,7 +43,7 @@ export default function EmailSettingsPage() {
   const [smtpHost, setSmtpHost] = useState("");
   const [smtpPort, setSmtpPort] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [provider, setProvider] = useState("resend");
+  const [provider, setProvider] = useState("lovable");
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
 
   const [dnsStatus, setDnsStatus] = useState({
@@ -95,7 +95,7 @@ export default function EmailSettingsPage() {
         const host = data.find(s => s.key_name === "smtp_host")?.key_value || "";
         const port = data.find(s => s.key_name === "smtp_port")?.key_value || "";
         const key = data.find(s => s.key_name === "api_key")?.key_value || "";
-        const activeProvider = data.find(s => s.key_name === "active_provider")?.key_value || "resend";
+        const activeProvider = data.find(s => s.key_name === "active_provider")?.key_value || "lovable";
 
         setSmtpHost(host);
         setSmtpPort(port);
@@ -573,7 +573,7 @@ export default function EmailSettingsPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Provedor Atual:</span>
-                    <span className="font-bold">Resend</span>
+                    <span className="font-bold">Lovable Emails</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Ambiente:</span>
