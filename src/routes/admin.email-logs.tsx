@@ -31,11 +31,15 @@ export default function EmailLogsPage() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterTemplate, setFilterTemplate] = useState("all");
   const [filterDomain, setFilterDomain] = useState("all");
+  const [filterContext, setFilterContext] = useState("all");
+  const [filterIdempotency, setFilterIdempotency] = useState("");
   const [sortOrder, setSortOrder] = useState<"recent" | "az" | "za">("recent");
   const [availableTemplates, setAvailableTemplates] = useState<string[]>([]);
   const [availableDomains, setAvailableDomains] = useState<string[]>([]);
+  const [availableContexts, setAvailableContexts] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
@@ -109,6 +113,14 @@ export default function EmailLogsPage() {
         query = query.or(`recipient_email.ilike.%@${filterDomain},email_to.ilike.%@${filterDomain}`);
       }
 
+      if (filterContext !== "all") {
+        query = query.eq("context", filterContext);
+      }
+
+      if (filterIdempotency.trim()) {
+        query = query.eq("metadata->>idempotency_key", filterIdempotency.trim());
+      }
+
       if (searchTerm) {
         query = query.ilike("email_to", `%${searchTerm}%`);
       }
@@ -119,24 +131,16 @@ export default function EmailLogsPage() {
       const rows = data || [];
       setLogs(rows);
 
-      // Compute distinct templates and domains from full result set (for filter dropdowns)
-      const tmpls = Array.from(
-        new Set(rows.map((r: any) => r.template_name).filter(Boolean))
-      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
+      // Compute distinct templates / domains / contexts for filter dropdowns
+      const tmpls = Array.from(new Set(rows.map((r: any) => r.template_name).filter(Boolean))).sort();
       const doms = Array.from(
-        new Set(
-          rows
-            .map((r: any) => (r.recipient_email || r.email_to || "").split("@")[1])
-            .filter(Boolean)
-        )
-      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
-      // Merge with previously discovered values so list doesn't shrink while filtering
-      setAvailableTemplates((prev) =>
-        Array.from(new Set([...(prev || []), ...tmpls])).sort((a, b) => a.localeCompare(b))
-      );
-      setAvailableDomains((prev) =>
-        Array.from(new Set([...(prev || []), ...doms])).sort((a, b) => a.localeCompare(b))
-      );
+        new Set(rows.map((r: any) => (r.recipient_email || r.email_to || "").split("@")[1]).filter(Boolean))
+      ).sort();
+      const ctxs = Array.from(new Set(rows.map((r: any) => r.context).filter(Boolean))).sort();
+      setAvailableTemplates((prev) => Array.from(new Set([...(prev || []), ...tmpls])).sort());
+      setAvailableDomains((prev) => Array.from(new Set([...(prev || []), ...doms])).sort());
+      setAvailableContexts((prev) => Array.from(new Set([...(prev || []), ...ctxs])).sort());
+
     } catch (error: any) {
       console.error("Erro ao buscar logs:", error);
       toast.error("Erro ao carregar os logs de e-mail.");
@@ -171,7 +175,7 @@ export default function EmailLogsPage() {
     };
 
     checkAdmin();
-  }, [filterStatus, filterTemplate, filterDomain, sortOrder]);
+  }, [filterStatus, filterTemplate, filterDomain, filterContext, sortOrder]);
 
   const handleResend = async (log: any) => {
 
@@ -333,7 +337,7 @@ export default function EmailLogsPage() {
               </SelectContent>
             </Select>
             <Select value={filterDomain} onValueChange={setFilterDomain}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Domínio" />
               </SelectTrigger>
               <SelectContent>
@@ -343,8 +347,26 @@ export default function EmailLogsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={filterContext} onValueChange={setFilterContext}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Contexto" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Contextos</SelectItem>
+                {availableContexts.map((c) => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              placeholder="Idempotency Key..."
+              value={filterIdempotency}
+              onChange={(e) => setFilterIdempotency(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
+              className="w-[200px] font-mono text-xs"
+            />
             <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Ordenar" />
               </SelectTrigger>
               <SelectContent>
@@ -353,6 +375,7 @@ export default function EmailLogsPage() {
                 <SelectItem value="za">Destinatário (Z → A)</SelectItem>
               </SelectContent>
             </Select>
+
           </div>
         </CardHeader>
         <CardContent>
@@ -365,7 +388,7 @@ export default function EmailLogsPage() {
                   <TableHead>Assunto</TableHead>
                   <TableHead>Contexto</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>ID Mensagem</TableHead>
+                  <TableHead>Idempotency / ID</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -385,8 +408,12 @@ export default function EmailLogsPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  logs.map((log) => (
-                    <TableRow key={log.id}>
+                  logs.map((log) => {
+                    const isFailed = ["failed", "dlq"].includes(log.status);
+                    const idemKey = log?.metadata?.idempotency_key || log?.metadata?.payload?.idempotency_key;
+                    return (
+                    <TableRow key={log.id} className={isFailed ? "bg-destructive/5 hover:bg-destructive/10" : undefined}>
+
                       <TableCell className="text-[10px] whitespace-nowrap">
                         {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                       </TableCell>
@@ -400,8 +427,8 @@ export default function EmailLogsPage() {
                         {log.provider === 'lovable_emails' && <Badge variant="secondary" className="text-[8px] ml-1">Lovable</Badge>}
                       </TableCell>
                       <TableCell>{getStatusBadge(log.status)}</TableCell>
-                      <TableCell className="text-[10px] font-mono text-muted-foreground">
-                        {log.message_id ? `${log.message_id.substring(0, 8)}...` : '-'}
+                      <TableCell className="text-[10px] font-mono text-muted-foreground" title={idemKey || ''}>
+                        {idemKey ? `${String(idemKey).substring(0, 14)}...` : (log.message_id ? `${log.message_id.substring(0, 8)}...` : '-')}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
@@ -431,8 +458,10 @@ export default function EmailLogsPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
+
               </TableBody>
             </Table>
           </div>
@@ -558,9 +587,14 @@ export default function EmailLogsPage() {
                   template: selectedLog.template_name,
                   provider: selectedLog.provider,
                   message_id: selectedLog.message_id,
+                  idempotency_key: selectedLog?.metadata?.idempotency_key
+                    || selectedLog?.metadata?.payload?.idempotency_key
+                    || null,
+                  unsubscribe_token_present: selectedLog?.metadata?.unsubscribe_token_present ?? null,
                   related_ticket_id: selectedLog.related_ticket_id,
                   related_user_id: selectedLog.related_user_id
                 }, null, 2)}
+
               </pre>
             </div>
           </div>

@@ -350,17 +350,30 @@ Deno.serve(async (req) => {
           )
         }
 
+        // Detect token/RPC failures (e.g. "function does not exist", "permission denied")
+        // so they can be quickly identified in the admin audit screen.
+        const isTokenFailure = /gen_random_bytes|does not exist|permission denied|unsubscribe_token|ensure_email_unsubscribe_token/i.test(errorMsg)
+        const errorCategory = isTokenFailure ? 'token_failure' : 'send_failure'
+        if (isTokenFailure) {
+          console.error('🚨 TOKEN FAILURE detected (requires admin attention)', {
+            message_id: payload.message_id,
+            recipient: payload.to,
+            error: errorMsg,
+          })
+        }
+
         // Log non-429 failures to track real retry attempts.
         await supabase.from('email_send_log').insert({
           message_id: payload.message_id,
           template_name: payload.label || queue,
           recipient_email: payload.to,
           status: 'failed',
-          error_message: errorMsg.slice(0, 1000),
+          error_message: `[${errorCategory}] ${errorMsg.slice(0, 980)}`,
         })
         if (payload?.message_id && typeof payload.message_id === 'string') {
           failedAttemptsByMessageId.set(payload.message_id, failedAttempts + 1)
         }
+
 
         // Non-429 errors: message stays invisible until VT expires, then retried
       }

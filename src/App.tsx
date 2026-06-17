@@ -70,6 +70,8 @@ const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notificati
 const NotificationSettingsPage = safeLazy(() => import("./routes/admin/notification-settings"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 const AdminAuditPage = safeLazy(() => import("./routes/admin/audit"));
+const UnsubscribePage = safeLazy(() => import("./routes/unsubscribe.tsx"));
+
 
 
 
@@ -448,6 +450,8 @@ const App = () => (
           <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
           <Route path="/reset-password" element={<ProtectedRoute><ResetPasswordPage /></ProtectedRoute>} />
           <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/unsubscribe" element={<UnsubscribePage />} />
+
           
           <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
