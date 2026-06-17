@@ -101,9 +101,25 @@ function formatPatrimony(value: string) {
   return value.replace(/\D/g, "").slice(0, 6);
 }
 
-// Classe que pisca em vermelho quando há erro
+// Classe que pisca em vermelho quando há erro (borda mais grossa)
 const errorRing =
-  "border-destructive ring-2 ring-destructive/50 animate-pulse focus-visible:ring-destructive";
+  "border-2 border-destructive ring-4 ring-destructive/40 animate-pulse focus-visible:ring-destructive";
+
+// Seta vermelha apontando para o campo com erro
+const ErrorArrow = ({ show }: { show: boolean }) => {
+  if (!show) return null;
+  return (
+    <div
+      className="pointer-events-none absolute right-1 top-8 hidden md:flex items-center gap-1 animate-pulse"
+      aria-hidden="true"
+    >
+      <ArrowLeft className="h-7 w-7 text-destructive drop-shadow" strokeWidth={4} />
+      <span className="text-[10px] font-black uppercase tracking-widest text-destructive">
+        Preencha
+      </span>
+    </div>
+  );
+};
 
 export default function NewTicketPage() {
   const navigate = useNavigate();
