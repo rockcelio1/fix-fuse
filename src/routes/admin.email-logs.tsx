@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +42,17 @@ export default function EmailLogsPage() {
 
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+  const resendIssueLogs = useMemo(() => logs.filter((log) => {
+    const details = JSON.stringify({
+      provider: log.provider,
+      metadataProvider: log?.metadata?.provider,
+      error: log.error_message,
+      from: log.from_email || log?.metadata?.from,
+    }).toLowerCase();
+    return ["failed", "dlq", "rate_limited"].includes(log.status)
+      && (details.includes("resend") || details.includes("domain not verified") || details.includes("api key"));
+  }), [logs]);
 
   const fetchQueue = async () => {
     try {
@@ -301,6 +312,28 @@ export default function EmailLogsPage() {
           <AlertTitle className="font-bold">Limite de envio atingido!</AlertTitle>
           <AlertDescription>
             {stats.rateLimited} e-mails estão aguardando na fila devido ao limite do Lovable Emails. Eles serão reenviados automaticamente.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {resendIssueLogs.length > 0 && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="font-bold">Resend requer atenção</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <span>
+              {resendIssueLogs.length} envio(s) recente(s) retornaram falha do Resend. Verifique a chave configurada e a validação do domínio resend.chamado.facom.com.br.
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setFilterStatus("failed");
+                setFilterContext("ticket_commented");
+              }}
+            >
+              Ver detalhes
+            </Button>
           </AlertDescription>
         </Alert>
       )}

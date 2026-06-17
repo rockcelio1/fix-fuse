@@ -6,6 +6,17 @@ const DEFAULT_BATCH_SIZE = 10
 const DEFAULT_SEND_DELAY_MS = 200
 const DEFAULT_AUTH_TTL_MINUTES = 15
 const DEFAULT_TRANSACTIONAL_TTL_MINUTES = 60
+const RESEND_APPLICATION_CONTEXTS = new Set([
+  'ticket_commented',
+  'ticket_created',
+  'ticket_updated',
+  'ticket_closed',
+  'ticket_evaluated',
+  'issue_report_created',
+  'admin_notification',
+  'technician_notification',
+  'requester_notification',
+])
 
 // Check if an error is a rate-limit (429) response.
 // Uses EmailAPIError.status when available (email-js >=0.x with structured errors),
@@ -66,6 +77,13 @@ async function moveToDlq(
     recipient_email: payload.to,
     status: 'dlq',
     error_message: reason,
+    metadata: {
+      provider: payload.provider ?? null,
+      from: payload.from ?? null,
+      context: payload.label ?? payload.context ?? null,
+      idempotency_key: payload.idempotency_key ?? null,
+      queue,
+    },
   })
   const { error } = await supabase.rpc('move_to_dlq', {
     source_queue: queue,
@@ -148,7 +166,7 @@ Deno.serve(async (req) => {
   const resendApiKey = Deno.env.get('RESEND_API_KEY') || settingsMap['api_key'] || ''
   const activeProvider = (settingsMap['active_provider'] || '').toLowerCase()
   const resendFromEmail =
-    Deno.env.get('RESEND_FROM_EMAIL') || settingsMap['resend_from_email'] || ''
+    Deno.env.get('RESEND_FROM_EMAIL') || settingsMap['resend_from_email'] || 'noreply@resend.chamado.facom.com.br'
   const resendFromName =
     Deno.env.get('RESEND_FROM_NAME') || settingsMap['resend_from_name'] || 'FACOM Service Desk'
   const useResendForTransactional = activeProvider === 'resend' && !!resendApiKey
@@ -289,18 +307,22 @@ Deno.serve(async (req) => {
           payload.subject ||
           'FACOM Service Desk'
 
-        const shouldUseResend = queue === 'transactional_emails' && useResendForTransactional
+        const context = String(payload.label || payload.context || '')
+        const isApplicationContext = RESEND_APPLICATION_CONTEXTS.has(context)
+        const mustUseResend = queue === 'transactional_emails' && isApplicationContext
+        const shouldUseResend = queue === 'transactional_emails' && (mustUseResend || useResendForTransactional)
 
         let providerUsed: 'resend' | 'lovable_emails' = 'lovable_emails'
         let providerMessageId: string | null = null
         let fromHeaderUsed: string = payload.from as string
 
         if (shouldUseResend) {
+          if (!resendApiKey) {
+            throw new Error('Resend API Key não configurada. Resend failed. E-mail kept in queue for retry.')
+          }
           // ===== Resend send path (transactional only) =====
           providerUsed = 'resend'
-          const fromAddr = resendFromEmail
-            ? `${resendFromName} <${resendFromEmail}>`
-            : (payload.from as string)
+          const fromAddr = `${resendFromName} <${resendFromEmail}>`
           fromHeaderUsed = fromAddr
 
           const resendBody: Record<string, unknown> = {
@@ -332,7 +354,7 @@ Deno.serve(async (req) => {
           }
           providerMessageId = (respData?.id as string) ?? null
         } else {
-          // ===== Lovable Emails send path (auth + fallback) =====
+          // ===== Lovable Emails send path (auth and non-application contexts only) =====
           await sendLovableEmail(
             {
               run_id: payload.run_id,
@@ -361,12 +383,25 @@ Deno.serve(async (req) => {
           metadata: {
             provider: providerUsed,
             from: fromHeaderUsed,
-            context: payload.label || null,
+            context: context || null,
             idempotency_key: payload.idempotency_key || null,
             provider_message_id: providerMessageId,
             queue,
           },
         })
+
+        if (payload.message_id) {
+          await supabase
+            .from('email_send_logs')
+            .update({
+              status: 'sent',
+              provider: providerUsed,
+              from_email: providerUsed === 'resend' ? resendFromEmail : String(payload.from_email || '').trim() || null,
+              sent_at: new Date().toISOString(),
+              error_message: null,
+            })
+            .eq('message_id', String(payload.message_id))
+        }
 
         // Delete from queue
         const { error: delError } = await supabase.rpc('delete_email', {
@@ -389,12 +424,24 @@ Deno.serve(async (req) => {
         })
 
         if (isRateLimited(error)) {
-          await supabase.from('email_send_log').insert({
+        const failureContext = String(payload.label || payload.context || '')
+        const failureIsApplicationContext = RESEND_APPLICATION_CONTEXTS.has(failureContext)
+        const failureFrom = failureIsApplicationContext
+          ? `${resendFromName} <${resendFromEmail}>`
+          : payload.from ?? null
+        await supabase.from('email_send_log').insert({
             message_id: payload.message_id,
             template_name: payload.label || queue,
             recipient_email: payload.to,
             status: 'rate_limited',
             error_message: errorMsg.slice(0, 1000),
+          metadata: {
+            provider: failureIsApplicationContext ? 'resend' : payload.provider ?? null,
+            from: failureFrom,
+            context: failureContext || null,
+            idempotency_key: payload.idempotency_key || null,
+            queue,
+          },
           })
 
           const retryAfterSecs = getRetryAfterSeconds(error)
@@ -438,12 +485,24 @@ Deno.serve(async (req) => {
         }
 
         // Log non-429 failures to track real retry attempts.
+        const failureContext = String(payload.label || payload.context || '')
+        const failureIsApplicationContext = RESEND_APPLICATION_CONTEXTS.has(failureContext)
+        const failureFrom = failureIsApplicationContext
+          ? `${resendFromName} <${resendFromEmail}>`
+          : payload.from ?? null
         await supabase.from('email_send_log').insert({
           message_id: payload.message_id,
           template_name: payload.label || queue,
           recipient_email: payload.to,
           status: 'failed',
           error_message: `[${errorCategory}] ${errorMsg.slice(0, 980)}`,
+          metadata: {
+            provider: failureIsApplicationContext ? 'resend' : payload.provider ?? null,
+            from: failureFrom,
+            context: failureContext || null,
+            idempotency_key: payload.idempotency_key || null,
+            queue,
+          },
         })
         if (payload?.message_id && typeof payload.message_id === 'string') {
           failedAttemptsByMessageId.set(payload.message_id, failedAttempts + 1)
