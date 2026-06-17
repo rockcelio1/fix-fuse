@@ -92,7 +92,40 @@ export default function EmailRoutingPage() {
       setIsAdmin(ok);
     })();
     fetchRules();
+    fetchAuditLogs();
   }, []);
+
+  const fetchAuditLogs = async () => {
+    setAuditLoading(true);
+    const { data, error } = await supabase
+      .from("email_provider_audit_logs" as any)
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (!error) setAuditLogs((data as any) || []);
+    setAuditLoading(false);
+  };
+
+  const reprocessFailures = async (rule: RoutingRule) => {
+    if (!isAdmin) { toast.error("Apenas administradores."); return; }
+    setReprocessing(rule.id);
+    try {
+      const { data, error } = await supabase.rpc(
+        "reprocess_email_failures_for_function" as any,
+        { p_context: rule.context }
+      );
+      if (error) throw error;
+      const r = (data as any) || {};
+      toast.success(
+        `Reprocessado: ${r.requeued ?? 0} reenfileirado(s), ${r.skipped_duplicate ?? 0} ignorado(s) por idempotência, ${r.failed ?? 0} falha(s).`
+      );
+      fetchAuditLogs();
+    } catch (e: any) {
+      toast.error("Falha ao reprocessar: " + (e?.message ?? e));
+    } finally {
+      setReprocessing(null);
+    }
+  };
 
   const fetchRules = async () => {
     setLoading(true);
