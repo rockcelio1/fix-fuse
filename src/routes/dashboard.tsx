@@ -70,6 +70,7 @@ const item = {
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [allTickets, setAllTickets] = useState<any[]>([]);
   const [evaluations, setEvaluations] = useState<any[]>([]);
+  const [pendingEvalTicketId, setPendingEvalTicketId] = useState<string | null>(null);
   const [stats, setStats] = useState({
     total: 0,
     open: 0,
