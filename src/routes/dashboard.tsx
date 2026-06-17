@@ -337,6 +337,40 @@ const item = {
             </div>
           </HelpTooltip>
 
+          {/* Botão de Avaliação — só aparece quando há chamado fechado/resolvido sem avaliação. */}
+          {pendingEvalTicketId && (
+            <div className="relative flex items-center">
+              <motion.div
+                aria-hidden
+                initial={{ x: 8, opacity: 0.6 }}
+                animate={{ x: [8, -2, 8], opacity: [0.7, 1, 0.7] }}
+                transition={{ duration: 1.1, repeat: Infinity }}
+                className="absolute -right-12 top-1/2 -translate-y-1/2 pointer-events-none select-none flex items-center"
+              >
+                <span className="text-4xl font-black text-red-600 drop-shadow-[0_2px_6px_rgba(220,38,38,0.55)] leading-none">➡</span>
+              </motion.div>
+              <motion.div
+                animate={{ scale: [1, 1.06, 1], boxShadow: [
+                  "0 0 0 0 rgba(220,38,38,0.55)",
+                  "0 0 0 12px rgba(220,38,38,0)",
+                  "0 0 0 0 rgba(220,38,38,0)",
+                ] }}
+                transition={{ duration: 1.4, repeat: Infinity }}
+                className="rounded-xl"
+              >
+                <Button
+                  onClick={() => navigate(`/chamados/${pendingEvalTicketId}?avaliar=1`)}
+                  className="h-12 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wide shadow-lg"
+                  title="Avalie o chamado anterior para liberar a abertura de novos chamados"
+                >
+                  <Star className="mr-2 h-5 w-5 fill-white" />
+                  Avaliar Chamado
+                </Button>
+              </motion.div>
+            </div>
+          )}
+
+
         </div>
       </div>
 
