@@ -43,16 +43,55 @@ export default function EmailLogsPage() {
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
-  const resendIssueLogs = useMemo(() => logs.filter((log) => {
-    const details = JSON.stringify({
-      provider: log.provider,
-      metadataProvider: log?.metadata?.provider,
-      error: log.error_message,
-      from: log.from_email || log?.metadata?.from,
-    }).toLowerCase();
-    return ["failed", "dlq", "rate_limited"].includes(log.status)
-      && (details.includes("resend") || details.includes("domain not verified") || details.includes("api key"));
-  }), [logs]);
+  const resendIssueLogs = useMemo(() => {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    return logs.filter((log) => {
+      const ts = log.created_at ? new Date(log.created_at).getTime() : 0;
+      if (!ts || ts < cutoff) return false;
+      const details = JSON.stringify({
+        provider: log.provider,
+        metadataProvider: log?.metadata?.provider,
+        error: log.error_message,
+        from: log.from_email || log?.metadata?.from,
+      }).toLowerCase();
+      return ["failed", "dlq", "rate_limited"].includes(log.status)
+        && (log.provider === "resend"
+          || details.includes("resend")
+          || details.includes("domain not verified")
+          || details.includes("api key"));
+    });
+  }, [logs]);
+
+  // Extrai causa real do último erro do Resend (statusCode/name/message)
+  const resendIssueSummary = useMemo(() => {
+    if (resendIssueLogs.length === 0) return null;
+    const latest = resendIssueLogs[0];
+    const raw = latest.error_message || "";
+    let code: string | number | undefined;
+    let name: string | undefined;
+    let message: string | undefined;
+    try {
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      code = parsed?.statusCode ?? parsed?.code;
+      name = parsed?.name ?? parsed?.type;
+      message = parsed?.message;
+    } catch {
+      message = typeof raw === "string" ? raw : undefined;
+    }
+    let hint = "consulte o erro técnico no log";
+    const n = (name || "").toLowerCase();
+    const m = (message || "").toLowerCase();
+    if (code === 401 || n.includes("validation_error") || m.includes("api key")) {
+      hint = "API Key do Resend ausente ou inválida";
+    } else if (m.includes("domain") && m.includes("verif")) {
+      hint = "domínio ainda não verificado no Resend";
+    } else if (n.includes("from") || m.includes("from") || m.includes("sender")) {
+      hint = "remetente (FROM) não pertence ao domínio verificado no Resend";
+    } else if (code === 429 || n.includes("rate")) {
+      hint = "limite de envio (rate limit) atingido no Resend";
+    }
+    return { hint, code, name, message, when: latest.created_at };
+  }, [resendIssueLogs]);
 
   const fetchQueue = async () => {
     try {
@@ -319,17 +358,31 @@ export default function EmailLogsPage() {
       {resendIssueLogs.length > 0 && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle className="font-bold">Resend requer atenção</AlertTitle>
-          <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <span>
-              {resendIssueLogs.length} envio(s) recente(s) retornaram falha do Resend. Verifique a chave configurada e a validação do domínio resend.chamado.facom.com.br.
-            </span>
+          <AlertTitle className="font-bold">
+            Resend requer atenção{resendIssueSummary?.hint ? `: ${resendIssueSummary.hint}` : ""}
+          </AlertTitle>
+          <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div className="flex flex-col gap-1 text-sm">
+              <span>
+                {resendIssueLogs.length} envio(s) com falha do Resend nas últimas 24h.
+              </span>
+              {resendIssueSummary && (resendIssueSummary.code || resendIssueSummary.name || resendIssueSummary.message) && (
+                <span className="font-mono text-xs opacity-90">
+                  Erro real: {resendIssueSummary.code ? `[${resendIssueSummary.code}] ` : ""}
+                  {resendIssueSummary.name ? `${resendIssueSummary.name} — ` : ""}
+                  {resendIssueSummary.message || "sem mensagem"}
+                </span>
+              )}
+              <span className="text-xs opacity-80">
+                Domínio configurado: <strong>resend.chamado.facom.com.br</strong> · FROM esperado: <strong>noreply@resend.chamado.facom.com.br</strong>
+              </span>
+            </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
                 setFilterStatus("failed");
-                setFilterContext("ticket_commented");
+                setFilterContext("all");
               }}
             >
               Ver detalhes
