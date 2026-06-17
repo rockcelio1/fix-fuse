@@ -133,6 +133,27 @@ Deno.serve(async (req) => {
     transactional_emails: state?.transactional_email_ttl_minutes ?? DEFAULT_TRANSACTIONAL_TTL_MINUTES,
   }
 
+  // ===== Provider routing =====
+  // Transactional (app) emails are sent via Resend when configured.
+  // Auth emails always go via Lovable Emails to avoid breaking existing flows.
+  const { data: extSettings } = await supabase
+    .from('external_settings')
+    .select('key_name, key_value')
+
+  const settingsMap: Record<string, string> = {}
+  for (const row of (extSettings as Array<{ key_name: string; key_value: string }> | null) ?? []) {
+    if (row?.key_name) settingsMap[row.key_name] = row.key_value
+  }
+
+  const resendApiKey = Deno.env.get('RESEND_API_KEY') || settingsMap['api_key'] || ''
+  const activeProvider = (settingsMap['active_provider'] || '').toLowerCase()
+  const resendFromEmail =
+    Deno.env.get('RESEND_FROM_EMAIL') || settingsMap['resend_from_email'] || ''
+  const resendFromName =
+    Deno.env.get('RESEND_FROM_NAME') || settingsMap['resend_from_name'] || 'FACOM Service Desk'
+  const useResendForTransactional = activeProvider === 'resend' && !!resendApiKey
+
+
   let totalProcessed = 0
 
   // 2. Process auth_emails first (priority), then transactional_emails
