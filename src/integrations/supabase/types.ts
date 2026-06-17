@@ -3880,6 +3880,7 @@ export type Database = {
       }
       repair_admin_notifications: { Args: never; Returns: Json }
       send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
+      unsubscribe_email_by_token: { Args: { p_token: string }; Returns: Json }
       user_coordinates_group: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
