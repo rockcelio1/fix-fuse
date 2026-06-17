@@ -2,7 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import * as React from 'npm:react@18.3.1';
 import { renderAsync } from 'npm:@react-email/components@0.0.22';
-import { notifyUser } from "../_shared/notification-helper.ts";
 import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
 import { getEmailProviderConfig, sendViaSmtp, sendViaApi } from "../_shared/email-helper.ts";
 import { requireAuth } from "../_shared/auth-guard.ts";
@@ -12,6 +11,18 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const RESEND_APPLICATION_CONTEXTS = new Set([
+  "ticket_commented",
+  "ticket_created",
+  "ticket_updated",
+  "ticket_closed",
+  "ticket_evaluated",
+  "issue_report_created",
+  "admin_notification",
+  "technician_notification",
+  "requester_notification",
+]);
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -130,6 +141,8 @@ async function logEmailFunctionFailure(
   const relatedUserId = typeof options?.related_user_id === "string" ? options.related_user_id : null;
   const subject = typeof options?.subject === "string" ? options.subject : null;
   const context = typeof options?.context === "string" ? options.context : typeof options?.type === "string" ? options.type : "send_email";
+  const provider = RESEND_APPLICATION_CONTEXTS.has(context) ? "resend" : "lovable_emails";
+  const fromEmail = provider === "resend" ? "noreply@resend.chamado.facom.com.br" : "noreply@notify.chamado.facom.com.br";
   const errorMessage = error?.message || String(error);
   const details = normalizeErrorDetails(error);
 
@@ -159,9 +172,10 @@ async function logEmailFunctionFailure(
       context,
       status: "failed",
       error_message: errorMessage,
-      provider: "lovable_emails",
+      provider,
+      from_email: fromEmail,
       related_user_id: relatedUserId,
-      metadata: { source: "send-email", details },
+      metadata: { source: "send-email", provider, from: `FACOM Service Desk <${fromEmail}>`, context, details },
     });
     if (emailLogError) console.error("send-email email log insert failed:", emailLogError);
   }

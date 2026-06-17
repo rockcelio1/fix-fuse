@@ -3879,6 +3879,7 @@ export type Database = {
         }[]
       }
       repair_admin_notifications: { Args: never; Returns: Json }
+      resolve_email_provider: { Args: { p_context: string }; Returns: string }
       send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
       unsubscribe_email_by_token: { Args: { p_token: string }; Returns: Json }
       user_coordinates_group: {
