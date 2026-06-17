@@ -1,7 +1,6 @@
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { emailService } from "@/utils/emailService";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -355,70 +354,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         console.warn("[ticket] browserNotifications falhou:", e);
       }
 
-      // Notificação por e-mail do comentário (best-effort, não derruba a UI)
-      // - 1 único envio com TO (primário) + CC (demais envolvidos), deduplicado server-side
-      // - Autor é excluído dos destinatários (não notificar a si mesmo)
-      // - idempotencyKey evita reenvio em retries
-      try {
-        if (ticket && user) {
-          const ADMIN_EMAIL = "cpd@facom.com.br";
-          const authorEmail = (user.email || "").toLowerCase();
-          const requesterEmail = (ticket.requester?.email || "").toLowerCase();
-          const technicianEmail = ((ticket as any).technician?.email || "").toLowerCase();
-
-          // Lista de envolvidos, sem autor e sem duplicatas
-          const involved = Array.from(new Set(
-            [requesterEmail, technicianEmail, ADMIN_EMAIL.toLowerCase()]
-              .filter((e) => e && e !== authorEmail)
-          ));
-
-          if (involved.length > 0) {
-            const [primary, ...rest] = involved;
-
-            const historyPayload = [
-              ...((comments || []).map((c: any) => ({
-                createdAt: c.created_at,
-                authorName: c.author?.full_name || c.author?.email || "Usuário",
-                role: c.author?.role || "",
-                body: c.body || "",
-              }))),
-              {
-                createdAt: new Date().toISOString(),
-                authorName: user.full_name || user.email,
-                role: (user as any).role || "",
-                body: res?.body || "",
-              },
-            ];
-
-            const basePayload = {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: ticket.status,
-              priority: ticket.priority,
-              requesterName: ticket.requester?.full_name || ticket.requester?.email || "",
-              authorName: user.full_name || user.email,
-              message: res?.body || "",
-              history: historyPayload,
-              link: `${window.location.origin}/chamados/${ticket.id}`,
-            };
-
-            import("@/services/appEmailService").then(({ appEmailService }) => {
-              appEmailService.send({
-                to: primary,
-                cc: rest,
-                subject: `[Chamados FACOM] Novo comentário no chamado #${ticket.ticket_number}`,
-                templateName: primary === ADMIN_EMAIL.toLowerCase()
-                  ? "ticket-comment-to-admin"
-                  : "ticket-comment-to-user",
-                payload: basePayload,
-                idempotencyKey: `comment:${ticket.id}:${user.id}:${Date.now()}`,
-              }).catch((err) => console.error("Erro no envio do e-mail de comentário:", err));
-            });
-          }
-        }
-      } catch (e) {
-        console.warn("[ticket] envio de e-mail de comentário falhou:", e);
-      }
+      // O e-mail do comentário é enfileirado pelo backend depois que o comentário é salvo,
+      // com destinatários deduplicados para evitar spam e envios repetidos.
     },
     onError: (err: any) => {
       console.error("[ticket] erro ao adicionar comentário:", err);
@@ -465,25 +402,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Notificar navegador
       browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
       
-      // Enviar e-mail de atualização via appEmailService
-      if (ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: ticket.requester?.email,
-            subject: `[Atualização Chamado] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: "Em Atendimento",
-              message: "O técnico começou a atender o seu chamado.",
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
-        });
-      }
+      // E-mails de atualização são enfileirados pelo backend após a alteração do chamado.
 
       // Notificar o usuário
       if (ticket) {
@@ -633,38 +552,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           link: `/chamados/${ticket.id}`
         }).then();
 
-        // Enviar e-mail detalhado com a resolução
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: ticket.requester?.email,
-            subject: `[RESOLVIDO] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-resolved",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              solution: resolution,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
-          
-          // Notificar Administrador CPD sobre o fechamento
-          appEmailService.send({
-            to: "cpd@facom.com.br",
-            subject: `[FECHADO] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: "Resolvido",
-              message: `O chamado foi encerrado com a seguinte resolução: ${resolution}`,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de Chamados",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro ao notificar CPD sobre fechamento:", err));
-        });
+        // E-mails de resolução são enfileirados pelo backend com deduplicação por evento.
 
         // Redireciona imediatamente para a página de avaliações após fechar
         setTimeout(() => {
@@ -701,23 +589,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         },
       });
 
-      if (tech?.email && ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: tech.email,
-            subject: `[Chamado Atribuído] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-assigned",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              techName: tech.full_name,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
-        });
-      }
+      // O e-mail de atribuição é enviado pelo backend após salvar a alteração.
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
@@ -752,25 +624,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Notificar navegador
       browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
       
-      // Enviar e-mail de atualização
-      if (ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: ticket.requester?.email,
-            subject: `[Chamado Reaberto] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: "Reaberto",
-              message: "Seu chamado foi reaberto e voltará para a fila de atendimento.",
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de reabertura:", err));
-        });
-      }
+      // O e-mail de reabertura é enviado pelo backend após salvar a alteração.
 
       // Notificar o técnico se houver um atribuído
       if (ticket?.assigned_to) {

@@ -153,25 +153,8 @@ export default function EditTicketPage() {
 
       if (error) throw error;
 
-      // Enviar e-mail de atualização via appEmailService
-      if (ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: "cpd@facom.com.br", // Notificar administradores da alteração
-            subject: `[Chamado Alterado] #${ticket.ticket_number} - ${values.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: values.title,
-              status: ticket.status,
-              message: `O chamado foi alterado pelo usuário ${user?.full_name || user?.email}.`,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de alteração:", err));
-        });
-      }
+      // O e-mail de alteração é enfileirado pelo backend após salvar o chamado,
+      // usando o domínio verificado e deduplicação por evento.
     },
     onSuccess: () => {
       toast.success("Chamado atualizado com sucesso!");

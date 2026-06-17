@@ -3773,6 +3773,25 @@ export type Database = {
       enqueue_email:
         | { Args: { message: Json; queue_name?: string }; Returns: Json }
         | { Args: { payload: Json; queue_name: string }; Returns: number }
+      enqueue_ticket_notification_email: {
+        Args: {
+          p_actor_id: string
+          p_context: string
+          p_event_id?: string
+          p_html: string
+          p_include_actor?: boolean
+          p_metadata?: Json
+          p_subject: string
+          p_text?: string
+          p_ticket_id: string
+        }
+        Returns: number
+      }
+      ensure_email_unsubscribe_token: {
+        Args: { p_email: string }
+        Returns: string
+      }
+      escape_html: { Args: { p_value: string }; Returns: string }
       export_participants_to_users: {
         Args: { default_password_hash: string }
         Returns: Json
@@ -3800,12 +3819,30 @@ export type Database = {
           is_nullable: string
         }[]
       }
+      get_ticket_notification_recipients: {
+        Args: {
+          p_actor_id?: string
+          p_include_actor?: boolean
+          p_ticket_id: string
+        }
+        Returns: {
+          email: string
+          full_name: string
+          reason: string
+          recipient_role: string
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      html_to_plain_text: {
+        Args: { p_fallback?: string; p_html: string }
+        Returns: string
       }
       increment_article_views: {
         Args: { article_id: string }
