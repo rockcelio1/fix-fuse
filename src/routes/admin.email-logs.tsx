@@ -143,7 +143,8 @@ export default function EmailLogsPage() {
 
     } catch (error: any) {
       console.error("Erro ao buscar logs:", error);
-      toast.error("Erro ao carregar os logs de e-mail.");
+      const detail = error?.message || error?.details || error?.hint || JSON.stringify(error);
+      toast.error(`Erro ao carregar os logs de e-mail: ${detail}`);
     } finally {
       setLoading(false);
     }
