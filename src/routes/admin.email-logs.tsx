@@ -43,16 +43,55 @@ export default function EmailLogsPage() {
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
-  const resendIssueLogs = useMemo(() => logs.filter((log) => {
-    const details = JSON.stringify({
-      provider: log.provider,
-      metadataProvider: log?.metadata?.provider,
-      error: log.error_message,
-      from: log.from_email || log?.metadata?.from,
-    }).toLowerCase();
-    return ["failed", "dlq", "rate_limited"].includes(log.status)
-      && (details.includes("resend") || details.includes("domain not verified") || details.includes("api key"));
-  }), [logs]);
+  const resendIssueLogs = useMemo(() => {
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    return logs.filter((log) => {
+      const ts = log.created_at ? new Date(log.created_at).getTime() : 0;
+      if (!ts || ts < cutoff) return false;
+      const details = JSON.stringify({
+        provider: log.provider,
+        metadataProvider: log?.metadata?.provider,
+        error: log.error_message,
+        from: log.from_email || log?.metadata?.from,
+      }).toLowerCase();
+      return ["failed", "dlq", "rate_limited"].includes(log.status)
+        && (log.provider === "resend"
+          || details.includes("resend")
+          || details.includes("domain not verified")
+          || details.includes("api key"));
+    });
+  }, [logs]);
+
+  // Extrai causa real do último erro do Resend (statusCode/name/message)
+  const resendIssueSummary = useMemo(() => {
+    if (resendIssueLogs.length === 0) return null;
+    const latest = resendIssueLogs[0];
+    const raw = latest.error_message || "";
+    let code: string | number | undefined;
+    let name: string | undefined;
+    let message: string | undefined;
+    try {
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      code = parsed?.statusCode ?? parsed?.code;
+      name = parsed?.name ?? parsed?.type;
+      message = parsed?.message;
+    } catch {
+      message = typeof raw === "string" ? raw : undefined;
+    }
+    let hint = "consulte o erro técnico no log";
+    const n = (name || "").toLowerCase();
+    const m = (message || "").toLowerCase();
+    if (code === 401 || n.includes("validation_error") || m.includes("api key")) {
+      hint = "API Key do Resend ausente ou inválida";
+    } else if (m.includes("domain") && m.includes("verif")) {
+      hint = "domínio ainda não verificado no Resend";
+    } else if (n.includes("from") || m.includes("from") || m.includes("sender")) {
+      hint = "remetente (FROM) não pertence ao domínio verificado no Resend";
+    } else if (code === 429 || n.includes("rate")) {
+      hint = "limite de envio (rate limit) atingido no Resend";
+    }
+    return { hint, code, name, message, when: latest.created_at };
+  }, [resendIssueLogs]);
 
   const fetchQueue = async () => {
     try {
