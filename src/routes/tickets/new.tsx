@@ -101,9 +101,25 @@ function formatPatrimony(value: string) {
   return value.replace(/\D/g, "").slice(0, 6);
 }
 
-// Classe que pisca em vermelho quando há erro
+// Classe que pisca em vermelho quando há erro (borda mais grossa)
 const errorRing =
-  "border-destructive ring-2 ring-destructive/50 animate-pulse focus-visible:ring-destructive";
+  "border-2 border-destructive ring-4 ring-destructive/40 animate-pulse focus-visible:ring-destructive";
+
+// Seta vermelha apontando para o campo com erro
+const ErrorArrow = ({ show }: { show: boolean }) => {
+  if (!show) return null;
+  return (
+    <div
+      className="pointer-events-none absolute right-1 top-8 hidden md:flex items-center gap-1 animate-pulse"
+      aria-hidden="true"
+    >
+      <ArrowLeft className="h-7 w-7 text-destructive drop-shadow" strokeWidth={4} />
+      <span className="text-[10px] font-black uppercase tracking-widest text-destructive">
+        Preencha
+      </span>
+    </div>
+  );
+};
 
 export default function NewTicketPage() {
   const navigate = useNavigate();
@@ -1165,7 +1181,7 @@ export default function NewTicketPage() {
                         control={form.control}
                         name="full_name"
                         render={({ field, fieldState }) => (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Nome Completo <span className="text-destructive">*</span>
                             </FormLabel>
@@ -1180,6 +1196,7 @@ export default function NewTicketPage() {
                               Informe nome e sobrenome.
                             </FormDescription>
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         )}
                       />
@@ -1187,7 +1204,7 @@ export default function NewTicketPage() {
                         control={form.control}
                         name="job_title"
                         render={({ field, fieldState }) => (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Cargo Exercido <span className="text-destructive">*</span>
                             </FormLabel>
@@ -1199,6 +1216,7 @@ export default function NewTicketPage() {
                               />
                             </FormControl>
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         )}
                       />
@@ -1209,7 +1227,7 @@ export default function NewTicketPage() {
                         control={form.control}
                         name="phone"
                         render={({ field, fieldState }) => (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Telefone <span className="text-destructive">*</span>
                             </FormLabel>
@@ -1218,7 +1236,7 @@ export default function NewTicketPage() {
                                 className={cn(
                                   "flex items-center rounded-md border border-input bg-transparent shadow-sm focus-within:ring-1 focus-within:ring-ring overflow-hidden",
                                   fieldState.invalid &&
-                                    "border-destructive ring-2 ring-destructive/50 animate-pulse",
+                                    "border-2 border-destructive ring-4 ring-destructive/40 animate-pulse",
                                 )}
                               >
                                 <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
@@ -1261,6 +1279,7 @@ export default function NewTicketPage() {
                             </FormDescription>
 
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         )}
                       />
@@ -1269,7 +1288,7 @@ export default function NewTicketPage() {
                         control={form.control}
                         name="patrimony"
                         render={({ field, fieldState }) => (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Patrimônio FACOM <span className="text-destructive">*</span>
                             </FormLabel>
@@ -1297,6 +1316,7 @@ export default function NewTicketPage() {
                               São necessários 6 algarismos do número, incluindo os zeros.
                             </FormDescription>
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         )}
                       />
@@ -1308,9 +1328,9 @@ export default function NewTicketPage() {
                       render={({ field, fieldState }) => (
                         <FormItem
                           className={cn(
-                            "rounded-md p-3 border",
+                            "relative rounded-md p-3 border",
                             fieldState.invalid
-                              ? "border-destructive ring-2 ring-destructive/40 animate-pulse"
+                              ? "border-2 border-destructive ring-4 ring-destructive/40 animate-pulse"
                               : "border-input",
                           )}
                         >
@@ -1340,6 +1360,7 @@ export default function NewTicketPage() {
                             </RadioGroup>
                           </FormControl>
                           <FormMessage />
+                          <ErrorArrow show={fieldState.invalid} />
                         </FormItem>
                       )}
                     />
@@ -1379,7 +1400,7 @@ export default function NewTicketPage() {
                       control={form.control}
                       name="title"
                       render={({ field, fieldState }) => (
-                        <FormItem>
+                        <FormItem className="relative">
                           <FormLabel className="text-xs font-bold uppercase opacity-70">
                             Título / Assunto <span className="text-destructive">*</span>
                           </FormLabel>
@@ -1405,6 +1426,7 @@ export default function NewTicketPage() {
                             </FormDescription>
                           )}
                           <FormMessage />
+                          <ErrorArrow show={fieldState.invalid} />
                         </FormItem>
                       )}
                     />
@@ -1414,7 +1436,7 @@ export default function NewTicketPage() {
                         control={form.control}
                         name="category_id"
                         render={({ field, fieldState }) => (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               Categoria <span className="text-destructive">*</span>
                             </FormLabel>
@@ -1440,6 +1462,7 @@ export default function NewTicketPage() {
                               </SelectContent>
                             </Select>
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         )}
                       />
@@ -1447,7 +1470,7 @@ export default function NewTicketPage() {
                         control={form.control}
                         name="subcategory_id"
                         render={({ field, fieldState }) => (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel
                               className={cn(
                                 "text-xs font-bold uppercase opacity-70",
@@ -1496,6 +1519,7 @@ export default function NewTicketPage() {
                               </SelectContent>
                             </Select>
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         )}
                       />
@@ -1509,7 +1533,7 @@ export default function NewTicketPage() {
                         const pct = Math.min(100, (wordCount / 10) * 100);
                         const ok = wordCount >= 10;
                         return (
-                        <FormItem>
+                        <FormItem className="relative">
                           <FormLabel className="text-xs font-bold uppercase text-primary">
                             Relate o problema ou sugestão
                           </FormLabel>
@@ -1542,6 +1566,7 @@ export default function NewTicketPage() {
                             />
                           </FormControl>
                           <FormMessage />
+                          <ErrorArrow show={fieldState.invalid} />
                         </FormItem>
                         );
                       }}
