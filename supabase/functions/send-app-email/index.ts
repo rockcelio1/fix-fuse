@@ -130,6 +130,29 @@ serve(async (req) => {
         </div>
       `
     } else if (templateName === 'ticket-updated') {
+       const statusStr = String(payload.status || '').toLowerCase();
+       const needsEval = statusStr === 'fechado' || statusStr === 'resolvido';
+       const evalLink = `${payload.link}${String(payload.link || '').includes('?') ? '&' : '?'}avaliar=1`;
+       const actionsBlock = needsEval ? `
+          <div style="background:#fff8e1; border:3px solid #f5a623; border-radius:10px; padding:18px; margin:20px 0; text-align:center;">
+            <p style="font-size:20px; font-weight:900; color:#b8860b; margin:0 0 6px; line-height:1.2;">⚠️ AVALIAÇÃO OBRIGATÓRIA ⚠️</p>
+            <p style="font-size:18px; font-weight:800; color:#b8860b; margin:0; line-height:1.3;">Você só poderá abrir novo chamado APÓS avaliar este chamado!</p>
+          </div>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 16px auto;">
+            <tr>
+              <td align="center" style="padding-right:12px;">
+                <a href="${payload.link}" style="display:inline-block; padding:12px 20px; background-color:#004a8d; color:#ffffff; text-decoration:none; border-radius:5px; font-weight:bold;">Abrir chamado</a>
+              </td>
+              <td align="center" style="padding-right:8px;">
+                <a href="${evalLink}" style="display:inline-block; padding:12px 20px; background-color:#e53935; color:#ffffff; text-decoration:none; border-radius:5px; font-weight:900; box-shadow:0 4px 12px rgba(229,57,53,0.45);">⭐ AVALIAR CHAMADO</a>
+              </td>
+              <td align="left" valign="middle">
+                <span style="font-size:34px; color:#e53935; font-weight:900; line-height:1; display:inline-block;">⬅</span>
+                <span style="font-size:13px; color:#e53935; font-weight:800; display:block; line-height:1;">AVALIE AQUI</span>
+              </td>
+            </tr>
+          </table>` : `
+          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Abrir chamado</a></p>`;
        htmlContent = `
         <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
           <h2 style="color: #004a8d;">Atualização no Chamado: #${payload.ticketNumber}</h2>
@@ -139,7 +162,7 @@ serve(async (req) => {
             <p><strong>Status:</strong> ${payload.status}</p>
             <p>${payload.message}</p>
           </div>
-          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Visualizar Chamado</a></p>
+          ${actionsBlock}
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
           <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Sistema de Chamados</p>
         </div>
