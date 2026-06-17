@@ -17,7 +17,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Save, Send, ArrowLeft, ShieldAlert, Route as RouteIcon } from "lucide-react";
+import { Loader2, Save, Send, ArrowLeft, ShieldAlert, Route as RouteIcon, RotateCcw, History } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { appEmailService } from "@/services/appEmailService";
