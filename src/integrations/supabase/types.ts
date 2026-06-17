@@ -957,6 +957,57 @@ export type Database = {
           },
         ]
       }
+      email_routing_rules: {
+        Row: {
+          category: string
+          context: string
+          created_at: string
+          description: string | null
+          enabled: boolean
+          from_email: string | null
+          from_name: string | null
+          function_name: string
+          id: string
+          is_auth_related: boolean
+          provider_configured: string
+          requires_confirmation_for_change: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          category?: string
+          context: string
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          from_email?: string | null
+          from_name?: string | null
+          function_name: string
+          id?: string
+          is_auth_related?: boolean
+          provider_configured?: string
+          requires_confirmation_for_change?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category?: string
+          context?: string
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          from_email?: string | null
+          from_name?: string | null
+          function_name?: string
+          id?: string
+          is_auth_related?: boolean
+          provider_configured?: string
+          requires_confirmation_for_change?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       email_send_log: {
         Row: {
           created_at: string

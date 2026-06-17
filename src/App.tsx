@@ -52,6 +52,7 @@ const StatusPage = safeLazy(() => import("./pages/Status"));
 const EvaluationsDashboard = safeLazy(() => import("./routes/admin.evaluations.tsx"));
 const EmailSettingsPage = safeLazy(() => import("./routes/admin.email-settings.tsx"));
 const EmailLogsPage = safeLazy(() => import("./routes/admin.email-logs.tsx"));
+const EmailRoutingPage = safeLazy(() => import("./routes/admin.email-routing.tsx"));
 const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
 const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
 const DatabaseHealthPage = safeLazy(() => import("./routes/admin.database-health.tsx"));
@@ -465,6 +466,7 @@ const App = () => (
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/email" element={<EmailSettingsPage />} />
             <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+            <Route path="/admin/email-routing" element={<EmailRoutingPage />} />
             <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
             <Route path="/admin/health" element={<HealthAndBackupPage />} />
             <Route path="/admin/database-health" element={<DatabaseHealthPage />} />

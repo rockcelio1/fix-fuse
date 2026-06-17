@@ -78,9 +78,42 @@ export default function EmailSettingsPage() {
     };
 
     checkAdmin();
-    // checkDns(); // Removido do mount automático para evitar travamentos
+    loadLastDnsSnapshot();
     fetchExternalSettings();
   }, []);
+
+  const loadLastDnsSnapshot = async () => {
+    try {
+      const { data } = await supabase
+        .from("dns_check_logs")
+        .select("domain_checked, record_type, status, checked_at")
+        .order("checked_at", { ascending: false })
+        .limit(50);
+      if (!data || data.length === 0) {
+        setDnsStatus(prev => ({ ...prev, loading: false }));
+        return;
+      }
+      // latest per (hostname,type) -> summarize
+      const seen = new Set<string>();
+      const latest = data.filter(r => {
+        const k = `${r.domain_checked}|${r.record_type}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      const txt = latest.find(r => r.record_type === "TXT");
+      const ns = latest.filter(r => r.record_type === "NS");
+      setDnsStatus({
+        txt_verification: txt?.status === "found",
+        ns_ns7: ns.some(r => r.status === "found"),
+        ns_ns8: ns.filter(r => r.status === "found").length >= 2,
+        verified: txt?.status === "found" && ns.filter(r => r.status === "found").length >= 2,
+        loading: false,
+      });
+    } catch (e) {
+      setDnsStatus(prev => ({ ...prev, loading: false }));
+    }
+  };
 
   const fetchExternalSettings = async () => {
     setIsLoadingSettings(true);
@@ -275,16 +308,26 @@ export default function EmailSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configuração de e-mail</h1>
-        <Button 
-          variant="outline" 
-          onClick={() => navigate("/admin/email-logs")}
-          className="font-bold"
-        >
-          <History className="w-4 h-4 mr-2" />
-          Ver Logs de Envio
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="default"
+            onClick={() => navigate("/admin/email-routing")}
+            className="font-bold"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            Roteamento por Função
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/admin/email-logs")}
+            className="font-bold"
+          >
+            <History className="w-4 h-4 mr-2" />
+            Ver Logs de Envio
+          </Button>
+        </div>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
