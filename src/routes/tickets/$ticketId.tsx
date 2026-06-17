@@ -1161,9 +1161,65 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                               onClick={() => setIsCloseDialogOpen(true)}
                               disabled={addCommentMutation.isPending}
                             >
-                              Fechar chamado
+                              Finalizar atendimento
                             </Button>
                           )}
+
+                        {canQuickCloseTicket && (
+                          <Dialog open={isQuickCloseOpen} onOpenChange={(o) => {
+                            setIsQuickCloseOpen(o);
+                            if (!o) setQuickCloseReason("");
+                          }}>
+                            <DialogTrigger asChild>
+                              <Button
+                                variant="destructive"
+                                disabled={addCommentMutation.isPending || quickCloseMutation.isPending}
+                                title="Fechar chamado (admin / coordenador / técnico atribuído)"
+                              >
+                                Fechar chamado
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-lg">
+                              <DialogHeader>
+                                <DialogTitle>Fechar chamado {ticket.ticket_number}</DialogTitle>
+                                <DialogDescription>
+                                  Informe o motivo do fechamento. O texto será registrado no histórico e visível ao solicitante.
+                                </DialogDescription>
+                              </DialogHeader>
+                              <div className="space-y-2 py-2">
+                                <label className="text-sm font-bold uppercase tracking-wider text-red-600">
+                                  Motivo do fechamento <span className="text-red-600">*</span>
+                                </label>
+                                <Textarea
+                                  placeholder="Descreva o motivo do fechamento (obrigatório)..."
+                                  value={quickCloseReason}
+                                  onChange={(e) => setQuickCloseReason(e.target.value)}
+                                  className="min-h-[120px] border-red-200 focus:border-red-500 bg-red-50/10"
+                                  required
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                  Mínimo 5 caracteres. Esta informação aparecerá no histórico e nos comentários do chamado.
+                                </p>
+                              </div>
+                              <DialogFooter>
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setIsQuickCloseOpen(false)}
+                                  disabled={quickCloseMutation.isPending}
+                                >
+                                  Cancelar
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  onClick={() => quickCloseMutation.mutate(quickCloseReason)}
+                                  disabled={quickCloseReason.trim().length < 5 || quickCloseMutation.isPending}
+                                >
+                                  {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
+                                </Button>
+                              </DialogFooter>
+                            </DialogContent>
+                          </Dialog>
+                        )}
 
                         <Button 
                           onClick={handleSendComment} 
