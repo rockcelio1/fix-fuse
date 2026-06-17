@@ -235,12 +235,13 @@ export default function EmailSettingsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       const adminId = user?.id ?? "unknown-admin";
       const timestamp = Date.now();
+      const uniq = (globalThis.crypto?.randomUUID?.() ?? `${timestamp}-${Math.random().toString(36).slice(2)}`);
 
       await appEmailService.send({
         to: testEmail,
-        subject: "Teste manual Resend - FACOM Service Desk",
+        subject: `Teste manual Resend - FACOM Service Desk [${uniq.slice(0, 8)}]`,
         templateName: "resend_manual_test",
-        idempotencyKey: `resend_manual_test:${adminId}:${timestamp}`,
+        idempotencyKey: `resend_manual_test:${adminId}:${timestamp}:${uniq}`,
         payload: {
           context: "resend_manual_test",
           template: "resend_manual_test",
