@@ -765,6 +765,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
 
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
+  const canQuickCloseTicket =
+    !!ticket &&
+    !(['fechado', 'cancelado'] as string[]).includes(ticket.status as string) &&
+    (
+      role === 'administrador' ||
+      role === 'coordenador' ||
+      (role === 'tecnico' && ticket.assigned_to === user?.id)
+    );
 
   return (
     <div className="space-y-6">
