@@ -113,6 +113,14 @@ export default function EmailLogsPage() {
         query = query.or(`recipient_email.ilike.%@${filterDomain},email_to.ilike.%@${filterDomain}`);
       }
 
+      if (filterContext !== "all") {
+        query = query.eq("context", filterContext);
+      }
+
+      if (filterIdempotency.trim()) {
+        query = query.eq("metadata->>idempotency_key", filterIdempotency.trim());
+      }
+
       if (searchTerm) {
         query = query.ilike("email_to", `%${searchTerm}%`);
       }
@@ -123,24 +131,16 @@ export default function EmailLogsPage() {
       const rows = data || [];
       setLogs(rows);
 
-      // Compute distinct templates and domains from full result set (for filter dropdowns)
-      const tmpls = Array.from(
-        new Set(rows.map((r: any) => r.template_name).filter(Boolean))
-      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
+      // Compute distinct templates / domains / contexts for filter dropdowns
+      const tmpls = Array.from(new Set(rows.map((r: any) => r.template_name).filter(Boolean))).sort();
       const doms = Array.from(
-        new Set(
-          rows
-            .map((r: any) => (r.recipient_email || r.email_to || "").split("@")[1])
-            .filter(Boolean)
-        )
-      ).sort((a: any, b: any) => String(a).localeCompare(String(b)));
-      // Merge with previously discovered values so list doesn't shrink while filtering
-      setAvailableTemplates((prev) =>
-        Array.from(new Set([...(prev || []), ...tmpls])).sort((a, b) => a.localeCompare(b))
-      );
-      setAvailableDomains((prev) =>
-        Array.from(new Set([...(prev || []), ...doms])).sort((a, b) => a.localeCompare(b))
-      );
+        new Set(rows.map((r: any) => (r.recipient_email || r.email_to || "").split("@")[1]).filter(Boolean))
+      ).sort();
+      const ctxs = Array.from(new Set(rows.map((r: any) => r.context).filter(Boolean))).sort();
+      setAvailableTemplates((prev) => Array.from(new Set([...(prev || []), ...tmpls])).sort());
+      setAvailableDomains((prev) => Array.from(new Set([...(prev || []), ...doms])).sort());
+      setAvailableContexts((prev) => Array.from(new Set([...(prev || []), ...ctxs])).sort());
+
     } catch (error: any) {
       console.error("Erro ao buscar logs:", error);
       toast.error("Erro ao carregar os logs de e-mail.");
