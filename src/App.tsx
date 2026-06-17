@@ -466,6 +466,7 @@ const App = () => (
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/email" element={<EmailSettingsPage />} />
             <Route path="/admin/email-logs" element={<EmailLogsPage />} />
+            <Route path="/admin/email-routing" element={<EmailRoutingPage />} />
             <Route path="/admin/auth-logs" element={<AuthLogsPage />} />
             <Route path="/admin/health" element={<HealthAndBackupPage />} />
             <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
