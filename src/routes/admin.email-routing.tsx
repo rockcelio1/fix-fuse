@@ -439,6 +439,68 @@ export default function EmailRoutingPage() {
         </CardContent>
       </Card>
 
+      <Card className="glass-card border-primary/10">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><History className="w-4 h-4" /> Auditoria de provedor de e-mail</CardTitle>
+          <CardDescription>
+            Últimas 50 ações: alterações de provedor, testes manuais e reprocessamento.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {auditLoading ? (
+            <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin mr-2" /> Carregando...
+            </div>
+          ) : auditLogs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum registro ainda.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Quando</TableHead>
+                    <TableHead>Ação</TableHead>
+                    <TableHead>Função / Contexto</TableHead>
+                    <TableHead>Provedor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Por</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {auditLogs.map((l: any) => (
+                    <TableRow key={l.id}>
+                      <TableCell className="text-xs whitespace-nowrap">
+                        {new Date(l.created_at).toLocaleString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="text-xs font-mono">{l.action_type}</TableCell>
+                      <TableCell className="text-xs">
+                        <div className="font-medium">{l.function_name || "—"}</div>
+                        <div className="text-muted-foreground font-mono text-[10px]">{l.context || ""}</div>
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {l.old_provider && l.new_provider
+                          ? <span><span className="line-through opacity-60">{l.old_provider}</span> → <strong>{l.new_provider}</strong></span>
+                          : (l.provider_effective || "—")}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <Badge variant="outline" className={
+                          l.status === "success" ? "bg-green-500/10 text-green-700 border-green-300"
+                          : "bg-destructive/10 text-destructive border-destructive/30"
+                        }>{l.status}</Badge>
+                        {l.error_message && (
+                          <div className="text-[10px] text-destructive mt-1">{l.error_message}</div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">{l.actor_email || "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Confirm change dialog */}
       <AlertDialog open={!!pendingChange} onOpenChange={(o) => !o && setPendingChange(null)}>
         <AlertDialogContent>
