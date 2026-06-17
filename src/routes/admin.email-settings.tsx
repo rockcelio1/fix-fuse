@@ -31,7 +31,7 @@ import { format } from "date-fns";
 
 
 export default function EmailSettingsPage() {
-  const [testEmail, setTestEmail] = useState("");
+  const [testEmail, setTestEmail] = useState("cpd@facom.com.br");
   const [isTesting, setIsTesting] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isCheckingDns, setIsCheckingDns] = useState(false);
