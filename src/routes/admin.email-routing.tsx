@@ -71,6 +71,13 @@ export default function EmailRoutingPage() {
   const [testEmail, setTestEmail] = useState("cpd@facom.com.br");
   const [sendingTest, setSendingTest] = useState(false);
 
+  // reprocess
+  const [reprocessing, setReprocessing] = useState<string | null>(null);
+
+  // audit log
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
