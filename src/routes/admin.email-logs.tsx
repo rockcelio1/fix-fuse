@@ -587,9 +587,14 @@ export default function EmailLogsPage() {
                   template: selectedLog.template_name,
                   provider: selectedLog.provider,
                   message_id: selectedLog.message_id,
+                  idempotency_key: selectedLog?.metadata?.idempotency_key
+                    || selectedLog?.metadata?.payload?.idempotency_key
+                    || null,
+                  unsubscribe_token_present: selectedLog?.metadata?.unsubscribe_token_present ?? null,
                   related_ticket_id: selectedLog.related_ticket_id,
                   related_user_id: selectedLog.related_user_id
                 }, null, 2)}
+
               </pre>
             </div>
           </div>
