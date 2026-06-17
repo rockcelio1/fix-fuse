@@ -70,6 +70,8 @@ const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notificati
 const NotificationSettingsPage = safeLazy(() => import("./routes/admin/notification-settings"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 const AdminAuditPage = safeLazy(() => import("./routes/admin/audit"));
+const UnsubscribePage = safeLazy(() => import("./routes/unsubscribe.tsx"));
+
 
 
 
