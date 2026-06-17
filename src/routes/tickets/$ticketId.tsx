@@ -71,7 +71,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const tab = searchParams.get("tab") || "comments";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useCurrentUser();
+  const { user, role } = useCurrentUser();
   const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
@@ -654,6 +654,95 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedTechnician, setSelectedTechnician] = useState<string>("");
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
+  const [isQuickCloseOpen, setIsQuickCloseOpen] = useState(false);
+  const [quickCloseReason, setQuickCloseReason] = useState("");
+
+  // Fechamento rápido pelo administrador / coordenador / técnico atribuído.
+  // Mantém o fluxo de fechamento técnico tradicional intacto — atua somente
+  // quando acionado pelo botão ao lado de "Enviar Mensagem".
+  const quickCloseMutation = useMutation({
+    mutationFn: async (reason: string) => {
+      const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      console.log("[quick-close] requisitado", {
+        reqId,
+        ticketId,
+        ticketNumber: ticket?.ticket_number,
+        currentStatus: ticket?.status,
+        actorId: user?.id,
+        actorRole: role,
+        reasonLength: reason.length,
+      });
+      if (!user) throw new Error("Usuário não autenticado");
+      const trimmed = reason.trim();
+      if (trimmed.length < 5) {
+        throw new Error("Informe o motivo do fechamento (mínimo 5 caracteres).");
+      }
+      const allowed =
+        role === "administrador" ||
+        role === "coordenador" ||
+        (role === "tecnico" && ticket?.assigned_to === user.id);
+      if (!allowed) {
+        console.warn("[quick-close] bloqueado por autorização", { reqId, role });
+        throw new Error("Você não tem permissão para fechar este chamado.");
+      }
+
+      console.log("[quick-close] atualizando ticket", { reqId });
+      const { error: updErr } = await supabase
+        .from("tickets")
+        .update({
+          status: "fechado",
+          closed_at: new Date().toISOString(),
+        } as any)
+        .eq("id", ticketId!);
+      if (updErr) {
+        console.error("[quick-close] falha ao atualizar ticket", { reqId, error: updErr });
+        throw updErr;
+      }
+
+      console.log("[quick-close] registrando histórico", { reqId });
+      const { error: histErr } = await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "chamado_fechado",
+        actor_id: user.id,
+        details: {
+          message: `Chamado fechado por ${user.full_name || user.email}`,
+          closure_reason: trimmed,
+          closure_notes: trimmed,
+          closed_by: { id: user.id, name: user.full_name, email: user.email, role },
+          closed_at: new Date().toISOString(),
+          quick_close: true,
+        },
+      });
+      if (histErr) {
+        console.warn("[quick-close] histórico falhou (não bloqueante)", { reqId, error: histErr });
+      }
+
+      // Também registra como comentário para aparecer junto ao fluxo de mensagens.
+      const { error: cmtErr } = await supabase.from("ticket_comments").insert({
+        ticket_id: ticketId!,
+        author_id: user.id,
+        body: `🔒 Chamado fechado. Motivo: ${trimmed}`,
+      });
+      if (cmtErr) {
+        console.warn("[quick-close] comentário de fechamento falhou", { reqId, error: cmtErr });
+      }
+
+      console.log("[quick-close] sucesso", { reqId });
+      return { reason: trimmed };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
+      toast.success("Chamado fechado com sucesso!");
+      setIsQuickCloseOpen(false);
+      setQuickCloseReason("");
+    },
+    onError: (err: any) => {
+      console.error("[quick-close] erro", err);
+      toast.error(err?.message || "Não foi possível fechar o chamado.");
+    },
+  });
 
   useEffect(() => {
     if (isCloseDialogOpen && kbCategories.length === 0) {
@@ -676,6 +765,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
 
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
+  const canQuickCloseTicket =
+    !!ticket &&
+    !(['fechado', 'cancelado'] as string[]).includes(ticket.status as string) &&
+    (
+      role === 'administrador' ||
+      role === 'coordenador' ||
+      (role === 'tecnico' && ticket.assigned_to === user?.id)
+    );
 
   return (
     <div className="space-y-6">
@@ -1064,9 +1161,65 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                               onClick={() => setIsCloseDialogOpen(true)}
                               disabled={addCommentMutation.isPending}
                             >
-                              Fechar chamado
+                              Finalizar atendimento
                             </Button>
                           )}
+
+                        {canQuickCloseTicket && (
+                          <Dialog open={isQuickCloseOpen} onOpenChange={(o) => {
+                            setIsQuickCloseOpen(o);
+                            if (!o) setQuickCloseReason("");
+                          }}>
+                            <DialogTrigger asChild>
+                              <Button
+                                variant="destructive"
+                                disabled={addCommentMutation.isPending || quickCloseMutation.isPending}
+                                title="Fechar chamado (admin / coordenador / técnico atribuído)"
+                              >
+                                Fechar chamado
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-lg">
+                              <DialogHeader>
+                                <DialogTitle>Fechar chamado {ticket.ticket_number}</DialogTitle>
+                                <DialogDescription>
+                                  Informe o motivo do fechamento. O texto será registrado no histórico e visível ao solicitante.
+                                </DialogDescription>
+                              </DialogHeader>
+                              <div className="space-y-2 py-2">
+                                <label className="text-sm font-bold uppercase tracking-wider text-red-600">
+                                  Motivo do fechamento <span className="text-red-600">*</span>
+                                </label>
+                                <Textarea
+                                  placeholder="Descreva o motivo do fechamento (obrigatório)..."
+                                  value={quickCloseReason}
+                                  onChange={(e) => setQuickCloseReason(e.target.value)}
+                                  className="min-h-[120px] border-red-200 focus:border-red-500 bg-red-50/10"
+                                  required
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                  Mínimo 5 caracteres. Esta informação aparecerá no histórico e nos comentários do chamado.
+                                </p>
+                              </div>
+                              <DialogFooter>
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setIsQuickCloseOpen(false)}
+                                  disabled={quickCloseMutation.isPending}
+                                >
+                                  Cancelar
+                                </Button>
+                                <Button
+                                  variant="destructive"
+                                  onClick={() => quickCloseMutation.mutate(quickCloseReason)}
+                                  disabled={quickCloseReason.trim().length < 5 || quickCloseMutation.isPending}
+                                >
+                                  {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
+                                </Button>
+                              </DialogFooter>
+                            </DialogContent>
+                          </Dialog>
+                        )}
 
                         <Button 
                           onClick={handleSendComment} 
