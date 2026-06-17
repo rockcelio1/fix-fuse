@@ -160,17 +160,29 @@ export default function EmailLogsPage() {
         return;
       }
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role, email")
-        .eq("id", user.id)
-        .single();
-      
-      const isSystemAdmin = profile?.email === "cpd@facom.com.br";
-      const hasAdminRole = profile?.role === "admin" || profile?.role === "administrador" || profile?.role === "administrator";
-      
-      setIsAdmin(isSystemAdmin || hasAdminRole);
-      if (isSystemAdmin || hasAdminRole) {
+      // Robust admin check: try is_admin RPC first (uses user_roles table),
+      // fall back to profiles.role / system admin email.
+      let allowed = false;
+      try {
+        const { data: isAdminRpc } = await supabase.rpc("is_admin", { _user_id: user.id });
+        if (isAdminRpc === true) allowed = true;
+      } catch (e) {
+        console.warn("is_admin RPC indisponível, usando fallback:", e);
+      }
+
+      if (!allowed) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role, email")
+          .eq("id", user.id)
+          .maybeSingle();
+        const isSystemAdmin = profile?.email === "cpd@facom.com.br";
+        const hasAdminRole = ["admin", "administrador", "administrator"].includes(profile?.role || "");
+        allowed = isSystemAdmin || hasAdminRole;
+      }
+
+      setIsAdmin(allowed);
+      if (allowed) {
         fetchLogs();
       }
     };
