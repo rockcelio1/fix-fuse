@@ -212,11 +212,12 @@ export default function EmailRoutingPage() {
       const { data: { user } } = await supabase.auth.getUser();
       const adminId = user?.id ?? "unknown-admin";
       const ts = Date.now();
+      const uniq = (globalThis.crypto?.randomUUID?.() ?? `${ts}-${Math.random().toString(36).slice(2)}`);
       await appEmailService.send({
         to: testEmail,
-        subject: `Teste manual roteamento - ${testTarget.function_name}`,
+        subject: `Teste manual roteamento - ${testTarget.function_name} [${uniq.slice(0, 8)}]`,
         templateName: "resend_manual_test",
-        idempotencyKey: `email_route_manual_test:${testTarget.context}:${adminId}:${ts}`,
+        idempotencyKey: `email_route_manual_test:${testTarget.context}:${adminId}:${ts}:${uniq}`,
         payload: {
           context: "email_route_manual_test",
           tested_context: testTarget.context,
