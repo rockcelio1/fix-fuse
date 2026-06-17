@@ -399,15 +399,6 @@ Deno.serve(async (req) => {
               from_email: providerUsed === 'resend' ? resendFromEmail : String(payload.from_email || '').trim() || null,
               sent_at: new Date().toISOString(),
               error_message: null,
-              metadata: {
-                ...(typeof payload.metadata === 'object' && payload.metadata !== null ? payload.metadata : {}),
-                provider: providerUsed,
-                from: fromHeaderUsed,
-                context: context || null,
-                idempotency_key: payload.idempotency_key || null,
-                provider_message_id: providerMessageId,
-                queue,
-              },
             })
             .eq('message_id', String(payload.message_id))
         }
