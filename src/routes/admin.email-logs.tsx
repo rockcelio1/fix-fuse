@@ -388,7 +388,7 @@ export default function EmailLogsPage() {
                   <TableHead>Assunto</TableHead>
                   <TableHead>Contexto</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>ID Mensagem</TableHead>
+                  <TableHead>Idempotency / ID</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
