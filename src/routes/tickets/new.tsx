@@ -688,7 +688,21 @@ export default function NewTicketPage() {
       clientRequestIdRef.current = null;
       const msg = err?.message || "";
       const isNetworkError = msg.includes("Failed to fetch") || (err?.name === "TypeError" && !msg);
-      
+
+      // Bloqueio do backend: chamado anterior sem avaliação
+      if (msg.includes("AVALIACAO_PENDENTE")) {
+        const pendingId = err?.hint || lastClosedTicketId;
+        setHasPendingEvaluation(true);
+        if (pendingId) setLastClosedTicketId(pendingId);
+        toast.error("Avaliação obrigatória pendente", {
+          description: "Avalie o chamado anterior antes de abrir um novo.",
+          action: pendingId
+            ? { label: "Avaliar agora", onClick: () => navigate(`/chamados/${pendingId}?avaliar=1`) }
+            : undefined,
+        });
+        return;
+      }
+
       if (isNetworkError) {
         toast.error("Erro de conexão ou permissão", {
           description: "O servidor não respondeu. Verifique sua internet ou tente sair e entrar novamente no sistema."
