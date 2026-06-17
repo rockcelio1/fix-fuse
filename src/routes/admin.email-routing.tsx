@@ -405,15 +405,29 @@ export default function EmailRoutingPage() {
                           />
                         </TableCell>
                         <TableCell className="align-top text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openTest(rule)}
-                            disabled={!isAdmin || !rule.enabled || rule.is_auth_related}
-                            title={rule.is_auth_related ? "Teste manual indisponível para autenticação" : "Enviar teste manual"}
-                          >
-                            <Send className="w-3 h-3 mr-1" /> Testar
-                          </Button>
+                          <div className="flex flex-col gap-1 items-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openTest(rule)}
+                              disabled={!isAdmin || !rule.enabled || rule.is_auth_related}
+                              title={rule.is_auth_related ? "Teste manual indisponível para autenticação" : "Enviar teste manual"}
+                            >
+                              <Send className="w-3 h-3 mr-1" /> Testar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => reprocessFailures(rule)}
+                              disabled={!isAdmin || reprocessing === rule.id || rule.is_auth_related}
+                              title="Reprocessar falhas recentes desta função (idempotente)"
+                            >
+                              {reprocessing === rule.id
+                                ? <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                : <RotateCcw className="w-3 h-3 mr-1" />}
+                              Reprocessar falhas
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
