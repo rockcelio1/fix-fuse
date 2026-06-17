@@ -427,8 +427,8 @@ export default function EmailLogsPage() {
                         {log.provider === 'lovable_emails' && <Badge variant="secondary" className="text-[8px] ml-1">Lovable</Badge>}
                       </TableCell>
                       <TableCell>{getStatusBadge(log.status)}</TableCell>
-                      <TableCell className="text-[10px] font-mono text-muted-foreground">
-                        {log.message_id ? `${log.message_id.substring(0, 8)}...` : '-'}
+                      <TableCell className="text-[10px] font-mono text-muted-foreground" title={idemKey || ''}>
+                        {idemKey ? `${String(idemKey).substring(0, 14)}...` : (log.message_id ? `${log.message_id.substring(0, 8)}...` : '-')}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
@@ -458,8 +458,10 @@ export default function EmailLogsPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
+
               </TableBody>
             </Table>
           </div>
