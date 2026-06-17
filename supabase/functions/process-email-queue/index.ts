@@ -133,6 +133,27 @@ Deno.serve(async (req) => {
     transactional_emails: state?.transactional_email_ttl_minutes ?? DEFAULT_TRANSACTIONAL_TTL_MINUTES,
   }
 
+  // ===== Provider routing =====
+  // Transactional (app) emails are sent via Resend when configured.
+  // Auth emails always go via Lovable Emails to avoid breaking existing flows.
+  const { data: extSettings } = await supabase
+    .from('external_settings')
+    .select('key_name, key_value')
+
+  const settingsMap: Record<string, string> = {}
+  for (const row of (extSettings as Array<{ key_name: string; key_value: string }> | null) ?? []) {
+    if (row?.key_name) settingsMap[row.key_name] = row.key_value
+  }
+
+  const resendApiKey = Deno.env.get('RESEND_API_KEY') || settingsMap['api_key'] || ''
+  const activeProvider = (settingsMap['active_provider'] || '').toLowerCase()
+  const resendFromEmail =
+    Deno.env.get('RESEND_FROM_EMAIL') || settingsMap['resend_from_email'] || ''
+  const resendFromName =
+    Deno.env.get('RESEND_FROM_NAME') || settingsMap['resend_from_name'] || 'FACOM Service Desk'
+  const useResendForTransactional = activeProvider === 'resend' && !!resendApiKey
+
+
   let totalProcessed = 0
 
   // 2. Process auth_emails first (priority), then transactional_emails
@@ -268,30 +289,83 @@ Deno.serve(async (req) => {
           payload.subject ||
           'FACOM Service Desk'
 
-        await sendLovableEmail(
-          {
-            run_id: payload.run_id,
-            to: payload.to,
-            from: payload.from,
-            sender_domain: payload.sender_domain,
+        const shouldUseResend = queue === 'transactional_emails' && useResendForTransactional
+
+        let providerUsed: 'resend' | 'lovable_emails' = 'lovable_emails'
+        let providerMessageId: string | null = null
+        let fromHeaderUsed: string = payload.from as string
+
+        if (shouldUseResend) {
+          // ===== Resend send path (transactional only) =====
+          providerUsed = 'resend'
+          const fromAddr = resendFromEmail
+            ? `${resendFromName} <${resendFromEmail}>`
+            : (payload.from as string)
+          fromHeaderUsed = fromAddr
+
+          const resendBody: Record<string, unknown> = {
+            from: fromAddr,
+            to: [payload.to],
             subject: payload.subject,
             html: payload.html,
             text: textFallback,
-            purpose: payload.purpose,
-            label: payload.label,
-            idempotency_key: payload.idempotency_key,
-            unsubscribe_token: payload.unsubscribe_token,
-            message_id: payload.message_id,
-          },
-          { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
-        )
+          }
+          if (payload.idempotency_key) {
+            resendBody.headers = { 'X-Entity-Ref-ID': String(payload.idempotency_key) }
+          }
 
-        // Log success
+          const resp = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${resendApiKey}`,
+            },
+            body: JSON.stringify(resendBody),
+          })
+          const respData = await resp.json().catch(() => ({}))
+          if (!resp.ok) {
+            const err = new Error(
+              `Resend ${resp.status}: ${typeof respData === 'object' ? JSON.stringify(respData) : String(respData)}`
+            ) as Error & { status?: number }
+            err.status = resp.status
+            throw err
+          }
+          providerMessageId = (respData?.id as string) ?? null
+        } else {
+          // ===== Lovable Emails send path (auth + fallback) =====
+          await sendLovableEmail(
+            {
+              run_id: payload.run_id,
+              to: payload.to,
+              from: payload.from,
+              sender_domain: payload.sender_domain,
+              subject: payload.subject,
+              html: payload.html,
+              text: textFallback,
+              purpose: payload.purpose,
+              label: payload.label,
+              idempotency_key: payload.idempotency_key,
+              unsubscribe_token: payload.unsubscribe_token,
+              message_id: payload.message_id,
+            },
+            { apiKey, sendUrl: Deno.env.get('LOVABLE_SEND_URL') }
+          )
+        }
+
+        // Log success (with provider metadata for auditing)
         await supabase.from('email_send_log').insert({
           message_id: payload.message_id,
           template_name: payload.label || queue,
           recipient_email: payload.to,
           status: 'sent',
+          metadata: {
+            provider: providerUsed,
+            from: fromHeaderUsed,
+            context: payload.label || null,
+            idempotency_key: payload.idempotency_key || null,
+            provider_message_id: providerMessageId,
+            queue,
+          },
         })
 
         // Delete from queue
@@ -303,6 +377,7 @@ Deno.serve(async (req) => {
           console.error('Failed to delete sent message from queue', { queue, msg_id: msg.msg_id, error: delError })
         }
         totalProcessed++
+
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error)
         console.error('Email send failed', {
