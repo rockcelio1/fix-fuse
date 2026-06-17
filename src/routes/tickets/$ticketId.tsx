@@ -71,7 +71,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const tab = searchParams.get("tab") || "comments";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useCurrentUser();
+  const { user, role } = useCurrentUser();
   const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
