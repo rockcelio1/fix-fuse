@@ -60,9 +60,9 @@ serve(async (req) => {
 
       const peekBody = await req.clone().json().catch(() => ({})) as any
       const ticketTemplates = new Set([
-        'new-ticket', 'ticket-updated', 'ticket-resolved',
+        'new-ticket', 'ticket-updated', 'ticket-resolved', 'ticket-closed',
         'ticket-assigned', 'ticket-reopened', 'ticket-comment',
-        'ticket-comment-to-admin', 'ticket-comment-to-user',
+        'ticket-comment-to-admin', 'ticket-comment-to-user', 'ticket-evaluation',
       ])
       const isTicketTemplate = ticketTemplates.has(peekBody?.templateName)
 
@@ -144,18 +144,59 @@ serve(async (req) => {
           <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Sistema de Chamados</p>
         </div>
       `
-    } else if (templateName === 'ticket-resolved') {
-       htmlContent = `
-        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-          <h2 style="color: #28a745;">Chamado Resolvido: #${payload.ticketNumber}</h2>
+    } else if (templateName === 'ticket-resolved' || templateName === 'ticket-closed') {
+      const isClosed = templateName === 'ticket-closed';
+      const headerColor = isClosed ? '#004a8d' : '#28a745';
+      const headerTitle = isClosed
+        ? `Chamado Fechado: #${payload.ticketNumber}`
+        : `Chamado Resolvido: #${payload.ticketNumber}`;
+      const intro = isClosed
+        ? `Seu chamado <strong>"${payload.title}"</strong> foi <strong>fechado</strong> pelo administrador.`
+        : `Seu chamado <strong>"${payload.title}"</strong> foi marcado como resolvido pelo administrador.`;
+      const detailBlock = payload.solution
+        ? `<div style="background-color: #f4fbf6; padding: 15px; border-left: 4px solid ${headerColor}; margin: 20px 0;">
+             <p><strong>${isClosed ? 'Motivo do Fechamento:' : 'Resolução Técnica:'}</strong></p>
+             <p style="white-space: pre-wrap;">${payload.solution}</p>
+           </div>`
+        : '';
+      const evalLink = `${payload.link}${String(payload.link || '').includes('?') ? '&' : '?'}avaliar=1`;
+      htmlContent = `
+        <div style="font-family: Arial, Helvetica, sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px; max-width: 680px;">
+          <h2 style="color: ${headerColor}; margin:0 0 8px;">${headerTitle}</h2>
           <p>Olá,</p>
-          <p>Seu chamado <strong>"${payload.title}"</strong> foi marcado como resolvido pelo administrador.</p>
-          <div style="background-color: #f4fbf6; padding: 15px; border-left: 4px solid #28a745; margin: 20px 0;">
-            <p><strong>Resolução Técnica:</strong></p>
-            <p style="white-space: pre-wrap;">${payload.solution}</p>
+          <p>${intro}</p>
+          ${detailBlock}
+
+          <!-- AVISO OBRIGATÓRIO DE AVALIAÇÃO -->
+          <div style="background:#fff8e1; border:3px solid #f5a623; border-radius:10px; padding:20px; margin:24px 0; text-align:center;">
+            <p style="font-size:22px; font-weight:900; color:#b8860b; margin:0 0 8px; line-height:1.2;">
+              ⚠️ AVALIAÇÃO OBRIGATÓRIA ⚠️
+            </p>
+            <p style="font-size:20px; font-weight:800; color:#b8860b; margin:0; line-height:1.3;">
+              Você só pode abrir o próximo chamado APÓS avaliar este chamado!
+            </p>
           </div>
-          <p><strong>Importante:</strong> Por favor, verifique se o problema foi efetivamente sanado.</p>
-          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px;">Avaliar e Confirmar Resolução</a></p>
+
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 16px auto;">
+            <tr>
+              <td align="center" style="padding-right:14px;">
+                <a href="${payload.link}" style="display:inline-block; padding:14px 22px; background-color:#004a8d; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">
+                  Abrir Chamado
+                </a>
+              </td>
+              <td align="center" style="padding-right:8px;">
+                <a href="${evalLink}" style="display:inline-block; padding:14px 22px; background-color:#e53935; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:900; font-size:16px; box-shadow:0 4px 12px rgba(229,57,53,0.45);">
+                  ⭐ AVALIAR CHAMADO
+                </a>
+              </td>
+              <td align="left" valign="middle">
+                <span style="font-size:38px; color:#e53935; font-weight:900; line-height:1; display:inline-block; transform: translateX(-6px);">⬅</span>
+                <span style="font-size:14px; color:#e53935; font-weight:800; display:block; line-height:1;">AVALIE AQUI</span>
+              </td>
+            </tr>
+          </table>
+
+          <p style="font-size:13px; color:#444;">Sua avaliação é fundamental para a melhoria contínua do atendimento.</p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
           <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Por favor, não responda a este e-mail.</p>
         </div>
@@ -235,11 +276,31 @@ serve(async (req) => {
       }
     }
 
+    // Versão texto-puro reduz a chance de ser classificado como spam.
+    const textFallback = htmlContent
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\s+/g, ' ')
+      .trim()
+
     const resendBody: Record<string, any> = {
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject: subject,
       html: htmlContent,
+      text: textFallback,
+      reply_to: fromEmail,
+      headers: {
+        'List-Unsubscribe': `<mailto:${fromEmail}?subject=unsubscribe>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        'X-Entity-Ref-ID': idempotencyKey || `${templateName}-${Date.now()}`,
+        'Auto-Submitted': 'auto-generated',
+        'Precedence': 'bulk',
+      },
     }
     if (ccList.length > 0) resendBody.cc = ccList
 

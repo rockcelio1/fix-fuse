@@ -70,6 +70,7 @@ const item = {
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [allTickets, setAllTickets] = useState<any[]>([]);
   const [evaluations, setEvaluations] = useState<any[]>([]);
+  const [pendingEvalTicketId, setPendingEvalTicketId] = useState<string | null>(null);
   const [stats, setStats] = useState({
     total: 0,
     open: 0,
@@ -141,6 +142,42 @@ const item = {
       setLoading(false);
     }
   };
+
+  // Verifica se o solicitante tem chamado fechado/resolvido sem avaliação.
+  // O botão "Avaliar Chamado" aparece somente quando existir pendência.
+  useEffect(() => {
+    if (!user) return;
+    const checkPending = async () => {
+      const { data } = await supabase
+        .from("tickets")
+        .select("id, ticket_evaluations(id)")
+        .eq("user_id", user.id)
+        .in("status", ["resolvido", "fechado"])
+        .order("closed_at", { ascending: false, nullsFirst: false })
+        .order("resolved_at", { ascending: false, nullsFirst: false });
+      const pending = (data || []).find(
+        (t: any) => !t.ticket_evaluations || t.ticket_evaluations.length === 0,
+      );
+      setPendingEvalTicketId(pending?.id || null);
+    };
+    checkPending();
+    const ch = supabase
+      .channel("dash-pending-eval-" + user.id)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "ticket_evaluations", filter: `user_id=eq.${user.id}` },
+        () => checkPending(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tickets", filter: `user_id=eq.${user.id}` },
+        () => checkPending(),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [user]);
 
   useEffect(() => {
     // Configurar Atualização Automática (5 em 5 minutos)
@@ -299,6 +336,40 @@ const item = {
               </motion.div>
             </div>
           </HelpTooltip>
+
+          {/* Botão de Avaliação — só aparece quando há chamado fechado/resolvido sem avaliação. */}
+          {pendingEvalTicketId && (
+            <div className="relative flex items-center">
+              <motion.div
+                aria-hidden
+                initial={{ x: 8, opacity: 0.6 }}
+                animate={{ x: [8, -2, 8], opacity: [0.7, 1, 0.7] }}
+                transition={{ duration: 1.1, repeat: Infinity }}
+                className="absolute -right-12 top-1/2 -translate-y-1/2 pointer-events-none select-none flex items-center"
+              >
+                <span className="text-4xl font-black text-red-600 drop-shadow-[0_2px_6px_rgba(220,38,38,0.55)] leading-none">➡</span>
+              </motion.div>
+              <motion.div
+                animate={{ scale: [1, 1.06, 1], boxShadow: [
+                  "0 0 0 0 rgba(220,38,38,0.55)",
+                  "0 0 0 12px rgba(220,38,38,0)",
+                  "0 0 0 0 rgba(220,38,38,0)",
+                ] }}
+                transition={{ duration: 1.4, repeat: Infinity }}
+                className="rounded-xl"
+              >
+                <Button
+                  onClick={() => navigate(`/chamados/${pendingEvalTicketId}?avaliar=1`)}
+                  className="h-12 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wide shadow-lg"
+                  title="Avalie o chamado anterior para liberar a abertura de novos chamados"
+                >
+                  <Star className="mr-2 h-5 w-5 fill-white" />
+                  Avaliar Chamado
+                </Button>
+              </motion.div>
+            </div>
+          )}
+
 
         </div>
       </div>
