@@ -589,23 +589,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         },
       });
 
-      if (tech?.email && ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: tech.email,
-            subject: `[Chamado Atribuído] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-assigned",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              techName: tech.full_name,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de atribuição:", err));
-        });
-      }
+      // O e-mail de atribuição é enviado pelo backend após salvar a alteração.
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
@@ -640,25 +624,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Notificar navegador
       browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
       
-      // Enviar e-mail de atualização
-      if (ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: ticket.requester?.email,
-            subject: `[Chamado Reaberto] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: "Reaberto",
-              message: "Seu chamado foi reaberto e voltará para a fila de atendimento.",
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de reabertura:", err));
-        });
-      }
+      // O e-mail de reabertura é enviado pelo backend após salvar a alteração.
 
       // Notificar o técnico se houver um atribuído
       if (ticket?.assigned_to) {
