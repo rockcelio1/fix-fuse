@@ -337,7 +337,7 @@ export default function EmailLogsPage() {
               </SelectContent>
             </Select>
             <Select value={filterDomain} onValueChange={setFilterDomain}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Domínio" />
               </SelectTrigger>
               <SelectContent>
@@ -347,8 +347,26 @@ export default function EmailLogsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={filterContext} onValueChange={setFilterContext}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Contexto" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os Contextos</SelectItem>
+                {availableContexts.map((c) => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              placeholder="Idempotency Key..."
+              value={filterIdempotency}
+              onChange={(e) => setFilterIdempotency(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
+              className="w-[200px] font-mono text-xs"
+            />
             <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Ordenar" />
               </SelectTrigger>
               <SelectContent>
@@ -357,6 +375,7 @@ export default function EmailLogsPage() {
                 <SelectItem value="za">Destinatário (Z → A)</SelectItem>
               </SelectContent>
             </Select>
+
           </div>
         </CardHeader>
         <CardContent>
