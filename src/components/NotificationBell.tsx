@@ -410,6 +410,7 @@ export function NotificationBell() {
               </AnimatePresence>,
               document.body
             )}
+          </div>
         </PopoverTrigger>
         <PopoverContent 
           className="w-[90vw] sm:w-[380px] glass-card border-none shadow-2xl p-0 overflow-hidden" 
