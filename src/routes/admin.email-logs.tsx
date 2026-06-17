@@ -31,11 +31,15 @@ export default function EmailLogsPage() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterTemplate, setFilterTemplate] = useState("all");
   const [filterDomain, setFilterDomain] = useState("all");
+  const [filterContext, setFilterContext] = useState("all");
+  const [filterIdempotency, setFilterIdempotency] = useState("");
   const [sortOrder, setSortOrder] = useState<"recent" | "az" | "za">("recent");
   const [availableTemplates, setAvailableTemplates] = useState<string[]>([]);
   const [availableDomains, setAvailableDomains] = useState<string[]>([]);
+  const [availableContexts, setAvailableContexts] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
   const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
