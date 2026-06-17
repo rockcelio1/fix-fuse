@@ -275,16 +275,26 @@ export default function EmailSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-3xl font-black tracking-tighter facom-text-shimmer uppercase">Configuração de e-mail</h1>
-        <Button 
-          variant="outline" 
-          onClick={() => navigate("/admin/email-logs")}
-          className="font-bold"
-        >
-          <History className="w-4 h-4 mr-2" />
-          Ver Logs de Envio
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="default"
+            onClick={() => navigate("/admin/email-routing")}
+            className="font-bold"
+          >
+            <Settings className="w-4 h-4 mr-2" />
+            Roteamento por Função
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/admin/email-logs")}
+            className="font-bold"
+          >
+            <History className="w-4 h-4 mr-2" />
+            Ver Logs de Envio
+          </Button>
+        </div>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
