@@ -143,6 +143,42 @@ const item = {
     }
   };
 
+  // Verifica se o solicitante tem chamado fechado/resolvido sem avaliação.
+  // O botão "Avaliar Chamado" aparece somente quando existir pendência.
+  useEffect(() => {
+    if (!user) return;
+    const checkPending = async () => {
+      const { data } = await supabase
+        .from("tickets")
+        .select("id, ticket_evaluations(id)")
+        .eq("user_id", user.id)
+        .in("status", ["resolvido", "fechado"])
+        .order("closed_at", { ascending: false, nullsFirst: false })
+        .order("resolved_at", { ascending: false, nullsFirst: false });
+      const pending = (data || []).find(
+        (t: any) => !t.ticket_evaluations || t.ticket_evaluations.length === 0,
+      );
+      setPendingEvalTicketId(pending?.id || null);
+    };
+    checkPending();
+    const ch = supabase
+      .channel("dash-pending-eval-" + user.id)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "ticket_evaluations", filter: `user_id=eq.${user.id}` },
+        () => checkPending(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tickets", filter: `user_id=eq.${user.id}` },
+        () => checkPending(),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [user]);
+
   useEffect(() => {
     // Configurar Atualização Automática (5 em 5 minutos)
     const updateInterval = setInterval(() => {
