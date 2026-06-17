@@ -877,6 +877,74 @@ export type Database = {
         }
         Relationships: []
       }
+      email_provider_audit_logs: {
+        Row: {
+          action_type: string
+          actor_email: string | null
+          actor_user_id: string | null
+          context: string | null
+          created_at: string
+          error_message: string | null
+          function_name: string | null
+          id: string
+          metadata: Json
+          new_enabled: boolean | null
+          new_provider: string | null
+          old_enabled: boolean | null
+          old_provider: string | null
+          provider_effective: string | null
+          rule_id: string | null
+          scope: string
+          status: string
+        }
+        Insert: {
+          action_type: string
+          actor_email?: string | null
+          actor_user_id?: string | null
+          context?: string | null
+          created_at?: string
+          error_message?: string | null
+          function_name?: string | null
+          id?: string
+          metadata?: Json
+          new_enabled?: boolean | null
+          new_provider?: string | null
+          old_enabled?: boolean | null
+          old_provider?: string | null
+          provider_effective?: string | null
+          rule_id?: string | null
+          scope?: string
+          status?: string
+        }
+        Update: {
+          action_type?: string
+          actor_email?: string | null
+          actor_user_id?: string | null
+          context?: string | null
+          created_at?: string
+          error_message?: string | null
+          function_name?: string | null
+          id?: string
+          metadata?: Json
+          new_enabled?: boolean | null
+          new_provider?: string | null
+          old_enabled?: boolean | null
+          old_provider?: string | null
+          provider_effective?: string | null
+          rule_id?: string | null
+          scope?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_provider_audit_logs_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "email_routing_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_queue: {
         Row: {
           attempts: number | null
@@ -3908,6 +3976,18 @@ export type Database = {
         | { Args: { _user_id: string }; Returns: boolean }
       is_admin_user: { Args: never; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      log_email_provider_audit: {
+        Args: {
+          p_action_type: string
+          p_context: string
+          p_error_message?: string
+          p_function_name: string
+          p_metadata?: Json
+          p_provider_effective: string
+          p_status?: string
+        }
+        Returns: string
+      }
       log_profile_error: {
         Args: { p_error: string; p_payload: Json; p_user_id: string }
         Returns: undefined
@@ -3930,6 +4010,10 @@ export type Database = {
         }[]
       }
       repair_admin_notifications: { Args: never; Returns: Json }
+      reprocess_email_failures_for_function: {
+        Args: { p_context: string }
+        Returns: Json
+      }
       resolve_email_provider: { Args: { p_context: string }; Returns: string }
       send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
       unsubscribe_email_by_token: { Args: { p_token: string }; Returns: Json }

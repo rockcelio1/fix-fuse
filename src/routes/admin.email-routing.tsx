@@ -17,7 +17,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Save, Send, ArrowLeft, ShieldAlert, Route as RouteIcon } from "lucide-react";
+import { Loader2, Save, Send, ArrowLeft, ShieldAlert, Route as RouteIcon, RotateCcw, History } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { appEmailService } from "@/services/appEmailService";
@@ -71,6 +71,13 @@ export default function EmailRoutingPage() {
   const [testEmail, setTestEmail] = useState("cpd@facom.com.br");
   const [sendingTest, setSendingTest] = useState(false);
 
+  // reprocess
+  const [reprocessing, setReprocessing] = useState<string | null>(null);
+
+  // audit log
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -85,7 +92,40 @@ export default function EmailRoutingPage() {
       setIsAdmin(ok);
     })();
     fetchRules();
+    fetchAuditLogs();
   }, []);
+
+  const fetchAuditLogs = async () => {
+    setAuditLoading(true);
+    const { data, error } = await supabase
+      .from("email_provider_audit_logs" as any)
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (!error) setAuditLogs((data as any) || []);
+    setAuditLoading(false);
+  };
+
+  const reprocessFailures = async (rule: RoutingRule) => {
+    if (!isAdmin) { toast.error("Apenas administradores."); return; }
+    setReprocessing(rule.id);
+    try {
+      const { data, error } = await supabase.rpc(
+        "reprocess_email_failures_for_function" as any,
+        { p_context: rule.context }
+      );
+      if (error) throw error;
+      const r = (data as any) || {};
+      toast.success(
+        `Reprocessado: ${r.requeued ?? 0} reenfileirado(s), ${r.skipped_duplicate ?? 0} ignorado(s) por idempotência, ${r.failed ?? 0} falha(s).`
+      );
+      fetchAuditLogs();
+    } catch (e: any) {
+      toast.error("Falha ao reprocessar: " + (e?.message ?? e));
+    } finally {
+      setReprocessing(null);
+    }
+  };
 
   const fetchRules = async () => {
     setLoading(true);
@@ -190,10 +230,29 @@ export default function EmailRoutingPage() {
           requested_at: new Date(ts).toISOString(),
         },
       });
+      await supabase.rpc("log_email_provider_audit" as any, {
+        p_action_type: "manual_test_sent",
+        p_context: testTarget.context,
+        p_function_name: testTarget.function_name,
+        p_provider_effective: effectiveProvider(testTarget),
+        p_status: "success",
+        p_error_message: null,
+        p_metadata: { recipient: testEmail, idempotency_ts: ts },
+      });
       toast.success("Teste enviado.");
       setTestTarget(null);
+      fetchAuditLogs();
     } catch (e: any) {
       toast.error("Falha no teste: " + (e?.message ?? e));
+      await supabase.rpc("log_email_provider_audit" as any, {
+        p_action_type: "manual_test_sent",
+        p_context: testTarget.context,
+        p_function_name: testTarget.function_name,
+        p_provider_effective: effectiveProvider(testTarget),
+        p_status: "failed",
+        p_error_message: String(e?.message ?? e),
+        p_metadata: { recipient: testEmail },
+      });
     } finally {
       setSendingTest(false);
     }
@@ -346,19 +405,95 @@ export default function EmailRoutingPage() {
                           />
                         </TableCell>
                         <TableCell className="align-top text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openTest(rule)}
-                            disabled={!isAdmin || !rule.enabled || rule.is_auth_related}
-                            title={rule.is_auth_related ? "Teste manual indisponível para autenticação" : "Enviar teste manual"}
-                          >
-                            <Send className="w-3 h-3 mr-1" /> Testar
-                          </Button>
+                          <div className="flex flex-col gap-1 items-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openTest(rule)}
+                              disabled={!isAdmin || !rule.enabled || rule.is_auth_related}
+                              title={rule.is_auth_related ? "Teste manual indisponível para autenticação" : "Enviar teste manual"}
+                            >
+                              <Send className="w-3 h-3 mr-1" /> Testar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => reprocessFailures(rule)}
+                              disabled={!isAdmin || reprocessing === rule.id || rule.is_auth_related}
+                              title="Reprocessar falhas recentes desta função (idempotente)"
+                            >
+                              {reprocessing === rule.id
+                                ? <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                : <RotateCcw className="w-3 h-3 mr-1" />}
+                              Reprocessar falhas
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
                   })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="glass-card border-primary/10">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><History className="w-4 h-4" /> Auditoria de provedor de e-mail</CardTitle>
+          <CardDescription>
+            Últimas 50 ações: alterações de provedor, testes manuais e reprocessamento.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {auditLoading ? (
+            <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin mr-2" /> Carregando...
+            </div>
+          ) : auditLogs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum registro ainda.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Quando</TableHead>
+                    <TableHead>Ação</TableHead>
+                    <TableHead>Função / Contexto</TableHead>
+                    <TableHead>Provedor</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Por</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {auditLogs.map((l: any) => (
+                    <TableRow key={l.id}>
+                      <TableCell className="text-xs whitespace-nowrap">
+                        {new Date(l.created_at).toLocaleString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="text-xs font-mono">{l.action_type}</TableCell>
+                      <TableCell className="text-xs">
+                        <div className="font-medium">{l.function_name || "—"}</div>
+                        <div className="text-muted-foreground font-mono text-[10px]">{l.context || ""}</div>
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {l.old_provider && l.new_provider
+                          ? <span><span className="line-through opacity-60">{l.old_provider}</span> → <strong>{l.new_provider}</strong></span>
+                          : (l.provider_effective || "—")}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <Badge variant="outline" className={
+                          l.status === "success" ? "bg-green-500/10 text-green-700 border-green-300"
+                          : "bg-destructive/10 text-destructive border-destructive/30"
+                        }>{l.status}</Badge>
+                        {l.error_message && (
+                          <div className="text-[10px] text-destructive mt-1">{l.error_message}</div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">{l.actor_email || "—"}</TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
