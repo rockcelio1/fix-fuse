@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { useAlertIntervals, pickIntervalMinutes } from "@/hooks/use-alert-intervals";
@@ -364,36 +365,51 @@ export function NotificationBell() {
 
 
             
-            <AnimatePresence>
-              {hasNew && (
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.5, y: -100, x: "-50%" }}
-                  animate={{ opacity: 1, scale: 1, y: "-50%", x: "-50%" }}
-                  exit={{ opacity: 0, scale: 0.5, y: -100, x: "-50%" }}
-                  className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[100] flex items-center gap-6 min-w-[450px]"
-                >
-                  <div className="bg-white p-3 rounded-xl shadow-inner">
-                    <Siren className="h-10 w-10 text-destructive animate-bounce" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-black uppercase tracking-tighter text-xl leading-none animate-flash-text">
-                      {lastNotification?.title || "ALERTA DO SISTEMA"}
-                    </h4>
-                    <p className="text-sm font-bold opacity-90 mt-2 line-clamp-2">
-                      {lastNotification?.content || "Nova notificação recebida no sistema"}
-                    </p>
-                  </div>
-                  <Button 
-                    size="lg" 
-                    variant="ghost" 
-                    className="hover:bg-white/20 text-white font-black border-2 border-white/30"
-                    onClick={handleClear}
-                  >
-                    OK
-                  </Button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {createPortal(
+              <AnimatePresence>
+                {hasNew && (
+                  <>
+                    {/* Backdrop modal — impede interação com o restante da tela */}
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998]"
+                      onClick={handleClear}
+                    />
+                    <motion.div
+                      role="alertdialog"
+                      aria-modal="true"
+                      initial={{ opacity: 0, scale: 0.85 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.85 }}
+                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[9999] flex items-center gap-6 w-[min(92vw,520px)] max-h-[90vh] overflow-auto"
+                    >
+                      <div className="bg-white p-3 rounded-xl shadow-inner shrink-0">
+                        <Siren className="h-10 w-10 text-destructive animate-bounce" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-black uppercase tracking-tighter text-xl leading-none animate-flash-text">
+                          {lastNotification?.title || "ALERTA DO SISTEMA"}
+                        </h4>
+                        <p className="text-sm font-bold opacity-90 mt-2 line-clamp-3">
+                          {lastNotification?.content || "Nova notificação recebida no sistema"}
+                        </p>
+                      </div>
+                      <Button
+                        size="lg"
+                        variant="ghost"
+                        className="hover:bg-white/20 text-white font-black border-2 border-white/30 shrink-0"
+                        onClick={handleClear}
+                      >
+                        OK
+                      </Button>
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>,
+              document.body
+            )}
           </div>
         </PopoverTrigger>
         <PopoverContent 
