@@ -230,10 +230,29 @@ export default function EmailRoutingPage() {
           requested_at: new Date(ts).toISOString(),
         },
       });
+      await supabase.rpc("log_email_provider_audit" as any, {
+        p_action_type: "manual_test_sent",
+        p_context: testTarget.context,
+        p_function_name: testTarget.function_name,
+        p_provider_effective: effectiveProvider(testTarget),
+        p_status: "success",
+        p_error_message: null,
+        p_metadata: { recipient: testEmail, idempotency_ts: ts },
+      });
       toast.success("Teste enviado.");
       setTestTarget(null);
+      fetchAuditLogs();
     } catch (e: any) {
       toast.error("Falha no teste: " + (e?.message ?? e));
+      await supabase.rpc("log_email_provider_audit" as any, {
+        p_action_type: "manual_test_sent",
+        p_context: testTarget.context,
+        p_function_name: testTarget.function_name,
+        p_provider_effective: effectiveProvider(testTarget),
+        p_status: "failed",
+        p_error_message: String(e?.message ?? e),
+        p_metadata: { recipient: testEmail },
+      });
     } finally {
       setSendingTest(false);
     }
