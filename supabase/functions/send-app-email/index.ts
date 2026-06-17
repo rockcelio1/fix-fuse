@@ -276,11 +276,31 @@ serve(async (req) => {
       }
     }
 
+    // Versão texto-puro reduz a chance de ser classificado como spam.
+    const textFallback = htmlContent
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\s+/g, ' ')
+      .trim()
+
     const resendBody: Record<string, any> = {
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject: subject,
       html: htmlContent,
+      text: textFallback,
+      reply_to: fromEmail,
+      headers: {
+        'List-Unsubscribe': `<mailto:${fromEmail}?subject=unsubscribe>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+        'X-Entity-Ref-ID': idempotencyKey || `${templateName}-${Date.now()}`,
+        'Auto-Submitted': 'auto-generated',
+        'Precedence': 'bulk',
+      },
     }
     if (ccList.length > 0) resendBody.cc = ccList
 
