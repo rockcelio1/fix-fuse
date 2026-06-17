@@ -402,25 +402,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // Notificar navegador
       browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
       
-      // Enviar e-mail de atualização via appEmailService
-      if (ticket) {
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: ticket.requester?.email,
-            subject: `[Atualização Chamado] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: "Em Atendimento",
-              message: "O técnico começou a atender o seu chamado.",
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de atendimento:", err));
-        });
-      }
+      // E-mails de atualização são enfileirados pelo backend após a alteração do chamado.
 
       // Notificar o usuário
       if (ticket) {
@@ -570,38 +552,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           link: `/chamados/${ticket.id}`
         }).then();
 
-        // Enviar e-mail detalhado com a resolução
-        import("@/services/appEmailService").then(({ appEmailService }) => {
-          appEmailService.send({
-            to: ticket.requester?.email,
-            subject: `[RESOLVIDO] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-resolved",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              solution: resolution,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de chamados FACOM",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro no envio do e-mail de resolução:", err));
-          
-          // Notificar Administrador CPD sobre o fechamento
-          appEmailService.send({
-            to: "cpd@facom.com.br",
-            subject: `[FECHADO] #${ticket.ticket_number} - ${ticket.title}`,
-            templateName: "ticket-updated",
-            payload: {
-              ticketNumber: ticket.ticket_number,
-              title: ticket.title,
-              status: "Resolvido",
-              message: `O chamado foi encerrado com a seguinte resolução: ${resolution}`,
-              link: `${window.location.origin}/chamados/${ticket.id}`
-            },
-            fromName: "Sistema de Chamados",
-            fromEmail: "noreply@resend.chamado.facom.com.br"
-          }).catch(err => console.error("Erro ao notificar CPD sobre fechamento:", err));
-        });
+        // E-mails de resolução são enfileirados pelo backend com deduplicação por evento.
 
         // Redireciona imediatamente para a página de avaliações após fechar
         setTimeout(() => {
