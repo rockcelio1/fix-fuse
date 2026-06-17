@@ -20,11 +20,13 @@
   - `provider = resend`
   - `from_email = noreply@resend.chamado.facom.com.br`
   - `template_name = ticket_commented`
+- Após o worker aceitar envios no Resend, logs administrativos correspondentes foram sincronizados para `sent` quando ainda apareciam visualmente como `queued`.
 
 ### Edge Function
 
 - `process-email-queue` agora força Resend para contextos transacionais de aplicação.
 - Falha no Resend não troca para Lovable Emails.
+- Ao confirmar envio, o worker também atualiza o log administrativo principal para evitar que e-mails aceitos pelo Resend continuem aparecendo como “Na fila”.
 - Logs de falha do worker passam a carregar metadata com provider, from, context e idempotency key.
 
 ### Interface administrativa

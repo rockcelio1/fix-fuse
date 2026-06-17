@@ -354,7 +354,7 @@ Deno.serve(async (req) => {
           }
           providerMessageId = (respData?.id as string) ?? null
         } else {
-          // ===== Lovable Emails send path (auth + fallback) =====
+          // ===== Lovable Emails send path (auth and non-application contexts only) =====
           await sendLovableEmail(
             {
               run_id: payload.run_id,

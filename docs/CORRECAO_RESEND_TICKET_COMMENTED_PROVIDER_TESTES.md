@@ -44,6 +44,8 @@ pendentes_resend    = 12
 resend_from_correto = 12
 ```
 
+Após o worker processar envios aceitos pelo Resend, os logs administrativos correspondentes também foram sincronizados para `sent`, mantendo `provider = resend` e FROM correto.
+
 ## Teste de Preview executado
 
 Foi criado um enfileiramento de teste para `ticket_commented`.
@@ -67,6 +69,15 @@ template_name = ticket_commented
 provider      = resend
 from_email    = noreply@resend.chamado.facom.com.br
 status        = queued
+from_header   = FACOM Service Desk <noreply@resend.chamado.facom.com.br>
+```
+
+Evento processado pelo worker validado:
+
+```text
+template_name = ticket_commented
+status        = sent
+provider      = resend
 from_header   = FACOM Service Desk <noreply@resend.chamado.facom.com.br>
 ```
 
