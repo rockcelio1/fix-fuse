@@ -51,13 +51,26 @@ export const appEmailService = {
 
       if (error) {
         console.error("[appEmailService] Erro ao invocar Edge Function:", error);
-        return { error };
+        const msg = (error as any)?.message || (error as any)?.error || "Falha ao invocar serviço de e-mail.";
+        throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+      }
+
+      // Edge Function devolve { skipped: true } quando a idempotência bate.
+      if (data && typeof data === "object" && (data as any).skipped) {
+        const reason = (data as any).reason || "duplicate";
+        throw new Error(`Envio ignorado pelo servidor (${reason}). Gere uma nova solicitação.`);
+      }
+
+      // Resend devolve { id } em sucesso. Sem id e com error => falha real.
+      if (data && typeof data === "object" && !(data as any).id && (data as any).error) {
+        const e = (data as any).error;
+        throw new Error(typeof e === "string" ? e : JSON.stringify(e));
       }
 
       return data;
-    } catch (err) {
+    } catch (err: any) {
       console.error("[appEmailService] Falha crítica no envio:", err);
-      return { error: err };
+      throw err instanceof Error ? err : new Error(String(err?.message ?? err));
     }
   }
 };
