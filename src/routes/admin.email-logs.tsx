@@ -408,8 +408,12 @@ export default function EmailLogsPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  logs.map((log) => (
-                    <TableRow key={log.id}>
+                  logs.map((log) => {
+                    const isFailed = ["failed", "dlq"].includes(log.status);
+                    const idemKey = log?.metadata?.idempotency_key || log?.metadata?.payload?.idempotency_key;
+                    return (
+                    <TableRow key={log.id} className={isFailed ? "bg-destructive/5 hover:bg-destructive/10" : undefined}>
+
                       <TableCell className="text-[10px] whitespace-nowrap">
                         {format(new Date(log.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                       </TableCell>
