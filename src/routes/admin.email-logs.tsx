@@ -358,17 +358,31 @@ export default function EmailLogsPage() {
       {resendIssueLogs.length > 0 && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle className="font-bold">Resend requer atenção</AlertTitle>
-          <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <span>
-              {resendIssueLogs.length} envio(s) recente(s) retornaram falha do Resend. Verifique a chave configurada e a validação do domínio resend.chamado.facom.com.br.
-            </span>
+          <AlertTitle className="font-bold">
+            Resend requer atenção{resendIssueSummary?.hint ? `: ${resendIssueSummary.hint}` : ""}
+          </AlertTitle>
+          <AlertDescription className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+            <div className="flex flex-col gap-1 text-sm">
+              <span>
+                {resendIssueLogs.length} envio(s) com falha do Resend nas últimas 24h.
+              </span>
+              {resendIssueSummary && (resendIssueSummary.code || resendIssueSummary.name || resendIssueSummary.message) && (
+                <span className="font-mono text-xs opacity-90">
+                  Erro real: {resendIssueSummary.code ? `[${resendIssueSummary.code}] ` : ""}
+                  {resendIssueSummary.name ? `${resendIssueSummary.name} — ` : ""}
+                  {resendIssueSummary.message || "sem mensagem"}
+                </span>
+              )}
+              <span className="text-xs opacity-80">
+                Domínio configurado: <strong>resend.chamado.facom.com.br</strong> · FROM esperado: <strong>noreply@resend.chamado.facom.com.br</strong>
+              </span>
+            </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
                 setFilterStatus("failed");
-                setFilterContext("ticket_commented");
+                setFilterContext("all");
               }}
             >
               Ver detalhes
