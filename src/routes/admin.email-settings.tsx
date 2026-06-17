@@ -31,7 +31,7 @@ import { format } from "date-fns";
 
 
 export default function EmailSettingsPage() {
-  const [testEmail, setTestEmail] = useState("");
+  const [testEmail, setTestEmail] = useState("cpd@facom.com.br");
   const [isTesting, setIsTesting] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isCheckingDns, setIsCheckingDns] = useState(false);
@@ -197,15 +197,29 @@ export default function EmailSettingsPage() {
   const confirmAndSendTestEmail = async () => {
     setShowConfirmDialog(false);
     setIsTesting(true);
-    
+
     try {
-      const result = await appEmailService.send({
+      const { data: { user } } = await supabase.auth.getUser();
+      const adminId = user?.id ?? "unknown-admin";
+      const timestamp = Date.now();
+
+      await appEmailService.send({
         to: testEmail,
-        subject: "Teste de E-mail FACOM - Configuração Externa",
-        templateName: "test-email",
-        payload: { test: "data", provider: provider }
+        subject: "Teste manual Resend - FACOM Service Desk",
+        templateName: "resend_manual_test",
+        idempotencyKey: `resend_manual_test:${adminId}:${timestamp}`,
+        payload: {
+          context: "resend_manual_test",
+          template: "resend_manual_test",
+          provider: "resend",
+          triggered_by: "manual_admin_action",
+          confirmed_by_admin: true,
+          manual_admin_confirmed: "true",
+          admin_user_id: adminId,
+          requested_at: new Date(timestamp).toISOString(),
+        },
       });
-      
+
       toast.success(
         <div className="flex flex-col items-center gap-2 p-2">
           <span className="text-lg font-bold">Email enviado com sucesso</span>
