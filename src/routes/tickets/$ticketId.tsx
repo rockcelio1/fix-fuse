@@ -1015,11 +1015,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                             </div>
                             <div
                               className={`p-3 rounded-lg text-sm ${
-                                c.author_id === user?.id
-                                  ? 'text-white rounded-tr-none'
-                                  : 'bg-muted rounded-tl-none'
-                              }`}
-                              style={c.author_id === user?.id ? { backgroundColor: 'var(--facom-orange)' } : undefined}
+                                c.author_id === ticket.user_id
+                                  ? 'text-white'
+                                  : 'bg-primary text-primary-foreground'
+                              } ${c.author_id === user?.id ? 'rounded-tr-none' : 'rounded-tl-none'}`}
+                              style={c.author_id === ticket.user_id ? { backgroundColor: 'var(--facom-orange)' } : undefined}
                             >
                               <div className="whitespace-pre-wrap">{c.body}</div>
                               <CommentAttachments commentId={c.id} />
