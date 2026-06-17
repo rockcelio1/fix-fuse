@@ -60,9 +60,9 @@ serve(async (req) => {
 
       const peekBody = await req.clone().json().catch(() => ({})) as any
       const ticketTemplates = new Set([
-        'new-ticket', 'ticket-updated', 'ticket-resolved',
+        'new-ticket', 'ticket-updated', 'ticket-resolved', 'ticket-closed',
         'ticket-assigned', 'ticket-reopened', 'ticket-comment',
-        'ticket-comment-to-admin', 'ticket-comment-to-user',
+        'ticket-comment-to-admin', 'ticket-comment-to-user', 'ticket-evaluation',
       ])
       const isTicketTemplate = ticketTemplates.has(peekBody?.templateName)
 
