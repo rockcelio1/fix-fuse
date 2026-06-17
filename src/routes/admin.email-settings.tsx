@@ -78,9 +78,42 @@ export default function EmailSettingsPage() {
     };
 
     checkAdmin();
-    // checkDns(); // Removido do mount automático para evitar travamentos
+    loadLastDnsSnapshot();
     fetchExternalSettings();
   }, []);
+
+  const loadLastDnsSnapshot = async () => {
+    try {
+      const { data } = await supabase
+        .from("dns_check_logs")
+        .select("domain_checked, record_type, status, checked_at")
+        .order("checked_at", { ascending: false })
+        .limit(50);
+      if (!data || data.length === 0) {
+        setDnsStatus(prev => ({ ...prev, loading: false }));
+        return;
+      }
+      // latest per (hostname,type) -> summarize
+      const seen = new Set<string>();
+      const latest = data.filter(r => {
+        const k = `${r.domain_checked}|${r.record_type}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      const txt = latest.find(r => r.record_type === "TXT");
+      const ns = latest.filter(r => r.record_type === "NS");
+      setDnsStatus({
+        txt_verification: txt?.status === "found",
+        ns_ns7: ns.some(r => r.status === "found"),
+        ns_ns8: ns.filter(r => r.status === "found").length >= 2,
+        verified: txt?.status === "found" && ns.filter(r => r.status === "found").length >= 2,
+        loading: false,
+      });
+    } catch (e) {
+      setDnsStatus(prev => ({ ...prev, loading: false }));
+    }
+  };
 
   const fetchExternalSettings = async () => {
     setIsLoadingSettings(true);
