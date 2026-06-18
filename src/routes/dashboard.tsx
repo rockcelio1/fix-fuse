@@ -100,12 +100,15 @@ const item = {
     const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
 
     // ----- Phase A: stats rápidos (head-counts) — cards aparecem primeiro -----
-    const buildCount = (statuses?: string[]) => {
+    const OPEN_STATUSES = ["novo", "triagem", "atribuido", "em_atendimento", "aguardando_solicitante", "aguardando_fornecedor"] as const;
+    const CLOSED_STATUSES = ["fechado", "resolvido"] as const;
+
+    const buildCount = (statuses?: readonly typeof OPEN_STATUSES[number][] | readonly typeof CLOSED_STATUSES[number][]) => {
       let q = supabase
         .from("tickets")
         .select("id", { count: "exact", head: true });
       if (!isStaff) q = q.eq("user_id", user.id);
-      if (statuses && statuses.length) q = q.in("status", statuses);
+      if (statuses && statuses.length) q = q.in("status", statuses as any);
       return q;
     };
 
