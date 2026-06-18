@@ -1362,9 +1362,29 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                     <User className="h-4 w-4" /> Proprietário
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-bold">{ticket.requester?.full_name}</p>
+                    <div className="flex items-center justify-end gap-1">
+                      <p className="text-sm font-bold">
+                        {(ticket as any).requester_full_name || ticket.requester?.full_name}
+                      </p>
+                      {(user?.id === ticket.user_id ||
+                        role === "administrador" ||
+                        role === "coordenador" ||
+                        role === "tecnico") && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => setEditRequesterOpen(true)}
+                          aria-label="Editar dados do solicitante"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
                     <p className="text-[10px] text-muted-foreground uppercase">{ticket.requester?.email}</p>
-                    <p className="text-[10px] text-muted-foreground">{ticket.requester?.phone}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {(ticket as any).requester_phone || ticket.requester?.phone}
+                    </p>
                   </div>
                 </div>
 
