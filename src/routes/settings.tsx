@@ -159,8 +159,11 @@ export default function SettingsPage() {
               <Bell className="h-5 w-5 text-primary" />
               <CardTitle>Notificações e Sons</CardTitle>
             </div>
-            <CardDescription>
-              Configure os alertas sonoros do sistema.
+            <CardDescription className="flex items-center justify-between">
+              <span>Configure os alertas sonoros do sistema.</span>
+              <Button variant="link" size="sm" className="h-auto p-0" onClick={() => navigate("/configuracoes/sons-notificacao")}>
+                Preferências por evento →
+              </Button>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
