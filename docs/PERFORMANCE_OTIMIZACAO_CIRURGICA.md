@@ -12,7 +12,7 @@ Cache por entidade, invalidação granular, **zero `window.location.reload()` de
 | 1 | Fundação (flags, logs, query keys, auditoria) | ✅ Concluída |
 | 2 | Detalhe do chamado (queries separadas + optimistic + staleTime) | ✅ Concluída |
 | 3 | Lista de chamados (Realtime patch granular) | ✅ Concluída |
-| 4 | Dashboard (carregamento progressivo) | 🟡 Parcial (listeners escopados + fingerprint cache já entregues) |
+| 4 | Dashboard (carregamento progressivo) | ✅ Concluída |
 | 5 | Notificações / E-mails / Anexos | ⏳ Pendente |
 | 6 | Banco (índices aditivos sob demanda) | ⏳ Pendente |
 | 7 | React render & bundle | ⏳ Pendente |
