@@ -2,10 +2,13 @@ import { useNavigate } from "react-router-dom";
 import * as LucideIcons from "lucide-react";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSystemSettings } from "@/hooks/use-system-settings";
+import { DashboardFilters, getPeriodRange, type DashboardPeriod } from "@/components/dashboard/DashboardFilters";
+import { SLAIndicators } from "@/components/dashboard/SLAIndicators";
+import { DashboardAuditLog } from "@/components/dashboard/DashboardAuditLog";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -86,6 +89,19 @@ const item = {
   // `chartsLoading` controla os gráficos (query pesada com lista completa).
   const [chartsLoading, setChartsLoading] = useState(true);
 
+  // Etapa 5 — filtros de período (7/30/90 dias ou intervalo personalizado).
+  // Aplicados em memória sobre `allTickets` para alimentar SLA e gráficos.
+  const [period, setPeriod] = useState<DashboardPeriod>({ kind: "preset", days: 30 });
+  const filteredTickets = useMemo(() => {
+    const { from, to } = getPeriodRange(period);
+    const fromTs = from.getTime();
+    const toTs = to.getTime();
+    return allTickets.filter((t: any) => {
+      const ts = new Date(t.created_at).getTime();
+      return ts >= fromTs && ts <= toTs;
+    });
+  }, [allTickets, period]);
+
   // Cache de "fingerprint" do último resultado processado.
   // Quando o Realtime dispara fetchData() mas o resultado é idêntico ao anterior
   // (ex.: evento de outro escopo, update sem mudança visível para o usuário atual),
@@ -150,7 +166,7 @@ const item = {
     try {
       let ticketsQuery = supabase
         .from("tickets")
-        .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
+        .select("status, created_at, title, ticket_number, id, user_id, response_due_at, resolution_due_at, first_response_at, resolved_at, closed_at, ticket_categories(name)")
         .order("created_at", { ascending: false })
         .limit(isStaff ? 500 : 100);
 
@@ -318,7 +334,7 @@ const item = {
     const last7Days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
-      const count = allTickets.filter(t => {
+      const count = filteredTickets.filter(t => {
         const ticketDate = new Date(t.created_at);
         return ticketDate.getDate() === d.getDate() && 
                ticketDate.getMonth() === d.getMonth() &&
@@ -331,7 +347,7 @@ const item = {
 
   const getPieData = () => {
     const categories: Record<string, number> = {};
-    allTickets.forEach(t => {
+    filteredTickets.forEach(t => {
       const catName = (t.ticket_categories as any)?.name || "Outros";
       categories[catName] = (categories[catName] || 0) + 1;
     });
@@ -354,7 +370,7 @@ const item = {
     ];
   };
 
-  const data = allTickets.length > 0 ? getWeeklyData() : [
+  const data = filteredTickets.length > 0 ? getWeeklyData() : [
     { name: "Seg", chamados: 0 },
     { name: "Ter", chamados: 0 },
     { name: "Qua", chamados: 0 },
@@ -364,7 +380,7 @@ const item = {
     { name: "Dom", chamados: 0 },
   ];
 
-  const pieData = allTickets.length > 0 ? getPieData() : [
+  const pieData = filteredTickets.length > 0 ? getPieData() : [
     { name: "Sem Dados", value: 1 },
   ];
 
@@ -458,6 +474,15 @@ const item = {
 
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DashboardFilters value={period} onChange={setPeriod} />
+        <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+          {filteredTickets.length} chamados no período
+        </span>
+      </div>
+
+      <SLAIndicators tickets={filteredTickets} />
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
         {[
@@ -950,6 +975,8 @@ const item = {
           </CardContent>
         </Card>
       </motion.div>
+
+      <DashboardAuditLog />
     </motion.div>
   );
 }
