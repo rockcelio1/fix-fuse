@@ -4086,6 +4086,10 @@ export type Database = {
         }
         Returns: number
       }
+      pending_evaluations_count: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
