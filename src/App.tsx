@@ -472,6 +472,9 @@ const App = () => (
             <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
             <Route path="/chamados/novo" element={<NewTicketPage />} />
             <Route path="/chamados/editar/:ticketId" element={<EditTicketPage />} />
+            {/* Aliases para links externos (e-mails de notificação) */}
+            <Route path="/tickets/:ticketId" element={<TicketDetailsPage />} />
+            <Route path="/tickets/:ticketId/avaliar" element={<TicketDetailsPage />} />
             <Route path="/configuracoes" element={<SettingsPage />} />
             <Route path="/status" element={<StatusPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
