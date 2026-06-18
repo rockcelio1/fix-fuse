@@ -84,11 +84,28 @@ export async function uploadCommentAttachments(
   return result;
 }
 
+/**
+ * Cache de URLs assinadas em memória. Evita regenerar a mesma URL a cada
+ * re-render de `CommentAttachments`. Cada entrada expira ~5 min antes do TTL
+ * real para garantir margem de segurança.
+ */
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
 /** Gera URL assinada (1h) para visualização/download de um anexo privado. */
 export async function getAttachmentSignedUrl(path: string, expiresIn = 60 * 60): Promise<string | null> {
+  const now = Date.now();
+  const cached = signedUrlCache.get(path);
+  if (cached && cached.expiresAt > now) return cached.url;
+
   const { data, error } = await supabase.storage
     .from("ticket-attachments")
     .createSignedUrl(path, expiresIn);
   if (error) return null;
+
+  // Mantém em cache até 5 min antes de expirar.
+  signedUrlCache.set(path, {
+    url: data.signedUrl,
+    expiresAt: now + Math.max(0, (expiresIn - 300)) * 1000,
+  });
   return data.signedUrl;
 }
