@@ -84,30 +84,41 @@ Deno.serve(async (req) => {
     const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!lovableApiKey) return fail("IA indisponível (sem chave).");
 
-    const catList = categories
-      .map((c) => `- ${c.name} [${c.id}]`)
+    // Agrupa subcategorias por categoria para deixar claro ao modelo
+    // qual subcategoria pertence a qual categoria, e força a escolha
+    // simultânea de ambos (não apenas a categoria).
+    const grouped = categories
+      .map((c) => {
+        const subs = subcategories.filter((s) => s.category_id === c.id);
+        const subText = subs.length
+          ? subs.map((s) => `    • ${s.name} [${s.id}]`).join("\n")
+          : "    (sem subcategorias cadastradas)";
+        return `- Categoria: ${c.name} [${c.id}]\n${subText}`;
+      })
       .join("\n");
-    const subList = subcategories
-      .map(
-        (s) =>
-          `- ${s.name} [${s.id}] (categoria: ${s.category_id})`,
-      )
-      .join("\n");
 
-    const systemPrompt = `Você é um classificador de chamados de suporte de TI. Receberá um título/assunto e uma lista fechada de categorias e subcategorias disponíveis. Escolha SOMENTE uma categoria e uma subcategoria existentes na lista (use os IDs entre colchetes). Não invente nomes nem IDs. A subcategoria DEVE pertencer à categoria escolhida. Se não houver segurança suficiente (confidence < 0.75), retorne success=false. Responda SOMENTE JSON válido, sem markdown.
+    const systemPrompt = `Você é um classificador de chamados de suporte de TI da FACOM.
+Receberá um título/assunto e descrição. Sua tarefa é classificar em UMA categoria e UMA subcategoria existentes, usando os IDs entre colchetes.
 
-Categorias disponíveis:
-${catList}
+REGRAS OBRIGATÓRIAS:
+1. Escolha SEMPRE uma categoria e uma subcategoria correspondente.
+2. A subcategoria DEVE pertencer à categoria escolhida (use o agrupamento abaixo).
+3. Se a categoria escolhida não tiver subcategorias cadastradas, retorne subcategory_id = null.
+4. Não invente nomes nem IDs.
+5. Só retorne success=false se realmente não houver categoria minimamente compatível.
+6. Reavalie o texto inteiro a cada chamada — pode haver mudança em título ou descrição.
+7. Responda SOMENTE JSON válido, sem markdown nem comentários.
 
-Subcategorias disponíveis:
-${subList}
+Categorias e subcategorias disponíveis:
+${grouped}
 
-Formato de resposta:
-{"success": true|false, "category_id": "uuid"|null, "subcategory_id": "uuid"|null, "confidence": 0.0-1.0, "reason": "explicação curta"}`;
+Formato de resposta (JSON puro):
+{"success": true|false, "category_id": "uuid"|null, "subcategory_id": "uuid"|null, "confidence": 0.0-1.0, "reason": "explicação curta em pt-BR"}`;
 
     const userPrompt = `Título/Assunto: ${title}${
       description ? `\n\nDescrição: ${description}` : ""
-    }`;
+    }\n\nClassifique escolhendo categoria E subcategoria (quando houver subcategorias para aquela categoria).`;
+
 
     const ctl = new AbortController();
     const timeout = setTimeout(() => ctl.abort(), 12000);
