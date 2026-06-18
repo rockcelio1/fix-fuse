@@ -87,7 +87,7 @@ export function PrefilledProfileCard() {
     const payload: any = {
       full_name: form.full_name || null,
       job_title: form.job_title || null,
-      phone: form.phone ? `(${form.ddd}) ${form.phone}` : null,
+      phone: form.phone ? `(${form.ddd}) ${form.phone.slice(0, 5)}-${form.phone.slice(5)}` : null,
       patrimony: form.patrimony || null,
       location_unit: form.location_unit || null,
     };
