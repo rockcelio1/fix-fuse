@@ -154,6 +154,10 @@ export default function NewTicketPage() {
   const [selectedDraftId, setSelectedDraftId] = useState<string | undefined>();
   const [isRenaming, setIsRenaming] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
+  const [aiManualCategory, setAiManualCategory] = useState(false);
+  const [aiManualSubcategory, setAiManualSubcategory] = useState(false);
+  const [aiAppliedCategoryId, setAiAppliedCategoryId] = useState<string | null>(null);
+  const [aiAppliedSubcategoryId, setAiAppliedSubcategoryId] = useState<string | null>(null);
 
   const { data: dbDrafts, refetch: refetchDrafts } = useQuery({
     queryKey: ["db_drafts", user?.id],
