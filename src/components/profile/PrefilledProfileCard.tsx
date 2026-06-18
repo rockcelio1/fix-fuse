@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { handleError } from "@/lib/errors";
 import { toast } from "sonner";
+import { DDDSelect } from "@/components/forms/DDDSelect";
+import { isValidDDD, BR_DDDS } from "@/lib/br-ddd";
 
 function formatLocalPhone(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 9);
@@ -16,12 +18,14 @@ function formatLocalPhone(value: string) {
   return `${digits.slice(0, 5)}-${digits.slice(5)}`;
 }
 
-function extractLocalPhone(stored?: string | null) {
-  if (!stored) return "";
+function extractPhoneParts(stored?: string | null): { ddd: string; local: string } {
+  if (!stored) return { ddd: "", local: "" };
   const digits = stored.replace(/\D/g, "");
-  // Caso comece com 27 (DDD) e tenha 11 dígitos, pega os últimos 9
-  const local = digits.startsWith("27") && digits.length >= 11 ? digits.slice(2, 11) : digits.slice(-9);
-  return formatLocalPhone(local);
+  if (digits.length < 10) return { ddd: "", local: formatLocalPhone(digits) };
+  // Últimos 9 dígitos = número local; antes deles = DDD
+  const local = digits.slice(-9);
+  const ddd = digits.slice(-11, -9);
+  return { ddd: BR_DDDS.includes(ddd) ? ddd : "", local: formatLocalPhone(local) };
 }
 
 export function PrefilledProfileCard() {
@@ -31,6 +35,7 @@ export function PrefilledProfileCard() {
   const [form, setForm] = useState({
     full_name: "",
     job_title: "",
+    ddd: "27",
     phone: "",
     patrimony: "",
     location_unit: "" as "" | "vale" | "sede",
@@ -47,10 +52,12 @@ export function PrefilledProfileCard() {
         .maybeSingle();
       if (data) {
         const p: any = data;
+        const parts = extractPhoneParts(p.phone);
         setForm({
           full_name: p.full_name || "",
           job_title: p.job_title || "",
-          phone: extractLocalPhone(p.phone),
+          ddd: parts.ddd || "27",
+          phone: parts.local,
           patrimony: p.patrimony || "",
           location_unit: (p.location_unit as any) || "",
         });
@@ -69,11 +76,17 @@ export function PrefilledProfileCard() {
         return false;
       }
     }
-    if (form.phone && !/^\d{5}-\d{4}$/.test(form.phone)) {
-      toast.error("Erro na validação", {
-        description: "Telefone deve estar no padrão xxxxx-xxxx (DDD 27 já incluso)."
-      });
-      return false;
+    if (form.phone) {
+      if (!isValidDDD(form.ddd)) {
+        toast.error("Erro na validação", { description: "Selecione um DDD válido do Brasil." });
+        return false;
+      }
+      if (!/^\d{5}-\d{4}$/.test(form.phone)) {
+        toast.error("Erro na validação", {
+          description: "Telefone deve estar no padrão xxxxx-xxxx.",
+        });
+        return false;
+      }
     }
     if (form.patrimony && !/^\d{6}$/.test(form.patrimony)) {
       toast.error("Erro na validação", {
@@ -90,7 +103,7 @@ export function PrefilledProfileCard() {
     const payload: any = {
       full_name: form.full_name || null,
       job_title: form.job_title || null,
-      phone: form.phone ? `(27) ${form.phone}` : null,
+      phone: form.phone ? `(${form.ddd}) ${form.phone}` : null,
       patrimony: form.patrimony || null,
       location_unit: form.location_unit || null,
     };
@@ -145,7 +158,7 @@ export function PrefilledProfileCard() {
       toast.error(error.message);
       return;
     }
-    setForm({ ...form, job_title: "", phone: "", patrimony: "", location_unit: "" });
+    setForm({ ...form, job_title: "", ddd: "27", phone: "", patrimony: "", location_unit: "" });
     toast.success("Dados pré-preenchidos removidos.");
   };
 
@@ -185,10 +198,18 @@ export function PrefilledProfileCard() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Telefone (DDD 27 fixo)</Label>
-                <div className="flex items-center rounded-md border bg-transparent overflow-hidden">
-                  <span className="px-3 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r select-none">
-                    (27)
+                <Label>Telefone</Label>
+                <div className="flex items-stretch rounded-md border bg-transparent overflow-hidden">
+                  <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r select-none flex items-center">
+                    (
+                  </span>
+                  <DDDSelect
+                    value={form.ddd}
+                    onChange={(d) => setForm({ ...form, ddd: d })}
+                    ariaLabel="Selecionar DDD"
+                  />
+                  <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r select-none flex items-center">
+                    )
                   </span>
                   <input
                     inputMode="numeric"
