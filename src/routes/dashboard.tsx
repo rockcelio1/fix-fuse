@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import * as LucideIcons from "lucide-react";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSystemSettings } from "@/hooks/use-system-settings";
