@@ -519,7 +519,7 @@ const item = {
             </CardHeader>
             <CardContent>
               <div className="h-[300px] flex items-center justify-center">
-                {loading ? (
+                {chartsLoading ? (
                   <div className="flex flex-col items-center gap-2">
                     <RefreshCw className="h-8 w-8 animate-spin text-primary/30" />
                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-30">Processando métricas...</p>
