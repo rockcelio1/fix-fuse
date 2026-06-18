@@ -2862,6 +2862,51 @@ export type Database = {
         }
         Relationships: []
       }
+      system_notification_templates: {
+        Row: {
+          body_html: string
+          channel: string
+          created_at: string
+          default_body_html: string
+          default_subject: string
+          display_name: string
+          enabled: boolean
+          event_key: string
+          id: string
+          subject: string
+          updated_at: string
+          variables: Json
+        }
+        Insert: {
+          body_html: string
+          channel?: string
+          created_at?: string
+          default_body_html: string
+          default_subject: string
+          display_name: string
+          enabled?: boolean
+          event_key: string
+          id?: string
+          subject: string
+          updated_at?: string
+          variables?: Json
+        }
+        Update: {
+          body_html?: string
+          channel?: string
+          created_at?: string
+          default_body_html?: string
+          default_subject?: string
+          display_name?: string
+          enabled?: boolean
+          event_key?: string
+          id?: string
+          subject?: string
+          updated_at?: string
+          variables?: Json
+        }
+        Relationships: []
+      }
       system_settings: {
         Row: {
           description: string | null
@@ -3690,6 +3735,33 @@ export type Database = {
           },
         ]
       }
+      user_notification_sound_prefs: {
+        Row: {
+          created_at: string
+          event_key: string
+          id: string
+          play_sound: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_key: string
+          id?: string
+          play_sound?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          id?: string
+          play_sound?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -4098,6 +4170,10 @@ export type Database = {
           read_ct: number
         }[]
       }
+      render_notification_template: {
+        Args: { p_event_key: string; p_vars: Json }
+        Returns: Json
+      }
       repair_admin_notifications: { Args: never; Returns: Json }
       reprocess_email_failures_for_function: {
         Args: { p_context: string }
@@ -4105,6 +4181,10 @@ export type Database = {
       }
       resolve_email_provider: { Args: { p_context: string }; Returns: string }
       send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
+      should_play_notification_sound: {
+        Args: { p_event_key: string; p_user_id: string }
+        Returns: boolean
+      }
       unsubscribe_email_by_token: { Args: { p_token: string }; Returns: Json }
       user_coordinates_group: {
         Args: { _group_id: string; _user_id: string }
