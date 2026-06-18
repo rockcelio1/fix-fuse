@@ -123,9 +123,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
   const setTab = (newTab: string) => {
     setSearchParams({ tab: newTab }, { replace: true });
-    // Invalidação preventiva para garantir dados frescos ao trocar de aba
-    queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
-    queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+    // Etapa 2 — atualização parcial: removida invalidação preventiva ao trocar de aba.
+    // Realtime + staleTime já garantem dados frescos sem refetch desnecessário,
+    // preservando rolagem e estado da aba.
   };
 
   const { data: ticket, isLoading } = useQuery({
