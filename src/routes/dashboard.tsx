@@ -89,6 +89,19 @@ const item = {
   // `chartsLoading` controla os gráficos (query pesada com lista completa).
   const [chartsLoading, setChartsLoading] = useState(true);
 
+  // Etapa 5 — filtros de período (7/30/90 dias ou intervalo personalizado).
+  // Aplicados em memória sobre `allTickets` para alimentar SLA e gráficos.
+  const [period, setPeriod] = useState<DashboardPeriod>({ kind: "preset", days: 30 });
+  const filteredTickets = useMemo(() => {
+    const { from, to } = getPeriodRange(period);
+    const fromTs = from.getTime();
+    const toTs = to.getTime();
+    return allTickets.filter((t: any) => {
+      const ts = new Date(t.created_at).getTime();
+      return ts >= fromTs && ts <= toTs;
+    });
+  }, [allTickets, period]);
+
   // Cache de "fingerprint" do último resultado processado.
   // Quando o Realtime dispara fetchData() mas o resultado é idêntico ao anterior
   // (ex.: evento de outro escopo, update sem mudança visível para o usuário atual),
