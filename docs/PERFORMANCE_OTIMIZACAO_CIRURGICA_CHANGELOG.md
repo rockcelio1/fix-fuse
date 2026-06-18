@@ -63,3 +63,24 @@
 ### Banco de dados
 - Nenhuma migration. Nenhum índice. Nenhum dado tocado.
 - As 4 queries de Phase A usam `count: 'exact', head: true` (já contam com índices nativos de `tickets`).
+
+## Etapa 5 — Notificações / E-mails / Anexos
+
+### Alterado em `src/components/tickets/CommentAttachments.tsx`
+- Query `["comment-attachments", commentId]` agora usa `staleTime: 5min`, `gcTime: 30min` e `refetchOnWindowFocus: false`. Anexos de um comentário são imutáveis após criados — não precisam revalidar a cada foco/aba.
+- Imagens com `loading="lazy"` + `decoding="async"`: thumbs só baixam quando entram no viewport. Reduz tráfego em comentários longos.
+
+### Alterado em `src/services/comment-attachments.service.ts`
+- `getAttachmentSignedUrl()` agora tem cache em memória (Map) por `storage_path`. Reaproveita a URL assinada até 5 min antes do TTL real (55 min de validade efetiva). Evita N round-trips ao re-renderizar `CommentAttachments`.
+
+### Alterado em `src/components/NotificationBell.tsx`
+- **Polling reduzido de 60s → 120s** (só com aba visível). Realtime cobre INSERT em tempo real; o polling existe apenas como reconciliador caso o WebSocket caia.
+- **Removido `window.addEventListener('focus', fetchNotifications)`** — gerava refetch global da inbox toda vez que o usuário voltava à aba. Realtime já mantém o estado sincronizado.
+- **`deleteNotification` otimista com rollback**: remove do estado local antes do round-trip, decrementa `unreadCount` se aplicável, restaura snapshot em caso de erro. Removida a chamada redundante `fetchNotifications()` pós-delete.
+
+### E-mails
+- Nenhuma alteração no envio (Edge Functions, Resend, templates, domínio). Verificado: fluxo intocado.
+
+### Banco de dados
+- Nenhuma migration. Nenhum índice. Nenhum dado tocado.
+- Nenhuma alteração em RLS, GRANT, buckets ou Edge Functions.
