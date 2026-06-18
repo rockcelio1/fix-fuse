@@ -143,7 +143,18 @@ export function NotificationBell() {
 
           if (pausedRef.current) return;
 
-          // Registro de log de recebimento visual e sonoro
+          // Verifica preferência de som por evento (configurável por usuário)
+          let shouldPlay = true;
+          if (newNotif.event_key) {
+            try {
+              const { data: pref } = await supabase.rpc('should_play_notification_sound' as any, {
+                p_user_id: user.id,
+                p_event_key: newNotif.event_key,
+              });
+              shouldPlay = pref !== false;
+            } catch { /* default true */ }
+          }
+
           if (newNotif.event_key) {
              const { data: alreadyPlayed } = await supabase
                .from('notification_logs')
@@ -153,8 +164,7 @@ export function NotificationBell() {
                .maybeSingle();
 
              if (!alreadyPlayed) {
-               playNotificationSound(undefined, false); // Toca som uma vez (não contínuo conforme novo requisito)
-               
+               if (shouldPlay) playNotificationSound(undefined, false);
                await supabase.from('notification_logs').insert({
                  user_id: user.id,
                  event_key: newNotif.event_key,
@@ -164,7 +174,7 @@ export function NotificationBell() {
              } else {
                console.log('Som já reproduzido para esta event_key:', newNotif.event_key);
              }
-          } else {
+          } else if (shouldPlay) {
             playNotificationSound(undefined, false);
           }
 
