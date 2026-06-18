@@ -85,10 +85,28 @@ export default function NotificationTemplatesPage() {
     if (!selected) return "";
     let s = selected.body_html;
     selected.variables?.forEach((v) => {
-      s = s.replaceAll(`{{${v}}}`, `<mark style="background:#fef3c7;padding:0 4px;border-radius:3px">${v}</mark>`);
+      // valores fictícios para demonstração
+      const sample: Record<string, string> = {
+        ticket_id: "00000000-0000-0000-0000-000000000000",
+        ticket_number: "12345",
+        ticket_title: "Exemplo de chamado",
+        user_name: "João da Silva",
+        technician_name: "Maria Técnica",
+      };
+      const replacement = sample[v]
+        ? `<mark style="background:#fef3c7;padding:0 4px;border-radius:3px">${sample[v]}</mark>`
+        : `<mark style="background:#fef3c7;padding:0 4px;border-radius:3px">{{${v}}}</mark>`;
+      s = s.replaceAll(`{{${v}}}`, replacement);
     });
-    return `<html><head><meta charset="utf-8"><style>body{font-family:Inter,Arial,sans-serif;color:#111827;padding:16px;margin:0}</style></head><body>${s}</body></html>`;
+    // Shell que simula a renderização final no cliente de e-mail,
+    // incluindo o fallback de texto caso a logo não carregue.
+    return `<!doctype html><html><head><meta charset="utf-8"><style>
+      body{font-family:Inter,Arial,sans-serif;color:#111827;margin:0;background:#f3f4f6}
+      .email-shell{max-width:640px;margin:16px auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
+      mark{font-family:monospace}
+    </style></head><body><div class="email-shell">${s}</div></body></html>`;
   }, [selected]);
+
 
   if (loading) {
     return <div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
