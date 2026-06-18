@@ -532,7 +532,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                     <Edit className="h-4 w-4" />
                                   </Button>
                                 )}
-                                {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                                   <Button 
                                     variant="ghost" 
                                     size="icon" 
@@ -589,7 +589,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                       <Edit className="mr-2 h-4 w-4" /> Alterar
                                     </DropdownMenuItem>
                                   )}
-                                  {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                  {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                                     <DropdownMenuItem 
                                       className="text-green-600 focus:text-green-600 focus:bg-green-50"
                                       onClick={() => closeTicketMutation.mutate(ticket.id)}
