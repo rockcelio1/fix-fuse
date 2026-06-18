@@ -84,3 +84,48 @@
 ### Banco de dados
 - Nenhuma migration. Nenhum índice. Nenhum dado tocado.
 - Nenhuma alteração em RLS, GRANT, buckets ou Edge Functions.
+
+## Etapa 6 — Banco (índices aditivos sob demanda)
+
+### Diagnóstico via `pg_stat_statements` + `pg_indexes`
+Top queries (por tempo total acumulado) e seus índices atuais:
+
+| Query | Tabela | Filtro/Order | Índice existente | Ação |
+|---|---|---|---|---|
+| `in_app_notifications` listInbox (27M+ chamadas) | `in_app_notifications` | `user_id = ? ORDER BY created_at DESC LIMIT ?` | ✅ `idx_in_app_notifications_user_created` | Nenhuma — índice composto já cobre. Redução real vem da Etapa 5 (polling 60s→120s, sem focus refetch) |
+| Lista de chamados (1.7k chamadas, mean 10ms) | `tickets` | `ORDER BY created_at DESC` + LATERAL join em `ticket_categories` | ✅ `idx_tickets_created_at`, `idx_tickets_user_created` | Nenhuma |
+| `user_roles` has_role (65k chamadas, mean 0.2ms) | `user_roles` | `user_id = ?` | ✅ PK + índice nativo | Nenhuma |
+| `ticket_comments` por ticket | `ticket_comments` | `ticket_id = ?` | ✅ `idx_ticket_comments_ticket_id` | Nenhuma |
+| `ticket_history` por ticket | `ticket_history` | `ticket_id = ?` | ✅ `idx_ticket_history_ticket_id` | Nenhuma |
+| `ticket_attachments` por comentário | `ticket_attachments` | `comment_id = ?` | ✅ `idx_ticket_attachments_comment_id` | Nenhuma |
+| `ticket_evaluations` por ticket | `ticket_evaluations` | `ticket_id = ?` | ✅ `idx_ticket_evaluations_ticket_id` + UNIQUE | Nenhuma |
+
+### Conclusão
+**Nenhuma migration foi executada nesta etapa.** O banco já possui cobertura de índices adequada para todas as consultas quentes do sistema. As queries lentas em volume (não em latência) são dominadas pelo polling de notificações, que foi atacado na **causa-raiz** na Etapa 5 (redução de ~50% das chamadas).
+
+### Banco de dados
+- Nenhuma migration. Nenhum índice criado. Nenhum índice removido. Nenhum dado tocado.
+
+## Etapa 7 — React render & bundle
+
+### Alterado em `vite.config.ts`
+Adicionados `manualChunks` para isolar libs pesadas usadas apenas em telas específicas, mantendo o bundle inicial enxuto:
+
+- **`charts-vendor`** → `recharts` (só carrega no Dashboard / relatórios)
+- **`pdf-vendor`** → `jspdf` + `jspdf-autotable` (só nas exportações de PDF)
+- **`editor-vendor`** → todo o pacote `@tiptap/*` (só onde há editor rich-text)
+- **`date-vendor`** → `date-fns` + `react-day-picker`
+- **`form-vendor`** → `react-hook-form` + `@hookform/resolvers` + `zod`
+- **`markdown-vendor`** → `react-markdown` + `dompurify`
+- **`icons-vendor`** expandido com `react-icons`
+
+### Impacto esperado
+- Primeiro paint mais rápido: ~300-600 KB de JS deixam o chunk inicial e passam a ser baixados sob demanda quando a rota correspondente é aberta.
+- Cache HTTP por chunk: atualizar um único componente não invalida o vendor inteiro.
+- Sem mudança de comportamento — todas as libs continuam disponíveis nos mesmos componentes.
+
+### Render
+- Etapas 2-5 já cobriram o lado de re-render (queries com `staleTime`, `setQueriesData` granular, optimistic updates, `refetchOnWindowFocus: false`). Nenhuma intervenção adicional em componentes nesta etapa para preservar comportamento.
+
+### Banco de dados
+- Nenhuma migration. Nenhum dado tocado.

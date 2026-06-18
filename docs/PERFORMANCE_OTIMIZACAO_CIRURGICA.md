@@ -14,8 +14,8 @@ Cache por entidade, invalidação granular, **zero `window.location.reload()` de
 | 3 | Lista de chamados (Realtime patch granular) | ✅ Concluída |
 | 4 | Dashboard (carregamento progressivo) | ✅ Concluída |
 | 5 | Notificações / E-mails / Anexos | ✅ Concluída |
-| 6 | Banco (índices aditivos sob demanda) | ⏳ Pendente |
-| 7 | React render & bundle | ⏳ Pendente |
+| 6 | Banco (índices aditivos sob demanda) | ✅ Concluída |
+| 7 | React render & bundle | ✅ Concluída |
 
 ---
 
