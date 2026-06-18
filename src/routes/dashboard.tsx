@@ -180,33 +180,32 @@ const item = {
   }, [user]);
 
   useEffect(() => {
-    // Configurar Atualização Automática (5 em 5 minutos)
-    const updateInterval = setInterval(() => {
-      fetchData();
-    }, 5 * 60 * 1000);
-
-    // Configurar Flash (41 em 41 segundos)
+    // Flash visual (somente animação na tela, NÃO recarrega dados)
     const flashInterval = setInterval(() => {
       setShowFlash(true);
-      setTimeout(() => setShowFlash(false), 4000); // 4 segundos de animação
+      setTimeout(() => setShowFlash(false), 4000);
     }, 41 * 1000);
 
-    // Inscrição Realtime para atualizações imediatas
+    // Realtime: só recarrega quando houver mudança efetiva nos chamados.
+    // Sem polling/refresh periódico — a página permanece estática até existir alteração real.
     const channel = supabase
       .channel('dashboard-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
+        fetchData();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_evaluations' }, () => {
         fetchData();
       })
       .subscribe();
 
     if (user && welcomeSettings.is_enabled) {
       fetchData();
-      
+
       const hasWelcomed = sessionStorage.getItem(`welcome_${user.id}`);
       if (!hasWelcomed) {
         import("@/lib/system-messages").then(({ showSystemMessage }) => {
           const IconComponent = (LucideIcons as any)[welcomeSettings.icon_name] || LucideIcons.Sparkles;
-          
+
           showSystemMessage({
             title: welcomeSettings.title.replace('{name}', user.full_name || user.email),
             description: welcomeSettings.description,
@@ -222,7 +221,6 @@ const item = {
     }
 
     return () => {
-      clearInterval(updateInterval);
       clearInterval(flashInterval);
       supabase.removeChannel(channel);
     };
