@@ -611,11 +611,21 @@ export default function NewTicketPage() {
         (x: any) => x.id === s.subcategory_id && x.category_id === s.category_id,
       );
       if (subOk) {
-        const currentSub = form.getValues("subcategory_id");
-        if (!currentSub || currentSub === aiAppliedSubcategoryId) {
-          form.setValue("subcategory_id", s.subcategory_id, { shouldValidate: true });
-          setAiAppliedSubcategoryId(s.subcategory_id);
-        }
+        const applySub = () => {
+          const currentSub = form.getValues("subcategory_id");
+          if (!currentSub || currentSub === aiAppliedSubcategoryId || currentSub !== s.subcategory_id) {
+            form.setValue("subcategory_id", s.subcategory_id!, { shouldValidate: true });
+            setAiAppliedSubcategoryId(s.subcategory_id!);
+          }
+        };
+        // Aplica imediatamente e re-aplica no próximo frame para garantir
+        // que o Select de subcategoria já tenha as opções filtradas pela
+        // nova categoria — evita ser sobrescrito por re-render.
+        applySub();
+        requestAnimationFrame(applySub);
+        setTimeout(applySub, 60);
+      } else {
+        console.warn("[ai-suggest] subcategoria inválida para categoria sugerida", s);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
