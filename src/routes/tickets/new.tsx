@@ -584,6 +584,43 @@ export default function NewTicketPage() {
     return allCategoriesAndSubs.subcategories.filter(s => s.category_id === selectedCategory);
   }, [selectedCategory, allCategoriesAndSubs]);
 
+  // Sugestão automática de categoria/subcategoria por IA com base no Título/Assunto.
+  // Respeita escolha manual do usuário e tem fallback total (não bloqueia o formulário).
+  const watchedTitle = form.watch("title") || "";
+  const watchedProblem = form.watch("problem_description") || "";
+  const aiCategory = useAiCategorySuggestion({
+    title: watchedTitle,
+    description: watchedProblem,
+    enabled: showForm,
+  });
+
+  useEffect(() => {
+    const s = aiCategory.suggestion;
+    if (aiCategory.status !== "success" || !s || !s.category_id) return;
+    if (aiManualCategory) return;
+    const currentCat = form.getValues("category_id");
+    if (currentCat && currentCat !== aiAppliedCategoryId) return; // respeita seleção manual
+    const catExists = allCategoriesAndSubs?.categories.some((c: any) => c.id === s.category_id);
+    if (!catExists) return;
+    if (currentCat !== s.category_id) {
+      form.setValue("category_id", s.category_id, { shouldValidate: true });
+      setAiAppliedCategoryId(s.category_id);
+    }
+    if (s.subcategory_id && !aiManualSubcategory) {
+      const subOk = allCategoriesAndSubs?.subcategories.some(
+        (x: any) => x.id === s.subcategory_id && x.category_id === s.category_id,
+      );
+      if (subOk) {
+        const currentSub = form.getValues("subcategory_id");
+        if (!currentSub || currentSub === aiAppliedSubcategoryId) {
+          form.setValue("subcategory_id", s.subcategory_id, { shouldValidate: true });
+          setAiAppliedSubcategoryId(s.subcategory_id);
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiCategory.status, aiCategory.suggestion, allCategoriesAndSubs]);
+
   const createTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
