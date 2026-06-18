@@ -78,25 +78,72 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const pageSize = 20;
 
   useEffect(() => {
-    const channel = supabase
-      .channel("tickets-realtime")
+    if (!user) return;
+
+    const isSolicitante = role === 'solicitante';
+    const channelName = `tickets-list-${isSolicitante ? `req-${user.id}` : 'staff'}`;
+    const channel = supabase.channel(channelName);
+
+    // Etapa 3 — patch granular: UPDATEs aplicam-se diretamente no cache,
+    // sem refetch. Preserva rolagem, página e filtros.
+    const onUpdate = (payload: any) => {
+      const updated = payload?.new;
+      if (!updated?.id) return;
+      console.info(
+        `[tickets-list-rt] UPDATE id=${updated.id} status=${updated.status} → patch in-place`,
+      );
+      queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
+        { queryKey: ["tickets"] },
+        (old) => {
+          if (!old?.data) return old;
+          let touched = false;
+          const data = old.data.map((t: any) => {
+            if (t.id !== updated.id) return t;
+            touched = true;
+            // Preserva campos joinados (profiles, ticket_categories) que o
+            // payload do Realtime não traz.
+            return { ...t, ...updated };
+          });
+          return touched ? { ...old, data } : old;
+        },
+      );
+    };
+
+    // INSERT/DELETE alteram totalCount e paginação — fallback para invalidação
+    // granular apenas das queries de tickets (sem tocar outras chaves).
+    const onInsertOrDelete = (payload: any) => {
+      console.info(
+        `[tickets-list-rt] ${payload?.eventType} id=${payload?.new?.id || payload?.old?.id} → invalidate(["tickets"])`,
+      );
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+    };
+
+    const filter = isSolicitante ? `user_id=eq.${user.id}` : undefined;
+
+    channel
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "tickets",
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["tickets"] });
-        }
+        { event: "UPDATE", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
+        onUpdate,
       )
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
+        onInsertOrDelete,
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
+        onInsertOrDelete,
+      )
+      .subscribe((status) => {
+        console.info(`[tickets-list-rt] canal="${channelName}" status="${status}"`);
+      });
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, user?.id, role]);
 
 
   const updateFilters = (updates: any) => {
