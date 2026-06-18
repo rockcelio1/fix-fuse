@@ -481,6 +481,8 @@ const App = () => (
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
             <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
             <Route path="/admin/settings/notifications" element={<NotificationSettingsPage />} />
+            <Route path="/admin/notification-templates" element={<NotificationTemplatesPage />} />
+            <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
             <Route path="/assets" element={<AssetListPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
