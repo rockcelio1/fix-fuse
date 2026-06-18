@@ -1,76 +1,67 @@
-# Matriz de Roteamento de E-mail por Função + Checklist DNS Horário
+# Otimização Cirúrgica de Performance
 
-## Objetivo
-1. Adicionar nova aba "Roteamento por Função" no menu **E-mail**, permitindo configurar provedor (Resend / Padrão do sistema / Lovable Auth / Desativado) para cada função transacional do sistema.
-2. Definir **Resend como provedor padrão global** para e-mails transacionais.
-3. Centralizar a decisão de provedor em `resolve_email_provider(context)` (já existe) e estendê-la para consultar a nova tabela de regras por função.
-4. Adicionar **checklist DNS automático de hora em hora** + botão de teste manual, sempre salvando o último resultado para exibição na tela.
+Este escopo é grande e toca telas em produção. Vou executar em etapas pequenas, mensuráveis e reversíveis, **somente no Preview**, sem publicar e sem alterar visual, regras de negócio, login, SSO, DNS, e-mails, permissões ou banco de forma destrutiva.
 
-## Escopo (cirúrgico)
-- Não alterar: login, SSO, recuperação de senha, autenticação, layout fora do menu E-mail, regras de chamados.
-- Sem fallback silencioso. Sem teste automático ao salvar.
-- Migrations apenas aditivas e reversíveis. Nenhum DROP/TRUNCATE/DELETE sem filtro.
+## Princípio
+Manter as páginas abertas. Atualizar **somente o dado alterado**, com cache por entidade e invalidação granular. Nada de `window.location.reload()` ou `invalidateQueries()` global.
 
-## Mudanças técnicas
+## Etapas propostas (uma por vez, com validação entre cada)
 
-### 1. Banco de dados (migration aditiva)
-- **Nova tabela** `public.email_routing_rules`:
-  - `id uuid PK`, `context text UNIQUE NOT NULL`, `function_name text`, `description text`, `category text`,
-    `provider_configured text` (`system_default|resend|lovable_auth|smtp|disabled`),
-    `from_email text`, `from_name text`, `enabled boolean default true`,
-    `is_auth_related boolean default false`, `requires_confirmation_for_change boolean default false`,
-    `created_at`, `updated_at`, `updated_by uuid`.
-  - GRANTs para `authenticated` (SELECT) e `service_role` (ALL).
-  - RLS: SELECT para authenticated; INSERT/UPDATE/DELETE somente `has_role(auth.uid(), 'admin')`.
-  - Seed inicial com contextos detectados: `ticket_created`, `ticket_commented`, `ticket_updated`, `ticket_closed`, `ticket_reopened`, `ticket_assigned`, `ticket_status_changed`, `ticket_priority_changed`, `ticket_evaluated`, `issue_report_created`, `admin_notification`, `backup_report`, `database_health_alert`, `system_error_report`, `user_invited_by_admin` — todos `provider_configured='resend'`. Contextos de auth (`recovery`, `confirm_email`, `magic_link`, `otp`) seedados como `lovable_auth` com `is_auth_related=true` e `requires_confirmation_for_change=true`.
-- **Nova tabela** `public.dns_status_snapshots`:
-  - `id`, `domain text`, `checked_at timestamptz`, `overall_status text`, `details jsonb`, `triggered_by text` (`cron|manual`), `triggered_by_user uuid`.
-  - GRANTs + RLS (admin-only).
-- **Atualizar** `public.resolve_email_provider(context)`:
-  - Primeiro consulta `email_routing_rules` (se `enabled=true`); se `provider_configured='system_default'`, cai no global (Resend); senão usa o configurado.
-  - Mantém comportamento atual quando contexto não está cadastrado.
-- **Cron job** (via `cron.schedule`, inserido com `supabase--insert` por conter URL/anon key): chama edge function `dns-health-check` a cada hora, grava em `dns_status_snapshots`.
+### Etapa 1 — Fundação (baixo risco)
+- Instalar feature flags em `.env` (todas default `true`, podem ser desligadas para rollback instantâneo):
+  - `VITE_ENABLE_PERFORMANCE_OPTIMIZATION`
+  - `VITE_ENABLE_PARTIAL_DATA_REFRESH`
+  - `VITE_ENABLE_GRANULAR_CACHE_INVALIDATION`
+  - `VITE_ENABLE_OPTIMISTIC_UPDATES`
+  - `VITE_ENABLE_PERFORMANCE_LOGS`
+- Criar `src/lib/perf/flags.ts` (leitura tipada das flags).
+- Criar `src/lib/perf/log.ts` — `logPerf({route, operation, duration_ms, success, ...})` com prefixo `[perf]`, gated por flag.
+- Criar `src/lib/query-keys.ts` — padrão de chaves: `tickets:list:{filters}`, `tickets:detail:{id}`, `tickets:comments:{id}`, `notifications:{userId}`, `dashboard:summary:{filters}`, etc.
+- Auditar e remover usos desnecessários de `window.location.reload()` / `location.reload()` / `navigate(0)` (mantendo apenas onde houver razão de segurança/auth comprovada).
+- Documentação inicial: `docs/PERFORMANCE_OTIMIZACAO_CIRURGICA.md` (diagnóstico + lista de gargalos), `..._ROLLBACK.md`, `..._CHANGELOG.md`, `..._TESTES.md`.
 
-### 2. Edge functions
-- **Nova função** `dns-health-check`: faz lookup dos registros do domínio `resend.chamado.facom.com.br` (SPF/DKIM/MX/DMARC), grava snapshot em `dns_status_snapshots`. Aceita `triggered_by` no body.
-- **Atualizar** `process-email-queue`: ler `email_routing_rules` para confirmar provedor efetivo antes de enviar; sem fallback silencioso (já implementado).
+### Etapa 2 — Detalhe do chamado (alto impacto, escopo isolado)
+- Separar fetch em 3 queries independentes: `ticket:detail`, `ticket:comments`, `ticket:attachments` (histórico em lazy load).
+- Ao adicionar comentário: **update otimista** + invalidar apenas `tickets:comments:{id}` e `tickets:detail:{id}` (contador/status). Sem refetch do chamado inteiro.
+- Ao fechar/avaliar: atualização parcial do card/badge/status; sem reload.
 
-### 3. Frontend
-- **Novo arquivo** `src/routes/admin.email-routing.tsx`: tabela de funções com filtros (categoria, provider, status, texto), edição inline de provider, modal de teste manual (context `email_route_manual_test`, exige confirmação, recipiente padrão `cpd@facom.com.br`), botão "Reprocessar falhas desta função".
-- **Atualizar** `src/routes/admin.email-settings.tsx`: card "DNS do domínio Resend" mostrando último snapshot (status, data, origem cron/manual) + botão "Verificar agora".
-- **Atualizar navegação** do menu E-mail para incluir aba "Roteamento por Função".
-- Acesso restrito a admins (já há guard de rota).
+### Etapa 3 — Lista de chamados
+- Manter paginação/filtros server-side já existentes.
+- Realtime granular: ao receber update de um ticket, fazer **patch do item** na lista (não refetch da página inteira). Preservar rolagem e página atual.
 
-### 4. Logs
-- `email_send_logs` já tem `provider`. Garantir que worker grave também `provider_configured` (via metadata) para que a tela mostre "configurado vs efetivo".
+### Etapa 4 — Dashboard (continuar do trabalho anterior)
+- Já feito: listeners escopados por perfil + fingerprint cache + logs.
+- Adicionar: carregamento progressivo (cards primeiro, gráficos depois) com skeletons; debounce em filtros se houver.
 
-## Arquivos
-- **Criar**: 
-  - `supabase/migrations/<ts>_email_routing_rules.sql`
-  - `supabase/migrations/<ts>_dns_status_snapshots.sql`
-  - `supabase/migrations/<ts>_update_resolve_email_provider.sql`
-  - `supabase/functions/dns-health-check/index.ts`
-  - `src/routes/admin.email-routing.tsx`
-  - `docs/EMAIL_ROTEAMENTO_POR_FUNCAO.md` (+ CHANGELOG, ROLLBACK, TESTES)
-- **Editar**:
-  - `src/App.tsx` (rota `/admin/email-routing`)
-  - `src/routes/admin.email-settings.tsx` (card DNS + último teste)
-  - menu lateral de E-mail
-- **Insert (não migration)**: cron `dns-health-check-hourly` via `cron.schedule`.
+### Etapa 5 — Notificações / E-mails / Anexos
+- Notificações: garantir 1 canal Realtime por usuário, com cleanup; debounce para rajadas.
+- E-mail: confirmar que envio é assíncrono (fila) e a UI não bloqueia esperando Resend; atualização parcial do log.
+- Anexos: `loading="lazy"` em imagens; URL assinada sob demanda; não recarregar lista após upload (append local).
 
-## Feature flags
-`VITE_ENABLE_EMAIL_ROUTING_BY_FUNCTION=true`, `VITE_ENABLE_EMAIL_PROVIDER_MANUAL_TEST_ONLY=true`, `VITE_ENABLE_EMAIL_PROVIDER_AUDIT=true`.
+### Etapa 6 — Banco (apenas se necessário, aditivo)
+- Rodar diagnóstico (`pg_stat_statements`) **antes** de propor índice.
+- Criar índices **somente** para queries comprovadamente lentas, via migration aditiva. Sem `VACUUM FULL`, sem migration destrutiva.
 
-## Rollback
-- Desativar flag → UI some, roteador volta a usar apenas global.
-- Migrations reversíveis: `DROP TABLE email_routing_rules`, `DROP TABLE dns_status_snapshots`, restaurar versão anterior de `resolve_email_provider` (mantida em `_ROLLBACK.md`).
-- Remover cron: `cron.unschedule('dns-health-check-hourly')`.
+### Etapa 7 — React render & bundle
+- `React.memo`/`useMemo`/`useCallback` **medidos**, não cegos, em componentes hot.
+- Code splitting por rota nas telas administrativas pesadas (lazy import).
 
-## Testes (Preview, manuais)
-1. Abrir `/admin/email-routing` → ver lista com `ticket_commented` = Resend.
-2. Mudar uma função para "Padrão do sistema" → confirmar provedor efetivo = resend.
-3. Modal de teste manual: cancelar não envia; confirmar envia com context `email_route_manual_test`.
-4. Comentar chamado real → log mostra `provider=resend`, `context=ticket_commented`.
-5. Recuperação de senha, login e SSO continuam funcionando.
-6. Card DNS exibe último snapshot; botão "Verificar agora" atualiza imediatamente; cron horário grava novos snapshots.
-7. Usuário comum não acessa `/admin/email-routing`.
+## Detalhes técnicos relevantes
+- TanStack Query já está no projeto — vou aproveitar `staleTime`/`gcTime` por chave; `refetchOnWindowFocus` desativado onde não fizer sentido; `setQueryData` para updates otimistas; `cancelQueries` antes de mutação otimista para evitar race.
+- Realtime do Supabase: aplicar `payload.new`/`payload.old` direto no cache (`setQueryData`) em vez de refetch.
+- Logs `[perf]` só no console (não enviam para backend nesta etapa — evita custo e PII). Tabela `performance_event` fica como possível Etapa 8 se você quiser persistência.
+
+## Segurança e rollback
+- Tudo gated por feature flag → desligar a flag restaura comportamento anterior sem deploy.
+- Zero `DROP`, zero `DELETE`, zero alteração de RLS/permissões/login/SSO/DNS/Resend.
+- Cada etapa = commit isolado, testável e revertível pelo histórico do Lovable.
+
+## Entrega ao final de cada etapa
+Diagnóstico + arquivos alterados + checklist de regressão (login, SSO, novo chamado, comentário, anexo, e-mail, F5, mobile) + tempos antes/depois quando mensuráveis.
+
+## Confirme antes de começar
+1. Posso seguir **etapa por etapa** (recomendado) ou você prefere que eu execute várias de uma vez?
+2. Alguma tela em que **não posso tocar agora** (ex.: em uso por usuário no momento)?
+3. Confirma que posso criar a pasta `docs/` e os arquivos `.md` de documentação?
+
+Assim que aprovar, começo pela **Etapa 1 (Fundação)** — é a de menor risco e habilita todo o restante.
