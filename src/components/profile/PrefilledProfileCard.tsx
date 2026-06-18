@@ -60,14 +60,14 @@ export function PrefilledProfileCard() {
         return false;
       }
     }
-    if (form.phone) {
+    if (form.phone || form.ddd) {
       if (!isValidDDD(form.ddd)) {
         toast.error("Erro na validação", { description: "Selecione um DDD válido do Brasil." });
         return false;
       }
-      if (!/^\d{5}-\d{4}$/.test(form.phone)) {
+      if (form.phone.length !== 9) {
         toast.error("Erro na validação", {
-          description: "Telefone deve estar no padrão xxxxx-xxxx.",
+          description: "Telefone deve ter exatamente 9 dígitos após o DDD.",
         });
         return false;
       }
