@@ -975,6 +975,8 @@ const item = {
           </CardContent>
         </Card>
       </motion.div>
+
+      <DashboardAuditLog />
     </motion.div>
   );
 }
