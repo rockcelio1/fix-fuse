@@ -89,6 +89,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     }
   }, [ticketId, stopAllSounds]);
 
+  // Auto-abertura do formulário de avaliação quando o usuário chega via
+  // link de e-mail (/chamados/:id?evaluate=1 ou /tickets/:id/avaliar).
+  // Aplica validações: somente o Solicitante pode avaliar, uma única vez,
+  // e apenas com o chamado resolvido/fechado.
+  const evaluateIntent =
+    searchParams.get("evaluate") === "1" ||
+    (typeof window !== "undefined" && window.location.pathname.endsWith("/avaliar"));
+
   useEffect(() => {
     if (!ticketId) return;
 
