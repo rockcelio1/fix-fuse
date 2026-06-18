@@ -345,7 +345,33 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
       return { body, uploadFailures };
     },
+    // Etapa 2 — update otimista: adiciona o comentário no cache imediatamente,
+    // com rollback automático em caso de falha.
+    onMutate: async (body: string) => {
+      if (!perfFlags.optimisticUpdates || !user) return { previous: undefined };
+      const key = ["ticket-comments", ticketId!];
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<any[]>(key);
+      const optimistic = {
+        id: `optimistic-${Date.now()}`,
+        ticket_id: ticketId!,
+        author_id: user.id,
+        body,
+        created_at: new Date().toISOString(),
+        author: {
+          id: user.id,
+          full_name: user.full_name,
+          email: user.email,
+          avatar_url: (user as any).avatar_url ?? null,
+        },
+        __optimistic: true,
+      };
+      queryClient.setQueryData<any[]>(key, (old) => [...(old ?? []), optimistic]);
+      return { previous };
+    },
     onSuccess: (res) => {
+      // Invalidação granular: somente comentários + histórico do chamado atual.
+      // O cache do próprio ticket NÃO é invalidado — comentar não muda o ticket em si.
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
@@ -370,8 +396,12 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // O e-mail do comentário é enfileirado pelo backend depois que o comentário é salvo,
       // com destinatários deduplicados para evitar spam e envios repetidos.
     },
-    onError: (err: any) => {
+    onError: (err: any, _body, ctx: any) => {
       console.error("[ticket] erro ao adicionar comentário:", err);
+      // Rollback do update otimista.
+      if (ctx?.previous !== undefined) {
+        queryClient.setQueryData(["ticket-comments", ticketId!], ctx.previous);
+      }
       toast.error(err?.message || "Erro ao adicionar comentário");
     },
   });
