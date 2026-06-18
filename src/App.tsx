@@ -473,6 +473,7 @@ const App = () => (
             <Route path="/admin/health" element={<HealthAndBackupPage />} />
             <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
             <Route path="/admin/consistency" element={<ConsistencyPage />} />
+            <Route path="/admin/reports" element={<ReportsPage />} />
             <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
