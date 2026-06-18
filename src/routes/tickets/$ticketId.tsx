@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { perfFlags } from "@/lib/perf/flags";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,9 +124,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
   const setTab = (newTab: string) => {
     setSearchParams({ tab: newTab }, { replace: true });
-    // Invalidação preventiva para garantir dados frescos ao trocar de aba
-    queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
-    queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+    // Etapa 2 — atualização parcial: removida invalidação preventiva ao trocar de aba.
+    // Realtime + staleTime já garantem dados frescos sem refetch desnecessário,
+    // preservando rolagem e estado da aba.
   };
 
   const { data: ticket, isLoading } = useQuery({
@@ -149,6 +150,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
       return data;
     },
+    // Etapa 2 — cache inteligente: dados do chamado raramente mudam fora do
+    // Realtime; mantém em cache 30s antes de considerar "stale".
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: comments } = useQuery({
@@ -166,6 +172,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
       return data;
     },
+    // Realtime cobre INSERT — basta um pequeno staleTime para evitar refetch
+    // ao remontar o componente (ex.: troca de aba e voltar).
+    staleTime: 10_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: history } = useQuery({
@@ -179,6 +190,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
       return data;
     },
+    staleTime: 10_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: technicians } = useQuery({
@@ -332,7 +346,33 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
       return { body, uploadFailures };
     },
+    // Etapa 2 — update otimista: adiciona o comentário no cache imediatamente,
+    // com rollback automático em caso de falha.
+    onMutate: async (body: string) => {
+      if (!perfFlags.optimisticUpdates || !user) return { previous: undefined };
+      const key = ["ticket-comments", ticketId!];
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<any[]>(key);
+      const optimistic = {
+        id: `optimistic-${Date.now()}`,
+        ticket_id: ticketId!,
+        author_id: user.id,
+        body,
+        created_at: new Date().toISOString(),
+        author: {
+          id: user.id,
+          full_name: user.full_name,
+          email: user.email,
+          avatar_url: (user as any).avatar_url ?? null,
+        },
+        __optimistic: true,
+      };
+      queryClient.setQueryData<any[]>(key, (old) => [...(old ?? []), optimistic]);
+      return { previous };
+    },
     onSuccess: (res) => {
+      // Invalidação granular: somente comentários + histórico do chamado atual.
+      // O cache do próprio ticket NÃO é invalidado — comentar não muda o ticket em si.
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
@@ -357,8 +397,12 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       // O e-mail do comentário é enfileirado pelo backend depois que o comentário é salvo,
       // com destinatários deduplicados para evitar spam e envios repetidos.
     },
-    onError: (err: any) => {
+    onError: (err: any, _body, ctx: any) => {
       console.error("[ticket] erro ao adicionar comentário:", err);
+      // Rollback do update otimista.
+      if (ctx?.previous !== undefined) {
+        queryClient.setQueryData(["ticket-comments", ticketId!], ctx.previous);
+      }
       toast.error(err?.message || "Erro ao adicionar comentário");
     },
   });
