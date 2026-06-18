@@ -1577,6 +1577,7 @@ export default function NewTicketPage() {
                             <Select
                               onValueChange={(v) => {
                                 field.onChange(v);
+                                if (v !== aiAppliedSubcategoryId) setAiManualSubcategory(true);
                                 setPulseSubcategory(false);
                                 focusNext("field-problem-description", 200);
                               }}
