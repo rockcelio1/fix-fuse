@@ -1604,6 +1604,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         </div>
 
       </div>
+
+      <EditRequesterDialog
+        open={editRequesterOpen}
+        onOpenChange={setEditRequesterOpen}
+        ticketId={ticket.id}
+        initial={{
+          requester_full_name:
+            (ticket as any).requester_full_name ?? ticket.requester?.full_name ?? null,
+          requester_job_title: (ticket as any).requester_job_title ?? null,
+          requester_phone:
+            (ticket as any).requester_phone ?? ticket.requester?.phone ?? null,
+        }}
+      />
     </div>
   );
 }
+
