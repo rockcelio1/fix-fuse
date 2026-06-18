@@ -183,27 +183,20 @@ export function PrefilledProfileCard() {
               </div>
               <div className="space-y-1.5">
                 <Label>Telefone</Label>
-                <div className="flex items-stretch rounded-md border bg-transparent overflow-hidden">
-                  <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r select-none flex items-center">
-                    (
-                  </span>
-                  <DDDSelect
-                    value={form.ddd}
-                    onChange={(d) => setForm({ ...form, ddd: d })}
-                    ariaLabel="Selecionar DDD"
-                  />
-                  <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r select-none flex items-center">
-                    )
-                  </span>
-                  <input
-                    inputMode="numeric"
-                    placeholder="xxxxx-xxxx"
-                    maxLength={10}
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: formatLocalPhone(e.target.value) })}
-                    className="flex-1 bg-transparent px-3 py-2 text-sm outline-none"
-                  />
-                </div>
+                <PhoneField
+                  value={{ ddd: form.ddd, local: form.phone }}
+                  onChange={(v) => setForm({ ...form, ddd: v.ddd, phone: v.local })}
+                  invalid={
+                    (form.phone.length > 0 || !!form.ddd) &&
+                    !isPhoneComplete({ ddd: form.ddd, local: form.phone })
+                  }
+                />
+                {(form.phone.length > 0 || !!form.ddd) &&
+                  !isPhoneComplete({ ddd: form.ddd, local: form.phone }) && (
+                    <p className="text-xs text-destructive">
+                      Selecione um DDD válido e informe os 9 dígitos do número.
+                    </p>
+                  )}
               </div>
               <div className="space-y-1.5">
                 <Label>Patrimônio (6 dígitos)</Label>
