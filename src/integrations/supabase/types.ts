@@ -2372,6 +2372,39 @@ export type Database = {
           },
         ]
       }
+      report_exports: {
+        Row: {
+          created_at: string
+          data_types: string[]
+          filters: Json
+          id: string
+          period_days: number
+          summary: Json
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_types?: string[]
+          filters?: Json
+          id?: string
+          period_days: number
+          summary?: Json
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data_types?: string[]
+          filters?: Json
+          id?: string
+          period_days?: number
+          summary?: Json
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       role_menu_permissions: {
         Row: {
           allowed: boolean

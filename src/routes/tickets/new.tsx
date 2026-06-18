@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { isValidDDD } from "@/lib/br-ddd";
 import {
   Form,
   FormControl,
@@ -72,7 +73,8 @@ const ticketSchema = z.object({
   job_title: z.string().trim().min(2, "Informe o cargo exercido"),
   ddd: z
     .string()
-    .regex(/^\d{2}$/, "DDD deve ter 2 dígitos"),
+    .regex(/^\d{2}$/, "DDD deve ter 2 dígitos")
+    .refine((v) => isValidDDD(v), "DDD inválido para o Brasil"),
   phone: z
     .string()
     .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx"),

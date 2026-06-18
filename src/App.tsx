@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing, Database, Info } from "lucide-react";
+import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing, Database, Info, FileBarChart2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +57,7 @@ const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
 const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
 const DatabaseHealthPage = safeLazy(() => import("./routes/admin.database-health.tsx"));
 const ConsistencyPage = safeLazy(() => import("./routes/admin.consistency.tsx"));
+const ReportsPage = safeLazy(() => import("./routes/admin.reports.tsx"));
 const ForgotPasswordPage = safeLazy(() => import("./routes/forgot-password.tsx"));
 const ResetPasswordPage = safeLazy(() => import("./routes/reset-password.tsx"));
 const AuthCallback = safeLazy(() => import("./routes/auth.callback"));
@@ -271,6 +272,7 @@ function Layout() {
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { key: "saude_db", label: "Saúde do Banco", icon: Database, to: "/admin/database-health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+                  { key: "relatorios", label: "Relatórios", icon: FileBarChart2, to: "/admin/reports", adminOnly: true },
                   { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
                   { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
                   { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
@@ -471,6 +473,7 @@ const App = () => (
             <Route path="/admin/health" element={<HealthAndBackupPage />} />
             <Route path="/admin/database-health" element={<DatabaseHealthPage />} />
             <Route path="/admin/consistency" element={<ConsistencyPage />} />
+            <Route path="/admin/reports" element={<ReportsPage />} />
             <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
