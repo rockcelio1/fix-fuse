@@ -180,18 +180,96 @@ Formato de resposta (JSON puro):
 
     const confidence = Number(parsed.confidence) || 0;
     const categoryId: string | null = parsed.category_id || null;
-    const subcategoryId: string | null = parsed.subcategory_id || null;
+    let subcategoryId: string | null = parsed.subcategory_id || null;
 
     const category = categories.find((c) => c.id === categoryId) || null;
-    const subcategory =
-      subcategories.find((s) => s.id === subcategoryId) || null;
-
-    if (!parsed.success || !category) {
+    if (!category) {
+      console.warn("AI did not return valid category", { parsed });
       return fail(parsed.reason || "Sem sugestão confiável.");
     }
+
+    let subcategory =
+      subcategories.find((s) => s.id === subcategoryId) || null;
+
+    // Se a subcategoria for inválida ou pertencer a outra categoria,
+    // descarta a sugestão de subcategoria e tenta uma 2ª chamada
+    // pedindo APENAS a subcategoria dentro da categoria escolhida.
     if (subcategory && subcategory.category_id !== category.id) {
-      return fail("Subcategoria não pertence à categoria sugerida.");
+      console.warn("Subcategory mismatch, will re-ask", {
+        subcategory_cat: subcategory.category_id,
+        category: category.id,
+      });
+      subcategory = null;
+      subcategoryId = null;
     }
+
+    const subsOfCat = subcategories.filter(
+      (s) => s.category_id === category.id,
+    );
+
+    if (!subcategory && subsOfCat.length > 0) {
+      // Segunda chamada: força escolha de subcategoria dentro da categoria.
+      const subOnlyList = subsOfCat
+        .map((s) => `- ${s.name} [${s.id}]`)
+        .join("\n");
+      const subPrompt = `Dado o chamado abaixo e a categoria "${category.name}", escolha OBRIGATORIAMENTE uma subcategoria da lista. Responda SOMENTE JSON: {"subcategory_id":"uuid","reason":"curto"}.
+
+Subcategorias permitidas:
+${subOnlyList}
+
+Chamado:
+Título: ${title}${description ? `\nDescrição: ${description}` : ""}`;
+
+      try {
+        const r2 = await fetch(
+          "https://ai.gateway.lovable.dev/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Lovable-API-Key": lovableApiKey,
+              "X-Lovable-AIG-SDK": "edge-function-fetch",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: MODEL,
+              messages: [{ role: "user", content: subPrompt }],
+              temperature: 0.1,
+              max_tokens: 150,
+              response_format: { type: "json_object" },
+            }),
+          },
+        );
+        if (r2.ok) {
+          const d2 = await r2.json();
+          const c2: string = d2?.choices?.[0]?.message?.content ?? "";
+          let p2: any = null;
+          try {
+            p2 = JSON.parse(c2);
+          } catch {
+            const m = c2.match(/\{[\s\S]*\}/);
+            if (m) try { p2 = JSON.parse(m[0]); } catch {}
+          }
+          const candidateId = p2?.subcategory_id;
+          const candidate = subsOfCat.find((s) => s.id === candidateId);
+          if (candidate) {
+            subcategory = candidate;
+            subcategoryId = candidate.id;
+            console.log("Subcategory fallback picked", candidate.name);
+          } else {
+            console.warn("Fallback returned no valid subcategory", p2);
+          }
+        }
+      } catch (e) {
+        console.error("Subcategory fallback fetch failed", e);
+      }
+    }
+
+    console.log("suggest-ticket-category result", {
+      title_preview: title.slice(0, 60),
+      category: category.name,
+      subcategory: subcategory?.name ?? null,
+      confidence,
+    });
 
     return json({
       success: true,
