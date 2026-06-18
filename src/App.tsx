@@ -487,6 +487,7 @@ const App = () => (
             <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
             <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
+            <Route path="/admin/notification-log" element={<NotificationLogPage />} />
             <Route path="/admin/settings/notifications" element={<NotificationSettingsPage />} />
             <Route path="/admin/notification-templates" element={<NotificationTemplatesPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
