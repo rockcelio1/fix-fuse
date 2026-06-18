@@ -69,6 +69,7 @@ const KnowledgeArticlePage = safeLazy(() => import("./routes/knowledge/$articleI
 const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-reports"));
 const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution-queue.tsx"));
 const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor"));
+const NotificationLogPage = safeLazy(() => import("./routes/admin.notification-log"));
 const NotificationSettingsPage = safeLazy(() => import("./routes/admin/notification-settings"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 const NotificationTemplatesPage = safeLazy(() => import("./routes/admin.notification-templates.tsx"));
@@ -278,6 +279,7 @@ function Layout() {
                   { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
                   { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
                   { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
+                  { key: "log_notif", label: "Log de Notificações", icon: Mail, to: "/admin/notification-log", adminOnly: true },
                   { key: "config_notif", label: "Avisos & Alertas", icon: Bell, to: "/admin/settings/notifications", adminOnly: true },
                   { key: "templates_notif", label: "Templates de Notificação", icon: FileCode2, to: "/admin/notification-templates", adminOnly: true },
                   { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
@@ -485,6 +487,7 @@ const App = () => (
             <Route path="/admin/issue-reports" element={<IssueReportsAdminPage />} />
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
             <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
+            <Route path="/admin/notification-log" element={<NotificationLogPage />} />
             <Route path="/admin/settings/notifications" element={<NotificationSettingsPage />} />
             <Route path="/admin/notification-templates" element={<NotificationTemplatesPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
