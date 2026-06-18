@@ -213,6 +213,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       if (error) throw error;
       return { data, count };
     },
+    // Etapa 3 — cache inteligente: lista mantida em cache por filtro/página;
+    // Realtime entrega updates sem refetch.
+    staleTime: 15_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const tickets = ticketsData?.data ?? [];
