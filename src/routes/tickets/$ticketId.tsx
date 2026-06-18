@@ -50,6 +50,7 @@ import { AttachmentComposer, type PendingAttachment, extractClipboardFiles, appe
 import { uploadCommentAttachments } from "@/services/comment-attachments.service";
 import { CommentAttachments } from "@/components/tickets/CommentAttachments";
 import { EditRequesterDialog } from "@/components/tickets/EditRequesterDialog";
+import { TicketAttachmentsList } from "@/components/tickets/TicketAttachmentsList";
 import { Pencil } from "lucide-react";
 
 
