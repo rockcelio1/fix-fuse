@@ -49,6 +49,8 @@ import { canReopenTicket } from "@/utils/businessDays";
 import { AttachmentComposer, type PendingAttachment, extractClipboardFiles, appendPendingAttachments } from "@/components/tickets/AttachmentComposer";
 import { uploadCommentAttachments } from "@/services/comment-attachments.service";
 import { CommentAttachments } from "@/components/tickets/CommentAttachments";
+import { EditRequesterDialog } from "@/components/tickets/EditRequesterDialog";
+import { Pencil } from "lucide-react";
 
 
 
