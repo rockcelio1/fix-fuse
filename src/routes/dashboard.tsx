@@ -41,6 +41,7 @@ import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
 import { JarvisIcon } from "@/components/JarvisIcon";
 import { BrasiliaClock } from "@/components/BrasiliaClock";
+import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
 
 export default function DashboardComponent() {
   const { welcomeSettings } = useSystemSettings();
