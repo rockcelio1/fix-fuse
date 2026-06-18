@@ -12,6 +12,7 @@ import { ptBR } from "date-fns/locale";
 import { ShieldAlert, Search, Filter, AlertTriangle } from "lucide-react";
 
 export default function ProfileAuditPage() {
+  const queryClient = useQueryClient();
   const [userFilter, setUserFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
