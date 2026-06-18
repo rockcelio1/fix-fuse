@@ -81,6 +81,10 @@ const item = {
     averageRating: 0
   });
   const [loading, setLoading] = useState(true);
+  // Etapa 4 — carregamento progressivo:
+  // `loading` controla os cards de stats (queries rápidas head-count).
+  // `chartsLoading` controla os gráficos (query pesada com lista completa).
+  const [chartsLoading, setChartsLoading] = useState(true);
 
   // Cache de "fingerprint" do último resultado processado.
   // Quando o Realtime dispara fetchData() mas o resultado é idêntico ao anterior
@@ -93,75 +97,90 @@ const item = {
     if (!user) return;
 
     const startedAt = performance.now();
-    try {
-      setLoading((prev) => (dataFingerprintRef.current === "" ? true : prev));
-      const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
+    const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
 
+    // ----- Phase A: stats rápidos (head-counts) — cards aparecem primeiro -----
+    const buildCount = (statuses?: string[]) => {
+      let q = supabase
+        .from("tickets")
+        .select("id", { count: "exact", head: true });
+      if (!isStaff) q = q.eq("user_id", user.id);
+      if (statuses && statuses.length) q = q.in("status", statuses);
+      return q;
+    };
+
+    (async () => {
+      try {
+        const [totalRes, openRes, closedRes, evalsCountRes] = await Promise.all([
+          buildCount(),
+          buildCount(["novo", "em_atendimento", "aguardando", "pendente"]),
+          buildCount(["fechado", "resolvido"]),
+          (() => {
+            let q = supabase.from("ticket_evaluations").select("rating", { count: "exact" });
+            if (!isStaff) q = q.eq("user_id", user.id);
+            return q;
+          })(),
+        ]);
+        const evalsData = evalsCountRes.data || [];
+        const avgRating = evalsData.length
+          ? evalsData.reduce((a: number, c: any) => a + (c.rating || 0), 0) / evalsData.length
+          : 0;
+        setStats({
+          total: totalRes.count ?? 0,
+          open: openRes.count ?? 0,
+          closed: closedRes.count ?? 0,
+          late: 0,
+          evaluations: evalsCountRes.count ?? evalsData.length,
+          averageRating: Number(avgRating.toFixed(1)),
+        });
+        console.info(
+          `[dashboard-rt] stats prontos · trigger="${trigger}" · ${(performance.now() - startedAt).toFixed(0)}ms`,
+        );
+      } catch (err) {
+        console.error("[dashboard] erro em stats rápidos:", err);
+      } finally {
+        setLoading(false);
+      }
+    })();
+
+    // ----- Phase B: dados pesados para gráficos -----
+    try {
       let ticketsQuery = supabase
         .from("tickets")
         .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
         .order("created_at", { ascending: false })
         .limit(isStaff ? 500 : 100);
 
-      let evaluationsQuery = supabase
-        .from("ticket_evaluations")
-        .select("rating, user_id");
+      if (!isStaff) ticketsQuery = ticketsQuery.eq("user_id", user.id);
 
-      if (!isStaff) {
-        ticketsQuery = ticketsQuery.eq("user_id", user.id);
-        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
-      }
-
-      const [ticketsRes, evalsRes] = await Promise.all([ticketsQuery, evaluationsQuery]);
-
+      const ticketsRes = await ticketsQuery;
       if (ticketsRes.error) {
         console.error("[dashboard] erro ao carregar tickets:", ticketsRes.error);
         return;
       }
-
       const tickets = ticketsRes.data || [];
-      const evals = evalsRes.data || [];
 
-      // Fingerprint enxuto (somente campos que afetam a UI).
-      const fingerprint = computeDashboardFingerprint(tickets as any, evals as any);
-
+      // Fingerprint do conjunto pesado — cache de render.
+      const fingerprint = computeDashboardFingerprint(tickets as any, evaluations as any);
       if (fingerprint === dataFingerprintRef.current) {
         console.info(
-          `[dashboard-rt] cache-hit · trigger="${trigger}" · role="${role}" · sem mudança real, render preservado (${(performance.now() - startedAt).toFixed(0)}ms)`,
+          `[dashboard-rt] cache-hit (charts) · trigger="${trigger}" · ${(performance.now() - startedAt).toFixed(0)}ms`,
         );
         return;
       }
       dataFingerprintRef.current = fingerprint;
       lastFetchAtRef.current = Date.now();
 
-      const total = tickets.length;
-      const open = tickets.filter((t: any) => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
-      const closed = tickets.filter((t: any) => ["fechado", "resolvido"].includes(t.status)).length;
-      const late = 0;
-
-      const avgRating = evals.length
-        ? evals.reduce((acc: number, c: any) => acc + c.rating, 0) / evals.length
-        : 0;
-
-      setStats({
-        total,
-        open,
-        closed,
-        late,
-        evaluations: evals.length,
-        averageRating: Number(avgRating.toFixed(1)),
-      });
       setAllTickets(tickets);
       setRecentTickets((isStaff ? tickets : tickets.filter((t: any) => t.user_id === user.id)).slice(0, 5));
-      setEvaluations(evals);
 
       console.info(
-        `[dashboard-rt] refetch · trigger="${trigger}" · role="${role}" · tickets=${tickets.length} evals=${evals.length} (${(performance.now() - startedAt).toFixed(0)}ms)`,
+        `[dashboard-rt] charts prontos · trigger="${trigger}" · tickets=${tickets.length} (${(performance.now() - startedAt).toFixed(0)}ms)`,
       );
     } catch (err) {
-      console.error("[dashboard] exceção em fetchData:", err);
+      console.error("[dashboard] exceção em fetchData (charts):", err);
     } finally {
-      setLoading(false);
+      setChartsLoading(false);
     }
   };
 
