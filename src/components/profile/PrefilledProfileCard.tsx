@@ -36,7 +36,7 @@ export function PrefilledProfileCard() {
         .maybeSingle();
       if (data) {
         const p: any = data;
-        const parts = extractPhoneParts(p.phone);
+        const parts = parseStoredPhone(p.phone);
         setForm({
           full_name: p.full_name || "",
           job_title: p.job_title || "",
