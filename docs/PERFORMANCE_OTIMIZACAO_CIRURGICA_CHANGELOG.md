@@ -33,3 +33,20 @@
 
 ### Banco de dados
 - Nenhuma migration. Nenhum índice. Nenhum dado tocado.
+
+## Etapa 3 — Lista de chamados
+
+### Alterado em `src/routes/tickets/index.tsx`
+- **Realtime escopado por perfil**: solicitante assina apenas `user_id=eq.<id>`; staff assina sem filtro. Canal renomeado por escopo.
+- **UPDATE Realtime → patch in-place** via `setQueriesData`: rolagem, página atual e filtros preservados. Sem refetch. Campos joinados (profiles, ticket_categories) são preservados.
+- **INSERT/DELETE Realtime** fazem invalidação granular apenas de `["tickets"]` (totalCount muda).
+- **`staleTime: 15_000`** + `refetchOnWindowFocus: false` na query da lista.
+- **Mutations otimistas com rollback** (gated por `VITE_ENABLE_OPTIMISTIC_UPDATES`):
+  - `deleteTicketMutation`: remove do cache imediatamente; reinsere em caso de erro.
+  - `closeTicketMutation`: muda status para "resolvido" instantaneamente; reverte em caso de erro.
+  - `reopenTicketMutation`: mantida sem otimismo (depende de `canReopenTicket` + status dinâmico do servidor).
+- **Removidos 3 `invalidateQueries(["tickets"])` globais** — substituídos por patch granular.
+- **Logs `[tickets-list-rt]`** mostram cada evento Realtime recebido e a ação tomada.
+
+### Banco de dados
+- Nenhuma migration. Nenhum índice. Nenhum dado tocado.

@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { perfFlags } from "@/lib/perf/flags";
 import { 
   Table, 
   TableBody, 
@@ -78,25 +79,72 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const pageSize = 20;
 
   useEffect(() => {
-    const channel = supabase
-      .channel("tickets-realtime")
+    if (!user) return;
+
+    const isSolicitante = role === 'solicitante';
+    const channelName = `tickets-list-${isSolicitante ? `req-${user.id}` : 'staff'}`;
+    const channel = supabase.channel(channelName);
+
+    // Etapa 3 — patch granular: UPDATEs aplicam-se diretamente no cache,
+    // sem refetch. Preserva rolagem, página e filtros.
+    const onUpdate = (payload: any) => {
+      const updated = payload?.new;
+      if (!updated?.id) return;
+      console.info(
+        `[tickets-list-rt] UPDATE id=${updated.id} status=${updated.status} → patch in-place`,
+      );
+      queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
+        { queryKey: ["tickets"] },
+        (old) => {
+          if (!old?.data) return old;
+          let touched = false;
+          const data = old.data.map((t: any) => {
+            if (t.id !== updated.id) return t;
+            touched = true;
+            // Preserva campos joinados (profiles, ticket_categories) que o
+            // payload do Realtime não traz.
+            return { ...t, ...updated };
+          });
+          return touched ? { ...old, data } : old;
+        },
+      );
+    };
+
+    // INSERT/DELETE alteram totalCount e paginação — fallback para invalidação
+    // granular apenas das queries de tickets (sem tocar outras chaves).
+    const onInsertOrDelete = (payload: any) => {
+      console.info(
+        `[tickets-list-rt] ${payload?.eventType} id=${payload?.new?.id || payload?.old?.id} → invalidate(["tickets"])`,
+      );
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+    };
+
+    const filter = isSolicitante ? `user_id=eq.${user.id}` : undefined;
+
+    channel
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "tickets",
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["tickets"] });
-        }
+        { event: "UPDATE", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
+        onUpdate,
       )
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
+        onInsertOrDelete,
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
+        onInsertOrDelete,
+      )
+      .subscribe((status) => {
+        console.info(`[tickets-list-rt] canal="${channelName}" status="${status}"`);
+      });
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, user?.id, role]);
 
 
   const updateFilters = (updates: any) => {
@@ -166,22 +214,80 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       if (error) throw error;
       return { data, count };
     },
+    // Etapa 3 — cache inteligente: lista mantida em cache por filtro/página;
+    // Realtime entrega updates sem refetch.
+    staleTime: 15_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const tickets = ticketsData?.data ?? [];
   const totalCount = ticketsData?.count ?? 0;
   const totalPages = Math.ceil(totalCount / pageSize);
 
+  // Helpers de cache granular para a lista de chamados.
+  // Etapa 3 — Atualização parcial: nenhuma mutation faz invalidateQueries(["tickets"])
+  // global; cada uma faz patch in-place no cache, preservando página/rolagem/filtros.
+  const patchTicketInCache = (id: string, patch: Record<string, any>) => {
+    queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
+      { queryKey: ["tickets"] },
+      (old) => {
+        if (!old?.data) return old;
+        let touched = false;
+        const data = old.data.map((t: any) => {
+          if (t.id !== id) return t;
+          touched = true;
+          return { ...t, ...patch };
+        });
+        return touched ? { ...old, data } : old;
+      },
+    );
+  };
+
+  const removeTicketFromCache = (id: string) => {
+    queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
+      { queryKey: ["tickets"] },
+      (old) => {
+        if (!old?.data) return old;
+        const data = old.data.filter((t: any) => t.id !== id);
+        if (data.length === old.data.length) return old;
+        return { ...old, data, count: Math.max(0, (old.count ?? data.length) - 1) };
+      },
+    );
+  };
+
+  const snapshotTicket = (id: string): any | undefined => {
+    const queries = queryClient.getQueriesData<{ data: any[] } | undefined>({ queryKey: ["tickets"] });
+    for (const [, value] of queries) {
+      const found = value?.data?.find((t: any) => t.id === id);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("tickets").delete().eq("id", id);
       if (error) throw error;
     },
+    onMutate: async (id: string) => {
+      if (!perfFlags.optimisticUpdates) return { snapshot: undefined };
+      await queryClient.cancelQueries({ queryKey: ["tickets"] });
+      const snapshot = snapshotTicket(id);
+      removeTicketFromCache(id);
+      return { snapshot };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
       toast.success("Chamado excluído com sucesso");
     },
-    onError: (error: any) => {
+    onError: (error: any, id, ctx: any) => {
+      // Rollback: reinsere o ticket removido.
+      if (ctx?.snapshot) {
+        queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
+          { queryKey: ["tickets"] },
+          (old) => (old?.data ? { ...old, data: [ctx.snapshot, ...old.data], count: (old.count ?? 0) + 1 } : old),
+        );
+      }
       toast.error("Erro ao excluir chamado: " + error.message);
     },
   });
@@ -189,15 +295,15 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const closeTicketMutation = useMutation({
     mutationFn: async (id: string) => {
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
-      
+
       const { error } = await supabase
         .from("tickets")
-        .update({ 
-          status: "resolvido", 
-          resolved_at: new Date().toISOString() 
+        .update({
+          status: "resolvido",
+          resolved_at: new Date().toISOString()
         })
         .eq("id", id);
-      
+
       if (error) throw error;
 
       // Registrar no histórico
@@ -218,11 +324,18 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         });
       }
     },
+    onMutate: async (id: string) => {
+      if (!perfFlags.optimisticUpdates) return { snapshot: undefined };
+      await queryClient.cancelQueries({ queryKey: ["tickets"] });
+      const snapshot = snapshotTicket(id);
+      patchTicketInCache(id, { status: "resolvido", resolved_at: new Date().toISOString() });
+      return { snapshot };
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
       toast.success("Chamado resolvido com sucesso");
     },
-    onError: (error: any) => {
+    onError: (error: any, id, ctx: any) => {
+      if (ctx?.snapshot) patchTicketInCache(id, ctx.snapshot);
       toast.error("Erro ao fechar chamado: " + error.message);
     },
   });
@@ -230,15 +343,17 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const reopenTicketMutation = useMutation({
     mutationFn: async (id: string) => {
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
-      
+
       if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
         throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
       }
 
+      const newStatus = ticket?.assigned_to ? "em_atendimento" : "novo";
+
       const { error } = await supabase
         .from("tickets")
-        .update({ 
-          status: ticket?.assigned_to ? "em_atendimento" : "novo",
+        .update({
+          status: newStatus,
           resolved_at: null,
           closed_at: null
         })
@@ -254,9 +369,10 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           link: `/chamados/${ticket.id}`
         });
       }
+
+      return { newStatus };
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
       toast.success("Chamado reaberto com sucesso!");
     },
     onError: (error: any) => {
