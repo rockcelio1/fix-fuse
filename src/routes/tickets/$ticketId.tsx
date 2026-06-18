@@ -149,6 +149,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
       return data;
     },
+    // Etapa 2 — cache inteligente: dados do chamado raramente mudam fora do
+    // Realtime; mantém em cache 30s antes de considerar "stale".
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: comments } = useQuery({
@@ -166,6 +171,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
       return data;
     },
+    // Realtime cobre INSERT — basta um pequeno staleTime para evitar refetch
+    // ao remontar o componente (ex.: troca de aba e voltar).
+    staleTime: 10_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: history } = useQuery({
