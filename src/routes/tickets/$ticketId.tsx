@@ -547,6 +547,12 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         kbArticleId = kb?.id || null;
       }
 
+      // Justificativa obrigatória pelo trigger validate_ticket_close (mínimo 10 caracteres úteis)
+      const closureReason = (closureNotes?.trim() || resolution?.trim() || "").trim();
+      if (closureReason.length < 10) {
+        throw new Error("ticket_close_missing_justification: informe a justificativa do fechamento (mínimo 10 caracteres)");
+      }
+
       const { error } = await supabase
         .from("tickets")
         .update({
@@ -556,6 +562,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           published_to_kb: publishToKb,
           kb_article_id: kbArticleId,
           resolved_at: new Date().toISOString(),
+          closure_reason: closureReason,
+          closure_notes: closureNotes,
         } as any)
         .eq("id", ticketId!);
       if (error) throw error;
