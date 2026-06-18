@@ -200,34 +200,12 @@ export function NotificationBell() {
         .subscribe();
     }
 
-    // Fallback Polling (15 segundos)
-    const pollingInterval = setInterval(() => {
+    // Fallback Polling (60s, somente com aba visível). Realtime já cobre a maior parte.
+    const pollingInterval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchNotifications();
       }
-    }, 15000);
-
-    // Re-alert interval (modificado para evitar repetição excessiva)
-    const reAlertInterval = window.setInterval(async () => {
-      if (pausedRef.current || document.visibilityState !== 'visible') return;
-
-      try {
-        const { data } = await supabase
-          .from('in_app_notifications')
-          .select('id,title,content,type_id,read_at,created_at,event_key')
-          .eq('user_id', user.id)
-          .is('read_at', null)
-          .order('created_at', { ascending: false })
-          .limit(10);
-
-        if (data && data.length > 0) {
-          // Apenas atualiza o estado visual se houver não lidas, mas não toca som se já tocou
-          setUnreadCount(data.length);
-        }
-      } catch (err) {
-        console.error('Falha no polling de notificações:', err);
-      }
-    }, 30 * 1000);
+    }, 60_000);
 
     const handleFocus = () => fetchNotifications();
     window.addEventListener('focus', handleFocus);
@@ -235,11 +213,13 @@ export function NotificationBell() {
     return () => {
       supabase.removeChannel(channel);
       if (adminTicketsChannel) supabase.removeChannel(adminTicketsChannel);
-      window.clearInterval(reAlertInterval);
       window.clearInterval(pollingInterval);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [user?.id, playNotificationSound, intervals]);
+    // Dependência estável: re-subscrever apenas quando o usuário muda evita
+    // recriar canais/intervals a cada render (causa-raiz de milhões de queries).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
 
   const markAsRead = async (id: string) => {
