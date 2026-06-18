@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import * as LucideIcons from "lucide-react";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSystemSettings } from "@/hooks/use-system-settings";
@@ -41,6 +41,7 @@ import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
 import { JarvisIcon } from "@/components/JarvisIcon";
 import { BrasiliaClock } from "@/components/BrasiliaClock";
+import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
 
 export default function DashboardComponent() {
   const { welcomeSettings } = useSystemSettings();
@@ -81,19 +82,27 @@ const item = {
   });
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
+  // Cache de "fingerprint" do último resultado processado.
+  // Quando o Realtime dispara fetchData() mas o resultado é idêntico ao anterior
+  // (ex.: evento de outro escopo, update sem mudança visível para o usuário atual),
+  // pulamos o setState para preservar render, rolagem e estado da página.
+  const dataFingerprintRef = useRef<string>("");
+  const lastFetchAtRef = useRef<number>(0);
+
+  const fetchData = async (trigger: string = "manual") => {
     if (!user) return;
-    
+
+    const startedAt = performance.now();
     try {
-      setLoading(true);
+      setLoading((prev) => (dataFingerprintRef.current === "" ? true : prev));
       const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
-      
+
       let ticketsQuery = supabase
         .from("tickets")
         .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
         .order("created_at", { ascending: false })
         .limit(isStaff ? 500 : 100);
-        
+
       let evaluationsQuery = supabase
         .from("ticket_evaluations")
         .select("rating, user_id");
@@ -103,41 +112,54 @@ const item = {
         evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
       }
 
-      const [ticketsRes, evalsRes] = await Promise.all([
-        ticketsQuery,
-        evaluationsQuery
-      ]);
-      
-      if (ticketsRes.error) {
-        console.error("Error fetching tickets:", ticketsRes.error);
-      } else if (ticketsRes.data) {
-        const tickets = ticketsRes.data;
-        const evals = evalsRes.data || [];
-        
-        const total = tickets.length;
-        const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
-        const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
-        const late = 0; 
-        
-        let avgRating = 0;
-        if (evals.length > 0) {
-          avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
-        }
+      const [ticketsRes, evalsRes] = await Promise.all([ticketsQuery, evaluationsQuery]);
 
-        setStats({ 
-          total, 
-          open, 
-          closed, 
-          late, 
-          evaluations: evals.length,
-          averageRating: Number(avgRating.toFixed(1))
-        });
-        setAllTickets(tickets);
-        setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
-        setEvaluations(evals);
+      if (ticketsRes.error) {
+        console.error("[dashboard] erro ao carregar tickets:", ticketsRes.error);
+        return;
       }
+
+      const tickets = ticketsRes.data || [];
+      const evals = evalsRes.data || [];
+
+      // Fingerprint enxuto (somente campos que afetam a UI).
+      const fingerprint = computeDashboardFingerprint(tickets as any, evals as any);
+
+      if (fingerprint === dataFingerprintRef.current) {
+        console.info(
+          `[dashboard-rt] cache-hit · trigger="${trigger}" · role="${role}" · sem mudança real, render preservado (${(performance.now() - startedAt).toFixed(0)}ms)`,
+        );
+        return;
+      }
+      dataFingerprintRef.current = fingerprint;
+      lastFetchAtRef.current = Date.now();
+
+      const total = tickets.length;
+      const open = tickets.filter((t: any) => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
+      const closed = tickets.filter((t: any) => ["fechado", "resolvido"].includes(t.status)).length;
+      const late = 0;
+
+      const avgRating = evals.length
+        ? evals.reduce((acc: number, c: any) => acc + c.rating, 0) / evals.length
+        : 0;
+
+      setStats({
+        total,
+        open,
+        closed,
+        late,
+        evaluations: evals.length,
+        averageRating: Number(avgRating.toFixed(1)),
+      });
+      setAllTickets(tickets);
+      setRecentTickets((isStaff ? tickets : tickets.filter((t: any) => t.user_id === user.id)).slice(0, 5));
+      setEvaluations(evals);
+
+      console.info(
+        `[dashboard-rt] refetch · trigger="${trigger}" · role="${role}" · tickets=${tickets.length} evals=${evals.length} (${(performance.now() - startedAt).toFixed(0)}ms)`,
+      );
     } catch (err) {
-      console.error("Catch error in dashboard:", err);
+      console.error("[dashboard] exceção em fetchData:", err);
     } finally {
       setLoading(false);
     }
@@ -180,51 +202,86 @@ const item = {
   }, [user]);
 
   useEffect(() => {
-    // Flash visual (somente animação na tela, NÃO recarrega dados)
+    // Flash visual (somente animação, NÃO recarrega dados).
     const flashInterval = setInterval(() => {
       setShowFlash(true);
       setTimeout(() => setShowFlash(false), 4000);
     }, 41 * 1000);
 
-    // Realtime: só recarrega quando houver mudança efetiva nos chamados.
-    // Sem polling/refresh periódico — a página permanece estática até existir alteração real.
-    const channel = supabase
-      .channel('dashboard-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
-        fetchData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_evaluations' }, () => {
-        fetchData();
-      })
-      .subscribe();
+    if (!user) {
+      return () => clearInterval(flashInterval);
+    }
 
-    if (user && welcomeSettings.is_enabled) {
-      fetchData();
+    const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
+    const scope = isStaff ? 'staff' : 'solicitante';
 
+    // Listeners do Realtime escopados por perfil:
+    // - Solicitante recebe apenas eventos dos próprios tickets/avaliações (filter user_id=eq.<id>)
+    // - Staff (admin/coordenador/técnico) recebe todos os eventos do escopo público
+    const channel = supabase.channel(`dashboard-realtime-${scope}-${user.id}`);
+
+    const handleEvent = (table: string) => (payload: any) => {
+      const rowId =
+        (payload?.new && (payload.new as any).id) ||
+        (payload?.old && (payload.old as any).id) ||
+        'n/a';
+      console.info(
+        `[dashboard-rt] evento recebido · table="${table}" · type="${payload?.eventType}" · scope="${scope}" · role="${role}" · row=${rowId} → disparando fetchData`,
+      );
+      fetchData(`realtime:${table}:${payload?.eventType}`);
+    };
+
+    if (isStaff) {
+      channel
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, handleEvent('tickets'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_evaluations' }, handleEvent('ticket_evaluations'));
+    } else {
+      channel
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tickets', filter: `user_id=eq.${user.id}` },
+          handleEvent('tickets'),
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'ticket_evaluations', filter: `user_id=eq.${user.id}` },
+          handleEvent('ticket_evaluations'),
+        );
+    }
+
+    channel.subscribe((status) => {
+      console.info(`[dashboard-rt] canal "${channel.topic}" status="${status}" · scope="${scope}"`);
+    });
+
+    // Carregamento inicial + boas-vindas (uma vez por sessão).
+    fetchData('initial-mount');
+
+    if (welcomeSettings.is_enabled) {
       const hasWelcomed = sessionStorage.getItem(`welcome_${user.id}`);
       if (!hasWelcomed) {
         import("@/lib/system-messages").then(({ showSystemMessage }) => {
-          const IconComponent = (LucideIcons as any)[welcomeSettings.icon_name] || LucideIcons.Sparkles;
-
           showSystemMessage({
             title: welcomeSettings.title.replace('{name}', user.full_name || user.email),
             description: welcomeSettings.description,
             type: "info",
-            animation: "zoom"
+            animation: "zoom",
           });
           sessionStorage.setItem(`welcome_${user.id}`, "true");
-          supabase.from("profiles").update({ last_welcome_viewed_at: new Date().toISOString() }).eq("id", user.id).then();
+          supabase
+            .from("profiles")
+            .update({ last_welcome_viewed_at: new Date().toISOString() })
+            .eq("id", user.id)
+            .then();
         });
       }
-    } else if (user) {
-      fetchData();
     }
 
     return () => {
       clearInterval(flashInterval);
       supabase.removeChannel(channel);
+      console.info(`[dashboard-rt] canal "${channel.topic}" removido (cleanup)`);
     };
-  }, [user, role]);
+  }, [user?.id, role]);
 
   const getWeeklyData = () => {
     const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
