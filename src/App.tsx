@@ -57,6 +57,7 @@ const AuthLogsPage = safeLazy(() => import("./routes/admin.auth-logs.tsx"));
 const HealthAndBackupPage = safeLazy(() => import("./routes/admin.ai-logs.tsx")); 
 const DatabaseHealthPage = safeLazy(() => import("./routes/admin.database-health.tsx"));
 const ConsistencyPage = safeLazy(() => import("./routes/admin.consistency.tsx"));
+const ReportsPage = safeLazy(() => import("./routes/admin.reports.tsx"));
 const ForgotPasswordPage = safeLazy(() => import("./routes/forgot-password.tsx"));
 const ResetPasswordPage = safeLazy(() => import("./routes/reset-password.tsx"));
 const AuthCallback = safeLazy(() => import("./routes/auth.callback"));
