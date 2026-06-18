@@ -78,6 +78,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
+  const [editRequesterOpen, setEditRequesterOpen] = useState(false);
 
 
   useEffect(() => {
