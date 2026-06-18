@@ -154,17 +154,24 @@ const item = {
         .order("created_at", { ascending: false })
         .limit(isStaff ? 500 : 100);
 
-      if (!isStaff) ticketsQuery = ticketsQuery.eq("user_id", user.id);
+      let evaluationsQuery = supabase.from("ticket_evaluations").select("rating, user_id");
 
-      const ticketsRes = await ticketsQuery;
+      if (!isStaff) {
+        ticketsQuery = ticketsQuery.eq("user_id", user.id);
+        evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
+      }
+
+      const [ticketsRes, evalsRes] = await Promise.all([ticketsQuery, evaluationsQuery]);
+
       if (ticketsRes.error) {
         console.error("[dashboard] erro ao carregar tickets:", ticketsRes.error);
         return;
       }
       const tickets = ticketsRes.data || [];
+      const evals = evalsRes.data || [];
 
       // Fingerprint do conjunto pesado — cache de render.
-      const fingerprint = computeDashboardFingerprint(tickets as any, evaluations as any);
+      const fingerprint = computeDashboardFingerprint(tickets as any, evals as any);
       if (fingerprint === dataFingerprintRef.current) {
         console.info(
           `[dashboard-rt] cache-hit (charts) · trigger="${trigger}" · ${(performance.now() - startedAt).toFixed(0)}ms`,
@@ -175,10 +182,11 @@ const item = {
       lastFetchAtRef.current = Date.now();
 
       setAllTickets(tickets);
+      setEvaluations(evals);
       setRecentTickets((isStaff ? tickets : tickets.filter((t: any) => t.user_id === user.id)).slice(0, 5));
 
       console.info(
-        `[dashboard-rt] charts prontos · trigger="${trigger}" · tickets=${tickets.length} (${(performance.now() - startedAt).toFixed(0)}ms)`,
+        `[dashboard-rt] charts prontos · trigger="${trigger}" · tickets=${tickets.length} evals=${evals.length} (${(performance.now() - startedAt).toFixed(0)}ms)`,
       );
     } catch (err) {
       console.error("[dashboard] exceção em fetchData (charts):", err);
