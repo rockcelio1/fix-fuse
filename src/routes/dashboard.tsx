@@ -334,7 +334,7 @@ const item = {
     const last7Days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
-      const count = allTickets.filter(t => {
+      const count = filteredTickets.filter(t => {
         const ticketDate = new Date(t.created_at);
         return ticketDate.getDate() === d.getDate() && 
                ticketDate.getMonth() === d.getMonth() &&
@@ -347,7 +347,7 @@ const item = {
 
   const getPieData = () => {
     const categories: Record<string, number> = {};
-    allTickets.forEach(t => {
+    filteredTickets.forEach(t => {
       const catName = (t.ticket_categories as any)?.name || "Outros";
       categories[catName] = (categories[catName] || 0) + 1;
     });
@@ -370,7 +370,7 @@ const item = {
     ];
   };
 
-  const data = allTickets.length > 0 ? getWeeklyData() : [
+  const data = filteredTickets.length > 0 ? getWeeklyData() : [
     { name: "Seg", chamados: 0 },
     { name: "Ter", chamados: 0 },
     { name: "Qua", chamados: 0 },
@@ -380,7 +380,7 @@ const item = {
     { name: "Dom", chamados: 0 },
   ];
 
-  const pieData = allTickets.length > 0 ? getPieData() : [
+  const pieData = filteredTickets.length > 0 ? getPieData() : [
     { name: "Sem Dados", value: 1 },
   ];
 
