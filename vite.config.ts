@@ -54,7 +54,6 @@ export default defineConfig({
           'pdf-vendor': ['jspdf', 'jspdf-autotable'],
           'editor-vendor': [
             '@tiptap/react',
-            '@tiptap/pm',
             '@tiptap/starter-kit',
             '@tiptap/extension-color',
             '@tiptap/extension-highlight',
