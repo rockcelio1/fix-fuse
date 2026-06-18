@@ -704,6 +704,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
   const [isQuickCloseOpen, setIsQuickCloseOpen] = useState(false);
   const [quickCloseReason, setQuickCloseReason] = useState("");
+  const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
+
 
   // Fechamento rápido pelo administrador / coordenador / técnico atribuído.
   // Mantém o fluxo de fechamento técnico tradicional intacto — atua somente
@@ -722,8 +724,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       });
       if (!user) throw new Error("Usuário não autenticado");
       const trimmed = reason.trim();
-      if (trimmed.length < 5) {
-        throw new Error("Informe o motivo do fechamento (mínimo 5 caracteres).");
+      if (trimmed.length < 10) {
+        throw new Error("Informe a justificativa do fechamento (mínimo 10 caracteres).");
       }
       const allowed =
         role === "administrador" ||
@@ -739,11 +741,20 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
         .from("tickets")
         .update({
           status: "fechado",
+          closure_reason: trimmed,
+          closed_by: user.id,
           closed_at: new Date().toISOString(),
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
         console.error("[quick-close] falha ao atualizar ticket", { reqId, error: updErr });
+        const msg = String(updErr.message || "");
+        if (msg.includes("unauthorized_ticket_close")) {
+          throw new Error("Operação bloqueada pelo servidor: seu perfil não pode fechar este chamado.");
+        }
+        if (msg.includes("ticket_close_missing_justification")) {
+          throw new Error("O servidor exige justificativa com pelo menos 10 caracteres.");
+        }
         throw updErr;
       }
 
@@ -785,12 +796,14 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       toast.success("Chamado fechado com sucesso!");
       setIsQuickCloseOpen(false);
       setQuickCloseReason("");
+      setQuickCloseConfirmed(false);
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
       toast.error(err?.message || "Não foi possível fechar o chamado.");
     },
   });
+
 
   useEffect(() => {
     if (isCloseDialogOpen && kbCategories.length === 0) {
@@ -1220,7 +1233,10 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                         {canQuickCloseTicket && (
                           <Dialog open={isQuickCloseOpen} onOpenChange={(o) => {
                             setIsQuickCloseOpen(o);
-                            if (!o) setQuickCloseReason("");
+                            if (!o) {
+                              setQuickCloseReason("");
+                              setQuickCloseConfirmed(false);
+                            }
                           }}>
                             <DialogTrigger asChild>
                               <Button
@@ -1235,23 +1251,35 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                               <DialogHeader>
                                 <DialogTitle>Fechar chamado {ticket.ticket_number}</DialogTitle>
                                 <DialogDescription>
-                                  Informe o motivo do fechamento. O texto será registrado no histórico e visível ao solicitante.
+                                  Informe a justificativa do fechamento. O texto será registrado no histórico, na auditoria e visível ao solicitante.
                                 </DialogDescription>
                               </DialogHeader>
-                              <div className="space-y-2 py-2">
+                              <div className="space-y-3 py-2">
                                 <label className="text-sm font-bold uppercase tracking-wider text-red-600">
-                                  Motivo do fechamento <span className="text-red-600">*</span>
+                                  Justificativa do fechamento <span className="text-red-600">*</span>
                                 </label>
                                 <Textarea
-                                  placeholder="Descreva o motivo do fechamento (obrigatório)..."
+                                  placeholder="Descreva a justificativa do fechamento (mínimo 10 caracteres)..."
                                   value={quickCloseReason}
                                   onChange={(e) => setQuickCloseReason(e.target.value)}
                                   className="min-h-[120px] border-red-200 focus:border-red-500 bg-red-50/10"
                                   required
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                  Mínimo 5 caracteres. Esta informação aparecerá no histórico e nos comentários do chamado.
+                                  Mínimo 10 caracteres. Esta informação aparecerá no histórico, na auditoria e nos comentários do chamado.
                                 </p>
+                                <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
+                                  <input
+                                    type="checkbox"
+                                    checked={quickCloseConfirmed}
+                                    onChange={(e) => setQuickCloseConfirmed(e.target.checked)}
+                                    className="mt-1"
+                                  />
+                                  <span>
+                                    Confirmo que desejo <strong>fechar definitivamente</strong> este chamado.
+                                    O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado.
+                                  </span>
+                                </label>
                               </div>
                               <DialogFooter>
                                 <Button
@@ -1264,13 +1292,18 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                                 <Button
                                   variant="destructive"
                                   onClick={() => quickCloseMutation.mutate(quickCloseReason)}
-                                  disabled={quickCloseReason.trim().length < 5 || quickCloseMutation.isPending}
+                                  disabled={
+                                    quickCloseReason.trim().length < 10 ||
+                                    !quickCloseConfirmed ||
+                                    quickCloseMutation.isPending
+                                  }
                                 >
                                   {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
                                 </Button>
                               </DialogFooter>
                             </DialogContent>
                           </Dialog>
+
                         )}
 
                         <Button 
