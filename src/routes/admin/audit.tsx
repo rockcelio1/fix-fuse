@@ -110,8 +110,10 @@ export default function ProfileAuditPage() {
                   </div>
                   <Button variant="outline" size="sm" className="border-destructive text-destructive hover:bg-destructive hover:text-white"
                     onClick={async () => {
+                      // Atualização parcial: invalida só os alertas ativos.
+                      // Sem window.location.reload() — preserva rolagem e estado da página.
                       await supabase.from("security_alerts").update({ resolved: true }).eq("id", alert.id);
-                      window.location.reload();
+                      queryClient.invalidateQueries({ queryKey: ["security_alerts_active"] });
                     }}
                   >
                     Marcar como Resolvido
