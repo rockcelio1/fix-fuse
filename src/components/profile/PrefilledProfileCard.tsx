@@ -9,24 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { handleError } from "@/lib/errors";
 import { toast } from "sonner";
-import { DDDSelect } from "@/components/forms/DDDSelect";
-import { isValidDDD, BR_DDDS } from "@/lib/br-ddd";
-
-function formatLocalPhone(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 9);
-  if (digits.length <= 5) return digits;
-  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
-}
-
-function extractPhoneParts(stored?: string | null): { ddd: string; local: string } {
-  if (!stored) return { ddd: "", local: "" };
-  const digits = stored.replace(/\D/g, "");
-  if (digits.length < 10) return { ddd: "", local: formatLocalPhone(digits) };
-  // Últimos 9 dígitos = número local; antes deles = DDD
-  const local = digits.slice(-9);
-  const ddd = digits.slice(-11, -9);
-  return { ddd: BR_DDDS.includes(ddd) ? ddd : "", local: formatLocalPhone(local) };
-}
+import { PhoneField, parseStoredPhone, isPhoneComplete } from "@/components/forms/PhoneField";
+import { isValidDDD } from "@/lib/br-ddd";
 
 export function PrefilledProfileCard() {
   const { user } = useCurrentUser();
