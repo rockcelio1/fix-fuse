@@ -1573,6 +1573,15 @@ export default function NewTicketPage() {
                                   ← Confirme a sugestão da IA
                                 </span>
                               )}
+                              {aiCategory.status === "success" &&
+                                aiAppliedSubcategoryId === field.value &&
+                                field.value &&
+                                !aiManualSubcategory && (
+                                  <Badge className="ml-2 text-[9px] gap-1 normal-case bg-primary/10 text-primary border-primary/30">
+                                    <Sparkles className="h-3 w-3" />
+                                    Sugerido por IA
+                                  </Badge>
+                                )}
                             </FormLabel>
                             <Select
                               onValueChange={(v) => {
