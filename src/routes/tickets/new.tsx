@@ -1494,12 +1494,38 @@ export default function NewTicketPage() {
                         name="category_id"
                         render={({ field, fieldState }) => (
                           <FormItem className="relative">
-                            <FormLabel className="text-xs font-bold uppercase opacity-70">
-                              Categoria <span className="text-destructive">*</span>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap">
+                              <span>Categoria <span className="text-destructive">*</span></span>
+                              {aiCategory.status === "loading" && (
+                                <Badge variant="outline" className="text-[9px] gap-1 normal-case">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Analisando categoria...
+                                </Badge>
+                              )}
+                              {aiCategory.status === "success" &&
+                                aiAppliedCategoryId === field.value &&
+                                !aiManualCategory && (
+                                  <Badge className="text-[9px] gap-1 normal-case bg-primary/10 text-primary border-primary/30">
+                                    <Sparkles className="h-3 w-3" />
+                                    Sugerido por IA
+                                  </Badge>
+                                )}
+                              {aiManualCategory && field.value && (
+                                <Badge variant="outline" className="text-[9px] normal-case">
+                                  Selecionado manualmente
+                                </Badge>
+                              )}
+                              {(aiCategory.status === "low_confidence" || aiCategory.status === "error") &&
+                                !field.value && (
+                                  <Badge variant="outline" className="text-[9px] normal-case text-muted-foreground">
+                                    Seleção manual necessária
+                                  </Badge>
+                                )}
                             </FormLabel>
                             <Select
                               onValueChange={(v) => {
                                 field.onChange(v);
+                                if (v !== aiAppliedCategoryId) setAiManualCategory(true);
                                 // Avança para subcategoria assim que carregar
                                 focusNext("field-subcategory-trigger", 250);
                               }}
@@ -1518,6 +1544,13 @@ export default function NewTicketPage() {
                                 ))}
                               </SelectContent>
                             </Select>
+                            {aiCategory.status === "success" &&
+                              aiAppliedCategoryId === field.value &&
+                              aiCategory.suggestion?.reason && (
+                                <FormDescription className="text-[10px] opacity-60">
+                                  {aiCategory.suggestion.reason}
+                                </FormDescription>
+                              )}
                             <FormMessage />
                             <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
