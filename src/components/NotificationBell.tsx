@@ -200,21 +200,19 @@ export function NotificationBell() {
         .subscribe();
     }
 
-    // Fallback Polling (60s, somente com aba visível). Realtime já cobre a maior parte.
+    // Fallback Polling (120s, somente com aba visível). Realtime já cobre
+    // INSERT em tempo real; o polling existe apenas para reconciliar caso o
+    // WebSocket caia. Intervalo dobrado para reduzir carga em produção.
     const pollingInterval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         fetchNotifications();
       }
-    }, 60_000);
-
-    const handleFocus = () => fetchNotifications();
-    window.addEventListener('focus', handleFocus);
+    }, 120_000);
 
     return () => {
       supabase.removeChannel(channel);
       if (adminTicketsChannel) supabase.removeChannel(adminTicketsChannel);
       window.clearInterval(pollingInterval);
-      window.removeEventListener('focus', handleFocus);
     };
     // Dependência estável: re-subscrever apenas quando o usuário muda evita
     // recriar canais/intervals a cada render (causa-raiz de milhões de queries).
@@ -254,18 +252,23 @@ export function NotificationBell() {
   };
 
   const deleteNotification = async (id: string) => {
+    // Update otimista: remove do estado local antes do round-trip e
+    // restaura em caso de erro. Evita o refetch global que recarregava
+    // toda a lista após cada exclusão.
+    const snapshot = notifications;
+    const wasUnread = !snapshot.find(n => n.id === id)?.read_at;
+    setNotifications(prev => prev.filter(n => n.id !== id));
+    if (wasUnread) setUnreadCount(c => Math.max(0, c - 1));
     try {
       const { error } = await supabase
         .from('in_app_notifications')
         .delete()
         .eq('id', id);
-
       if (error) throw error;
-      
-      setNotifications(prev => prev.filter(n => n.id !== id));
-      fetchNotifications();
     } catch (error) {
       console.error("Erro ao deletar notificação:", error);
+      setNotifications(snapshot);
+      if (wasUnread) setUnreadCount(c => c + 1);
     }
   };
 

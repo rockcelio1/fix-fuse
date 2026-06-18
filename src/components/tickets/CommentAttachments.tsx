@@ -61,7 +61,7 @@ function AttachmentItem({ att }: { att: Att }) {
           className="group relative block overflow-hidden rounded border bg-background cursor-pointer"
           title={att.file_name}
         >
-          <img src={url} alt={att.file_name} className="h-20 w-20 object-cover transition group-hover:opacity-90" />
+          <img src={url} alt={att.file_name} loading="lazy" decoding="async" className="h-20 w-20 object-cover transition group-hover:opacity-90" />
           <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/20">
             <ImageIcon className="h-5 w-5 text-white opacity-0 transition group-hover:opacity-100" />
           </div>
@@ -111,6 +111,11 @@ export function CommentAttachments({ commentId }: CommentAttachmentsProps) {
       if (error) throw error;
       return (data ?? []) as Att[];
     },
+    // Anexos de um comentário são imutáveis após criados. Mantém em cache
+    // longo e evita refetch ao trocar de aba ou voltar à página.
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
   if (!data || data.length === 0) return null;
