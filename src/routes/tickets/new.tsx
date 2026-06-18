@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { isValidDDD } from "@/lib/br-ddd";
+import { DDDSelect } from "@/components/forms/DDDSelect";
 import {
   Form,
   FormControl,
@@ -1258,16 +1259,12 @@ export default function NewTicketPage() {
                                 <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
                                   (
                                 </span>
-                                <input
-                                  inputMode="numeric"
-                                  aria-label="DDD"
-                                  maxLength={2}
+                                <DDDSelect
                                   value={form.watch("ddd") || ""}
-                                  onChange={(e) => {
-                                    const d = e.target.value.replace(/\D/g, "").slice(0, 2);
-                                    form.setValue("ddd", d, { shouldValidate: true, shouldDirty: true });
-                                  }}
-                                  className="w-10 bg-transparent px-1 py-2 text-sm font-semibold text-center outline-none border-r border-input"
+                                  onChange={(d) =>
+                                    form.setValue("ddd", d, { shouldValidate: true, shouldDirty: true })
+                                  }
+                                  invalid={!!form.formState.errors.ddd}
                                 />
                                 <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
                                   )
@@ -1291,8 +1288,9 @@ export default function NewTicketPage() {
                               </div>
                             </FormControl>
                             <FormDescription className="text-[10px] uppercase opacity-60">
-                              O DDD vem preenchido como 27. Você pode alterá-lo se necessário.
+                              Selecione o DDD na lista. Padrão (27) já vem preenchido.
                             </FormDescription>
+
 
                             <FormMessage />
                             <ErrorArrow show={fieldState.invalid} />
