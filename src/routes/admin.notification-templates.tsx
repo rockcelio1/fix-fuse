@@ -83,29 +83,28 @@ export default function NotificationTemplatesPage() {
 
   const previewHtml = useMemo(() => {
     if (!selected) return "";
+    // Valores fictícios para demonstração. Substituímos por TEXTO PURO
+    // (sem <mark>) porque variáveis aparecem dentro de atributos HTML
+    // como href="..."; injetar marcação ali quebra os links e faz os
+    // botões serem renderizados como URLs em texto.
+    const sample: Record<string, string> = {
+      ticket_id: "00000000-0000-0000-0000-000000000000",
+      ticket_number: "12345",
+      ticket_title: "Exemplo de chamado",
+      user_name: "João da Silva",
+      technician_name: "Maria Técnica",
+    };
     let s = selected.body_html;
     selected.variables?.forEach((v) => {
-      // valores fictícios para demonstração
-      const sample: Record<string, string> = {
-        ticket_id: "00000000-0000-0000-0000-000000000000",
-        ticket_number: "12345",
-        ticket_title: "Exemplo de chamado",
-        user_name: "João da Silva",
-        technician_name: "Maria Técnica",
-      };
-      const replacement = sample[v]
-        ? `<mark style="background:#fef3c7;padding:0 4px;border-radius:3px">${sample[v]}</mark>`
-        : `<mark style="background:#fef3c7;padding:0 4px;border-radius:3px">{{${v}}}</mark>`;
-      s = s.replaceAll(`{{${v}}}`, replacement);
+      s = s.replaceAll(`{{${v}}}`, sample[v] ?? `[${v}]`);
     });
-    // Shell que simula a renderização final no cliente de e-mail,
-    // incluindo o fallback de texto caso a logo não carregue.
     return `<!doctype html><html><head><meta charset="utf-8"><style>
       body{font-family:Inter,Arial,sans-serif;color:#111827;margin:0;background:#f3f4f6}
       .email-shell{max-width:640px;margin:16px auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
-      mark{font-family:monospace}
+      a{display:inline-block}
     </style></head><body><div class="email-shell">${s}</div></body></html>`;
   }, [selected]);
+
 
 
   if (loading) {
