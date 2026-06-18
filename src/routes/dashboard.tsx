@@ -81,19 +81,27 @@ const item = {
   });
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
+  // Cache de "fingerprint" do último resultado processado.
+  // Quando o Realtime dispara fetchData() mas o resultado é idêntico ao anterior
+  // (ex.: evento de outro escopo, update sem mudança visível para o usuário atual),
+  // pulamos o setState para preservar render, rolagem e estado da página.
+  const dataFingerprintRef = useRef<string>("");
+  const lastFetchAtRef = useRef<number>(0);
+
+  const fetchData = async (trigger: string = "manual") => {
     if (!user) return;
-    
+
+    const startedAt = performance.now();
     try {
-      setLoading(true);
+      setLoading((prev) => (dataFingerprintRef.current === "" ? true : prev));
       const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
-      
+
       let ticketsQuery = supabase
         .from("tickets")
         .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
         .order("created_at", { ascending: false })
         .limit(isStaff ? 500 : 100);
-        
+
       let evaluationsQuery = supabase
         .from("ticket_evaluations")
         .select("rating, user_id");
@@ -103,41 +111,57 @@ const item = {
         evaluationsQuery = evaluationsQuery.eq("user_id", user.id);
       }
 
-      const [ticketsRes, evalsRes] = await Promise.all([
-        ticketsQuery,
-        evaluationsQuery
-      ]);
-      
-      if (ticketsRes.error) {
-        console.error("Error fetching tickets:", ticketsRes.error);
-      } else if (ticketsRes.data) {
-        const tickets = ticketsRes.data;
-        const evals = evalsRes.data || [];
-        
-        const total = tickets.length;
-        const open = tickets.filter(t => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
-        const closed = tickets.filter(t => ["fechado", "resolvido"].includes(t.status)).length;
-        const late = 0; 
-        
-        let avgRating = 0;
-        if (evals.length > 0) {
-          avgRating = evals.reduce((acc, curr) => acc + curr.rating, 0) / evals.length;
-        }
+      const [ticketsRes, evalsRes] = await Promise.all([ticketsQuery, evaluationsQuery]);
 
-        setStats({ 
-          total, 
-          open, 
-          closed, 
-          late, 
-          evaluations: evals.length,
-          averageRating: Number(avgRating.toFixed(1))
-        });
-        setAllTickets(tickets);
-        setRecentTickets((isStaff ? tickets : tickets.filter(t => t.user_id === user.id)).slice(0, 5));
-        setEvaluations(evals);
+      if (ticketsRes.error) {
+        console.error("[dashboard] erro ao carregar tickets:", ticketsRes.error);
+        return;
       }
+
+      const tickets = ticketsRes.data || [];
+      const evals = evalsRes.data || [];
+
+      // Fingerprint enxuto (somente campos que afetam a UI).
+      const fingerprint = JSON.stringify({
+        t: tickets.map((t: any) => [t.id, t.status, t.created_at, (t.ticket_categories as any)?.name]),
+        e: evals.map((e: any) => [e.user_id, e.rating]),
+      });
+
+      if (fingerprint === dataFingerprintRef.current) {
+        console.info(
+          `[dashboard-rt] cache-hit · trigger="${trigger}" · role="${role}" · sem mudança real, render preservado (${(performance.now() - startedAt).toFixed(0)}ms)`,
+        );
+        return;
+      }
+      dataFingerprintRef.current = fingerprint;
+      lastFetchAtRef.current = Date.now();
+
+      const total = tickets.length;
+      const open = tickets.filter((t: any) => !["resolvido", "fechado", "cancelado"].includes(t.status)).length;
+      const closed = tickets.filter((t: any) => ["fechado", "resolvido"].includes(t.status)).length;
+      const late = 0;
+
+      const avgRating = evals.length
+        ? evals.reduce((acc: number, c: any) => acc + c.rating, 0) / evals.length
+        : 0;
+
+      setStats({
+        total,
+        open,
+        closed,
+        late,
+        evaluations: evals.length,
+        averageRating: Number(avgRating.toFixed(1)),
+      });
+      setAllTickets(tickets);
+      setRecentTickets((isStaff ? tickets : tickets.filter((t: any) => t.user_id === user.id)).slice(0, 5));
+      setEvaluations(evals);
+
+      console.info(
+        `[dashboard-rt] refetch · trigger="${trigger}" · role="${role}" · tickets=${tickets.length} evals=${evals.length} (${(performance.now() - startedAt).toFixed(0)}ms)`,
+      );
     } catch (err) {
-      console.error("Catch error in dashboard:", err);
+      console.error("[dashboard] exceção em fetchData:", err);
     } finally {
       setLoading(false);
     }
