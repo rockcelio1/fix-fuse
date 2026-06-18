@@ -204,51 +204,86 @@ const item = {
   }, [user]);
 
   useEffect(() => {
-    // Flash visual (somente animação na tela, NÃO recarrega dados)
+    // Flash visual (somente animação, NÃO recarrega dados).
     const flashInterval = setInterval(() => {
       setShowFlash(true);
       setTimeout(() => setShowFlash(false), 4000);
     }, 41 * 1000);
 
-    // Realtime: só recarrega quando houver mudança efetiva nos chamados.
-    // Sem polling/refresh periódico — a página permanece estática até existir alteração real.
-    const channel = supabase
-      .channel('dashboard-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
-        fetchData();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_evaluations' }, () => {
-        fetchData();
-      })
-      .subscribe();
+    if (!user) {
+      return () => clearInterval(flashInterval);
+    }
 
-    if (user && welcomeSettings.is_enabled) {
-      fetchData();
+    const isStaff = role === 'administrador' || role === 'coordenador' || role === 'tecnico';
+    const scope = isStaff ? 'staff' : 'solicitante';
 
+    // Listeners do Realtime escopados por perfil:
+    // - Solicitante recebe apenas eventos dos próprios tickets/avaliações (filter user_id=eq.<id>)
+    // - Staff (admin/coordenador/técnico) recebe todos os eventos do escopo público
+    const channel = supabase.channel(`dashboard-realtime-${scope}-${user.id}`);
+
+    const handleEvent = (table: string) => (payload: any) => {
+      const rowId =
+        (payload?.new && (payload.new as any).id) ||
+        (payload?.old && (payload.old as any).id) ||
+        'n/a';
+      console.info(
+        `[dashboard-rt] evento recebido · table="${table}" · type="${payload?.eventType}" · scope="${scope}" · role="${role}" · row=${rowId} → disparando fetchData`,
+      );
+      fetchData(`realtime:${table}:${payload?.eventType}`);
+    };
+
+    if (isStaff) {
+      channel
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, handleEvent('tickets'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_evaluations' }, handleEvent('ticket_evaluations'));
+    } else {
+      channel
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tickets', filter: `user_id=eq.${user.id}` },
+          handleEvent('tickets'),
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'ticket_evaluations', filter: `user_id=eq.${user.id}` },
+          handleEvent('ticket_evaluations'),
+        );
+    }
+
+    channel.subscribe((status) => {
+      console.info(`[dashboard-rt] canal "${channel.topic}" status="${status}" · scope="${scope}"`);
+    });
+
+    // Carregamento inicial + boas-vindas (uma vez por sessão).
+    fetchData('initial-mount');
+
+    if (welcomeSettings.is_enabled) {
       const hasWelcomed = sessionStorage.getItem(`welcome_${user.id}`);
       if (!hasWelcomed) {
         import("@/lib/system-messages").then(({ showSystemMessage }) => {
-          const IconComponent = (LucideIcons as any)[welcomeSettings.icon_name] || LucideIcons.Sparkles;
-
           showSystemMessage({
             title: welcomeSettings.title.replace('{name}', user.full_name || user.email),
             description: welcomeSettings.description,
             type: "info",
-            animation: "zoom"
+            animation: "zoom",
           });
           sessionStorage.setItem(`welcome_${user.id}`, "true");
-          supabase.from("profiles").update({ last_welcome_viewed_at: new Date().toISOString() }).eq("id", user.id).then();
+          supabase
+            .from("profiles")
+            .update({ last_welcome_viewed_at: new Date().toISOString() })
+            .eq("id", user.id)
+            .then();
         });
       }
-    } else if (user) {
-      fetchData();
     }
 
     return () => {
       clearInterval(flashInterval);
       supabase.removeChannel(channel);
+      console.info(`[dashboard-rt] canal "${channel.topic}" removido (cleanup)`);
     };
-  }, [user, role]);
+  }, [user?.id, role]);
 
   const getWeeklyData = () => {
     const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
