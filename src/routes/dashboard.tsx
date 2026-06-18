@@ -475,6 +475,15 @@ const item = {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DashboardFilters value={period} onChange={setPeriod} />
+        <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+          {filteredTickets.length} chamados no período
+        </span>
+      </div>
+
+      <SLAIndicators tickets={filteredTickets} />
+
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
         {[
           { title: "Meus Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Total de solicitações", path: "/tickets" },
