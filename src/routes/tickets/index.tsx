@@ -532,7 +532,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                     <Edit className="h-4 w-4" />
                                   </Button>
                                 )}
-                                {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                                   <Button 
                                     variant="ghost" 
                                     size="icon" 
