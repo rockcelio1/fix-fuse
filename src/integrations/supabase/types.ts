@@ -3330,6 +3330,8 @@ export type Database = {
           category_id: string | null
           client_request_id: string | null
           closed_at: string | null
+          closed_by: string | null
+          closure_reason: string | null
           created_at: string
           department_id: string | null
           description: string
@@ -3372,6 +3374,8 @@ export type Database = {
           category_id?: string | null
           client_request_id?: string | null
           closed_at?: string | null
+          closed_by?: string | null
+          closure_reason?: string | null
           created_at?: string
           department_id?: string | null
           description: string
@@ -3414,6 +3418,8 @@ export type Database = {
           category_id?: string | null
           client_request_id?: string | null
           closed_at?: string | null
+          closed_by?: string | null
+          closure_reason?: string | null
           created_at?: string
           department_id?: string | null
           description?: string
@@ -3513,6 +3519,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tickets_close_audit: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          attempted_status: string
+          created_at: string
+          id: string
+          justification: string | null
+          metadata: Json
+          previous_status: string | null
+          reason: string | null
+          result: string
+          ticket_id: string
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          attempted_status: string
+          created_at?: string
+          id?: string
+          justification?: string | null
+          metadata?: Json
+          previous_status?: string | null
+          reason?: string | null
+          result: string
+          ticket_id: string
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          attempted_status?: string
+          created_at?: string
+          id?: string
+          justification?: string | null
+          metadata?: Json
+          previous_status?: string | null
+          reason?: string | null
+          result?: string
+          ticket_id?: string
+        }
+        Relationships: []
       }
       user_audit_logs: {
         Row: {
@@ -3874,6 +3922,10 @@ export type Database = {
       }
     }
     Functions: {
+      can_close_ticket: {
+        Args: { _ticket_id: string; _user_id: string }
+        Returns: boolean
+      }
       can_view_ticket: { Args: { _ticket_id: string }; Returns: boolean }
       check_recovery_quota: { Args: { user_email: string }; Returns: Json }
       clear_own_force_password_change: { Args: never; Returns: undefined }

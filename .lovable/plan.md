@@ -1,67 +1,103 @@
-# Otimização Cirúrgica de Performance
 
-Este escopo é grande e toca telas em produção. Vou executar em etapas pequenas, mensuráveis e reversíveis, **somente no Preview**, sem publicar e sem alterar visual, regras de negócio, login, SSO, DNS, e-mails, permissões ou banco de forma destrutiva.
+## Escopo aprovado
 
-## Princípio
-Manter as páginas abertas. Atualizar **somente o dado alterado**, com cache por entidade e invalidação granular. Nada de `window.location.reload()` ou `invalidateQueries()` global.
+1. Backend: bloquear fechamento por solicitante + auditoria + testes
+2. E-mail de fechamento redesenhado + CTA "Avaliar"
+3. Central de alertas in-app + editor de notificações (Email → "Conf Notificações Sistema")
 
-## Etapas propostas (uma por vez, com validação entre cada)
+Bloqueio de novo chamado: **rígido** (precisa avaliar tudo que está fechado).
+Templates: **e-mail + in-app sincronizados** com placeholders.
+Som no sino: **configurável por usuário**.
 
-### Etapa 1 — Fundação (baixo risco)
-- Instalar feature flags em `.env` (todas default `true`, podem ser desligadas para rollback instantâneo):
-  - `VITE_ENABLE_PERFORMANCE_OPTIMIZATION`
-  - `VITE_ENABLE_PARTIAL_DATA_REFRESH`
-  - `VITE_ENABLE_GRANULAR_CACHE_INVALIDATION`
-  - `VITE_ENABLE_OPTIMISTIC_UPDATES`
-  - `VITE_ENABLE_PERFORMANCE_LOGS`
-- Criar `src/lib/perf/flags.ts` (leitura tipada das flags).
-- Criar `src/lib/perf/log.ts` — `logPerf({route, operation, duration_ms, success, ...})` com prefixo `[perf]`, gated por flag.
-- Criar `src/lib/query-keys.ts` — padrão de chaves: `tickets:list:{filters}`, `tickets:detail:{id}`, `tickets:comments:{id}`, `notifications:{userId}`, `dashboard:summary:{filters}`, etc.
-- Auditar e remover usos desnecessários de `window.location.reload()` / `location.reload()` / `navigate(0)` (mantendo apenas onde houver razão de segurança/auth comprovada).
-- Documentação inicial: `docs/PERFORMANCE_OTIMIZACAO_CIRURGICA.md` (diagnóstico + lista de gargalos), `..._ROLLBACK.md`, `..._CHANGELOG.md`, `..._TESTES.md`.
+---
 
-### Etapa 2 — Detalhe do chamado (alto impacto, escopo isolado)
-- Separar fetch em 3 queries independentes: `ticket:detail`, `ticket:comments`, `ticket:attachments` (histórico em lazy load).
-- Ao adicionar comentário: **update otimista** + invalidar apenas `tickets:comments:{id}` e `tickets:detail:{id}` (contador/status). Sem refetch do chamado inteiro.
-- Ao fechar/avaliar: atualização parcial do card/badge/status; sem reload.
+## Etapa 1 — Backend de fechamento seguro + auditoria + testes
 
-### Etapa 3 — Lista de chamados
-- Manter paginação/filtros server-side já existentes.
-- Realtime granular: ao receber update de um ticket, fazer **patch do item** na lista (não refetch da página inteira). Preservar rolagem e página atual.
+**Migração (DB)**
+- `tickets_close_audit` — tabela de auditoria de tentativas de fechamento: `ticket_id`, `actor_id`, `attempted_status`, `result` (`allowed` | `denied`), `reason`, `justification`, `created_at`. RLS: só admin/coordenador lê; insert via trigger SECURITY DEFINER.
+- Função `public.can_close_ticket(_user_id, _ticket_id)` retorna boolean. Permite apenas:
+  - `administrador`, `coordenador`
+  - `tecnico` se `assigned_to = _user_id` ou coordena o grupo do ticket
+- Trigger `BEFORE UPDATE` em `tickets` que detecta transição para status de fechamento (`fechado`, `closed`, `resolvido_fechado`):
+  - Exige `closure_reason` (NOT NULL/não vazio) — caso contrário `RAISE EXCEPTION`.
+  - Se `can_close_ticket` = false → loga em `tickets_close_audit` como `denied` e `RAISE EXCEPTION 'unauthorized_ticket_close'`.
+  - Caso permitido → grava `closed_at = now()`, `closed_by = auth.uid()` e registra `allowed`.
+- Atualiza policies de UPDATE em `tickets` para incluir cláusula `WITH CHECK` que bloqueia status fechado quando `NOT can_close_ticket`.
 
-### Etapa 4 — Dashboard (continuar do trabalho anterior)
-- Já feito: listeners escopados por perfil + fingerprint cache + logs.
-- Adicionar: carregamento progressivo (cards primeiro, gráficos depois) com skeletons; debounce em filtros se houver.
+**UI**
+- `EditRequesterDialog`/botões "Fechar Chamado" no `tickets/index.tsx` e `$ticketId.tsx` já gateados; adicionar Dialog de **dupla confirmação** com campo obrigatório de justificativa (mín. 10 caracteres) para staff autorizado.
+- Mensagem amigável quando backend retornar `unauthorized_ticket_close`.
 
-### Etapa 5 — Notificações / E-mails / Anexos
-- Notificações: garantir 1 canal Realtime por usuário, com cleanup; debounce para rajadas.
-- E-mail: confirmar que envio é assíncrono (fila) e a UI não bloqueia esperando Resend; atualização parcial do log.
-- Anexos: `loading="lazy"` em imagens; URL assinada sob demanda; não recarregar lista após upload (append local).
+**Testes**
+- `src/__tests__/ticketClose.test.ts` (vitest) cobrindo:
+  - Solicitante chamando `supabase.from('tickets').update({ status: 'fechado' })` → recebe erro.
+  - Técnico não atribuído → erro.
+  - Técnico atribuído sem justificativa → erro.
+  - Admin com justificativa → sucesso e linha em `tickets_close_audit`.
+- Usa cliente service-role mockado via supabase-js de teste.
 
-### Etapa 6 — Banco (apenas se necessário, aditivo)
-- Rodar diagnóstico (`pg_stat_statements`) **antes** de propor índice.
-- Criar índices **somente** para queries comprovadamente lentas, via migration aditiva. Sem `VACUUM FULL`, sem migration destrutiva.
+---
 
-### Etapa 7 — React render & bundle
-- `React.memo`/`useMemo`/`useCallback` **medidos**, não cegos, em componentes hot.
-- Code splitting por rota nas telas administrativas pesadas (lazy import).
+## Etapa 2 — E-mail de fechamento + CTA avaliação
 
-## Detalhes técnicos relevantes
-- TanStack Query já está no projeto — vou aproveitar `staleTime`/`gcTime` por chave; `refetchOnWindowFocus` desativado onde não fizer sentido; `setQueryData` para updates otimistas; `cancelQueries` antes de mutação otimista para evitar race.
-- Realtime do Supabase: aplicar `payload.new`/`payload.old` direto no cache (`setQueryData`) em vez de refetch.
-- Logs `[perf]` só no console (não enviam para backend nesta etapa — evita custo e PII). Tabela `performance_event` fica como possível Etapa 8 se você quiser persistência.
+**Backend**
+- Nova função `handle_ticket_closed_notification()` chamada pelo trigger de fechamento (apenas no caminho `allowed`).
+- Gera assunto: `[Chamados FACOM] Chamado #CH-000NNN fechado — sua avaliação é necessária`.
+- HTML novo com:
+  - Cabeçalho destacado em vermelho/amarelo: "Avaliação obrigatória".
+  - Resumo: número, título, técnico responsável, motivo do fechamento, **tempo de atendimento** (`closed_at - created_at` formatado).
+  - Bloco de aviso: "Você não conseguirá abrir novos chamados até avaliar este atendimento."
+  - Botão CTA grande (verde) `Avaliar agora` → `https://chamado.facom.com.br/chamados/{id}/avaliar`.
+  - Lista de anexos (links com signed URLs de longa duração, 30 dias).
+- Enviado a solicitante **e** à equipe técnica via `enqueue_ticket_notification_email`.
 
-## Segurança e rollback
-- Tudo gated por feature flag → desligar a flag restaura comportamento anterior sem deploy.
-- Zero `DROP`, zero `DELETE`, zero alteração de RLS/permissões/login/SSO/DNS/Resend.
-- Cada etapa = commit isolado, testável e revertível pelo histórico do Lovable.
+**Bloqueio rígido de novo chamado**
+- View `pending_evaluations_by_user(user_id)` retornando tickets fechados sem avaliação.
+- RLS/trigger `BEFORE INSERT` em `tickets`: se solicitante tem avaliações pendentes, `RAISE EXCEPTION 'pending_evaluations_block'`.
+- UI `tickets/new.tsx`: query `pending_evaluations` no load; se houver, mostra banner vermelho com lista clicável e desabilita o formulário.
 
-## Entrega ao final de cada etapa
-Diagnóstico + arquivos alterados + checklist de regressão (login, SSO, novo chamado, comentário, anexo, e-mail, F5, mobile) + tempos antes/depois quando mensuráveis.
+---
 
-## Confirme antes de começar
-1. Posso seguir **etapa por etapa** (recomendado) ou você prefere que eu execute várias de uma vez?
-2. Alguma tela em que **não posso tocar agora** (ex.: em uso por usuário no momento)?
-3. Confirma que posso criar a pasta `docs/` e os arquivos `.md` de documentação?
+## Etapa 3 — Central de alertas in-app + som configurável
 
-Assim que aprovar, começo pela **Etapa 1 (Fundação)** — é a de menor risco e habilita todo o restante.
+**Backend**
+- `system_notification_templates` (nova): `key` (ex: `ticket_commented`, `ticket_closed`, `ticket_assigned`, `ticket_status_changed`), `channel` (`email`|`in_app`), `subject`, `body_html`, `variables jsonb`, `enabled bool`, `updated_at`. Seed com templates atuais.
+- `user_notification_sound_prefs`: `user_id`, `event_key`, `play_sound bool`. Default: importantes ligado.
+- Triggers de ticket existentes passam a:
+  1. Renderizar template via `render_notification_template(key, vars)` (função SQL com `replace()` de `{{var}}`).
+  2. Inserir em `in_app_notifications` para cada destinatário com `event_key` e `metadata.play_sound = pref do usuário`.
+
+**UI**
+- `NotificationBell` já existe — estender:
+  - Tocar som (Web Audio existente `audioSynth`) quando `metadata.play_sound = true` (lendo da preferência).
+  - Toast persistente (requireInteraction-like) usando sonner com `duration: Infinity`.
+- Realtime subscribe em `in_app_notifications` (já preparado em `cloud-realtime`).
+
+**Editor de templates (Menu Email → aba "Conf Notificações Sistema")**
+- `src/routes/admin/email/notifications-config.tsx` ou nova tab dentro da página Email existente.
+- Lista os templates do banco, agrupados por evento.
+- Para cada um:
+  - Campo Assunto, editor HTML simples (textarea com syntax highlight básico).
+  - Chips de variáveis disponíveis (`{{ticket_number}}`, `{{requester_name}}`, etc.) — clique insere no cursor.
+  - **Preview** ao vivo com dados de exemplo renderizando o HTML em `<iframe sandbox>`.
+  - Toggle `enabled`.
+- Salvar → update na tabela, registrado em `audit_logs`.
+- Botão "Restaurar padrão" por template.
+
+---
+
+## Detalhes técnicos
+
+- Todas as migrações seguem GRANT → ENABLE RLS → CREATE POLICY.
+- Status de fechamento detectado por enum/lookup atual; verificar `tickets.status` valores reais antes (read_query).
+- Sem alterações destrutivas: tudo aditivo, com seeds idempotentes e fallback (se template não existir, usa HTML hardcoded atual).
+- Edge function `send-transactional-email` já existe; templates novos passam pelo mesmo pipeline `enqueue_email`.
+
+## Ordem de entrega
+
+Vou implementar nesta ordem, parando para você validar entre etapas:
+1. Etapa 1 (backend de fechamento + testes) — mais crítica, mexe em RLS.
+2. Etapa 2 (e-mail novo + bloqueio de novo chamado).
+3. Etapa 3 (sino com som + editor de templates).
+
+Confirme para eu começar pela Etapa 1.
