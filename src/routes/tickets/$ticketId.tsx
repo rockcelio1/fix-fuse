@@ -189,6 +189,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       if (error) throw error;
       return data;
     },
+    staleTime: 10_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: technicians } = useQuery({
