@@ -46,6 +46,8 @@ import {
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
+import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
+import { Badge } from "@/components/ui/badge";
 
 const tenWordsValidator = (val: string) => {
   if (!val) return false;
@@ -152,6 +154,10 @@ export default function NewTicketPage() {
   const [selectedDraftId, setSelectedDraftId] = useState<string | undefined>();
   const [isRenaming, setIsRenaming] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
+  const [aiManualCategory, setAiManualCategory] = useState(false);
+  const [aiManualSubcategory, setAiManualSubcategory] = useState(false);
+  const [aiAppliedCategoryId, setAiAppliedCategoryId] = useState<string | null>(null);
+  const [aiAppliedSubcategoryId, setAiAppliedSubcategoryId] = useState<string | null>(null);
 
   const { data: dbDrafts, refetch: refetchDrafts } = useQuery({
     queryKey: ["db_drafts", user?.id],
@@ -577,6 +583,43 @@ export default function NewTicketPage() {
     if (!selectedCategory || !allCategoriesAndSubs) return [];
     return allCategoriesAndSubs.subcategories.filter(s => s.category_id === selectedCategory);
   }, [selectedCategory, allCategoriesAndSubs]);
+
+  // Sugestão automática de categoria/subcategoria por IA com base no Título/Assunto.
+  // Respeita escolha manual do usuário e tem fallback total (não bloqueia o formulário).
+  const watchedTitle = form.watch("title") || "";
+  const watchedProblem = form.watch("problem_description") || "";
+  const aiCategory = useAiCategorySuggestion({
+    title: watchedTitle,
+    description: watchedProblem,
+    enabled: showForm,
+  });
+
+  useEffect(() => {
+    const s = aiCategory.suggestion;
+    if (aiCategory.status !== "success" || !s || !s.category_id) return;
+    if (aiManualCategory) return;
+    const currentCat = form.getValues("category_id");
+    if (currentCat && currentCat !== aiAppliedCategoryId) return; // respeita seleção manual
+    const catExists = allCategoriesAndSubs?.categories.some((c: any) => c.id === s.category_id);
+    if (!catExists) return;
+    if (currentCat !== s.category_id) {
+      form.setValue("category_id", s.category_id, { shouldValidate: true });
+      setAiAppliedCategoryId(s.category_id);
+    }
+    if (s.subcategory_id && !aiManualSubcategory) {
+      const subOk = allCategoriesAndSubs?.subcategories.some(
+        (x: any) => x.id === s.subcategory_id && x.category_id === s.category_id,
+      );
+      if (subOk) {
+        const currentSub = form.getValues("subcategory_id");
+        if (!currentSub || currentSub === aiAppliedSubcategoryId) {
+          form.setValue("subcategory_id", s.subcategory_id, { shouldValidate: true });
+          setAiAppliedSubcategoryId(s.subcategory_id);
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiCategory.status, aiCategory.suggestion, allCategoriesAndSubs]);
 
   const createTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
@@ -1451,12 +1494,38 @@ export default function NewTicketPage() {
                         name="category_id"
                         render={({ field, fieldState }) => (
                           <FormItem className="relative">
-                            <FormLabel className="text-xs font-bold uppercase opacity-70">
-                              Categoria <span className="text-destructive">*</span>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap">
+                              <span>Categoria <span className="text-destructive">*</span></span>
+                              {aiCategory.status === "loading" && (
+                                <Badge variant="outline" className="text-[9px] gap-1 normal-case">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Analisando categoria...
+                                </Badge>
+                              )}
+                              {aiCategory.status === "success" &&
+                                aiAppliedCategoryId === field.value &&
+                                !aiManualCategory && (
+                                  <Badge className="text-[9px] gap-1 normal-case bg-primary/10 text-primary border-primary/30">
+                                    <Sparkles className="h-3 w-3" />
+                                    Sugerido por IA
+                                  </Badge>
+                                )}
+                              {aiManualCategory && field.value && (
+                                <Badge variant="outline" className="text-[9px] normal-case">
+                                  Selecionado manualmente
+                                </Badge>
+                              )}
+                              {(aiCategory.status === "low_confidence" || aiCategory.status === "error") &&
+                                !field.value && (
+                                  <Badge variant="outline" className="text-[9px] normal-case text-muted-foreground">
+                                    Seleção manual necessária
+                                  </Badge>
+                                )}
                             </FormLabel>
                             <Select
                               onValueChange={(v) => {
                                 field.onChange(v);
+                                if (v !== aiAppliedCategoryId) setAiManualCategory(true);
                                 // Avança para subcategoria assim que carregar
                                 focusNext("field-subcategory-trigger", 250);
                               }}
@@ -1475,6 +1544,13 @@ export default function NewTicketPage() {
                                 ))}
                               </SelectContent>
                             </Select>
+                            {aiCategory.status === "success" &&
+                              aiAppliedCategoryId === field.value &&
+                              aiCategory.suggestion?.reason && (
+                                <FormDescription className="text-[10px] opacity-60">
+                                  {aiCategory.suggestion.reason}
+                                </FormDescription>
+                              )}
                             <FormMessage />
                             <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
@@ -1497,10 +1573,20 @@ export default function NewTicketPage() {
                                   ← Confirme a sugestão da IA
                                 </span>
                               )}
+                              {aiCategory.status === "success" &&
+                                aiAppliedSubcategoryId === field.value &&
+                                field.value &&
+                                !aiManualSubcategory && (
+                                  <Badge className="ml-2 text-[9px] gap-1 normal-case bg-primary/10 text-primary border-primary/30">
+                                    <Sparkles className="h-3 w-3" />
+                                    Sugerido por IA
+                                  </Badge>
+                                )}
                             </FormLabel>
                             <Select
                               onValueChange={(v) => {
                                 field.onChange(v);
+                                if (v !== aiAppliedSubcategoryId) setAiManualSubcategory(true);
                                 setPulseSubcategory(false);
                                 focusNext("field-problem-description", 200);
                               }}
