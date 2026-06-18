@@ -1100,6 +1100,10 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             </CardContent>
           </Card>
 
+          <TicketAttachmentsList ticketId={ticket.id} includeInternal={isTechnician} />
+
+
+
           {isTechnician && (
             <Card>
               <CardHeader>
