@@ -2,10 +2,13 @@ import { useNavigate } from "react-router-dom";
 import * as LucideIcons from "lucide-react";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useSystemSettings } from "@/hooks/use-system-settings";
+import { DashboardFilters, getPeriodRange, type DashboardPeriod } from "@/components/dashboard/DashboardFilters";
+import { SLAIndicators } from "@/components/dashboard/SLAIndicators";
+import { DashboardAuditLog } from "@/components/dashboard/DashboardAuditLog";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -150,7 +153,7 @@ const item = {
     try {
       let ticketsQuery = supabase
         .from("tickets")
-        .select("status, created_at, title, ticket_number, id, user_id, ticket_categories(name)")
+        .select("status, created_at, title, ticket_number, id, user_id, response_due_at, resolution_due_at, first_response_at, resolved_at, closed_at, ticket_categories(name)")
         .order("created_at", { ascending: false })
         .limit(isStaff ? 500 : 100);
 
