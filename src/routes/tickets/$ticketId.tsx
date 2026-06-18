@@ -715,6 +715,32 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [kbCategories, setKbCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
+
+  // Quando o usuário chega pelo link "Avaliar Atendimento" do e-mail,
+  // valida e abre o diálogo automaticamente, ou exibe um feedback claro.
+  useEffect(() => {
+    if (!evaluateIntent || !ticket || !user) return;
+    const isRequester = user.id === (ticket as any).user_id;
+    const isClosed = ticket.status === "fechado" || ticket.status === "resolvido";
+    const alreadyEvaluated = !!(ticket as any).evaluation;
+
+    if (!isClosed) {
+      toast.info("Este chamado ainda não foi fechado. A avaliação ficará disponível após o fechamento.");
+    } else if (!isRequester) {
+      toast.error("Apenas o Solicitante do chamado pode avaliar o atendimento.");
+    } else if (alreadyEvaluated) {
+      toast.success("Este chamado já foi avaliado. Obrigado pelo seu feedback!");
+    } else {
+      setIsEvaluationDialogOpen(true);
+    }
+    // limpar query para não reabrir ao navegar
+    if (searchParams.get("evaluate") === "1") {
+      searchParams.delete("evaluate");
+      setSearchParams(searchParams, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [evaluateIntent, ticket?.id, user?.id]);
+
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedTechnician, setSelectedTechnician] = useState<string>("");
   const [procedimentos, setProcedimentos] = useState(ticket?.atendimento_procedimentos || "");
