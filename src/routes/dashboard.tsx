@@ -117,7 +117,7 @@ const item = {
         const [totalRes, openRes, closedRes, evalsCountRes] = await Promise.all([
           buildCount(),
           buildCount(OPEN_STATUSES),
-          buildCount(["fechado", "resolvido"]),
+          buildCount(CLOSED_STATUSES),
           (() => {
             let q = supabase.from("ticket_evaluations").select("rating", { count: "exact" });
             if (!isStaff) q = q.eq("user_id", user.id);
