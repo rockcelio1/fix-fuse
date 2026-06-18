@@ -50,3 +50,16 @@
 
 ### Banco de dados
 - Nenhuma migration. Nenhum índice. Nenhum dado tocado.
+
+## Etapa 4 — Dashboard (carregamento progressivo)
+
+### Alterado em `src/routes/dashboard.tsx`
+- **fetchData dividido em 2 fases paralelas**:
+  - **Phase A (rápida)** — 4 head-counts em paralelo (`total`, `open`, `closed`, `evaluations.count`). Os 5 cards de stats e o card de avaliações aparecem assim que essa fase termina; `setLoading(false)` libera os skeletons.
+  - **Phase B (pesada)** — query completa de tickets + evaluations para alimentar os gráficos. Controla `chartsLoading` independente. O fingerprint cache (Etapa anterior) continua valendo nessa fase.
+- **`chartsLoading` separado de `loading`**: cards visíveis em milissegundos, gráficos carregam logo em seguida sem bloquear a tela.
+- **Logs `[dashboard-rt]`** indicam "stats prontos" e "charts prontos" com duração de cada fase.
+
+### Banco de dados
+- Nenhuma migration. Nenhum índice. Nenhum dado tocado.
+- As 4 queries de Phase A usam `count: 'exact', head: true` (já contam com índices nativos de `tickets`).
