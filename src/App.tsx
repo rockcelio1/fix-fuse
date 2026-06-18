@@ -272,6 +272,7 @@ function Layout() {
                   { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
                   { key: "saude_db", label: "Saúde do Banco", icon: Database, to: "/admin/database-health", adminOnly: true },
                   { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+                  { key: "relatorios", label: "Relatórios", icon: FileBarChart2, to: "/admin/reports", adminOnly: true },
                   { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
                   { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
                   { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
