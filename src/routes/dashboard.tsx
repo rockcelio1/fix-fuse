@@ -123,10 +123,7 @@ const item = {
       const evals = evalsRes.data || [];
 
       // Fingerprint enxuto (somente campos que afetam a UI).
-      const fingerprint = JSON.stringify({
-        t: tickets.map((t: any) => [t.id, t.status, t.created_at, (t.ticket_categories as any)?.name]),
-        e: evals.map((e: any) => [e.user_id, e.rating]),
-      });
+      const fingerprint = computeDashboardFingerprint(tickets as any, evals as any);
 
       if (fingerprint === dataFingerprintRef.current) {
         console.info(
