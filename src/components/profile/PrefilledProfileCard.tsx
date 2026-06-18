@@ -232,10 +232,20 @@ export function PrefilledProfileCard() {
             </div>
 
             <div className="flex flex-wrap gap-2 pt-2">
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                Salvar alterações
-              </Button>
+              {(() => {
+                const nameWords = form.full_name.trim().split(/\s+/).filter((w) => w.length >= 2);
+                const nameInvalid = form.full_name.trim().length > 0 && nameWords.length < 2;
+                const phoneHasInput = form.phone.length > 0 || !!form.ddd;
+                const phoneInvalid = phoneHasInput && !isPhoneComplete({ ddd: form.ddd, local: form.phone });
+                const patrimonyInvalid = !!form.patrimony && !/^\d{6}$/.test(form.patrimony);
+                const disabled = saving || nameInvalid || phoneInvalid || patrimonyInvalid;
+                return (
+                  <Button onClick={handleSave} disabled={disabled}>
+                    {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                    Salvar alterações
+                  </Button>
+                );
+              })()}
               <Button variant="outline" onClick={handleClear} disabled={saving}>
                 <Trash2 className="h-4 w-4 mr-2" />
                 Remover dados pré-preenchidos
