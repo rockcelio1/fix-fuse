@@ -1579,8 +1579,16 @@ export default function NewTicketPage() {
                         name="category_id"
                         render={({ field, fieldState }) => (
                           <FormItem className="relative">
-                            <FormLabel className="text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap">
+                            <FormLabel className={cn(
+                              "text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap",
+                              pulseCategory && "text-orange-600 opacity-100"
+                            )}>
                               <span>Categoria <span className="text-destructive">*</span></span>
+                              {pulseCategory && (
+                                <span className="text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
+                                  ⚠ Não condiz com o assunto
+                                </span>
+                              )}
                               {aiCategory.status === "loading" && (
                                 <Badge variant="outline" className="text-[9px] gap-1 normal-case">
                                   <Loader2 className="h-3 w-3 animate-spin" />
