@@ -8,8 +8,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const MODEL = "google/gemini-3-flash-preview";
-const MAX_TEXT = 2000;
+const MODEL = "google/gemini-2.5-flash-lite";
+const MAX_TEXT = 800;
 
 type Category = { id: string; name: string; is_active?: boolean | null };
 type Subcategory = {
@@ -121,7 +121,7 @@ Formato de resposta (JSON puro):
 
 
     const ctl = new AbortController();
-    const timeout = setTimeout(() => ctl.abort(), 12000);
+    const timeout = setTimeout(() => ctl.abort(), 8000);
 
     let aiResp: Response;
     try {
@@ -140,8 +140,8 @@ Formato de resposta (JSON puro):
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt },
             ],
-            temperature: 0.1,
-            max_tokens: 300,
+            temperature: 0,
+            max_tokens: 150,
             response_format: { type: "json_object" },
           }),
           signal: ctl.signal,
@@ -207,60 +207,26 @@ Formato de resposta (JSON puro):
       (s) => s.category_id === category.id,
     );
 
+    // Sem 2ª chamada à IA (economia de latência): se a subcategoria
+    // sugerida for inválida, tenta um match local por palavras do texto
+    // contra os nomes das subcategorias da categoria escolhida.
     if (!subcategory && subsOfCat.length > 0) {
-      // Segunda chamada: força escolha de subcategoria dentro da categoria.
-      const subOnlyList = subsOfCat
-        .map((s) => `- ${s.name} [${s.id}]`)
-        .join("\n");
-      const subPrompt = `Dado o chamado abaixo e a categoria "${category.name}", escolha OBRIGATORIAMENTE uma subcategoria da lista. Responda SOMENTE JSON: {"subcategory_id":"uuid","reason":"curto"}.
-
-Subcategorias permitidas:
-${subOnlyList}
-
-Chamado:
-Título: ${title}${description ? `\nDescrição: ${description}` : ""}`;
-
-      try {
-        const r2 = await fetch(
-          "https://ai.gateway.lovable.dev/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Lovable-API-Key": lovableApiKey,
-              "X-Lovable-AIG-SDK": "edge-function-fetch",
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              model: MODEL,
-              messages: [{ role: "user", content: subPrompt }],
-              temperature: 0.1,
-              max_tokens: 150,
-              response_format: { type: "json_object" },
-            }),
-          },
-        );
-        if (r2.ok) {
-          const d2 = await r2.json();
-          const c2: string = d2?.choices?.[0]?.message?.content ?? "";
-          let p2: any = null;
-          try {
-            p2 = JSON.parse(c2);
-          } catch {
-            const m = c2.match(/\{[\s\S]*\}/);
-            if (m) try { p2 = JSON.parse(m[0]); } catch {}
-          }
-          const candidateId = p2?.subcategory_id;
-          const candidate = subsOfCat.find((s) => s.id === candidateId);
-          if (candidate) {
-            subcategory = candidate;
-            subcategoryId = candidate.id;
-            console.log("Subcategory fallback picked", candidate.name);
-          } else {
-            console.warn("Fallback returned no valid subcategory", p2);
-          }
-        }
-      } catch (e) {
-        console.error("Subcategory fallback fetch failed", e);
+      const haystack = `${title} ${description}`.toLowerCase();
+      const norm = (s: string) =>
+        s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const h = norm(haystack);
+      let best: { sub: Subcategory; score: number } | null = null;
+      for (const s of subsOfCat) {
+        const tokens = norm(s.name)
+          .split(/[^a-z0-9]+/)
+          .filter((t) => t.length >= 3);
+        let score = 0;
+        for (const t of tokens) if (h.includes(t)) score++;
+        if (!best || score > best.score) best = { sub: s, score };
+      }
+      if (best && best.score > 0) {
+        subcategory = best.sub;
+        subcategoryId = best.sub.id;
       }
     }
 
