@@ -91,6 +91,31 @@ export default function AlertasSistemaPage() {
     const { data: au, count } = await auditQ;
     setAudit((au ?? []) as AuditRow[]);
     setAuditTotal(count ?? 0);
+
+    // Resolve user_id -> full_name for display in both tables
+    const ids = Array.from(
+      new Set<string>(
+        [
+          ...((v ?? []) as AlertViewRow[]).map((x) => x.user_id),
+          ...((au ?? []) as AuditRow[]).map((x) => x.user_id ?? ""),
+        ].filter(Boolean)
+      )
+    );
+    if (ids.length) {
+      const { data: profs } = await (supabase as any)
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", ids);
+      const map: Record<string, string> = {};
+      ((profs ?? []) as Array<{ id: string; full_name: string | null; email: string | null }>).forEach(
+        (p) => {
+          map[p.id] = p.full_name?.trim() || p.email || p.id;
+        }
+      );
+      setUserNames(map);
+    } else {
+      setUserNames({});
+    }
   };
 
   const load = async () => {
