@@ -2375,16 +2375,38 @@ export default function NewTicketPage() {
                     <FormField
                       control={form.control}
                       name="location"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">
-                            Localização (sala / setor)
-                          </FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="Ex: Sala 101" />
-                          </FormControl>
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        const isVale = form.watch("location_unit") === "vale";
+                        return (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              {isVale
+                                ? "Localização (CANTEIRO ou CONTRATO VALE)"
+                                : "Localização (sala / setor)"}
+                              {isVale && <span className="text-destructive ml-1">*</span>}
+                            </FormLabel>
+                            <FormControl>
+                              {isVale ? (
+                                <Select
+                                  value={field.value || ""}
+                                  onValueChange={field.onChange}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione CANTEIRO ou CONTRATO VALE" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="CANTEIRO">CANTEIRO</SelectItem>
+                                    <SelectItem value="CONTRATO VALE">CONTRATO VALE</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Input {...field} placeholder="Ex: Sala 101" />
+                              )}
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                   </Card>
                 </div>
