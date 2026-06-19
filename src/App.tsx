@@ -229,19 +229,14 @@ function CustomCursor() {
 }
 
 function Layout() {
-  const { user, role } = useCurrentUser();
-  const location = useLocation();
+  const { user } = useCurrentUser();
   const navigate = useNavigate();
   const duration = useProcessingDuration();
-  const { canSee } = useCurrentUserMenuPermissions();
-  const settingsRelease = useFeatureRelease("settings.users");
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/login");
   };
-
-  const isAdmin = role === 'administrador';
 
   return (
     <ErrorBoundary>
@@ -253,116 +248,8 @@ function Layout() {
 
       <SidebarProvider>
         <div className="flex min-h-screen w-full relative z-10">
-          <Sidebar collapsible="icon" className="border-r border-primary/5 glass-card">
-            <SidebarHeader className="p-6 flex flex-row items-center gap-3">
-              <motion.img 
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: duration * 2, ease: "linear" }}
-                whileHover={{ scale: 1.1 }}
-                src={facomLogo} 
-                alt="FACOM" 
-                className="h-10 w-10 shrink-0 drop-shadow-lg" 
-              />
-              <span className="font-black text-xl group-data-[collapsible=icon]:hidden tracking-tighter uppercase text-center flex flex-col">
-                <span className="facom-text-shimmer">CHAMADOS</span>
-                <span className="facom-text-shimmer-reverse">FACOM</span>
-              </span>
-            </SidebarHeader>
-            <SidebarContent className="px-3">
-              <SidebarMenu className="gap-2">
-                {[
-                  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
-                  { key: "chamados", label: "Chamados", icon: Ticket, to: "/chamados" },
-                  { key: "avaliacoes", label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
-                  { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
-                  { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
-                  { key: "saude_db", label: "Saúde do Banco", icon: Database, to: "/admin/database-health", adminOnly: true },
-                  { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
-                  { key: "relatorios", label: "Relatórios", icon: FileBarChart2, to: "/admin/reports", adminOnly: true },
-                  { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
-                  { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
-                  { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
-                  { key: "log_notif", label: "Log de Notificações", icon: Mail, to: "/admin/notification-log", adminOnly: true },
-                  { key: "config_notif", label: "Avisos & Alertas", icon: Bell, to: "/admin/settings/notifications", adminOnly: true },
-                  { key: "templates_notif", label: "Templates de Notificação", icon: FileCode2, to: "/admin/notification-templates", adminOnly: true },
-                  { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
-                  { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
-                ].map((item) => {
-                  if (!canSee({ key: item.key, label: item.label, adminOnly: item.adminOnly })) return null;
-                  const isActive = location.pathname.startsWith(item.to);
-                  
-                  return (
-                    <SidebarMenuItem key={item.to}>
-                      <HelpTooltip 
-                        elementKey={`menu-${item.key}`}
-                        overrideData={{
-                          title: item.label,
-                          description: `Acessar a tela de ${item.label.toLowerCase()} do sistema.`
-                        }}
-                      >
-                        <SidebarMenuButton 
-                          tooltip={item.label} 
-                          isActive={isActive} 
-                          onClick={() => navigate(item.to)}
-                          className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
-                        >
-                          <item.icon />
-                          <span className="font-bold flex-1">{item.label}</span>
-                        </SidebarMenuButton>
-                      </HelpTooltip>
-                    </SidebarMenuItem>
-                  );
+          <AppSidebar duration={duration} onLogout={handleLogout} />
 
-                })}
-              </SidebarMenu>
-            </SidebarContent>
-            <SidebarFooter className="p-4 border-t border-primary/5">
-              <SidebarMenu>
-                <IssueReportButton variant="sidebar" />
-                <SidebarMenuItem>
-                  <HelpTooltip 
-                    elementKey="menu-configuracoes"
-                    overrideData={{
-                      title: "Configurações",
-                      description: "Ajuste suas preferências de perfil, sons, e configurações administrativas."
-                    }}
-                  >
-                    <SidebarMenuButton 
-                      tooltip="Configurações" 
-                      isActive={location.pathname.startsWith("/configuracoes")} 
-                      onClick={() => navigate("/configuracoes")}
-                      className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
-                    >
-                      <Settings />
-                      <span className="font-bold flex-1">Configurações</span>
-                      <NewBadge releasedAt={settingsRelease?.released_at} ttlHours={settingsRelease?.ttl_hours ?? 12} className="ml-1 group-data-[collapsible=icon]:hidden" />
-                    </SidebarMenuButton>
-                  </HelpTooltip>
-                </SidebarMenuItem>
-
-
-                <SidebarMenuItem>
-                  <HelpTooltip 
-                    elementKey="menu-sair"
-                    overrideData={{
-                      title: "Sair",
-                      description: "Encerra sua sessão atual de forma segura."
-                    }}
-                  >
-                    <SidebarMenuButton 
-                      tooltip="Sair" 
-                      onClick={handleLogout}
-                      className="h-11 rounded-xl transition-all duration-300 hover:bg-destructive/10 hover:text-destructive"
-                    >
-                      <LogOut />
-                      <span className="font-bold">Sair do Sistema</span>
-                    </SidebarMenuButton>
-                  </HelpTooltip>
-                </SidebarMenuItem>
-
-              </SidebarMenu>
-            </SidebarFooter>
-          </Sidebar>
           
           <main className="flex-1 flex flex-col min-w-0 bg-transparent">
             <header className="h-24 border-b border-primary/5 flex flex-col md:flex-row items-center justify-between px-8 sticky top-0 bg-background/60 backdrop-blur-xl z-20 gap-4 py-4 md:py-0">
