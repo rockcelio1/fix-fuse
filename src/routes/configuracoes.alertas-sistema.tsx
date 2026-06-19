@@ -158,6 +158,50 @@ export default function AlertasSistemaPage() {
     }
   };
 
+  const toCsv = (rows: Record<string, unknown>[]) => {
+    if (!rows.length) return "";
+    const headers = Object.keys(rows[0]);
+    const escape = (v: unknown) => {
+      const s = v == null ? "" : String(v);
+      return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    return [headers.join(";"), ...rows.map((r) => headers.map((h) => escape(r[h])).join(";"))].join("\n");
+  };
+
+  const download = (filename: string, csv: string) => {
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportAuditAllPages = async () => {
+    try {
+      let q = (supabase as any)
+        .from("user_alert_audit_log")
+        .select("id, user_id, alert_key, action, created_at")
+        .order("created_at", { ascending: false })
+        .limit(10000);
+      if (filterAlertKey !== "all") q = q.eq("alert_key", filterAlertKey);
+      if (filterFrom) q = q.gte("created_at", filterFrom);
+      if (filterTo) q = q.lte("created_at", filterTo);
+      const { data, error } = await q;
+      if (error) throw error;
+      download(`auditoria-alertas-${Date.now()}.csv`, toCsv(data ?? []));
+    } catch (err: any) {
+      toast.error("Falha ao exportar auditoria: " + (err?.message ?? "desconhecido"));
+    }
+  };
+
+  const exportViewsCsv = () => {
+    download(`visualizacoes-alertas-${Date.now()}.csv`, toCsv(views as unknown as Record<string, unknown>[]));
+  };
+
+
+
   if (!isAdmin) {
     return (
       <div className="p-6">
@@ -359,7 +403,7 @@ export default function AlertasSistemaPage() {
                 }}
               />
             </div>
-            <div className="flex items-end">
+            <div className="flex items-end gap-2 flex-wrap">
               <Button
                 variant="ghost"
                 size="sm"
@@ -371,6 +415,12 @@ export default function AlertasSistemaPage() {
                 }}
               >
                 Limpar filtros
+              </Button>
+              <Button variant="outline" size="sm" onClick={exportViewsCsv}>
+                Exportar visualizações (CSV)
+              </Button>
+              <Button variant="outline" size="sm" onClick={exportAuditAllPages}>
+                Exportar auditoria (CSV)
               </Button>
             </div>
           </div>
