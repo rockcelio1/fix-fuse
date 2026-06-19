@@ -270,10 +270,27 @@ const Layout = memo(function Layout() {
                 <ErrorBoundary>
                   <Suspense fallback={
                     <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
+                      role="status"
+                      aria-live="polite"
+                      aria-busy="true"
+                      className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground"
                     >
-                      <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
+                      >
+                        <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
+                      </div>
+                      <motion.img
+                        src={facomLogo}
+                        alt=""
+                        aria-hidden="true"
+                        animate={{ rotate: 360 }}
+                        transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
+                        className="h-10 w-10 opacity-80"
+                      />
+                      <p className="text-sm font-medium">Carregando conteúdo…</p>
+                      <span className="sr-only">Carregando a tela solicitada. Aguarde.</span>
                     </div>
                   }>
                     <Outlet />
