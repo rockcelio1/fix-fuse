@@ -73,16 +73,11 @@ export function NotificationBell() {
 
 
 
-  // Auto-hide the custom notification after 5 seconds as requested by user
-  useEffect(() => {
-    if (hasNew) {
-      const timer = setTimeout(() => {
-        setHasNew(false);
-        stopAllSounds();
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [hasNew, stopAllSounds]);
+  // Notificação permanece em tela até o usuário clicar em OK (ciência explícita).
+  // Não há auto-hide: a regra de negócio exige acknowledgement manual,
+  // garantindo que o som siga tocando até a confirmação.
+
+  const shownLoginAlertRef = useRef(false);
 
   const fetchNotifications = async () => {
     if (!user?.id) return;
@@ -93,9 +88,24 @@ export function NotificationBell() {
       setLoading(false);
       return;
     }
-    setNotifications(res.data || []);
-    setUnreadCount((res.data || []).filter((n: any) => !n.read_at).length);
+    const list = res.data || [];
+    setNotifications(list);
+    const unread = list.filter((n: any) => !n.read_at);
+    setUnreadCount(unread.length);
     setLoading(false);
+
+    // Ao logar (primeira carga da sessão): se houver fila de notificações
+    // não lidas, dispara o alerta visual + sonoro CONTÍNUO até o usuário
+    // clicar em OK. Atende: "que o sistema guarde a notificação do usuário
+    // até ele logar; logando apresenta para o usuário".
+    if (!shownLoginAlertRef.current && unread.length > 0 && !pausedRef.current) {
+      shownLoginAlertRef.current = true;
+      const latest = unread[0];
+      setLastNotification({ title: latest.title, content: latest.content });
+      setHasNew(true);
+      playNotificationSound(undefined, true);
+      browserNotifications.notify(latest.title, latest.content);
+    }
   };
 
   // Heurística simples para identificar a categoria de uma notificação
@@ -164,7 +174,7 @@ export function NotificationBell() {
                .maybeSingle();
 
              if (!alreadyPlayed) {
-               if (shouldPlay) playNotificationSound(undefined, false);
+               if (shouldPlay) playNotificationSound(undefined, true);
                await supabase.from('notification_logs').insert({
                  user_id: user.id,
                  event_key: newNotif.event_key,
@@ -175,7 +185,7 @@ export function NotificationBell() {
                console.log('Som já reproduzido para esta event_key:', newNotif.event_key);
              }
           } else if (shouldPlay) {
-            playNotificationSound(undefined, false);
+            playNotificationSound(undefined, true);
           }
 
           browserNotifications.notify(newNotif.title, newNotif.content);
@@ -204,7 +214,7 @@ export function NotificationBell() {
               title: "NOVO CHAMADO ABERTO", 
               content: `Chamado #${(payload.new as any).ticket_number}: ${(payload.new as any).title}` 
             });
-            playNotificationSound(undefined, false);
+            playNotificationSound(undefined, true);
           }
         )
         .subscribe();
@@ -362,13 +372,14 @@ export function NotificationBell() {
               <AnimatePresence>
                 {hasNew && (
                   <>
-                    {/* Backdrop modal — impede interação com o restante da tela */}
+                    {/* Backdrop modal — bloqueia interação; só o botão OK encerra
+                        o alerta, conforme regra "só será paralisada se o usuário
+                        clicar em cima da notificação mostrando que está ciente". */}
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998]"
-                      onClick={handleClear}
                     />
                     <motion.div
                       role="alertdialog"
