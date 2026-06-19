@@ -601,6 +601,8 @@ export default function NotificationTemplatesPage() {
         })()}
       </div>
 
+      <NotificationSendQueuePanel />
+
       <Dialog open={auditOpen} onOpenChange={setAuditOpen}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
