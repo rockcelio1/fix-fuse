@@ -49,6 +49,7 @@ export default function AlertasSistemaPage() {
   const [views, setViews] = useState<AlertViewRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [auditTotal, setAuditTotal] = useState(0);
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
 
