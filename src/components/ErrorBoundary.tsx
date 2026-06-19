@@ -40,7 +40,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
         errorMsg.includes('Importing a module script failed');
 
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
+        <div role="alert" aria-live="assertive" className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
           <div className="max-w-md w-full text-center space-y-6">
             <div className="p-8 bg-destructive/5 rounded-2xl border border-destructive/10 shadow-xl">
               <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4 animate-pulse" />
