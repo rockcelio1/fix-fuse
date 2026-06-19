@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, Home, LogIn, RefreshCw } from 'lucide-react';
+import { dispatchSafeLazyReset } from '@/lib/safe-lazy';
 
 function navigateWithoutReload(path: string) {
   window.history.pushState({}, '', path);
