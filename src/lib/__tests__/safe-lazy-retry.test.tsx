@@ -26,7 +26,9 @@ function makeFlakyImport(failuresBeforeSuccess: number) {
 
 describe("safeLazy + ErrorBoundary retry flow", () => {
   it("recovers and renders the route after the user clicks 'Tentar novamente'", { timeout: 15000 }, async () => {
-    // 3 failures = exhausts safeLazy's 3 internal attempts on first mount.
+    // safeLazy makes up to 3 internal attempts per load() call. We need MORE
+    // than 3 failures total so the first load() fully fails (showing the
+    // ErrorBoundary), and the second load() (post-retry) succeeds.
     const { importFn } = makeFlakyImport(3);
     const LazyRoute = safeLazy(importFn as any);
 
