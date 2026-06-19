@@ -37,10 +37,17 @@ export interface UseLiveAutosaveOptions<T> {
   isEmpty?: (value: T | undefined | null) => boolean;
 }
 
-function buildKey(scope: string, userId: string | null | undefined, field: string) {
+export function buildAutosaveKey(
+  scope: string,
+  userId: string | null | undefined,
+  field: string,
+) {
   const uid = userId && userId.length > 0 ? userId : "anon";
   return `${PREFIX}${uid}::${scope}::${field}`;
 }
+// alias interno usado pelo restante do arquivo
+const buildKey = buildAutosaveKey;
+export const AUTOSAVE_DEFAULT_TTL_MS = DEFAULT_TTL_MS;
 
 function defaultIsEmpty<T>(v: T | undefined | null): boolean {
   if (v == null) return true;
