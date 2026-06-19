@@ -624,6 +624,7 @@ export default function NewTicketPage() {
   });
 
   // Estado padronizado de feedback (verde/laranja + ícone) para categoria e subcategoria
+  const prefersReducedMotion = usePrefersReducedMotion();
   const watchedCategory = form.watch("category_id");
   const watchedSubcategory = form.watch("subcategory_id");
   const categoryFeedback: FieldFeedbackState =
