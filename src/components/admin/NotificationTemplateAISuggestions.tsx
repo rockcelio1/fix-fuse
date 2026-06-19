@@ -52,6 +52,7 @@ interface Props {
 export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, current, onSaved }: Props) {
   const [prompt, setPrompt] = useState("");
   const [withAnimations, setWithAnimations] = useState(false);
+  const [count, setCount] = useState(4);
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
