@@ -234,6 +234,139 @@ export default function AlertasSistemaPage() {
     }
   };
 
+  // ===== Editor (criar / editar / excluir) =====
+  const openCreate = () => {
+    setEditor({ ...emptyEditor, open: true, mode: "create" });
+    setAiPrompt("");
+  };
+
+  const openEdit = (a: SystemAlert) => {
+    setEditor({
+      open: true,
+      mode: "edit",
+      id: a.id,
+      alert_key: a.alert_key,
+      title: a.title,
+      description: a.description ?? "",
+      link: a.link ?? "",
+      enabled: a.enabled,
+      show_on_login: a.show_on_login,
+      max_views: a.max_views,
+      display_seconds: a.display_seconds,
+    });
+    setAiPrompt("");
+  };
+
+  const slugify = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 60);
+
+  const saveEditor = async () => {
+    const title = editor.title.trim();
+    if (!title) {
+      toast.error("Informe o título do alerta.");
+      return;
+    }
+    let alert_key = editor.alert_key.trim() || slugify(title);
+    if (!alert_key) {
+      toast.error("Informe a chave do alerta.");
+      return;
+    }
+    setEditorSaving(true);
+    try {
+      const payload = {
+        alert_key,
+        title,
+        description: editor.description.trim() || null,
+        link: editor.link.trim() || null,
+        enabled: editor.enabled,
+        show_on_login: editor.show_on_login,
+        max_views: Math.max(1, Number(editor.max_views) || 1),
+        display_seconds: Math.max(1, Number(editor.display_seconds) || 1),
+      };
+      if (editor.mode === "create") {
+        const { error } = await (supabase as any).from("system_alerts").insert(payload);
+        if (error) throw error;
+        toast.success("Alerta criado.");
+      } else {
+        const { error } = await (supabase as any)
+          .from("system_alerts")
+          .update(payload)
+          .eq("id", editor.id);
+        if (error) throw error;
+        toast.success("Alerta atualizado.");
+      }
+      setEditor(emptyEditor);
+      await load();
+    } catch (err: any) {
+      toast.error("Erro ao salvar: " + (err?.message ?? "desconhecido"));
+    } finally {
+      setEditorSaving(false);
+    }
+  };
+
+  const deleteAlert = async (a: SystemAlert) => {
+    if (!confirm(`Excluir definitivamente o alerta "${a.title}"?`)) return;
+    try {
+      const { error } = await (supabase as any)
+        .from("system_alerts")
+        .delete()
+        .eq("id", a.id);
+      if (error) throw error;
+      toast.success("Alerta excluído.");
+      await load();
+    } catch (err: any) {
+      toast.error("Erro ao excluir: " + (err?.message ?? "desconhecido"));
+    }
+  };
+
+  // ===== Geração com ajuda da IA =====
+  const aiGenerate = async () => {
+    const prompt = aiPrompt.trim();
+    if (!prompt) {
+      toast.error("Descreva o aviso que a IA deve criar.");
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const systemPrompt =
+        'Você é um assistente que cria avisos curtos para um sistema corporativo. ' +
+        'Responda SOMENTE com um JSON válido no formato: ' +
+        '{"title": "string (máx 80 chars)", "description": "string (máx 400 chars, pode usar emojis)", "link": "string ou null"}. ' +
+        "Nada além do JSON.";
+      const { data, error } = await (supabase as any).functions.invoke("chat-with-ai", {
+        body: { message: prompt, history: [], systemPrompt },
+      });
+      if (error) throw error;
+      const raw: string = data?.reply ?? "";
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("A IA não retornou JSON válido.");
+      const parsed = JSON.parse(match[0]) as {
+        title?: string;
+        description?: string;
+        link?: string | null;
+      };
+      setEditor((prev) => ({
+        ...prev,
+        title: (parsed.title ?? prev.title).slice(0, 200),
+        description: (parsed.description ?? prev.description).slice(0, 2000),
+        link: parsed.link ?? prev.link,
+        alert_key: prev.alert_key || slugify(parsed.title ?? prev.title),
+      }));
+      toast.success("Conteúdo gerado pela IA.");
+    } catch (err: any) {
+      toast.error("Falha na IA: " + (err?.message ?? "desconhecido"));
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+
   const toCsv = (rows: Record<string, unknown>[]) => {
     if (!rows.length) return "";
     const headers = Object.keys(rows[0]);
