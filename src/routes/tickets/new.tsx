@@ -2375,15 +2375,15 @@ export default function NewTicketPage() {
                     <FormField
                       control={form.control}
                       name="location"
-                      render={({ field }) => {
+                      render={({ field, fieldState }) => {
                         const isVale = form.watch("location_unit") === "vale";
                         return (
-                          <FormItem>
+                          <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               {isVale
                                 ? "Localização (CANTEIRO ou CONTRATO VALE)"
                                 : "Localização (sala / setor)"}
-                              {isVale && <span className="text-destructive ml-1">*</span>}
+                              <span className="text-destructive ml-1">*</span>
                             </FormLabel>
                             <FormControl>
                               {isVale ? (
@@ -2391,7 +2391,9 @@ export default function NewTicketPage() {
                                   value={field.value || ""}
                                   onValueChange={field.onChange}
                                 >
-                                  <SelectTrigger>
+                                  <SelectTrigger
+                                    className={cn(fieldState.invalid && errorRing)}
+                                  >
                                     <SelectValue placeholder="Selecione CANTEIRO ou CONTRATO VALE" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -2400,14 +2402,20 @@ export default function NewTicketPage() {
                                   </SelectContent>
                                 </Select>
                               ) : (
-                                <Input {...field} placeholder="Ex: Sala 101" />
+                                <Input
+                                  {...field}
+                                  placeholder="Ex: Sala 101"
+                                  className={cn(fieldState.invalid && errorRing)}
+                                />
                               )}
                             </FormControl>
                             <FormMessage />
+                            <ErrorArrow show={fieldState.invalid} />
                           </FormItem>
                         );
                       }}
                     />
+
                   </Card>
                 </div>
 
