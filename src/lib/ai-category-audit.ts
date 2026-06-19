@@ -42,7 +42,7 @@ export async function logAiCategoryEvent(p: AiCatAuditPayload) {
       chosen_subcategory_id: p.chosenSubcategoryId ?? null,
       confidence: p.confidence ?? null,
       elapsed_ms: p.elapsedMs ?? null,
-      metadata: p.metadata ?? {},
+      metadata: (p.metadata ?? {}) as any,
     });
   } catch (err) {
     console.warn("[ai-category-audit] failed to log", err);
