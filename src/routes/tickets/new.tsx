@@ -862,7 +862,11 @@ export default function NewTicketPage() {
       if (!user) throw new Error("Usuário não autenticado");
 
       const phoneFull = normalizePhoneDigits(values.ddd || "27", values.phone);
-      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
+      const contractLine =
+        values.location === "CONTRATO VALE" && values.contract_name
+          ? `\nNOME DO CONTRATO: ${values.contract_name.trim()}`
+          : "";
+      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}${contractLine}`;
 
       // Garante um client_request_id para esta tentativa de submissão
       if (!clientRequestIdRef.current) {
