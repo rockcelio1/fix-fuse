@@ -13,10 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye, Pencil, ExternalLink, History, AlertTriangle, Copy } from "lucide-react";
+import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye, Pencil, ExternalLink, History, AlertTriangle, Copy, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { findUnknownVariables, validateHtml } from "@/lib/notification-template-render";
 import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
+import { NotificationTemplateAISuggestions } from "@/components/admin/NotificationTemplateAISuggestions";
 
 interface Template {
   id: string;
