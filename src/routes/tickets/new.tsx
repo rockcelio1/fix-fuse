@@ -1807,19 +1807,14 @@ export default function NewTicketPage() {
                                     "border-2 border-destructive ring-4 ring-destructive/40 animate-pulse",
                                 )}
                               >
-                                <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
-                                  (
-                                </span>
                                 <DDDSelect
                                   value={form.watch("ddd") || ""}
                                   onChange={(d) =>
                                     form.setValue("ddd", d, { shouldValidate: true, shouldDirty: true })
                                   }
                                   invalid={!!form.formState.errors.ddd}
+                                  className="h-9 w-[58px] rounded-none border-0 border-r border-input bg-muted/60 font-semibold text-center px-1"
                                 />
-                                <span className="px-2 py-2 text-sm font-semibold bg-muted/60 text-muted-foreground border-r border-input select-none">
-                                  )
-                                </span>
                                 <input
                                   id="field-phone"
                                   inputMode="numeric"
