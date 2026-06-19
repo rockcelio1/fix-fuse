@@ -72,8 +72,7 @@ export default function NotificationTemplatePreviewPage() {
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [rendered, setRendered] = useState<{ subject: string; body: string; missing: string[] } | null>(null);
   const [testEmail, setTestEmail] = useState("");
-  const [sending, setSending] = useState(false);
-  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
