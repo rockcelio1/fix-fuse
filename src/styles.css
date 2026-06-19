@@ -186,6 +186,40 @@
   animation: facom-shimmer-reverse 8s linear infinite;
 }
 
+@keyframes facom-border-rotate {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.facom-glow-border {
+  position: relative;
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+.facom-glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--facom-orange),
+    var(--facom-yellow),
+    var(--facom-blue),
+    var(--facom-yellow),
+    var(--facom-orange)
+  );
+  background-size: 300% 300%;
+  animation: facom-border-rotate 6s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+
 .glass-card {
   background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(12px);
