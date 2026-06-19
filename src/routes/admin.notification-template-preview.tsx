@@ -290,8 +290,3 @@ export default function NotificationTemplatePreviewPage() {
     </div>
   );
 }
-        </div>
-      </div>
-    </div>
-  );
-}
