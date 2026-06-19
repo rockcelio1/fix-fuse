@@ -56,6 +56,7 @@ import { useSlaConfig } from "@/hooks/use-sla-config";
 import { classifyUrgencyWithAI, logSlaEvent, type AiUrgencySuggestion, type UrgencyKey } from "@/services/slaService";
 import { DraftStatusBadge } from "@/components/ui/draft-status";
 import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
+import { NewTicketWarningDialog } from "@/components/tickets/NewTicketWarningDialog";
 import {
   getFieldFeedbackClasses,
   FieldFeedbackBadge,
@@ -104,6 +105,17 @@ const ticketSchema = z.object({
       "São necessários 6 algarismos do número do patrimônio, incluindo os zeros",
     ),
   location_unit: z.enum(["vale", "sede"], { required_error: "Selecione onde você está alocado: Vale ou Sede" }),
+}).superRefine((data, ctx) => {
+  // Quando a unidade for "Vale", o usuário deve escolher CANTEIRO ou CONTRATO VALE.
+  if (data.location_unit === "vale") {
+    if (!data.location || !["CANTEIRO", "CONTRATO VALE"].includes(data.location)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["location"],
+        message: "Selecione CANTEIRO ou CONTRATO VALE",
+      });
+    }
+  }
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
@@ -1209,6 +1221,7 @@ export default function NewTicketPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
+      <NewTicketWarningDialog userId={user?.id} />
       {hasPendingEvaluation && (
         <Alert variant="destructive" className="mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
           <AlertCircle className="h-4 w-4" />
@@ -2362,16 +2375,38 @@ export default function NewTicketPage() {
                     <FormField
                       control={form.control}
                       name="location"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">
-                            Localização (sala / setor)
-                          </FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="Ex: Sala 101" />
-                          </FormControl>
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        const isVale = form.watch("location_unit") === "vale";
+                        return (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase opacity-70">
+                              {isVale
+                                ? "Localização (CANTEIRO ou CONTRATO VALE)"
+                                : "Localização (sala / setor)"}
+                              {isVale && <span className="text-destructive ml-1">*</span>}
+                            </FormLabel>
+                            <FormControl>
+                              {isVale ? (
+                                <Select
+                                  value={field.value || ""}
+                                  onValueChange={field.onChange}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Selecione CANTEIRO ou CONTRATO VALE" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="CANTEIRO">CANTEIRO</SelectItem>
+                                    <SelectItem value="CONTRATO VALE">CONTRATO VALE</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Input {...field} placeholder="Ex: Sala 101" />
+                              )}
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                   </Card>
                 </div>
