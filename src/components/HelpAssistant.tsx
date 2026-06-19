@@ -177,6 +177,7 @@ export function HelpAssistant() {
       <Popover open={isOpen} onOpenChange={(v) => { if (!dragRef.current.moved) setIsOpen(v); }}>
         <PopoverTrigger asChild>
           <div
+            ref={iconRef}
             className="relative cursor-grab active:cursor-grabbing"
             onMouseDown={handlePointerDown}
             onTouchStart={handlePointerDown}
