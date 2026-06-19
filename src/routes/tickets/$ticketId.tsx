@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { DraftStatusBadge } from "@/components/ui/draft-status";
 import { 
   Dialog,
   DialogContent,
