@@ -1817,11 +1817,18 @@ export default function NewTicketPage() {
                                   className={cn(
                                     fieldState.invalid && errorRing,
                                     pulseCategory &&
-                                      "border-2 border-orange-500 ring-4 ring-orange-400/40 animate-pulse"
+                                      "border-2 border-orange-500 ring-4 ring-orange-400/40 animate-pulse",
+                                    !pulseCategory &&
+                                      aiCategory.status === "success" &&
+                                      aiAppliedCategoryId === field.value &&
+                                      !!field.value &&
+                                      !aiManualCategory &&
+                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/50 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.25)]"
                                   )}
                                 >
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
+
                               </FormControl>
 
                               <SelectContent>
@@ -1893,11 +1900,18 @@ export default function NewTicketPage() {
                                   className={cn(
                                     fieldState.invalid && errorRing,
                                     pulseSubcategory &&
-                                      "border-none ring-0 focus-visible:ring-0"
+                                      "border-none ring-0 focus-visible:ring-0",
+                                    !pulseSubcategory &&
+                                      aiCategory.status === "success" &&
+                                      aiAppliedSubcategoryId === field.value &&
+                                      !!field.value &&
+                                      !aiManualSubcategory &&
+                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/50 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.25)]"
                                   )}
                                 >
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
+
                               </FormControl>
                               <SelectContent>
                                 {subcategories?.map((s) => (
