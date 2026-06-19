@@ -149,6 +149,15 @@ export default function NewTicketPage() {
   const [pendingSubcategoryId, setPendingSubcategoryId] = useState<string | null>(null);
   const [subcategoryOpen, setSubcategoryOpen] = useState(false);
   const [pulseSubcategory, setPulseSubcategory] = useState(false);
+  const [pulseCategory, setPulseCategory] = useState(false);
+  const [mismatchDialog, setMismatchDialog] = useState<{
+    open: boolean;
+    suggestedCategoryName?: string;
+    suggestedSubcategoryName?: string;
+    chosenCategoryName?: string;
+    chosenSubcategoryName?: string;
+  }>({ open: false });
+  const mismatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [autoSaveTimer, setAutoSaveTimer] = useState<number | null>(null);
   const [showDraftsList, setShowDraftsList] = useState(false);
   const [selectedDraftId, setSelectedDraftId] = useState<string | undefined>();
@@ -848,8 +857,74 @@ export default function NewTicketPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subcategories, pendingSubcategoryId]);
 
+  // Dispara alerta de divergência: pisca categoria + subcategoria em laranja
+  // e abre um pop-up informando que o assunto não condiz com a escolha.
+  const triggerMismatchAlert = (chosenCategoryId: string, chosenSubcategoryId?: string) => {
+    const s = aiCategory.suggestion;
+    if (!s || !s.category_id) return;
+    // Só alerta se a IA tem alta confiança e a escolha diverge da sugestão
+    if (aiCategory.status !== "success") return;
+    const divergesCat = chosenCategoryId && chosenCategoryId !== s.category_id;
+    const divergesSub =
+      chosenSubcategoryId && s.subcategory_id && chosenSubcategoryId !== s.subcategory_id;
+    if (!divergesCat && !divergesSub) return;
+
+    const allCats = allCategoriesAndSubs?.categories ?? [];
+    const allSubs = allCategoriesAndSubs?.subcategories ?? [];
+    const suggestedCategoryName =
+      s.category_name || allCats.find((c: any) => c.id === s.category_id)?.name;
+    const suggestedSubcategoryName =
+      s.subcategory_name || allSubs.find((x: any) => x.id === s.subcategory_id)?.name;
+    const chosenCategoryName = allCats.find((c: any) => c.id === chosenCategoryId)?.name;
+    const chosenSubcategoryName = chosenSubcategoryId
+      ? allSubs.find((x: any) => x.id === chosenSubcategoryId)?.name
+      : undefined;
+
+    setPulseCategory(true);
+    setPulseSubcategory(true);
+    if (mismatchTimerRef.current) clearTimeout(mismatchTimerRef.current);
+    mismatchTimerRef.current = setTimeout(() => {
+      setPulseCategory(false);
+      setPulseSubcategory(false);
+    }, 6000);
+
+    toast.warning("O assunto não condiz com a categoria selecionada.", {
+      description: `IA sugere: ${suggestedCategoryName ?? "?"}${
+        suggestedSubcategoryName ? ` › ${suggestedSubcategoryName}` : ""
+      }`,
+    });
+    setMismatchDialog({
+      open: true,
+      suggestedCategoryName,
+      suggestedSubcategoryName,
+      chosenCategoryName,
+      chosenSubcategoryName,
+    });
+  };
+
+  const applyAiSuggestionFromMismatch = () => {
+    const s = aiCategory.suggestion;
+    if (!s?.category_id) {
+      setMismatchDialog({ open: false });
+      return;
+    }
+    form.setValue("category_id", s.category_id, { shouldValidate: true });
+    setAiAppliedCategoryId(s.category_id);
+    setAiManualCategory(false);
+    if (s.subcategory_id) {
+      setTimeout(() => {
+        form.setValue("subcategory_id", s.subcategory_id!, { shouldValidate: true });
+        setAiAppliedSubcategoryId(s.subcategory_id!);
+        setAiManualSubcategory(false);
+      }, 60);
+    }
+    setPulseCategory(false);
+    setPulseSubcategory(false);
+    setMismatchDialog({ open: false });
+  };
 
   const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
+
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
@@ -862,6 +937,63 @@ export default function NewTicketPage() {
           </AlertDescription>
         </Alert>
       )}
+
+      <Dialog
+        open={mismatchDialog.open}
+        onOpenChange={(o) => setMismatchDialog((m) => ({ ...m, open: o }))}
+      >
+        <DialogContent className="border-orange-500">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600">
+              <AlertCircle className="h-5 w-5" />
+              Assunto não condiz com a categoria
+            </DialogTitle>
+            <DialogDescription>
+              Com base no título/assunto informado, a IA sugere uma categoria
+              diferente da que você selecionou. Confira antes de continuar.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="rounded-md border bg-muted/40 p-3">
+              <div className="text-[10px] uppercase opacity-60 mb-1">Sua escolha</div>
+              <div className="font-medium">
+                {mismatchDialog.chosenCategoryName ?? "—"}
+                {mismatchDialog.chosenSubcategoryName
+                  ? ` › ${mismatchDialog.chosenSubcategoryName}`
+                  : ""}
+              </div>
+            </div>
+            <div className="rounded-md border border-orange-400 bg-orange-50 p-3 dark:bg-orange-950/30">
+              <div className="text-[10px] uppercase opacity-70 mb-1 text-orange-700 dark:text-orange-400">
+                Sugestão da IA
+              </div>
+              <div className="font-semibold text-orange-700 dark:text-orange-300">
+                {mismatchDialog.suggestedCategoryName ?? "—"}
+                {mismatchDialog.suggestedSubcategoryName
+                  ? ` › ${mismatchDialog.suggestedSubcategoryName}`
+                  : ""}
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setMismatchDialog({ open: false })}
+            >
+              Manter minha escolha
+            </Button>
+            <Button
+              className="bg-orange-600 hover:bg-orange-700 text-white"
+              onClick={applyAiSuggestionFromMismatch}
+            >
+              <Sparkles className="h-4 w-4 mr-1" />
+              Aplicar sugestão da IA
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
 
       <Dialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
         <DialogContent>
@@ -1504,8 +1636,16 @@ export default function NewTicketPage() {
                         name="category_id"
                         render={({ field, fieldState }) => (
                           <FormItem className="relative">
-                            <FormLabel className="text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap">
+                            <FormLabel className={cn(
+                              "text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap",
+                              pulseCategory && "text-orange-600 opacity-100"
+                            )}>
                               <span>Categoria <span className="text-destructive">*</span></span>
+                              {pulseCategory && (
+                                <span className="text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
+                                  ⚠ Não condiz com o assunto
+                                </span>
+                              )}
                               {aiCategory.status === "loading" && (
                                 <Badge variant="outline" className="text-[9px] gap-1 normal-case">
                                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -1536,16 +1676,25 @@ export default function NewTicketPage() {
                               onValueChange={(v) => {
                                 field.onChange(v);
                                 if (v !== aiAppliedCategoryId) setAiManualCategory(true);
+                                triggerMismatchAlert(v, form.getValues("subcategory_id"));
                                 // Avança para subcategoria assim que carregar
                                 focusNext("field-subcategory-trigger", 250);
                               }}
                               value={field.value}
                             >
                               <FormControl>
-                                <SelectTrigger id="field-category-trigger" className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger
+                                  id="field-category-trigger"
+                                  className={cn(
+                                    fieldState.invalid && errorRing,
+                                    pulseCategory &&
+                                      "border-2 border-orange-500 ring-4 ring-orange-400/40 animate-pulse"
+                                  )}
+                                >
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
+
                               <SelectContent>
                                 {categories?.map((c) => (
                                   <SelectItem key={c.id} value={c.id}>
@@ -1597,6 +1746,7 @@ export default function NewTicketPage() {
                               onValueChange={(v) => {
                                 field.onChange(v);
                                 if (v !== aiAppliedSubcategoryId) setAiManualSubcategory(true);
+                                triggerMismatchAlert(form.getValues("category_id"), v);
                                 setPulseSubcategory(false);
                                 focusNext("field-problem-description", 200);
                               }}
