@@ -161,6 +161,7 @@ export default function EditTicketPage() {
     },
     onSuccess: () => {
       toast.success("Chamado atualizado com sucesso!");
+      clearLiveAutosave(autosaveScope, autosaveUserId, "title", "description");
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       navigate("/chamados");
@@ -169,6 +170,31 @@ export default function EditTicketPage() {
       toast.error("Erro ao atualizar chamado: " + error.message);
     },
   });
+
+  // Autosave por usuário, por chamado, com TTL de 24h.
+  const autosaveScope = `edit_ticket::${ticketId ?? "unknown"}`;
+  const autosaveUserId = user?.id ?? null;
+  const watchedTitle = form.watch("title") || "";
+  const watchedDescription = form.watch("description") || "";
+  const titleDraftStatus = useLiveAutosave<string>(
+    "title",
+    watchedTitle,
+    (v) => form.setValue("title", v, { shouldDirty: true }),
+    { userId: autosaveUserId, scope: autosaveScope, enabled: !!ticketId && !isLocked },
+  );
+  const descriptionDraftStatus = useLiveAutosave<string>(
+    "description",
+    watchedDescription,
+    (v) => form.setValue("description", v, { shouldDirty: true }),
+    { userId: autosaveUserId, scope: autosaveScope, enabled: !!ticketId && !isLocked },
+  );
+  const submissionStatus: SubmissionStatus = updateTicketMutation.isPending
+    ? "submitting"
+    : updateTicketMutation.isError
+    ? "error"
+    : updateTicketMutation.isSuccess
+    ? "success"
+    : "idle";
 
   if (isLoadingTicket) return <div className="p-8 text-center">Carregando dados...</div>;
 
