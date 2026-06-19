@@ -10,8 +10,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback } from "react";
 import { safeLazy } from "./lib/safe-lazy";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
 
 
 import { Toaster } from "@/components/ui/sonner";
