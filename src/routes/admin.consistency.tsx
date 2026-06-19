@@ -49,10 +49,30 @@ export default function ConsistencyPage() {
   }, []);
 
   if (userLoading) {
-    return <div className="p-8 text-center text-muted-foreground">Carregando...</div>;
+    return (
+      <div className="p-8 text-center text-muted-foreground" role="status" aria-live="polite">
+        <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin" />
+        Carregando permissões...
+      </div>
+    );
   }
 
   if (role !== 'administrador') {
+    if (!blockedLoggedRef.current) {
+      blockedLoggedRef.current = true;
+      (supabase as any)
+        .from("system_audit_logs")
+        .insert({
+          action: "consistency_access_denied",
+          entity_type: "route",
+          entity_id: "/admin/consistency",
+          user_id: user?.id ?? null,
+          details: { role, path: "/admin/consistency", user_agent: navigator.userAgent },
+        })
+        .then(({ error }: any) => {
+          if (error) console.warn("audit log failed", error);
+        });
+    }
     return <div className="p-8 text-center">Acesso negado.</div>;
   }
 
