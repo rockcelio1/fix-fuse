@@ -372,13 +372,14 @@ export function NotificationBell() {
               <AnimatePresence>
                 {hasNew && (
                   <>
-                    {/* Backdrop modal — impede interação com o restante da tela */}
+                    {/* Backdrop modal — bloqueia interação; só o botão OK encerra
+                        o alerta, conforme regra "só será paralisada se o usuário
+                        clicar em cima da notificação mostrando que está ciente". */}
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998]"
-                      onClick={handleClear}
                     />
                     <motion.div
                       role="alertdialog"
