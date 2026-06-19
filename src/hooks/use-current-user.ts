@@ -6,7 +6,7 @@
  * (incluindo guard de domínio para SSO FACOM) permanece a mesma.
  */
 
-import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usersService, type Profile, type AppRole } from "@/services/users.service";
 import { handleError } from "@/lib/errors";
@@ -25,6 +25,7 @@ interface CurrentUserContextValue {
   user: Profile | null;
   role: AppRole | null;
   loading: boolean;
+  refresh: () => Promise<void>;
 }
 
 const CurrentUserContext = createContext<CurrentUserContextValue | null>(null);
@@ -122,14 +123,18 @@ function useCurrentUserState(): CurrentUserContextValue {
       }
     };
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const refresh = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       if (!mounted) return;
-      if (session?.user) {
-        initializeUser(session.user.id, session.user.user_metadata);
-      } else {
+      if (session?.user) await initializeUser(session.user.id, session.user.user_metadata);
+      else {
+        setUser(null);
+        setRole(null);
         setLoading(false);
       }
-    });
+    };
+
+    refresh();
 
     const {
       data: { subscription },
@@ -154,7 +159,20 @@ function useCurrentUserState(): CurrentUserContextValue {
     };
   }, []);
 
-  return useMemo(() => ({ user, role, loading }), [user, role, loading]);
+  const refresh = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      const { profile, role } = await fetchUserData(session.user.id, session.user.user_metadata);
+      setUser(profile);
+      setRole(role);
+    } else {
+      setUser(null);
+      setRole(null);
+    }
+    setLoading(false);
+  }, []);
+
+  return useMemo(() => ({ user, role, loading, refresh }), [user, role, loading, refresh]);
 }
 
 export function CurrentUserProvider({ children }: { children: ReactNode }) {
