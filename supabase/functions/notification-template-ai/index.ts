@@ -80,20 +80,31 @@ function systemPrompt(withAnimations: boolean): string {
     `Use {{ticket_url}} apenas quando o template já receber essa variável; caso contrário use a URL completa acima.`,
     withAnimations
       ? [
-          "ANIMAÇÕES PROFISSIONAIS habilitadas: inclua um bloco <style> no início do body com @keyframes sutis e elegantes.",
-          "Padrões aceitos: fade-in-up (entrada do card), shimmer (no header com gradiente animado), pulse-glow (no botão CTA), badge-pop (no status).",
-          "Duração 600–2000ms, easing ease-out, sem loops agressivos (máx 2 iterações ou pulse muito suave infinito apenas no CTA).",
+          "ANIMAÇÕES PROFISSIONAIS habilitadas: inclua um bloco <style> no início do body com @keyframes elegantes e criativos.",
+          "Padrões aceitos: fade-in-up, shimmer, pulse-glow, badge-pop, float-3d (rotateY/translateZ leve com perspective), parallax-stars (pontos com twinkle), tilt-card (transform 3D no hover via :hover), confetti-pop, ring-glow (contorno animado em volta de um nome/CTA — OBRIGATÓRIO em volta de 'Celio' no rodapé).",
+          "Pode usar transform: perspective() rotateX/rotateY/translateZ para efeito 3D leve. Evite animações que ocultem conteúdo por mais de 300ms.",
           "Garanta fallback: o template deve ficar visualmente correto mesmo sem animação (clientes de e-mail antigos).",
-          "Proibido: JavaScript, transform 3D pesado, animações que ocultam conteúdo por mais de 300ms.",
+          "Proibido: JavaScript, vídeo, áudio, requests externas, animações que travem o cliente de e-mail.",
         ].join(" ")
       : "Não inclua animações nem <style> com @keyframes.",
-    "Para cada sugestão também forneça 'writing_tips': 2 a 4 dicas curtas de escrita/microcopy aplicáveis ao template (ex.: tom, assunto alternativo, CTA mais forte).",
-    "Varie significativamente o estilo entre sugestões: ex.: 1) corporativo sóbrio, 2) moderno com gradiente FACOM, 3) minimalista, 4) destaque com card de status, 5) com timeline, 6) com bloco de avaliação.",
+    "RODAPÉ OBRIGATÓRIO em TODO template: inclua no final do body, centralizado, o texto exato 'Sistema Desenvolvido por Celio (27) 99922-0732', responsivo (font-size clamp 11–13px, quebra em telas <480px), com um contorno/borda animada em volta do nome 'Celio' (use @keyframes ring-glow quando animações habilitadas; senão, borda sólida laranja FACOM arredondada).",
+    "Para cada sugestão também forneça 'writing_tips': 2 a 4 dicas curtas de escrita/microcopy.",
+    "DIVERSIFIQUE FORTEMENTE os estilos entre as sugestões — cada uma DEVE ter um style_label distinto escolhido entre estes temas (varie a cada execução):",
+    "  • 'Corporativo Sóbrio' — minimalista, tipografia firme, sem ornamentos.",
+    "  • 'Requintado Profissional' — serifa elegante, dourado/laranja, espaçamento generoso, ar de premium.",
+    "  • '3D Imersivo' — cards com perspective, sombras profundas, botão com profundidade (translateZ no hover).",
+    "  • 'Espacial / Cosmos' — fundo escuro com gradiente roxo/azul, estrelas (radial-gradient pontilhado) com twinkle, planetas em SVG inline, copy lúdica ('Missão recebida 🚀').",
+    "  • 'Descontraído Animado' — emojis, confete CSS, microcopy bem-humorada, cores vivas dentro da paleta FACOM.",
+    "  • 'Mini-Game 1min' — bloco interativo CSS-only (ex.: 'clique no botão certo' com :hover/:checked usando <input type=radio> e labels) que dura ~1 min, com instrução clara e fallback de texto.",
+    "  • 'Quiz Inteligente 5Q' — até 5 perguntas curtas do cotidiano relacionadas ao chamado/atendimento, cada uma com 3 opções como <input type=radio> + <label>, mostrando feedback via :checked + ~ selector (CSS-only). Inclua um CTA de avaliação no fim.",
+    "  • 'Animação Inteligente Adaptativa' — micro-interações baseadas em hover/focus, com transições suaves e revelação progressiva.",
+    "Surpreenda com criatividade: copy que prende atenção em poucos segundos, e nas writing_tips inclua um elogio sincero ao destinatário (ex.: 'Obrigado pela paciência, você é peça-chave para a FACOM').",
     "Responda APENAS em JSON válido, sem comentários ou texto fora do JSON.",
     "Formato: { \"suggestions\": [{ \"event_key\": string, \"display_name\": string, \"subject\": string, \"body_html\": string, \"variables\": string[], \"rationale\": string, \"writing_tips\": string[], \"style_label\": string }] }",
     "event_key em snake_case curto, ex.: ticket_sla_warning.",
   ].join("\n");
 }
+
 
 function userPrompt(body: Body): string {
   const n = Math.max(1, Math.min(6, body.count ?? 4));
