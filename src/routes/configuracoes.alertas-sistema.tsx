@@ -71,6 +71,38 @@ export default function AlertasSistemaPage() {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
 
+  // Editor / criação
+  type EditorState = {
+    open: boolean;
+    mode: "create" | "edit";
+    id: string | null;
+    alert_key: string;
+    title: string;
+    description: string;
+    link: string;
+    enabled: boolean;
+    show_on_login: boolean;
+    max_views: number;
+    display_seconds: number;
+  };
+  const emptyEditor: EditorState = {
+    open: false,
+    mode: "create",
+    id: null,
+    alert_key: "",
+    title: "",
+    description: "",
+    link: "",
+    enabled: true,
+    show_on_login: true,
+    max_views: 3,
+    display_seconds: 10,
+  };
+  const [editor, setEditor] = useState<EditorState>(emptyEditor);
+  const [editorSaving, setEditorSaving] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
   // Filters
   const [filterAlertKey, setFilterAlertKey] = useState<string>("all");
   const [filterFrom, setFilterFrom] = useState<string>("");
