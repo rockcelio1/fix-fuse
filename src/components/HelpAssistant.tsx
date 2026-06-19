@@ -182,12 +182,21 @@ export function HelpAssistant() {
 
   // Balão de dicas animadas que rotacionam
   const tips = [
-    "Olá! Precisa de ajuda? 👋",
-    "Clique em mim para abrir a Central de Ajuda 💡",
-    "Posso te guiar pelo sistema 🤖",
-    "Dica: arraste-me para qualquer canto da tela 🪄",
+    "Psst… clique em mim para abrir a Central de Ajuda 💡",
+    "Sabia que você pode me arrastar para qualquer canto? 🪄",
+    "Hmm… posso te mostrar como abrir um chamado em 30s ⏱️",
+    "Está perdido? Eu te guio passo a passo 🧭",
+    "Experimente o tutorial animado — é rapidinho! 🎬",
     "Pesquise dúvidas na base de conhecimento 🔎",
-    "Confira o tutorial animado 🎬",
+    "Atalho: digite sua dúvida e eu acho a resposta 🤖",
+    "Você pode acompanhar seus chamados pelo menu lateral 📋",
+    "Dica: anexe prints para agilizar o atendimento 📎",
+    "Precisando falar com humano? Eu te encaminho 🙋",
+    "Confira novidades em ‘Alertas do Sistema’ 🛎️",
+    "Use filtros para encontrar chamados rapidinho 🔧",
+    "Estou pensando em como facilitar seu dia… 💭",
+    "Lembrete: salve alterações antes de sair da tela 💾",
+    "Quer ver o manual completo? Eu gero pra você 📚",
   ];
   const [tipIndex, setTipIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
