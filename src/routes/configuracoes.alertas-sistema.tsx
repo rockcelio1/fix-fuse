@@ -258,11 +258,13 @@ export default function AlertasSistemaPage() {
       title: a.title,
       description: a.description ?? "",
       link: a.link ?? "",
+      video_url: a.video_url ?? "",
       enabled: a.enabled,
       show_on_login: a.show_on_login,
       max_views: a.max_views,
       display_seconds: a.display_seconds,
     });
+
     setAiPrompt("");
   };
 
