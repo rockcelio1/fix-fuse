@@ -1221,6 +1221,7 @@ export default function NewTicketPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
+      <NewTicketWarningDialog userId={user?.id} />
       {hasPendingEvaluation && (
         <Alert variant="destructive" className="mb-6 animate-in fade-in slide-in-from-top-4 duration-500">
           <AlertCircle className="h-4 w-4" />
