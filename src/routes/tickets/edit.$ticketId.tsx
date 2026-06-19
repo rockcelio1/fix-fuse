@@ -350,7 +350,10 @@ export default function EditTicketPage() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Descrição Detalhada</FormLabel>
+                    <FormLabel className="flex items-center gap-2 flex-wrap">
+                      <span>Descrição Detalhada</span>
+                      <DraftStatusBadge status={descriptionDraftStatus} />
+                    </FormLabel>
                     <FormControl>
                       <Textarea 
                         placeholder="Descreva o problema com o máximo de detalhes possível..." 
