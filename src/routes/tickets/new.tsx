@@ -643,6 +643,32 @@ export default function NewTicketPage() {
     (v) => form.setValue("subcategory_id", v, { shouldDirty: true, shouldValidate: true }),
     autosaveOpts,
   );
+  const attachmentsDraftStatus = useAttachmentsAutosave(
+    attachments,
+    setAttachments,
+    autosaveOpts,
+  );
+
+  const handleDiscardDraft = () => {
+    clearLiveAutosave(
+      autosaveScope,
+      autosaveUserId,
+      "title",
+      "problem_description",
+      "category_id",
+      "subcategory_id",
+      "attachments",
+    );
+    form.reset({
+      ...form.getValues(),
+      title: "",
+      problem_description: "",
+      category_id: "" as any,
+      subcategory_id: "" as any,
+    });
+    setAttachments([]);
+    toast.success("Rascunho descartado.");
+  };
 
   const aiCategory = useAiCategorySuggestion({
     title: watchedTitle,
