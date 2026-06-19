@@ -73,6 +73,7 @@ const NotificationLogPage = safeLazy(() => import("./routes/admin.notification-l
 const NotificationSettingsPage = safeLazy(() => import("./routes/admin/notification-settings"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 const NotificationTemplatesPage = safeLazy(() => import("./routes/admin.notification-templates.tsx"));
+const NotificationTemplatePreviewPage = safeLazy(() => import("./routes/admin.notification-template-preview.tsx"));
 const StorageOneDrivePage = safeLazy(() => import("./routes/admin.storage-onedrive.tsx"));
 const AdminSlaPage = safeLazy(() => import("./routes/admin.sla.tsx"));
 const NotificationSoundPrefsPage = safeLazy(() => import("./routes/settings.notification-sounds.tsx"));
@@ -495,6 +496,7 @@ const App = () => (
             <Route path="/admin/notification-log" element={<NotificationLogPage />} />
             <Route path="/admin/settings/notifications" element={<NotificationSettingsPage />} />
             <Route path="/admin/notification-templates" element={<NotificationTemplatesPage />} />
+            <Route path="/admin/notification-templates/:id/preview" element={<NotificationTemplatePreviewPage />} />
             <Route path="/admin/storage-onedrive" element={<StorageOneDrivePage />} />
             <Route path="/admin/sla" element={<AdminSlaPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
