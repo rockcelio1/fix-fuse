@@ -4451,6 +4451,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_alert_audit_log: {
+        Row: {
+          action: string
+          alert_key: string
+          created_at: string
+          id: string
+          metadata: Json
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          alert_key: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          alert_key?: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       user_alert_views: {
         Row: {
           alert_key: string
@@ -4944,6 +4971,7 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
+      dismiss_user_alert: { Args: { p_alert_key: string }; Returns: Json }
       enqueue_email:
         | { Args: { message: Json; queue_name?: string }; Returns: Json }
         | { Args: { payload: Json; queue_name: string }; Returns: number }
@@ -5054,6 +5082,18 @@ export type Database = {
         | { Args: { _user_id: string }; Returns: boolean }
       is_admin_user: { Args: never; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      list_active_login_alerts: {
+        Args: never
+        Returns: {
+          alert_key: string
+          description: string
+          display_seconds: number
+          link: string
+          max_views: number
+          title: string
+          view_count: number
+        }[]
+      }
       log_email_provider_audit: {
         Args: {
           p_action_type: string

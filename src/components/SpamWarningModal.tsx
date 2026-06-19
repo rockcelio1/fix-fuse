@@ -135,6 +135,26 @@ export function SpamWarningModal() {
               Assistir vídeo
             </Button>
             <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await (supabase.rpc as any)("dismiss_user_alert", {
+                    p_alert_key: ALERT_KEY,
+                  });
+                } catch {
+                  try {
+                    localStorage.setItem(localKey(user.id), String(MAX_VIEWS));
+                  } catch {
+                    /* noop */
+                  }
+                }
+                setOpen(false);
+              }}
+            >
+              Não mostrar novamente
+            </Button>
+            <Button
               variant="secondary"
               size="sm"
               className="ml-auto"
