@@ -1,9 +1,9 @@
 import { lazy as reactLazy, ComponentType } from 'react';
 
 /**
- * A wrapper around React.lazy that handles "Failed to fetch dynamically imported module" errors
- * by forcing a page reload once. This is a common issue when a new version of the app is 
- * deployed and the browser tries to load a chunk that no longer exists with the old hash.
+ * A wrapper around React.lazy that normalizes dynamic import errors without forcing
+ * a full-page reload. Route-level ErrorBoundaries decide how to recover while the
+ * shell/sidebar remains mounted.
  */
 export function safeLazy<T extends ComponentType<any>>(importFn: () => Promise<{ default: T }>) {
   return reactLazy(async () => {
@@ -27,18 +27,7 @@ export function safeLazy<T extends ComponentType<any>>(importFn: () => Promise<{
         errorMsg.includes('Importing a module script failed') ||
         error.name === 'ChunkLoadError';
 
-      if (isChunkError) {
-        const hasReloaded = sessionStorage.getItem('chunk-error-reloaded');
-        
-        if (!hasReloaded) {
-          sessionStorage.setItem('chunk-error-reloaded', 'true');
-          console.warn('Chunk load error detected. Forcing page reload to sync assets...');
-          window.location.reload();
-          
-          // Return a never-resolving promise to keep the UI in Suspense state while the page reloads
-          return new Promise(() => {}) as Promise<{ default: T }>;
-        }
-      }
+      if (isChunkError) console.warn('Chunk load error detected. Keeping layout mounted and showing route error.');
 
       // If it's not a chunk error or we already tried reloading, pass it to ErrorBoundary
       throw error;

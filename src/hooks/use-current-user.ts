@@ -6,7 +6,7 @@
  * (incluindo guard de domínio para SSO FACOM) permanece a mesma.
  */
 
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usersService, type Profile, type AppRole } from "@/services/users.service";
 import { handleError } from "@/lib/errors";
@@ -20,6 +20,14 @@ interface FetchResult {
   role: AppRole | null;
   error?: string;
 }
+
+interface CurrentUserContextValue {
+  user: Profile | null;
+  role: AppRole | null;
+  loading: boolean;
+}
+
+const CurrentUserContext = createContext<CurrentUserContextValue | null>(null);
 
 async function fetchUserData(userId: string, metadata?: any): Promise<FetchResult> {
   const res = await usersService.getProfileWithRole(userId);
@@ -87,7 +95,7 @@ async function fetchUserData(userId: string, metadata?: any): Promise<FetchResul
   };
 }
 
-export function useCurrentUser() {
+function useCurrentUserState(): CurrentUserContextValue {
   const [user, setUser] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
@@ -146,5 +154,21 @@ export function useCurrentUser() {
     };
   }, []);
 
-  return { user, role, loading };
+  return useMemo(() => ({ user, role, loading }), [user, role, loading]);
+}
+
+export function CurrentUserProvider({ children }: { children: ReactNode }) {
+  const value = useCurrentUserState();
+
+  return createElement(CurrentUserContext.Provider, { value }, children);
+}
+
+export function useCurrentUser() {
+  const context = useContext(CurrentUserContext);
+
+  if (!context) {
+    throw new Error("useCurrentUser must be used within CurrentUserProvider.");
+  }
+
+  return context;
 }

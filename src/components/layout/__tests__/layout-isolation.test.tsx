@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes, Outlet, useNavigate } from "react-router-d
 import { AppSidebar } from "../AppSidebar";
 import { AppHeader } from "../AppHeader";
 
+const counters = vi.hoisted(() => ({ sidebarShellRenders: 0 }));
+
 // Mocks de dependências externas usadas pelo header/sidebar.
 vi.mock("@/hooks/use-current-user", () => ({
   useCurrentUser: () => ({ user: { id: "u1", full_name: "Tester", email: "t@t.com" } }),
@@ -24,13 +26,17 @@ vi.mock("@/components/issue-reports/IssueReportButton", () => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { signOut: vi.fn() } } }));
 vi.mock("@/components/ui/sidebar", () => ({
-  Sidebar: ({ children }: any) => <aside data-testid="sidebar">{children}</aside>,
+  Sidebar: ({ children }: any) => {
+    counters.sidebarShellRenders += 1;
+    return <aside data-testid="sidebar">{children}</aside>;
+  },
   SidebarHeader: ({ children }: any) => <div>{children}</div>,
   SidebarContent: ({ children }: any) => <div>{children}</div>,
   SidebarFooter: ({ children }: any) => <div>{children}</div>,
   SidebarMenu: ({ children }: any) => <ul>{children}</ul>,
   SidebarMenuItem: ({ children }: any) => <li>{children}</li>,
-  SidebarMenuButton: ({ children, onClick }: any) => <button onClick={onClick}>{children}</button>,
+  SidebarMenuButton: ({ children, onClick, asChild, ...props }: any) =>
+    asChild ? <>{children}</> : <button onClick={onClick} {...props}>{children}</button>,
 }));
 
 describe("Layout isolation", () => {
@@ -97,5 +103,41 @@ describe("Layout isolation", () => {
     // Apenas o conteúdo do menu mudou
     expect(outletMounts).toBe(2);
     expect(screen.getByText("page-b")).toBeInTheDocument();
+  });
+
+  it("AppSidebar real não re-renderiza quando o usuário troca de menu", () => {
+    counters.sidebarShellRenders = 0;
+
+    function Page({ label }: { label: string }) {
+      return <main>{label}</main>;
+    }
+
+    function TestLayout() {
+      return (
+        <div>
+          <AppSidebar onLogout={vi.fn()} />
+          <Outlet />
+        </div>
+      );
+    }
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <Routes>
+          <Route element={<TestLayout />}>
+            <Route path="/dashboard" element={<Page label="dashboard-content" />} />
+            <Route path="/chamados" element={<Page label="tickets-content" />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(counters.sidebarShellRenders).toBe(1);
+    expect(screen.getByText("dashboard-content")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Chamados"));
+
+    expect(screen.getByText("tickets-content")).toBeInTheDocument();
+    expect(counters.sidebarShellRenders).toBe(1);
   });
 });
