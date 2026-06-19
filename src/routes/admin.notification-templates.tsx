@@ -93,6 +93,7 @@ export default function NotificationTemplatesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [aiMode, setAiMode] = useState<"new" | "improve" | null>(null);
   const [audit, setAudit] = useState<any[]>([]);
   const [newTpl, setNewTpl] = useState({ event_key: "", display_name: "", subject: "" });
   // Snapshot do template selecionado antes de entrar em edição, usado para diff/auditoria.
