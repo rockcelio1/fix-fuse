@@ -261,6 +261,17 @@ export default function NotificationTemplatesPage() {
       .single();
     if (error) return toast.error("Erro ao criar", { description: error.message });
     toast.success("Template criado");
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("notification_template_audit_logs" as any).insert({
+        template_id: (data as any)?.id ?? null,
+        template_event_key: event_key,
+        action: "created",
+        actor_user_id: user?.id ?? null,
+        actor_email: user?.email ?? null,
+        metadata: { display_name, subject },
+      });
+    } catch {}
     setCreateOpen(false);
     setNewTpl({ event_key: "", display_name: "", subject: "" });
     await load();
