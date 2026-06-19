@@ -812,6 +812,9 @@ export default function NewTicketPage() {
         type: "success"
       });
 
+      // Limpa o autosave (texto digitado letra a letra) após sucesso
+      clearLiveAutosave("new_ticket.title", "new_ticket.problem_description");
+
       // Redireciona com um pequeno delay para que o usuário veja a notificação de sucesso
       setTimeout(() => navigate("/chamados"), 1500);
     },
