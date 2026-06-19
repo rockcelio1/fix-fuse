@@ -1454,6 +1454,36 @@ export type Database = {
         }
         Relationships: []
       }
+      help_ai_guides: {
+        Row: {
+          content: string
+          created_at: string
+          generated_by: string | null
+          id: string
+          title: string
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          generated_by?: string | null
+          id?: string
+          title: string
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          generated_by?: string | null
+          id?: string
+          title?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       help_articles: {
         Row: {
           active: boolean | null
@@ -1484,6 +1514,33 @@ export type Database = {
           profile?: string[] | null
           title?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      help_guide_feedback: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          topic: string
+          user_id: string | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating: number
+          topic: string
+          user_id?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating?: number
+          topic?: string
+          user_id?: string | null
         }
         Relationships: []
       }
