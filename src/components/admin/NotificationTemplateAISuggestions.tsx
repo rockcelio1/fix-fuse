@@ -225,10 +225,21 @@ export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, cu
                         <div className="font-semibold text-sm truncate">{s.display_name}</div>
                         <code className="text-[11px] text-muted-foreground">{s.event_key}</code>
                       </div>
-                      <Badge variant="outline" className="text-[10px]">Sugestão #{i + 1}</Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge variant="outline" className="text-[10px]">Sugestão #{i + 1}</Badge>
+                        {s.style_label && <Badge className="text-[10px] bg-[#E97524] hover:bg-[#E97524] text-white">{s.style_label}</Badge>}
+                      </div>
                     </div>
                     <div className="text-xs"><strong>Assunto:</strong> {s.subject}</div>
                     {s.rationale && <p className="text-xs text-muted-foreground italic">"{s.rationale}"</p>}
+                    {!!s.writing_tips?.length && (
+                      <div className="text-xs bg-muted/40 rounded p-2 space-y-0.5">
+                        <div className="font-medium">Dicas de escrita da IA:</div>
+                        <ul className="list-disc pl-4">
+                          {s.writing_tips.map((t, k) => <li key={k}>{t}</li>)}
+                        </ul>
+                      </div>
+                    )}
                     {invalid && (
                       <div className="text-xs text-destructive flex items-start gap-1">
                         <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
