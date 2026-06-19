@@ -103,14 +103,16 @@ describe("SpamWarningModal — login/dismiss integration", () => {
     });
   });
 
-  it("respeita dispensa prévia: indica que não será mais exibido", async () => {
+  it("respeita dispensa prévia: não abre o modal novamente", async () => {
     state.dismissedAt = new Date().toISOString();
     state.increment = { should_show: false, view_count: 3, max_views: 3 };
     render(<SpamWarningModal />);
     await waitFor(() => {
-      const ind = screen.getByTestId("alert-limit-indicator");
-      expect(ind).toHaveTextContent(/dispensou este aviso/i);
+      expect(state.incrementCalls).toBe(1);
     });
+    expect(
+      screen.queryByText(/ATENÇÃO: VERIFIQUE SEU LIXO ELETRÔNICO/i)
+    ).not.toBeInTheDocument();
   });
 
   it("não exibe o modal quando should_show=false (limite ou dispensa no servidor)", async () => {
