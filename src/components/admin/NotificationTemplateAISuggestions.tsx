@@ -193,11 +193,22 @@ export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, cu
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2">
               <Switch checked={withAnimations} onCheckedChange={setWithAnimations} id="anim" />
-              <Label htmlFor="anim" className="text-sm">Permitir animações (CSS keyframes inline)</Label>
+              <Label htmlFor="anim" className="text-sm">Animações profissionais (CSS inline)</Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="count" className="text-sm">Modelos:</Label>
+              <select
+                id="count"
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value))}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
             </div>
             <Button onClick={generate} disabled={loading || (mode === "new" && !prompt.trim())}>
               {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              Gerar sugestões
+              Gerar sugestões (paleta FACOM)
             </Button>
           </div>
 
