@@ -295,11 +295,13 @@ export default function AlertasSistemaPage() {
         title,
         description: editor.description.trim() || null,
         link: editor.link.trim() || null,
+        video_url: editor.video_url.trim() || null,
         enabled: editor.enabled,
         show_on_login: editor.show_on_login,
         max_views: Math.max(1, Number(editor.max_views) || 1),
         display_seconds: Math.max(1, Number(editor.display_seconds) || 1),
       };
+
       if (editor.mode === "create") {
         const { error } = await (supabase as any).from("system_alerts").insert(payload);
         if (error) throw error;
