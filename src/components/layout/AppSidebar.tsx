@@ -35,6 +35,9 @@ import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions } from "@/hooks/use-menu-permissions";
 import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
+import { prefetchRoute } from "@/lib/route-preload";
+
+const handlePrefetch = (path: string) => () => prefetchRoute(path);
 
 const MENU_ITEMS = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
