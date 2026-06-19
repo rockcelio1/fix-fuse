@@ -257,7 +257,11 @@ export function HelpAssistant() {
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               >
                 {/* Left Eye */}
-                <div className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden">
+                <motion.div
+                  className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
+                  animate={{ scaleY: blink ? 0.05 : 1 }}
+                  transition={{ duration: 0.12, ease: "easeInOut" }}
+                >
                   <motion.div
                     className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
                     style={{ top: "25%", left: "25%" }}
@@ -266,9 +270,13 @@ export function HelpAssistant() {
                   >
                     <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
                   </motion.div>
-                </div>
+                </motion.div>
                 {/* Right Eye */}
-                <div className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden">
+                <motion.div
+                  className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
+                  animate={{ scaleY: blink ? 0.05 : 1 }}
+                  transition={{ duration: 0.12, ease: "easeInOut" }}
+                >
                   <motion.div
                     className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
                     style={{ top: "25%", left: "25%" }}
@@ -277,7 +285,7 @@ export function HelpAssistant() {
                   >
                     <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
                   </motion.div>
-                </div>
+                </motion.div>
               </motion.div>
               <span
                 className="text-sm font-black uppercase tracking-tighter"
