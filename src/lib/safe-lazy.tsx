@@ -4,7 +4,7 @@ import { lazy as reactLazy, ComponentType } from 'react';
  * A wrapper around React.lazy that:
  *  - retries failed dynamic imports with backoff
  *  - does NOT cache rejected promises (so ErrorBoundary "Try again" actually retries)
- *  - keeps the shell/sidebar mounted instead of forcing a full reload
+ *  - exposes a `preload()` to warm chunks ahead of navigation
  */
 function isChunkLoadError(error: any) {
   const msg = error?.message || '';
@@ -19,7 +19,13 @@ function isChunkLoadError(error: any) {
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function safeLazy<T extends ComponentType<any>>(importFn: () => Promise<{ default: T }>) {
+export type LazyWithPreload<T extends ComponentType<any>> = React.LazyExoticComponent<T> & {
+  preload: () => Promise<{ default: T }>;
+};
+
+export function safeLazy<T extends ComponentType<any>>(
+  importFn: () => Promise<{ default: T }>,
+): LazyWithPreload<T> {
   let cached: Promise<{ default: T }> | null = null;
 
   const load = async (): Promise<{ default: T }> => {
@@ -38,14 +44,17 @@ export function safeLazy<T extends ComponentType<any>>(importFn: () => Promise<{
     throw lastError;
   };
 
-  return reactLazy(() => {
+  const getPromise = () => {
     if (!cached) {
       cached = load().catch((err) => {
-        // Clear cache so the next render attempts the import again
         cached = null;
         throw err;
       });
     }
     return cached;
-  });
+  };
+
+  const Component = reactLazy(getPromise) as LazyWithPreload<T>;
+  Component.preload = getPromise;
+  return Component;
 }
