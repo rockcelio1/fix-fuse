@@ -95,6 +95,24 @@ export function SpamWarningModal() {
     return () => window.clearTimeout(timer);
   }, [open]);
 
+  // Após atingir o limite (3x), dispensa automaticamente o aviso para o usuário
+  useEffect(() => {
+    if (!user?.id || !limitReached || dismissed) return;
+    (async () => {
+      try {
+        await (supabase.rpc as any)("dismiss_user_alert", { p_alert_key: ALERT_KEY });
+      } catch {
+        try {
+          localStorage.setItem(localKey(user.id), String(MAX_VIEWS));
+        } catch {
+          /* noop */
+        }
+      }
+      setDismissed(true);
+    })();
+  }, [limitReached, dismissed, user?.id]);
+
+
   if (!user?.id) return null;
 
   return (
