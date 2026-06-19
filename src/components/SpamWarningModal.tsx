@@ -17,10 +17,20 @@ function localKey(userId: string) {
   return `email_spam_warning_view_count:${userId}`;
 }
 
+interface ActiveLoginAlert {
+  alert_key: string;
+  title: string;
+  view_count: number;
+  max_views: number;
+}
+
 export function SpamWarningModal() {
   const { user } = useCurrentUser();
   const [open, setOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
+  const [status, setStatus] = useState<{ view_count: number; max_views: number } | null>(null);
+  const [activeAlerts, setActiveAlerts] = useState<ActiveLoginAlert[]>([]);
+  const [search, setSearch] = useState("");
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -29,13 +39,19 @@ export function SpamWarningModal() {
 
     (async () => {
       try {
+        const { data: list } = await (supabase.rpc as any)("list_active_login_alerts");
+        if (!cancelled && Array.isArray(list)) setActiveAlerts(list as ActiveLoginAlert[]);
+
         const { data, error } = await (supabase.rpc as any)(
           "increment_user_alert_view",
           { p_alert_key: ALERT_KEY, p_max_views: MAX_VIEWS }
         );
         if (cancelled) return;
         if (error) throw error;
-        const result = data as { should_show?: boolean } | null;
+        const result = data as { should_show?: boolean; view_count?: number; max_views?: number } | null;
+        if (result?.view_count != null && result?.max_views != null) {
+          setStatus({ view_count: result.view_count, max_views: result.max_views });
+        }
         if (result?.should_show) setOpen(true);
       } catch {
         // Fallback local: não quebra a tela se o banco falhar
@@ -43,7 +59,10 @@ export function SpamWarningModal() {
           const count = Number(localStorage.getItem(localKey(user.id)) || "0");
           if (count >= MAX_VIEWS) return;
           localStorage.setItem(localKey(user.id), String(count + 1));
-          if (!cancelled) setOpen(true);
+          if (!cancelled) {
+            setStatus({ view_count: count + 1, max_views: MAX_VIEWS });
+            setOpen(true);
+          }
         } catch {
           if (!cancelled) setOpen(true);
         }
