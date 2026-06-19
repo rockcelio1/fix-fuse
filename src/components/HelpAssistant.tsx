@@ -214,9 +214,6 @@ export function HelpAssistant() {
         clearTimeout(hide);
         clearTimeout(next);
       };
-        clearTimeout(hide);
-        clearTimeout(next);
-      };
     };
     const first = setTimeout(cycle, 2000);
     return () => {
