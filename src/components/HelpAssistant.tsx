@@ -37,28 +37,63 @@ export function HelpAssistant() {
   const [guideOpen, setGuideOpen] = useState(false);
   const navigate = useNavigate();
 
-  // Eyes that follow the mouse
+  // Eyes that follow the mouse + expressions
   const iconRef = useRef<HTMLDivElement>(null);
+  type Expression = "neutral" | "happy" | "surprised" | "crosseyed" | "down" | "wink";
   const [eyeAngle, setEyeAngle] = useState<{ lx: number; ly: number; rx: number; ry: number }>({
     lx: 0, ly: 0, rx: 0, ry: 0,
   });
+  const [browTilt, setBrowTilt] = useState<{ l: number; r: number; y: number }>({ l: 0, r: 0, y: 0 });
+  const [expression, setExpression] = useState<Expression>("happy");
+
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
       const el = iconRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const compute = (cx: number, cy: number) => {
-        const dx = e.clientX - cx;
-        const dy = e.clientY - cy;
-        const dist = Math.min(3, Math.hypot(dx, dy) / 20);
-        const angle = Math.atan2(dy, dx);
-        return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist };
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      const insideX = e.clientX >= rect.left && e.clientX <= rect.right;
+      const below = e.clientY > rect.bottom - rect.height * 0.1;
+      const middle = dist < rect.width * 0.55 && insideX;
+
+      const compute = (ox: number) => {
+        const ex = rect.left + rect.width * ox;
+        const ey = rect.top + rect.height * 0.45;
+        const ddx = e.clientX - ex;
+        const ddy = e.clientY - ey;
+        const d = Math.min(3, Math.hypot(ddx, ddy) / 20);
+        const ang = Math.atan2(ddy, ddx);
+        return { x: Math.cos(ang) * d, y: Math.sin(ang) * d };
       };
-      const leftCenter = { x: rect.left + rect.width * 0.38, y: rect.top + rect.height * 0.45 };
-      const rightCenter = { x: rect.left + rect.width * 0.62, y: rect.top + rect.height * 0.45 };
-      const l = compute(leftCenter.x, leftCenter.y);
-      const r = compute(rightCenter.x, rightCenter.y);
-      setEyeAngle({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
+
+      if (middle) {
+        // Zarolho: olhos cruzam para o centro
+        setEyeAngle({ lx: 2.5, ly: 0, rx: -2.5, ry: 0 });
+        setBrowTilt({ l: -8, r: 8, y: 1 });
+        setExpression("crosseyed");
+      } else if (below) {
+        // Olhar para baixo
+        setEyeAngle({ lx: 0, ly: 3, rx: 0, ry: 3 });
+        setBrowTilt({ l: 4, r: -4, y: 2 });
+        setExpression("down");
+      } else {
+        const l = compute(0.38);
+        const r = compute(0.62);
+        setEyeAngle({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
+        // Surpresa quando o mouse está bem perto; senão feliz
+        if (dist < rect.width) {
+          setBrowTilt({ l: -6, r: -6, y: -3 });
+          setExpression("surprised");
+        } else {
+          setBrowTilt({ l: 0, r: 0, y: 0 });
+          setExpression("happy");
+        }
+      }
     };
     window.addEventListener("mousemove", onMouse);
     return () => window.removeEventListener("mousemove", onMouse);
@@ -86,6 +121,40 @@ export function HelpAssistant() {
     };
     schedule();
     return () => clearTimeout(timer);
+  }, []);
+
+  // Balão de dicas animadas que rotacionam
+  const tips = [
+    "Olá! Precisa de ajuda? 👋",
+    "Clique em mim para abrir a Central de Ajuda 💡",
+    "Posso te guiar pelo sistema 🤖",
+    "Dica: arraste-me para qualquer canto da tela 🪄",
+    "Pesquise dúvidas na base de conhecimento 🔎",
+    "Confira o tutorial animado 🎬",
+  ];
+  const [tipIndex, setTipIndex] = useState(0);
+  const [showTip, setShowTip] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    const cycle = () => {
+      if (!mounted) return;
+      setShowTip(true);
+      const hide = setTimeout(() => setShowTip(false), 4500);
+      const next = setTimeout(() => {
+        setTipIndex((i) => (i + 1) % tips.length);
+        cycle();
+      }, 9000);
+      return () => {
+        clearTimeout(hide);
+        clearTimeout(next);
+      };
+    };
+    const first = setTimeout(cycle, 2000);
+    return () => {
+      mounted = false;
+      clearTimeout(first);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openGuide = (t: GuideTopic) => {
