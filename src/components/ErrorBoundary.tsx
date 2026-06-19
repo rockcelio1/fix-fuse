@@ -72,9 +72,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 onClick={() => {
                   this.setState({ hasError: false, error: null });
                 }} 
+                aria-label="Tentar carregar novamente"
+                data-testid="error-boundary-retry"
                 className="w-full h-12 font-bold flex items-center justify-center gap-2 btn-3d-ai"
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Tentar novamente
               </Button>
 
