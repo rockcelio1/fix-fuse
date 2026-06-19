@@ -13,7 +13,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye } from "lucide-react";
+import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye, Pencil, ExternalLink, History, AlertTriangle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { findUnknownVariables, validateHtml } from "@/lib/notification-template-render";
 
 interface Template {
   id: string;
