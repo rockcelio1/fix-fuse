@@ -95,7 +95,12 @@ const ticketSchema = z.object({
     .refine((v) => isValidDDD(v), "DDD inválido para o Brasil"),
   phone: z
     .string()
-    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx"),
+    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx")
+    .refine((v) => {
+      const digits = v.replace(/\D/g, "");
+      // celular começa com 9; fixo 8 dígitos não permitido aqui (mantém 9 dígitos)
+      return digits.length === 9 && digits[0] === "9";
+    }, "Número de celular inválido (deve começar com 9 e ter 9 dígitos)"),
 
 
   patrimony: z
@@ -105,18 +110,37 @@ const ticketSchema = z.object({
       "São necessários 6 algarismos do número do patrimônio, incluindo os zeros",
     ),
   location_unit: z.enum(["vale", "sede"], { required_error: "Selecione onde você está alocado: Vale ou Sede" }),
+  contract_name: z.string().trim().optional(),
 }).superRefine((data, ctx) => {
-  // Quando a unidade for "Vale", o usuário deve escolher CANTEIRO ou CONTRATO VALE.
+  // Quando a unidade for "Vale", o usuário deve escolher CANTEIRO CENTRAL ou CONTRATO VALE.
   if (data.location_unit === "vale") {
-    if (!data.location || !["CANTEIRO", "CONTRATO VALE"].includes(data.location)) {
+    if (!data.location || !["CANTEIRO CENTRAL", "CONTRATO VALE"].includes(data.location)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["location"],
-        message: "Selecione CANTEIRO ou CONTRATO VALE",
+        message: "Selecione CANTEIRO CENTRAL ou CONTRATO VALE",
       });
+    }
+    if (data.location === "CONTRATO VALE") {
+      const name = (data.contract_name || "").trim();
+      if (name.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contract_name"],
+          message: "Informe o nome do contrato (mínimo 2 caracteres)",
+        });
+      }
     }
   }
 });
+
+// Normaliza telefone removendo qualquer caractere não numérico.
+// Retorna apenas os dígitos concatenados (DDD + número), ex.: "27999220732".
+export function normalizePhoneDigits(ddd: string | null | undefined, local: string | null | undefined): string {
+  const d = (ddd || "").replace(/\D/g, "");
+  const l = (local || "").replace(/\D/g, "");
+  return `${d}${l}`;
+}
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
 
@@ -317,7 +341,7 @@ export default function NewTicketPage() {
     const payload = {
       full_name: v.full_name,
       job_title: v.job_title,
-      phone: v.phone ? `(${v.ddd || "27"}) ${v.phone}` : null,
+      phone: v.phone ? normalizePhoneDigits(v.ddd || "27", v.phone) : null,
       patrimony: v.patrimony,
       location_unit: v.location_unit,
     };
@@ -374,6 +398,7 @@ export default function NewTicketPage() {
 
       patrimony: "",
       location_unit: undefined as any,
+      contract_name: "",
     },
   });
 
@@ -836,8 +861,12 @@ export default function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      const phoneFull = `(${values.ddd || "27"}) ${values.phone}`;
-      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
+      const phoneFull = normalizePhoneDigits(values.ddd || "27", values.phone);
+      const contractLine =
+        values.location === "CONTRATO VALE" && values.contract_name
+          ? `\nNOME DO CONTRATO: ${values.contract_name.trim()}`
+          : "";
+      const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}${contractLine}`;
 
       // Garante um client_request_id para esta tentativa de submissão
       if (!clientRequestIdRef.current) {
@@ -1400,9 +1429,12 @@ export default function NewTicketPage() {
             <div className="space-y-2 text-sm bg-muted/40 rounded-md p-3 max-h-64 overflow-auto">
               <p><b>Título:</b> {pendingValues.title}</p>
               <p><b>Solicitante:</b> {pendingValues.full_name} — {pendingValues.job_title}</p>
-              <p><b>Telefone:</b> ({pendingValues.ddd || "27"}) {pendingValues.phone}</p>
+              <p><b>Telefone:</b> {pendingValues.ddd || "27"} {pendingValues.phone}</p>
               <p><b>Patrimônio:</b> {pendingValues.patrimony}</p>
               <p><b>Unidade:</b> {pendingValues.location_unit === "vale" ? "Vale" : "Sede"}</p>
+              {pendingValues.location && (
+                <p><b>Localização:</b> {pendingValues.location}{pendingValues.location === "CONTRATO VALE" && pendingValues.contract_name ? ` — ${pendingValues.contract_name}` : ""}</p>
+              )}
               <p><b>Urgência:</b> {pendingValues.urgency} | <b>Impacto:</b> {pendingValues.impact}</p>
               <p className="whitespace-pre-wrap"><b>Descrição:</b> {pendingValues.problem_description}</p>
               {attachments.length > 0 && (
@@ -2366,7 +2398,7 @@ export default function NewTicketPage() {
                       }}
                     />
                   </Card>
-                  <Card className="glass-card p-6">
+                  <Card className="glass-card p-6 space-y-4">
                     <FormField
                       control={form.control}
                       name="location"
@@ -2376,7 +2408,7 @@ export default function NewTicketPage() {
                           <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               {isVale
-                                ? "Localização (CANTEIRO ou CONTRATO VALE)"
+                                ? "Localização (CANTEIRO CENTRAL ou CONTRATO VALE)"
                                 : "Localização (sala / setor)"}
                               <span className="text-destructive ml-1">*</span>
                             </FormLabel>
@@ -2384,15 +2416,20 @@ export default function NewTicketPage() {
                               {isVale ? (
                                 <Select
                                   value={field.value || ""}
-                                  onValueChange={field.onChange}
+                                  onValueChange={(v) => {
+                                    field.onChange(v);
+                                    if (v !== "CONTRATO VALE") {
+                                      form.setValue("contract_name", "", { shouldValidate: true });
+                                    }
+                                  }}
                                 >
                                   <SelectTrigger
                                     className={cn(fieldState.invalid && errorRing)}
                                   >
-                                    <SelectValue placeholder="Selecione CANTEIRO ou CONTRATO VALE" />
+                                    <SelectValue placeholder="Selecione CANTEIRO CENTRAL ou CONTRATO VALE" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="CANTEIRO">CANTEIRO</SelectItem>
+                                    <SelectItem value="CANTEIRO CENTRAL">CANTEIRO CENTRAL</SelectItem>
                                     <SelectItem value="CONTRATO VALE">CONTRATO VALE</SelectItem>
                                   </SelectContent>
                                 </Select>
@@ -2411,6 +2448,31 @@ export default function NewTicketPage() {
                       }}
                     />
 
+                    {form.watch("location_unit") === "vale" &&
+                      form.watch("location") === "CONTRATO VALE" && (
+                        <FormField
+                          control={form.control}
+                          name="contract_name"
+                          render={({ field, fieldState }) => (
+                            <FormItem className="relative">
+                              <FormLabel className="text-xs font-bold uppercase opacity-70">
+                                Nome do Contrato <span className="text-destructive">*</span>
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  value={field.value || ""}
+                                  placeholder="Ex: Contrato Manutenção Mina XYZ"
+                                  className={cn(fieldState.invalid && errorRing)}
+                                  aria-invalid={fieldState.invalid}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                              <ErrorArrow show={fieldState.invalid} />
+                            </FormItem>
+                          )}
+                        />
+                      )}
                   </Card>
                 </div>
 
