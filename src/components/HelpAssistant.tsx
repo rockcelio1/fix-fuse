@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import { HelpTutorial } from "./HelpTutorial";
+import { HelpAIGuide, type GuideTopic } from "./HelpAIGuide";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -32,7 +33,42 @@ export function HelpAssistant() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+  const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const navigate = useNavigate();
+
+  // Eyes that follow the mouse
+  const iconRef = useRef<HTMLDivElement>(null);
+  const [eyeAngle, setEyeAngle] = useState<{ lx: number; ly: number; rx: number; ry: number }>({
+    lx: 0, ly: 0, rx: 0, ry: 0,
+  });
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => {
+      const el = iconRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const compute = (cx: number, cy: number) => {
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.min(3, Math.hypot(dx, dy) / 20);
+        const angle = Math.atan2(dy, dx);
+        return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist };
+      };
+      const leftCenter = { x: rect.left + rect.width * 0.38, y: rect.top + rect.height * 0.45 };
+      const rightCenter = { x: rect.left + rect.width * 0.62, y: rect.top + rect.height * 0.45 };
+      const l = compute(leftCenter.x, leftCenter.y);
+      const r = compute(rightCenter.x, rightCenter.y);
+      setEyeAngle({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
+    };
+    window.addEventListener("mousemove", onMouse);
+    return () => window.removeEventListener("mousemove", onMouse);
+  }, []);
+
+  const openGuide = (t: GuideTopic) => {
+    setGuideTopic(t);
+    setGuideOpen(true);
+    setIsOpen(false);
+  };
 
   // Drag state
   const [position, setPosition] = useState<{ x: number; y: number }>(() => {
@@ -111,20 +147,20 @@ export function HelpAssistant() {
   }, [searchQuery]);
 
   const menuItems = [
-    { id: "start", title: "Comece por aqui", icon: BookOpen, color: "text-blue-500",
-      action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
-    { id: "opening", title: "Como abrir um chamado", icon: PlayCircle, color: "text-green-500",
-      action: () => { navigate({ to: "/tickets/new" }); setIsOpen(false); } },
+    { id: "start", title: "Comece por aqui (Guia IA)", icon: BookOpen, color: "text-blue-500",
+      action: () => openGuide("start") },
+    { id: "opening", title: "Como abrir um chamado (Guia IA)", icon: PlayCircle, color: "text-green-500",
+      action: () => openGuide("opening") },
     { id: "tracking", title: "Como acompanhar meus chamados", icon: MessageSquare, color: "text-orange-500",
-      action: () => { navigate({ to: "/tickets" }); setIsOpen(false); } },
+      action: () => openGuide("tracking") },
     { id: "ia", title: "Como usar o atendimento com IA", icon: Bot, color: "text-purple-500",
-      action: () => { navigate({ to: "/tickets/new" }); setIsOpen(false); } },
+      action: () => openGuide("ia") },
     { id: "kb", title: "Como consultar a base de conhecimento", icon: Search, color: "text-pink-500",
-      action: () => { navigate({ to: "/knowledge" }); setIsOpen(false); } },
-    { id: "tutorial", title: "Tutorial Animado", icon: PlayCircle, color: "text-primary",
+      action: () => openGuide("kb") },
+    { id: "tutorial", title: "Tutorial Animado (Tour)", icon: PlayCircle, color: "text-primary",
       action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
-    { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500",
-      action: () => { navigate({ to: "/knowledge" }); setIsOpen(false); } },
+    { id: "manual", title: "Manual Completo (Gerado por IA)", icon: Book, color: "text-indigo-500",
+      action: () => openGuide("manual") },
   ];
 
   return (
@@ -137,10 +173,12 @@ export function HelpAssistant() {
       }}
     >
       <HelpTutorial open={isTutorialOpen} onOpenChange={setIsTutorialOpen} />
+      <HelpAIGuide topic={guideTopic} open={guideOpen} onOpenChange={setGuideOpen} />
       
       <Popover open={isOpen} onOpenChange={(v) => { if (!dragRef.current.moved) setIsOpen(v); }}>
         <PopoverTrigger asChild>
           <div
+            ref={iconRef}
             className="relative cursor-grab active:cursor-grabbing"
             onMouseDown={handlePointerDown}
             onTouchStart={handlePointerDown}
@@ -189,13 +227,35 @@ export function HelpAssistant() {
               title="Falar com Assistente Virtual (arraste para mover)"
             >
               <motion.div
+                className="flex items-center gap-2"
                 animate={{ y: [0, -3, 0] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               >
-                <Bot className="h-8 w-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]" />
+                {/* Left Eye */}
+                <div className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden">
+                  <motion.div
+                    className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                    style={{ top: "25%", left: "25%" }}
+                    animate={{ x: eyeAngle.lx, y: eyeAngle.ly }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  >
+                    <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                  </motion.div>
+                </div>
+                {/* Right Eye */}
+                <div className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden">
+                  <motion.div
+                    className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                    style={{ top: "25%", left: "25%" }}
+                    animate={{ x: eyeAngle.rx, y: eyeAngle.ry }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  >
+                    <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                  </motion.div>
+                </div>
               </motion.div>
               <span
-                className="text-lg font-black uppercase tracking-tighter"
+                className="text-sm font-black uppercase tracking-tighter"
                 style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6), 0 0 8px rgba(125,211,252,0.7)" }}
               >
                 IA
