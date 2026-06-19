@@ -562,6 +562,11 @@ export default function AlertasSistemaPage() {
                 <Button variant="outline" size="sm" onClick={() => openEdit(a)}>
                   Editar
                 </Button>
+                <Button variant="outline" size="sm" onClick={() => setPreviewAlert(a)}>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Visualizar
+                </Button>
+
                 <Button
                   variant="outline"
                   size="sm"
