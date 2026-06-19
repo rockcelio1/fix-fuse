@@ -364,7 +364,7 @@ export default function NewTicketPage() {
     defaultValues: {
       title: "",
       problem_description: "",
-      urgency: "media",
+      urgency: "baixa",
       impact: "medio",
       location: "",
       full_name: "",
