@@ -33,7 +33,42 @@ export function HelpAssistant() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+  const [guideTopic, setGuideTopic] = useState<GuideTopic | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const navigate = useNavigate();
+
+  // Eyes that follow the mouse
+  const iconRef = useRef<HTMLDivElement>(null);
+  const [eyeAngle, setEyeAngle] = useState<{ lx: number; ly: number; rx: number; ry: number }>({
+    lx: 0, ly: 0, rx: 0, ry: 0,
+  });
+  useEffect(() => {
+    const onMouse = (e: MouseEvent) => {
+      const el = iconRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const compute = (cx: number, cy: number) => {
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.min(3, Math.hypot(dx, dy) / 20);
+        const angle = Math.atan2(dy, dx);
+        return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist };
+      };
+      const leftCenter = { x: rect.left + rect.width * 0.38, y: rect.top + rect.height * 0.45 };
+      const rightCenter = { x: rect.left + rect.width * 0.62, y: rect.top + rect.height * 0.45 };
+      const l = compute(leftCenter.x, leftCenter.y);
+      const r = compute(rightCenter.x, rightCenter.y);
+      setEyeAngle({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
+    };
+    window.addEventListener("mousemove", onMouse);
+    return () => window.removeEventListener("mousemove", onMouse);
+  }, []);
+
+  const openGuide = (t: GuideTopic) => {
+    setGuideTopic(t);
+    setGuideOpen(true);
+    setIsOpen(false);
+  };
 
   // Drag state
   const [position, setPosition] = useState<{ x: number; y: number }>(() => {
