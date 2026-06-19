@@ -606,11 +606,45 @@ export default function NewTicketPage() {
   // Respeita escolha manual do usuário e tem fallback total (não bloqueia o formulário).
   const watchedTitle = form.watch("title") || "";
   const watchedProblem = form.watch("problem_description") || "";
+
+  // Autosave em tempo real (cada keystroke) para não perder texto em
+  // refresh / crash / atualização do sistema. Restaura no mount.
+  useLiveAutosave("new_ticket.title", watchedTitle, (v) =>
+    form.setValue("title", v, { shouldDirty: true }),
+  );
+  useLiveAutosave("new_ticket.problem_description", watchedProblem, (v) =>
+    form.setValue("problem_description", v, { shouldDirty: true }),
+  );
+
   const aiCategory = useAiCategorySuggestion({
     title: watchedTitle,
     description: watchedProblem,
     enabled: showForm,
   });
+
+  // Estado padronizado de feedback (verde/laranja + ícone) para categoria e subcategoria
+  const watchedCategory = form.watch("category_id");
+  const watchedSubcategory = form.watch("subcategory_id");
+  const categoryFeedback: FieldFeedbackState =
+    aiCategory.status === "loading"
+      ? "loading"
+      : aiCategory.status === "success" &&
+        !!aiCategory.suggestion?.category_id &&
+        !!watchedCategory
+      ? watchedCategory === aiCategory.suggestion.category_id
+        ? "match"
+        : "mismatch"
+      : "idle";
+  const subcategoryFeedback: FieldFeedbackState =
+    aiCategory.status === "loading"
+      ? "loading"
+      : aiCategory.status === "success" &&
+        !!aiCategory.suggestion?.subcategory_id &&
+        !!watchedSubcategory
+      ? watchedSubcategory === aiCategory.suggestion.subcategory_id
+        ? "match"
+        : "mismatch"
+      : "idle";
 
   useEffect(() => {
     const s = aiCategory.suggestion;
