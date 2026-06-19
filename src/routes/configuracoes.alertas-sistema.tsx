@@ -991,7 +991,7 @@ export default function AlertasSistemaPage() {
 
       {/* Pré-visualização: como o alerta aparecerá ao usuário no login */}
       <Dialog open={!!previewAlert} onOpenChange={(o) => !o && setPreviewAlert(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg alert-flash-glow">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
               <AlertTriangle className="h-5 w-5 text-amber-500" aria-hidden="true" />
@@ -1006,7 +1006,8 @@ export default function AlertasSistemaPage() {
 
           <div className="text-xs rounded-md border px-2 py-1 text-muted-foreground">
             Exibição 1 de {previewAlert?.max_views ?? 1}. Restam{" "}
-            {Math.max(0, (previewAlert?.max_views ?? 1) - 1)} exibição(ões).
+            {Math.max(0, (previewAlert?.max_views ?? 1) - 1)} exibição(ões). Após{" "}
+            {previewAlert?.max_views ?? 3}× o aviso será dispensado automaticamente.
           </div>
 
           {previewAlert?.link && (
@@ -1014,24 +1015,35 @@ export default function AlertasSistemaPage() {
               <Button asChild size="lg" className="w-full font-semibold">
                 <a href={previewAlert.link} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="mr-2 h-4 w-4" />
-                  Abrir link
+                  Abrir link do aviso
                 </a>
               </Button>
             </div>
           )}
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <Button variant="ghost" size="sm">Não mostrar novamente</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                toast.info("Pré-visualização: o usuário não veria mais este aviso.");
+                setPreviewAlert(null);
+              }}
+            >
+              Não mostrar novamente
+            </Button>
             <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setPreviewAlert(null)}>
               Entendi
             </Button>
           </div>
 
           <p className="text-[11px] text-muted-foreground pt-1 border-t mt-2">
-            Pré-visualização — fecha automaticamente em {previewAlert?.display_seconds ?? 10}s no login real.
+            Pré-visualização — fecha automaticamente em {previewAlert?.display_seconds ?? 10}s no login real,
+            com brilho de destaque enquanto estiver visível.
           </p>
         </DialogContent>
       </Dialog>
+
     </div>
   );
 }

@@ -722,3 +722,15 @@ h3 { font-size: clamp(1.05rem, 0.95rem + 0.6vw, 1.375rem); line-height: 1.25; }
     background-color: hsl(var(--muted-foreground) / 0.35);
   }
 }
+
+@keyframes alert-flash-glow {
+  0%, 100% {
+    box-shadow: 0 0 18px 2px rgba(245, 158, 11, 0.35), 0 0 0 2px rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 40px 8px rgba(245, 158, 11, 0.85), 0 0 0 3px rgba(245, 158, 11, 0.9);
+  }
+}
+.alert-flash-glow {
+  animation: alert-flash-glow 1.2s ease-in-out infinite;
+}
