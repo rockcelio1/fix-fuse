@@ -33,6 +33,12 @@ export const Signature = () => (
       Este é um e-mail automático. Não responda diretamente esta mensagem.<br />
       Para acompanhar sua solicitação, acesse o sistema Chamados FACOM.
     </Text>
+
+    <Section style={credit}>
+      <Text style={creditText}>
+        Sistema Desenvolvido por Celio (27) 99922-0732
+      </Text>
+    </Section>
   </>
 )
 
@@ -44,5 +50,24 @@ const linksSection = { marginTop: '8px' }
 const linkText = { fontSize: '14px', color: '#111827', margin: '0' }
 const link = { color: '#2563eb', textDecoration: 'underline' }
 const automatico = { fontSize: '12px', color: '#6b7280', marginTop: '16px', lineHeight: '1.4' }
+const credit = {
+  marginTop: '20px',
+  textAlign: 'center' as const,
+}
+const creditText = {
+  display: 'inline-block',
+  fontSize: '13px',
+  fontWeight: 700 as const,
+  padding: '8px 18px',
+  borderRadius: '999px',
+  border: '2px solid #E97524',
+  background: 'linear-gradient(90deg,#E97524 0%,#F5A623 50%,#3b82f6 100%)',
+  WebkitBackgroundClip: 'text' as const,
+  backgroundClip: 'text' as const,
+  WebkitTextFillColor: 'transparent' as const,
+  color: '#E97524',
+  margin: '0 auto',
+  letterSpacing: '0.3px',
+}
 
 export default Signature
