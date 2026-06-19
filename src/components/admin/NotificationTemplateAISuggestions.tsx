@@ -28,6 +28,8 @@ export interface AISuggestion {
   body_html: string;
   variables: string[];
   rationale?: string;
+  writing_tips?: string[];
+  style_label?: string;
 }
 
 interface CurrentTemplate {
