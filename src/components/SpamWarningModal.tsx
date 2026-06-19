@@ -29,9 +29,13 @@ export function SpamWarningModal() {
   const [open, setOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [status, setStatus] = useState<{ view_count: number; max_views: number } | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const [activeAlerts, setActiveAlerts] = useState<ActiveLoginAlert[]>([]);
   const [search, setSearch] = useState("");
   const prefersReducedMotion = useReducedMotion();
+
+  const limitReached = !!status && status.view_count >= status.max_views;
+  const wontShowAgain = dismissed || limitReached;
 
   useEffect(() => {
     if (!user?.id) return;
@@ -41,6 +45,18 @@ export function SpamWarningModal() {
       try {
         const { data: list } = await (supabase.rpc as any)("list_active_login_alerts");
         if (!cancelled && Array.isArray(list)) setActiveAlerts(list as ActiveLoginAlert[]);
+
+        try {
+          const { data: viewRow } = await (supabase as any)
+            .from("user_alert_views")
+            .select("dismissed_at")
+            .eq("user_id", user.id)
+            .eq("alert_key", ALERT_KEY)
+            .maybeSingle();
+          if (!cancelled && viewRow?.dismissed_at) setDismissed(true);
+        } catch {
+          /* noop */
+        }
 
         const { data, error } = await (supabase.rpc as any)(
           "increment_user_alert_view",
@@ -54,7 +70,6 @@ export function SpamWarningModal() {
         }
         if (result?.should_show) setOpen(true);
       } catch {
-        // Fallback local: não quebra a tela se o banco falhar
         try {
           const count = Number(localStorage.getItem(localKey(user.id)) || "0");
           if (count >= MAX_VIEWS) return;
@@ -127,17 +142,30 @@ export function SpamWarningModal() {
             </div>
           )}
 
-          {status && (
-            <p
-              className="text-xs text-muted-foreground"
+          {(status || wontShowAgain) && (
+            <div
               role="status"
               aria-live="polite"
+              data-testid="alert-limit-indicator"
+              className={`text-xs rounded-md border px-2 py-1 ${
+                wontShowAgain
+                  ? "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+                  : "text-muted-foreground border-transparent"
+              }`}
             >
-              Exibição {status.view_count} de {status.max_views}.{" "}
-              {status.view_count >= status.max_views
-                ? "Este aviso não será mais exibido automaticamente."
-                : `Restam ${status.max_views - status.view_count} exibição(ões).`}
-            </p>
+              {status && (
+                <span>
+                  Exibição {status.view_count} de {status.max_views}.{" "}
+                </span>
+              )}
+              {dismissed
+                ? "Você dispensou este aviso — ele não será mais exibido."
+                : limitReached
+                ? "Limite de exibições atingido — este aviso não será mais exibido automaticamente."
+                : status
+                ? `Restam ${status.max_views - status.view_count} exibição(ões).`
+                : null}
+            </div>
           )}
 
 
@@ -197,6 +225,7 @@ export function SpamWarningModal() {
             <Button
               variant="ghost"
               size="sm"
+              data-testid="dismiss-alert-btn"
               onClick={async () => {
                 try {
                   await (supabase.rpc as any)("dismiss_user_alert", {
@@ -209,6 +238,7 @@ export function SpamWarningModal() {
                     /* noop */
                   }
                 }
+                setDismissed(true);
                 setOpen(false);
               }}
             >
