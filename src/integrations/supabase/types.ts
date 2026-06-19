@@ -2118,6 +2118,89 @@ export type Database = {
           },
         ]
       }
+      notification_send_jobs: {
+        Row: {
+          context: string | null
+          created_at: string
+          created_by: string | null
+          email_log_id: string | null
+          error_message: string | null
+          finished_at: string | null
+          html: string | null
+          id: string
+          kind: string
+          metadata: Json
+          recipient_email: string
+          rendered_variables: Json
+          retry_count: number
+          retry_of: string | null
+          scenario_id: string | null
+          started_at: string | null
+          status: string
+          subject: string | null
+          template_event_key: string | null
+          template_id: string | null
+          template_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          created_by?: string | null
+          email_log_id?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          html?: string | null
+          id?: string
+          kind: string
+          metadata?: Json
+          recipient_email: string
+          rendered_variables?: Json
+          retry_count?: number
+          retry_of?: string | null
+          scenario_id?: string | null
+          started_at?: string | null
+          status?: string
+          subject?: string | null
+          template_event_key?: string | null
+          template_id?: string | null
+          template_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          created_by?: string | null
+          email_log_id?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          html?: string | null
+          id?: string
+          kind?: string
+          metadata?: Json
+          recipient_email?: string
+          rendered_variables?: Json
+          retry_count?: number
+          retry_of?: string | null
+          scenario_id?: string | null
+          started_at?: string | null
+          status?: string
+          subject?: string | null
+          template_event_key?: string | null
+          template_id?: string | null
+          template_name?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_send_jobs_retry_of_fkey"
+            columns: ["retry_of"]
+            isOneToOne: false
+            referencedRelation: "notification_send_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_template_audit_logs: {
         Row: {
           action: string
