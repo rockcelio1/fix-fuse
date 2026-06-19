@@ -50,7 +50,9 @@ import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
 import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
 import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { useAttachmentsAutosave } from "@/hooks/use-attachments-autosave";
 import { DraftStatusBadge } from "@/components/ui/draft-status";
+import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
 import {
   getFieldFeedbackClasses,
   FieldFeedbackBadge,
