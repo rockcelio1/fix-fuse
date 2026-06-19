@@ -79,7 +79,7 @@ const ticketSchema = z.object({
   subcategory_id: z.string({ required_error: "Selecione uma subcategoria" }).min(1, "Selecione uma subcategoria"),
   urgency: z.enum(["baixa", "media", "alta", "critica"], { required_error: "Selecione a urgência" }),
   impact: z.enum(["baixo", "medio", "alto"], { required_error: "Selecione o impacto" }),
-  location: z.string().optional(),
+  location: z.string().trim().min(2, "Informe a localização (sala / setor)"),
   full_name: z
     .string()
     .trim()
