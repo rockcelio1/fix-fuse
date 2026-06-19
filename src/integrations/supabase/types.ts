@@ -2593,6 +2593,192 @@ export type Database = {
         }
         Relationships: []
       }
+      sla_audit_logs: {
+        Row: {
+          admin_user_id: string | null
+          ai_confidence: number | null
+          created_at: string
+          event: string
+          id: string
+          metadata: Json | null
+          new_due_at: string | null
+          new_urgency: string | null
+          old_due_at: string | null
+          old_urgency: string | null
+          reason: string | null
+          source: string | null
+          ticket_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          admin_user_id?: string | null
+          ai_confidence?: number | null
+          created_at?: string
+          event: string
+          id?: string
+          metadata?: Json | null
+          new_due_at?: string | null
+          new_urgency?: string | null
+          old_due_at?: string | null
+          old_urgency?: string | null
+          reason?: string | null
+          source?: string | null
+          ticket_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          admin_user_id?: string | null
+          ai_confidence?: number | null
+          created_at?: string
+          event?: string
+          id?: string
+          metadata?: Json | null
+          new_due_at?: string | null
+          new_urgency?: string | null
+          old_due_at?: string | null
+          old_urgency?: string | null
+          reason?: string | null
+          source?: string | null
+          ticket_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      sla_business_hours: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          end_time: string | null
+          id: string
+          is_active: boolean
+          start_time: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          end_time?: string | null
+          id?: string
+          is_active?: boolean
+          start_time?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          end_time?: string | null
+          id?: string
+          is_active?: boolean
+          start_time?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sla_holidays: {
+        Row: {
+          created_at: string
+          description: string | null
+          holiday_date: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          holiday_date: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          holiday_date?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      sla_settings: {
+        Row: {
+          ai_classification_enabled: boolean
+          ai_min_confidence: number
+          allow_user_override_ai: boolean
+          created_at: string
+          high_priority_popup_enabled: boolean
+          id: string
+          near_due_threshold_percent: number
+          notify_requester_on_admin_change: boolean
+          recalculate_on_urgency_change: boolean
+          singleton: boolean
+          updated_at: string
+        }
+        Insert: {
+          ai_classification_enabled?: boolean
+          ai_min_confidence?: number
+          allow_user_override_ai?: boolean
+          created_at?: string
+          high_priority_popup_enabled?: boolean
+          id?: string
+          near_due_threshold_percent?: number
+          notify_requester_on_admin_change?: boolean
+          recalculate_on_urgency_change?: boolean
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          ai_classification_enabled?: boolean
+          ai_min_confidence?: number
+          allow_user_override_ai?: boolean
+          created_at?: string
+          high_priority_popup_enabled?: boolean
+          id?: string
+          near_due_threshold_percent?: number
+          notify_requester_on_admin_change?: boolean
+          recalculate_on_urgency_change?: boolean
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sla_urgency_levels: {
+        Row: {
+          color: string
+          created_at: string
+          description: string | null
+          display_order: number
+          id: string
+          is_active: boolean
+          key: string
+          legend: string | null
+          name: string
+          sla_hours: number
+          updated_at: string
+        }
+        Insert: {
+          color: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          key: string
+          legend?: string | null
+          name: string
+          sla_hours: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          key?: string
+          legend?: string | null
+          name?: string
+          sla_hours?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sso_settings: {
         Row: {
           acs_url: string
@@ -3725,6 +3911,11 @@ export type Database = {
           resolution_due_at: string | null
           resolved_at: string | null
           response_due_at: string | null
+          sla_calculated_using_business_hours: boolean | null
+          sla_due_at: string | null
+          sla_hours: number | null
+          sla_started_at: string | null
+          sla_status: string | null
           solution: string | null
           status: Database["public"]["Enums"]["ticket_status"]
           subcategory_id: string | null
@@ -3735,6 +3926,17 @@ export type Database = {
           tried_solutions: string | null
           updated_at: string
           urgency: Database["public"]["Enums"]["ticket_urgency"]
+          urgency_admin_change_reason: string | null
+          urgency_admin_changed_at: string | null
+          urgency_admin_changed_by: string | null
+          urgency_admin_reviewed: boolean | null
+          urgency_ai_confidence: number | null
+          urgency_ai_reason: string | null
+          urgency_color: string | null
+          urgency_label: string | null
+          urgency_selected_by: string | null
+          urgency_selected_source: string | null
+          urgency_user_confirmed_high_priority: boolean | null
           user_id: string
         }
         Insert: {
@@ -3769,6 +3971,11 @@ export type Database = {
           resolution_due_at?: string | null
           resolved_at?: string | null
           response_due_at?: string | null
+          sla_calculated_using_business_hours?: boolean | null
+          sla_due_at?: string | null
+          sla_hours?: number | null
+          sla_started_at?: string | null
+          sla_status?: string | null
           solution?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subcategory_id?: string | null
@@ -3779,6 +3986,17 @@ export type Database = {
           tried_solutions?: string | null
           updated_at?: string
           urgency?: Database["public"]["Enums"]["ticket_urgency"]
+          urgency_admin_change_reason?: string | null
+          urgency_admin_changed_at?: string | null
+          urgency_admin_changed_by?: string | null
+          urgency_admin_reviewed?: boolean | null
+          urgency_ai_confidence?: number | null
+          urgency_ai_reason?: string | null
+          urgency_color?: string | null
+          urgency_label?: string | null
+          urgency_selected_by?: string | null
+          urgency_selected_source?: string | null
+          urgency_user_confirmed_high_priority?: boolean | null
           user_id: string
         }
         Update: {
@@ -3813,6 +4031,11 @@ export type Database = {
           resolution_due_at?: string | null
           resolved_at?: string | null
           response_due_at?: string | null
+          sla_calculated_using_business_hours?: boolean | null
+          sla_due_at?: string | null
+          sla_hours?: number | null
+          sla_started_at?: string | null
+          sla_status?: string | null
           solution?: string | null
           status?: Database["public"]["Enums"]["ticket_status"]
           subcategory_id?: string | null
@@ -3823,6 +4046,17 @@ export type Database = {
           tried_solutions?: string | null
           updated_at?: string
           urgency?: Database["public"]["Enums"]["ticket_urgency"]
+          urgency_admin_change_reason?: string | null
+          urgency_admin_changed_at?: string | null
+          urgency_admin_changed_by?: string | null
+          urgency_admin_reviewed?: boolean | null
+          urgency_ai_confidence?: number | null
+          urgency_ai_reason?: string | null
+          urgency_color?: string | null
+          urgency_label?: string | null
+          urgency_selected_by?: string | null
+          urgency_selected_source?: string | null
+          urgency_user_confirmed_high_priority?: boolean | null
           user_id?: string
         }
         Relationships: [
