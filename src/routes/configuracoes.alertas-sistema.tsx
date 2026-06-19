@@ -311,50 +311,179 @@ export default function AlertasSistemaPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">
-            Últimas visualizações registradas
-          </CardTitle>
+          <CardTitle className="text-base">Histórico e auditoria</CardTitle>
           <CardDescription>
-            Histórico por usuário (limitado às 500 mais recentes).
+            Filtre por alerta e período. A auditoria registra cada exibição,
+            dispensa ou interação no login.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Usuário (id)</TableHead>
-                <TableHead>Alerta</TableHead>
-                <TableHead className="text-right">Vezes vistas</TableHead>
-                <TableHead>Última visualização</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {views.length === 0 ? (
+        <CardContent className="space-y-6">
+          <div className="grid gap-3 md:grid-cols-4">
+            <div className="space-y-1">
+              <Label className="text-xs">Alerta</Label>
+              <select
+                className="w-full h-9 rounded-md border bg-background px-2 text-sm"
+                value={filterAlertKey}
+                onChange={(e) => {
+                  setPage(0);
+                  setFilterAlertKey(e.target.value);
+                }}
+              >
+                <option value="all">Todos</option>
+                {alerts.map((a) => (
+                  <option key={a.id} value={a.alert_key}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">De</Label>
+              <Input
+                type="datetime-local"
+                value={filterFrom}
+                onChange={(e) => {
+                  setPage(0);
+                  setFilterFrom(e.target.value);
+                }}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Até</Label>
+              <Input
+                type="datetime-local"
+                value={filterTo}
+                onChange={(e) => {
+                  setPage(0);
+                  setFilterTo(e.target.value);
+                }}
+              />
+            </div>
+            <div className="flex items-end">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFilterAlertKey("all");
+                  setFilterFrom("");
+                  setFilterTo("");
+                  setPage(0);
+                }}
+              >
+                Limpar filtros
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold mb-2">
+              Últimas visualizações por usuário
+            </h3>
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
-                    Nenhuma visualização registrada ainda.
-                  </TableCell>
+                  <TableHead>Usuário (id)</TableHead>
+                  <TableHead>Alerta</TableHead>
+                  <TableHead className="text-right">Vezes vistas</TableHead>
+                  <TableHead>Última visualização</TableHead>
                 </TableRow>
-              ) : (
-                views.map((v, i) => (
-                  <TableRow key={`${v.user_id}-${v.alert_key}-${i}`}>
-                    <TableCell className="font-mono text-xs">{v.user_id}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="font-mono text-xs">
-                        {v.alert_key}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">{v.view_count}</TableCell>
-                    <TableCell>
-                      {v.last_viewed_at
-                        ? new Date(v.last_viewed_at).toLocaleString("pt-BR")
-                        : "—"}
+              </TableHeader>
+              <TableBody>
+                {views.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-muted-foreground">
+                      Nenhuma visualização registrada.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  views.map((v, i) => (
+                    <TableRow key={`${v.user_id}-${v.alert_key}-${i}`}>
+                      <TableCell className="font-mono text-xs">{v.user_id}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-mono text-xs">
+                          {v.alert_key}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">{v.view_count}</TableCell>
+                      <TableCell>
+                        {v.last_viewed_at
+                          ? new Date(v.last_viewed_at).toLocaleString("pt-BR")
+                          : "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold mb-2">
+              Auditoria de interações ({auditTotal})
+            </h3>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Quando</TableHead>
+                  <TableHead>Usuário (id)</TableHead>
+                  <TableHead>Alerta</TableHead>
+                  <TableHead>Ação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {audit.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-muted-foreground">
+                      Sem registros para os filtros atuais.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  audit.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>
+                        {new Date(r.created_at).toLocaleString("pt-BR")}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {r.user_id ?? "—"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-mono text-xs">
+                          {r.alert_key}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{r.action}</Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+
+            <div className="flex items-center justify-between pt-3">
+              <span className="text-xs text-muted-foreground">
+                Página {page + 1} de {Math.max(1, Math.ceil(auditTotal / PAGE_SIZE))}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={(page + 1) * PAGE_SIZE >= auditTotal}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Próxima
+                </Button>
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
