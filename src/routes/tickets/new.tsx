@@ -861,7 +861,7 @@ export default function NewTicketPage() {
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
 
-      const phoneFull = `(${values.ddd || "27"}) ${values.phone}`;
+      const phoneFull = normalizePhoneDigits(values.ddd || "27", values.phone);
       const description = `RELATO DO PROBLEMA:\n${values.problem_description}\n\nPATRIMÔNIO: ${values.patrimony}\nUNIDADE: ${values.location_unit === "vale" ? "Vale" : "Sede"}`;
 
       // Garante um client_request_id para esta tentativa de submissão
