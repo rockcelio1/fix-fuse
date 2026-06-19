@@ -8,8 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Send, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Loader2, ArrowLeft, Send, AlertTriangle, Sparkles } from "lucide-react";
 import { renderTemplateSafe, findUnknownVariables, KNOWN_VARIABLES } from "@/lib/notification-template-render";
+import { enqueueNotificationSend } from "@/lib/notification-send-queue";
+import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
+import { scenariosForEvent, type PreviewScenario } from "@/lib/notification-preview-scenarios";
 
 interface Template {
   id: string;
@@ -69,8 +72,7 @@ export default function NotificationTemplatePreviewPage() {
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [rendered, setRendered] = useState<{ subject: string; body: string; missing: string[] } | null>(null);
   const [testEmail, setTestEmail] = useState("");
-  const [sending, setSending] = useState(false);
-  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -126,50 +128,47 @@ export default function NotificationTemplatePreviewPage() {
     [template],
   );
 
-  const sendTest = async () => {
+  const sendTest = () => {
     if (!template || !rendered) return;
     const target = testEmail.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(target)) {
-      setTestResult({ ok: false, message: "Informe um e-mail válido para envio de teste." });
+      toast.error("Informe um e-mail válido para envio de teste.");
       return;
     }
-    setSending(true);
-    setTestResult(null);
-    try {
-      const { data, error } = await supabase.rpc("enqueue_email" as any, {
-        message: {
-          to: target,
-          subject: `[TESTE] ${rendered.subject}`,
-          html: rendered.body,
-          context: `template_test_${template.event_key}`,
-          label: `template_test_${template.event_key}`,
-          idempotency_key: `template_test:${template.id}:${Date.now()}`,
-          metadata: { source: "notification_template_preview", template_id: template.id },
-        },
-      } as any);
-      if (error) throw error;
-      const ok = (data as any)?.success !== false;
-      setTestResult({
-        ok,
-        message: ok ? `Notificação de teste enfileirada para ${target}.` : `Falha: ${(data as any)?.error || "desconhecida"}`,
-      });
-      if (ok) {
-        toast.success("Teste enviado");
-        await supabase.from("notification_template_audit_logs" as any).insert({
-          template_id: template.id,
-          template_event_key: template.event_key,
-          action: "test_sent",
-          metadata: { recipient: target },
-        });
-      } else {
-        toast.error("Falha no envio de teste");
-      }
-    } catch (e: any) {
-      setTestResult({ ok: false, message: e?.message || "Erro inesperado." });
-      toast.error("Erro ao enviar teste", { description: e?.message });
-    } finally {
-      setSending(false);
-    }
+    // Enfileira sem bloquear a UI — o status aparece no painel de fila abaixo.
+    enqueueNotificationSend({
+      kind: "test",
+      templateId: template.id,
+      templateName: template.display_name,
+      recipient: target,
+      subject: rendered.subject,
+      html: rendered.body,
+      context: `template_test_${template.event_key}`,
+      metadata: { scenario: activeScenarioId },
+    });
+    toast.success("Envio de teste adicionado à fila");
+    // Auditoria do disparo (best-effort).
+    supabase
+      .from("notification_template_audit_logs" as any)
+      .insert({
+        template_id: template.id,
+        template_event_key: template.event_key,
+        action: "test_sent",
+        metadata: { recipient: target, scenario: activeScenarioId },
+      })
+      .then(() => {}, () => {});
+  };
+
+  /** Aplica um cenário pré-definido nos overrides do preview. */
+  const applyScenario = (s: PreviewScenario) => {
+    setActiveScenarioId(s.id);
+    setOverrides((prev) => ({ ...prev, ...s.values }));
+    toast.message(`Cenário aplicado: ${s.label}`);
+  };
+
+  const clearScenario = () => {
+    setActiveScenarioId(null);
+    setOverrides({});
   };
 
   if (loading) return <div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -221,6 +220,38 @@ export default function NotificationTemplatePreviewPage() {
             </div>
 
             <div className="space-y-2 pt-2 border-t">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Cenários de exemplo
+                </Label>
+                {activeScenarioId && (
+                  <button type="button" onClick={clearScenario} className="text-[11px] text-muted-foreground hover:underline">
+                    limpar
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Aplique um conjunto de valores coerentes com um evento/status do chamado.
+              </p>
+              <div className="flex flex-col gap-1">
+                {scenariosForEvent(template.event_key).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => applyScenario(s)}
+                    className={`text-left text-xs p-2 rounded-md border transition-colors ${
+                      activeScenarioId === s.id ? "bg-primary/10 border-primary/40" : "hover:bg-muted"
+                    }`}
+                  >
+                    <div className="font-medium">{s.label}</div>
+                    <div className="text-[11px] text-muted-foreground">{s.description}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+
+            <div className="space-y-2 pt-2 border-t">
               <Label className="text-xs">Variáveis usadas neste template</Label>
               {usedVariables.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma variável detectada.</p>}
               {usedVariables.map((k) => (
@@ -266,7 +297,7 @@ export default function NotificationTemplatePreviewPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Enviar notificação de teste</CardTitle>
-              <CardDescription>Dispara o template atual para o e-mail informado usando o pipeline real de envio.</CardDescription>
+              <CardDescription>O envio é enfileirado e processado em segundo plano. Acompanhe o status na fila abaixo.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex gap-2 flex-wrap">
@@ -277,22 +308,15 @@ export default function NotificationTemplatePreviewPage() {
                   onChange={(e) => setTestEmail(e.target.value)}
                   className="max-w-sm"
                 />
-                <Button onClick={sendTest} disabled={sending}>
-                  {sending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-                  Enviar teste
+                <Button onClick={sendTest}>
+                  <Send className="h-4 w-4 mr-2" />
+                  Enviar teste (em fila)
                 </Button>
               </div>
-              {testResult && (
-                <div className={`p-3 rounded-md text-sm flex items-start gap-2 ${
-                  testResult.ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                : "bg-destructive/10 text-destructive border border-destructive/40"
-                }`}>
-                  {testResult.ok ? <CheckCircle2 className="h-4 w-4 mt-0.5" /> : <AlertTriangle className="h-4 w-4 mt-0.5" />}
-                  <span>{testResult.message}</span>
-                </div>
-              )}
             </CardContent>
           </Card>
+
+          <NotificationSendQueuePanel filterTemplateId={template.id} />
         </div>
       </div>
     </div>
