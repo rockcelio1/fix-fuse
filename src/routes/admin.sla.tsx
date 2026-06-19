@@ -23,8 +23,8 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 const DAY_LABELS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 export default function AdminSlaPage() {
-  const { profile, loading: loadingUser } = useCurrentUser();
-  const isAdmin = profile?.role === "administrador";
+  const { role, loading: loadingUser } = useCurrentUser();
+  const isAdmin = role === "administrador";
 
   const [urgencies, setUrgencies] = useState<UrgencyLevel[]>([]);
   const [hours, setHours] = useState<BusinessHour[]>([]);
