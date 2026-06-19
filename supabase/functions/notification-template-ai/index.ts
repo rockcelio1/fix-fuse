@@ -81,7 +81,7 @@ function systemPrompt(withAnimations: boolean): string {
     withAnimations
       ? [
           "ANIMAÇÕES PROFISSIONAIS habilitadas: inclua um bloco <style> no início do body com @keyframes elegantes e criativos.",
-          "Padrões aceitos: fade-in-up, shimmer, pulse-glow, badge-pop, float-3d (rotateY/translateZ leve com perspective), parallax-stars (pontos com twinkle), tilt-card (transform 3D no hover via :hover), confetti-pop, ring-glow (contorno animado em volta de um nome/CTA — OBRIGATÓRIO em volta de 'Celio' no rodapé).",
+          "Padrões aceitos: fade-in-up, shimmer, pulse-glow, badge-pop, float-3d (rotateY/translateZ leve com perspective), parallax-stars (pontos com twinkle), tilt-card (transform 3D no hover via :hover), confetti-pop, ring-glow (contorno animado em volta de um elemento — OBRIGATÓRIO em volta de TODO o texto do rodapé 'Sistema Desenvolvido por Celio (27) 99922-0732', nunca apenas em volta do nome).",
           "Pode usar transform: perspective() rotateX/rotateY/translateZ para efeito 3D leve. Evite animações que ocultem conteúdo por mais de 300ms.",
           "Garanta fallback: o template deve ficar visualmente correto mesmo sem animação (clientes de e-mail antigos).",
           "Proibido: JavaScript, vídeo, áudio, requests externas, animações que travem o cliente de e-mail.",
