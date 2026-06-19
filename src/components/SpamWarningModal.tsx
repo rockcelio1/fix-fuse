@@ -142,17 +142,30 @@ export function SpamWarningModal() {
             </div>
           )}
 
-          {status && (
-            <p
-              className="text-xs text-muted-foreground"
+          {(status || wontShowAgain) && (
+            <div
               role="status"
               aria-live="polite"
+              data-testid="alert-limit-indicator"
+              className={`text-xs rounded-md border px-2 py-1 ${
+                wontShowAgain
+                  ? "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"
+                  : "text-muted-foreground border-transparent"
+              }`}
             >
-              Exibição {status.view_count} de {status.max_views}.{" "}
-              {status.view_count >= status.max_views
-                ? "Este aviso não será mais exibido automaticamente."
-                : `Restam ${status.max_views - status.view_count} exibição(ões).`}
-            </p>
+              {status && (
+                <span>
+                  Exibição {status.view_count} de {status.max_views}.{" "}
+                </span>
+              )}
+              {dismissed
+                ? "Você dispensou este aviso — ele não será mais exibido."
+                : limitReached
+                ? "Limite de exibições atingido — este aviso não será mais exibido automaticamente."
+                : status
+                ? `Restam ${status.max_views - status.view_count} exibição(ões).`
+                : null}
+            </div>
           )}
 
 
