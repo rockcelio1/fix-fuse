@@ -230,118 +230,56 @@ function CustomCursor() {
 }
 
 function Layout() {
-  const { user } = useCurrentUser();
   const navigate = useNavigate();
-  const duration = useProcessingDuration();
+  // Mantém o efeito global de duração de rotação (CSS var). Não usamos o valor
+  // aqui para evitar re-render do Layout a cada fetch — quem precisa lê do CSS.
+  useProcessingDuration();
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await supabase.auth.signOut();
     navigate("/login");
-  };
+  }, [navigate]);
 
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground relative overflow-hidden">
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-facom-orange/5 rounded-full blur-[120px]" />
-      </div>
-
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full relative z-10">
-          <AppSidebar duration={duration} onLogout={handleLogout} />
-
-          
-          <main className="flex-1 flex flex-col min-w-0 bg-transparent">
-            <header className="h-24 border-b border-primary/5 flex flex-col md:flex-row items-center justify-between px-8 sticky top-0 bg-background/60 backdrop-blur-xl z-20 gap-4 py-4 md:py-0">
-              <div className="flex items-center gap-6 flex-1 w-full">
-                <div className="relative w-full max-w-xl group">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                  <Input
-                    type="search"
-                    placeholder="Pesquisar em toda a rede FACOM..."
-                    className="h-12 pl-12 bg-primary/5 border-transparent focus:bg-background focus:ring-primary/20 rounded-2xl transition-all text-sm font-medium"
-                  />
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
-                <div className="flex items-center gap-3">
-                  <NotificationBell />
-                  <div className="text-left md:text-right">
-                    <p className="text-base font-black tracking-tighter text-primary uppercase leading-none">
-                      {user?.full_name || user?.email}
-                    </p>
-                    <div className="flex items-center md:justify-end gap-1.5 mt-1">
-                      <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
-                        {user?.job_title || "Solicitante"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-4 pl-6 border-l border-primary/10">
-                  <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Avatar className="h-12 w-12 border-2 border-primary/20 shadow-lg ring-4 ring-primary/5 cursor-pointer">
-                          <AvatarImage src={user?.avatar_url || ""} />
-                          <AvatarFallback className="bg-primary text-primary-foreground font-black text-lg">
-                            {user?.full_name?.charAt(0) || "U"}
-                          </AvatarFallback>
-                        </Avatar>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent side="bottom" align="end" className="w-56">
-                        <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
-                          <User className="mr-2 h-4 w-4" />
-                          <span>Perfil</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
-                          <Settings className="mr-2 h-4 w-4" />
-                          <span>Configurações</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate("/configuracoes/sons-notificacao")}>
-                          <Volume2 className="mr-2 h-4 w-4" />
-                          <span>Sons de Notificação</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={handleLogout} className="text-destructive">
-                          <LogOut className="mr-2 h-4 w-4" />
-                          <span>Sair</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </motion.div>
-                </div>
-              </div>
-            </header>
-            
-            <div className="flex-1 p-8 relative">
-              <Suspense fallback={
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
-                >
-                  <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
-                </div>
-              }>
-                <Outlet />
-              </Suspense>
-            </div>
-
-            <Footer />
-          </main>
+        <div className="fixed inset-0 pointer-events-none z-0">
+          <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px]" />
+          <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-facom-orange/5 rounded-full blur-[120px]" />
         </div>
-        <CustomCursor />
-        <HelpAssistant />
-      </SidebarProvider>
+
+        <SidebarProvider>
+          <div className="flex min-h-screen w-full relative z-10">
+            <AppSidebar onLogout={handleLogout} />
+
+            <main className="flex-1 flex flex-col min-w-0 bg-transparent">
+              <AppHeader />
+
+              <div className="flex-1 p-8 relative">
+                <ScrollRestoration />
+                <Suspense fallback={
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
+                  >
+                    <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
+                  </div>
+                }>
+                  <Outlet />
+                </Suspense>
+              </div>
+
+              <Footer />
+            </main>
+          </div>
+          <CustomCursor />
+          <HelpAssistant />
+        </SidebarProvider>
       </div>
     </ErrorBoundary>
   );
 }
+
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
