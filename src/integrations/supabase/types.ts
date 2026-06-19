@@ -2591,6 +2591,135 @@ export type Database = {
         }
         Relationships: []
       }
+      storage_audit_logs: {
+        Row: {
+          actor_user_id: string | null
+          correlation_id: string | null
+          created_at: string
+          drive_item_id: string | null
+          duration_ms: number | null
+          error_code: string | null
+          event_type: string
+          folder_path: string | null
+          id: string
+          message: string | null
+          provider: string | null
+          related_entity_id: string | null
+          related_entity_type: string | null
+        }
+        Insert: {
+          actor_user_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          drive_item_id?: string | null
+          duration_ms?: number | null
+          error_code?: string | null
+          event_type: string
+          folder_path?: string | null
+          id?: string
+          message?: string | null
+          provider?: string | null
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+        }
+        Update: {
+          actor_user_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          drive_item_id?: string | null
+          duration_ms?: number | null
+          error_code?: string | null
+          event_type?: string
+          folder_path?: string | null
+          id?: string
+          message?: string | null
+          provider?: string | null
+          related_entity_id?: string | null
+          related_entity_type?: string | null
+        }
+        Relationships: []
+      }
+      storage_feature_routes: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          feature_key: string
+          feature_label: string
+          folder_template: string | null
+          id: string
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          feature_key: string
+          feature_label: string
+          folder_template?: string | null
+          id?: string
+          provider?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          feature_key?: string
+          feature_label?: string
+          folder_template?: string | null
+          id?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      storage_integration_settings: {
+        Row: {
+          account_label: string | null
+          created_at: string
+          drive_id: string | null
+          fallback_mode: string
+          id: string
+          last_error: string | null
+          last_verified_at: string | null
+          provider: string
+          root_folder_item_id: string | null
+          root_folder_path: string | null
+          status: string
+          tenant_label: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_label?: string | null
+          created_at?: string
+          drive_id?: string | null
+          fallback_mode?: string
+          id?: string
+          last_error?: string | null
+          last_verified_at?: string | null
+          provider?: string
+          root_folder_item_id?: string | null
+          root_folder_path?: string | null
+          status?: string
+          tenant_label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_label?: string | null
+          created_at?: string
+          drive_id?: string | null
+          fallback_mode?: string
+          id?: string
+          last_error?: string | null
+          last_verified_at?: string | null
+          provider?: string
+          root_folder_item_id?: string | null
+          root_folder_path?: string | null
+          status?: string
+          tenant_label?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -3016,38 +3145,62 @@ export type Database = {
       }
       ticket_attachments: {
         Row: {
+          checksum_sha256: string | null
           comment_id: string | null
           created_at: string
+          fallback_reason: string | null
           file_name: string
           file_size: number | null
           id: string
           is_internal: boolean
           mime_type: string | null
+          onedrive_drive_id: string | null
+          onedrive_item_id: string | null
+          onedrive_web_url: string | null
           storage_path: string
+          storage_provider: string
+          storage_provider_effective: string | null
+          storage_provider_requested: string | null
           ticket_id: string
           uploader_id: string
         }
         Insert: {
+          checksum_sha256?: string | null
           comment_id?: string | null
           created_at?: string
+          fallback_reason?: string | null
           file_name: string
           file_size?: number | null
           id?: string
           is_internal?: boolean
           mime_type?: string | null
+          onedrive_drive_id?: string | null
+          onedrive_item_id?: string | null
+          onedrive_web_url?: string | null
           storage_path: string
+          storage_provider?: string
+          storage_provider_effective?: string | null
+          storage_provider_requested?: string | null
           ticket_id: string
           uploader_id: string
         }
         Update: {
+          checksum_sha256?: string | null
           comment_id?: string | null
           created_at?: string
+          fallback_reason?: string | null
           file_name?: string
           file_size?: number | null
           id?: string
           is_internal?: boolean
           mime_type?: string | null
+          onedrive_drive_id?: string | null
+          onedrive_item_id?: string | null
+          onedrive_web_url?: string | null
           storage_path?: string
+          storage_provider?: string
+          storage_provider_effective?: string | null
+          storage_provider_requested?: string | null
           ticket_id?: string
           uploader_id?: string
         }
