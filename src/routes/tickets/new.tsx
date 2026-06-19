@@ -925,9 +925,23 @@ export default function NewTicketPage() {
       chosenCategoryName,
       chosenSubcategoryName,
     });
+
+    logAiCategoryEvent({
+      event: "mismatch_shown",
+      userId: user?.id,
+      titlePreview: watchedTitle,
+      suggestedCategoryId: s.category_id,
+      suggestedCategoryName,
+      suggestedSubcategoryId: s.subcategory_id,
+      suggestedSubcategoryName,
+      chosenCategoryId,
+      chosenSubcategoryId,
+      confidence: s.confidence,
+      elapsedMs: aiCategory.elapsedMs,
+    });
   };
 
-  const applyAiSuggestionFromMismatch = () => {
+  const applyAiSuggestionFromMismatch = (auto = false) => {
     const s = aiCategory.suggestion;
     if (!s?.category_id) {
       setMismatchDialog({ open: false });
@@ -946,7 +960,58 @@ export default function NewTicketPage() {
     setPulseCategory(false);
     setPulseSubcategory(false);
     setMismatchDialog({ open: false });
+    toast.success(
+      auto
+        ? `Assunto corrigido automaticamente para: ${s.category_name}${s.subcategory_name ? ` › ${s.subcategory_name}` : ""}`
+        : `Sugestão da IA aplicada: ${s.category_name}${s.subcategory_name ? ` › ${s.subcategory_name}` : ""}`,
+    );
+    logAiCategoryEvent({
+      event: auto ? "auto_fixed" : "applied",
+      userId: user?.id,
+      titlePreview: watchedTitle,
+      suggestedCategoryId: s.category_id,
+      suggestedCategoryName: s.category_name,
+      suggestedSubcategoryId: s.subcategory_id,
+      suggestedSubcategoryName: s.subcategory_name,
+      confidence: s.confidence,
+      elapsedMs: aiCategory.elapsedMs,
+    });
   };
+
+  const denyAiSuggestionFromMismatch = () => {
+    const s = aiCategory.suggestion;
+    setMismatchDialog({ open: false });
+    logAiCategoryEvent({
+      event: "denied",
+      userId: user?.id,
+      titlePreview: watchedTitle,
+      suggestedCategoryId: s?.category_id,
+      suggestedCategoryName: s?.category_name,
+      suggestedSubcategoryId: s?.subcategory_id,
+      suggestedSubcategoryName: s?.subcategory_name,
+      chosenCategoryId: form.getValues("category_id"),
+      chosenSubcategoryId: form.getValues("subcategory_id"),
+      confidence: s?.confidence,
+      elapsedMs: aiCategory.elapsedMs,
+    });
+  };
+
+  // Auto-fix bloqueante: antes do submit, se a escolha do usuário diverge da
+  // sugestão da IA, aplica a sugestão automaticamente e impede o envio para
+  // que o usuário visualize a correção.
+  const ensureNoMismatchOrAutoFix = (): boolean => {
+    const s = aiCategory.suggestion;
+    if (aiCategory.status !== "success" || !s?.category_id) return true;
+    const curCat = form.getValues("category_id");
+    const curSub = form.getValues("subcategory_id");
+    const divergesCat = curCat && curCat !== s.category_id;
+    const divergesSub =
+      curSub && s.subcategory_id && curSub !== s.subcategory_id;
+    if (!divergesCat && !divergesSub) return true;
+    applyAiSuggestionFromMismatch(true);
+    return false;
+  };
+
 
   const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
 
