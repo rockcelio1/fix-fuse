@@ -119,14 +119,21 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-background">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="flex h-screen w-full items-center justify-center bg-background"
+      >
         <motion.img
           src={facomLogo}
-          alt="FACOM"
+          alt=""
+          aria-hidden="true"
           animate={{ rotate: 360 }}
           transition={{ repeat: Infinity, duration, ease: "linear" }}
           className="h-20 w-20"
         />
+        <span className="sr-only">Carregando sessão do usuário…</span>
       </div>
     );
   }
