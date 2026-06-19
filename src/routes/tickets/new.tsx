@@ -1852,6 +1852,7 @@ export default function NewTicketPage() {
                               pulseCategory && "text-orange-600 opacity-100"
                             )}>
                               <span>Categoria <span className="text-destructive">*</span></span>
+                              <FieldFeedbackBadge state={categoryFeedback} />
                               {pulseCategory && (
                                 <span className="text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
                                   ⚠ Não condiz com o assunto
