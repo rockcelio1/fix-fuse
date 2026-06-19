@@ -938,6 +938,63 @@ export default function NewTicketPage() {
         </Alert>
       )}
 
+      <Dialog
+        open={mismatchDialog.open}
+        onOpenChange={(o) => setMismatchDialog((m) => ({ ...m, open: o }))}
+      >
+        <DialogContent className="border-orange-500">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-orange-600">
+              <AlertCircle className="h-5 w-5" />
+              Assunto não condiz com a categoria
+            </DialogTitle>
+            <DialogDescription>
+              Com base no título/assunto informado, a IA sugere uma categoria
+              diferente da que você selecionou. Confira antes de continuar.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="rounded-md border bg-muted/40 p-3">
+              <div className="text-[10px] uppercase opacity-60 mb-1">Sua escolha</div>
+              <div className="font-medium">
+                {mismatchDialog.chosenCategoryName ?? "—"}
+                {mismatchDialog.chosenSubcategoryName
+                  ? ` › ${mismatchDialog.chosenSubcategoryName}`
+                  : ""}
+              </div>
+            </div>
+            <div className="rounded-md border border-orange-400 bg-orange-50 p-3 dark:bg-orange-950/30">
+              <div className="text-[10px] uppercase opacity-70 mb-1 text-orange-700 dark:text-orange-400">
+                Sugestão da IA
+              </div>
+              <div className="font-semibold text-orange-700 dark:text-orange-300">
+                {mismatchDialog.suggestedCategoryName ?? "—"}
+                {mismatchDialog.suggestedSubcategoryName
+                  ? ` › ${mismatchDialog.suggestedSubcategoryName}`
+                  : ""}
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setMismatchDialog({ open: false })}
+            >
+              Manter minha escolha
+            </Button>
+            <Button
+              className="bg-orange-600 hover:bg-orange-700 text-white"
+              onClick={applyAiSuggestionFromMismatch}
+            >
+              <Sparkles className="h-4 w-4 mr-1" />
+              Aplicar sugestão da IA
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
+
       <Dialog open={showDraftDialog} onOpenChange={setShowDraftDialog}>
         <DialogContent>
           <DialogHeader>
