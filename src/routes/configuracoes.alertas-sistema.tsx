@@ -21,6 +21,8 @@ import {
   ExternalLink,
   Eye,
   Loader2,
+  PlayCircle,
+
   Plus,
   RefreshCw,
   Save,
@@ -38,12 +40,14 @@ interface SystemAlert {
   title: string;
   description: string | null;
   link: string | null;
+  video_url: string | null;
   enabled: boolean;
   max_views: number;
   display_seconds: number;
   show_on_login: boolean;
   updated_at: string;
 }
+
 
 interface AlertViewRow {
   user_id: string;
@@ -82,6 +86,7 @@ export default function AlertasSistemaPage() {
     title: string;
     description: string;
     link: string;
+    video_url: string;
     enabled: boolean;
     show_on_login: boolean;
     max_views: number;
@@ -95,11 +100,13 @@ export default function AlertasSistemaPage() {
     title: "",
     description: "",
     link: "",
+    video_url: "",
     enabled: true,
     show_on_login: true,
     max_views: 3,
     display_seconds: 10,
   };
+
   const [editor, setEditor] = useState<EditorState>(emptyEditor);
   const [editorSaving, setEditorSaving] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
@@ -253,11 +260,13 @@ export default function AlertasSistemaPage() {
       title: a.title,
       description: a.description ?? "",
       link: a.link ?? "",
+      video_url: a.video_url ?? "",
       enabled: a.enabled,
       show_on_login: a.show_on_login,
       max_views: a.max_views,
       display_seconds: a.display_seconds,
     });
+
     setAiPrompt("");
   };
 
@@ -288,11 +297,13 @@ export default function AlertasSistemaPage() {
         title,
         description: editor.description.trim() || null,
         link: editor.link.trim() || null,
+        video_url: editor.video_url.trim() || null,
         enabled: editor.enabled,
         show_on_login: editor.show_on_login,
         max_views: Math.max(1, Number(editor.max_views) || 1),
         display_seconds: Math.max(1, Number(editor.display_seconds) || 1),
       };
+
       if (editor.mode === "create") {
         const { error } = await (supabase as any).from("system_alerts").insert(payload);
         if (error) throw error;
@@ -874,6 +885,19 @@ export default function AlertasSistemaPage() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label>Vídeo de instrução (URL — opcional)</Label>
+                <Input
+                  value={editor.video_url}
+                  onChange={(e) => setEditor((p) => ({ ...p, video_url: e.target.value }))}
+                  placeholder="https://... (YouTube, MP4, etc.)"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Quando preenchido, o usuário verá um botão <strong>Assistir vídeo</strong> no aviso.
+                </p>
+              </div>
+
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label>Máx. visualizações</Label>
@@ -1022,6 +1046,16 @@ export default function AlertasSistemaPage() {
           )}
 
           <div className="flex flex-wrap gap-2 pt-2">
+            {previewAlert?.video_url && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(previewAlert.video_url!, "_blank", "noopener,noreferrer")}
+              >
+                <PlayCircle className="mr-2 h-4 w-4" />
+                Assistir vídeo
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -1036,6 +1070,7 @@ export default function AlertasSistemaPage() {
               Entendi
             </Button>
           </div>
+
 
           <p className="text-[11px] text-muted-foreground pt-1 border-t mt-2">
             Pré-visualização — fecha automaticamente em {previewAlert?.display_seconds ?? 10}s no login real,
