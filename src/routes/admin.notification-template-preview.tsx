@@ -128,50 +128,47 @@ export default function NotificationTemplatePreviewPage() {
     [template],
   );
 
-  const sendTest = async () => {
+  const sendTest = () => {
     if (!template || !rendered) return;
     const target = testEmail.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(target)) {
-      setTestResult({ ok: false, message: "Informe um e-mail válido para envio de teste." });
+      toast.error("Informe um e-mail válido para envio de teste.");
       return;
     }
-    setSending(true);
-    setTestResult(null);
-    try {
-      const { data, error } = await supabase.rpc("enqueue_email" as any, {
-        message: {
-          to: target,
-          subject: `[TESTE] ${rendered.subject}`,
-          html: rendered.body,
-          context: `template_test_${template.event_key}`,
-          label: `template_test_${template.event_key}`,
-          idempotency_key: `template_test:${template.id}:${Date.now()}`,
-          metadata: { source: "notification_template_preview", template_id: template.id },
-        },
-      } as any);
-      if (error) throw error;
-      const ok = (data as any)?.success !== false;
-      setTestResult({
-        ok,
-        message: ok ? `Notificação de teste enfileirada para ${target}.` : `Falha: ${(data as any)?.error || "desconhecida"}`,
-      });
-      if (ok) {
-        toast.success("Teste enviado");
-        await supabase.from("notification_template_audit_logs" as any).insert({
-          template_id: template.id,
-          template_event_key: template.event_key,
-          action: "test_sent",
-          metadata: { recipient: target },
-        });
-      } else {
-        toast.error("Falha no envio de teste");
-      }
-    } catch (e: any) {
-      setTestResult({ ok: false, message: e?.message || "Erro inesperado." });
-      toast.error("Erro ao enviar teste", { description: e?.message });
-    } finally {
-      setSending(false);
-    }
+    // Enfileira sem bloquear a UI — o status aparece no painel de fila abaixo.
+    enqueueNotificationSend({
+      kind: "test",
+      templateId: template.id,
+      templateName: template.display_name,
+      recipient: target,
+      subject: rendered.subject,
+      html: rendered.body,
+      context: `template_test_${template.event_key}`,
+      metadata: { scenario: activeScenarioId },
+    });
+    toast.success("Envio de teste adicionado à fila");
+    // Auditoria do disparo (best-effort).
+    supabase
+      .from("notification_template_audit_logs" as any)
+      .insert({
+        template_id: template.id,
+        template_event_key: template.event_key,
+        action: "test_sent",
+        metadata: { recipient: target, scenario: activeScenarioId },
+      })
+      .then(() => {}, () => {});
+  };
+
+  /** Aplica um cenário pré-definido nos overrides do preview. */
+  const applyScenario = (s: PreviewScenario) => {
+    setActiveScenarioId(s.id);
+    setOverrides((prev) => ({ ...prev, ...s.values }));
+    toast.message(`Cenário aplicado: ${s.label}`);
+  };
+
+  const clearScenario = () => {
+    setActiveScenarioId(null);
+    setOverrides({});
   };
 
   if (loading) return <div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
