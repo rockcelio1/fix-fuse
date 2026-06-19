@@ -232,7 +232,10 @@ export default function EditTicketPage() {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Título / Assunto</FormLabel>
+                    <FormLabel className="flex items-center gap-2 flex-wrap">
+                      <span>Título / Assunto</span>
+                      <DraftStatusBadge status={titleDraftStatus} />
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="Ex: Problema no acesso ao e-mail" {...field} />
                     </FormControl>
