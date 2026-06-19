@@ -341,7 +341,7 @@ export default function NewTicketPage() {
     const payload = {
       full_name: v.full_name,
       job_title: v.job_title,
-      phone: v.phone ? `(${v.ddd || "27"}) ${v.phone}` : null,
+      phone: v.phone ? normalizePhoneDigits(v.ddd || "27", v.phone) : null,
       patrimony: v.patrimony,
       location_unit: v.location_unit,
     };
