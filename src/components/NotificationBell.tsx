@@ -174,7 +174,7 @@ export function NotificationBell() {
                .maybeSingle();
 
              if (!alreadyPlayed) {
-               if (shouldPlay) playNotificationSound(undefined, false);
+               if (shouldPlay) playNotificationSound(undefined, true);
                await supabase.from('notification_logs').insert({
                  user_id: user.id,
                  event_key: newNotif.event_key,
@@ -185,7 +185,7 @@ export function NotificationBell() {
                console.log('Som já reproduzido para esta event_key:', newNotif.event_key);
              }
           } else if (shouldPlay) {
-            playNotificationSound(undefined, false);
+            playNotificationSound(undefined, true);
           }
 
           browserNotifications.notify(newNotif.title, newNotif.content);
