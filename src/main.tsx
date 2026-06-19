@@ -2,8 +2,19 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { preloadCoreRoutes } from './lib/route-preload'
 import './styles.css'
 import './styles/sla.css'
+
+// Warm the most-used route chunks shortly after first paint to reduce the chance
+// of "Atualização Necessária" caused by late chunk fetches on first navigation.
+if (typeof window !== 'undefined') {
+  const schedule = (cb: () => void) =>
+    (window as any).requestIdleCallback?.(cb, { timeout: 2000 }) ?? window.setTimeout(cb, 1500);
+  schedule(() => {
+    preloadCoreRoutes().catch(() => {});
+  });
+}
 
 
 

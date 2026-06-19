@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, Home, LogIn, RefreshCw } from 'lucide-react';
+import { dispatchSafeLazyReset } from '@/lib/safe-lazy';
 
 function navigateWithoutReload(path: string) {
   window.history.pushState({}, '', path);
@@ -40,7 +41,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
         errorMsg.includes('Importing a module script failed');
 
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
+        <div role="alert" aria-live="assertive" className="min-h-screen flex flex-col items-center justify-center p-4 bg-background">
           <div className="max-w-md w-full text-center space-y-6">
             <div className="p-8 bg-destructive/5 rounded-2xl border border-destructive/10 shadow-xl">
               <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4 animate-pulse" />
@@ -70,11 +71,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <div className="flex flex-col gap-3">
               <Button 
                 onClick={() => {
+                  dispatchSafeLazyReset();
                   this.setState({ hasError: false, error: null });
                 }} 
+                aria-label="Tentar carregar novamente"
+                data-testid="error-boundary-retry"
                 className="w-full h-12 font-bold flex items-center justify-center gap-2 btn-3d-ai"
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Tentar novamente
               </Button>
 
