@@ -8,8 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Send, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Loader2, ArrowLeft, Send, AlertTriangle, Sparkles } from "lucide-react";
 import { renderTemplateSafe, findUnknownVariables, KNOWN_VARIABLES } from "@/lib/notification-template-render";
+import { enqueueNotificationSend } from "@/lib/notification-send-queue";
+import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
+import { scenariosForEvent, type PreviewScenario } from "@/lib/notification-preview-scenarios";
 
 interface Template {
   id: string;
