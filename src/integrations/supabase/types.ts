@@ -2211,6 +2211,89 @@ export type Database = {
           },
         ]
       }
+      onedrive_upload_queue: {
+        Row: {
+          attachment_id: string | null
+          attempts: number
+          bucket_name: string
+          comment_id: string | null
+          correlation_id: string | null
+          created_at: string
+          created_by: string | null
+          feature_key: string
+          file_name: string
+          file_size: number | null
+          folder_template: string | null
+          id: string
+          last_error: string | null
+          last_error_code: string | null
+          max_attempts: number
+          mime_type: string | null
+          next_attempt_at: string
+          status: string
+          storage_path: string
+          target_path: string | null
+          ticket_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          attachment_id?: string | null
+          attempts?: number
+          bucket_name?: string
+          comment_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          feature_key: string
+          file_name: string
+          file_size?: number | null
+          folder_template?: string | null
+          id?: string
+          last_error?: string | null
+          last_error_code?: string | null
+          max_attempts?: number
+          mime_type?: string | null
+          next_attempt_at?: string
+          status?: string
+          storage_path: string
+          target_path?: string | null
+          ticket_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attachment_id?: string | null
+          attempts?: number
+          bucket_name?: string
+          comment_id?: string | null
+          correlation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          feature_key?: string
+          file_name?: string
+          file_size?: number | null
+          folder_template?: string | null
+          id?: string
+          last_error?: string | null
+          last_error_code?: string | null
+          max_attempts?: number
+          mime_type?: string | null
+          next_attempt_at?: string
+          status?: string
+          storage_path?: string
+          target_path?: string | null
+          ticket_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onedrive_upload_queue_attachment_id_fkey"
+            columns: ["attachment_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_attachments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       participants: {
         Row: {
           created_at: string | null
@@ -2783,6 +2866,45 @@ export type Database = {
           ip_address?: string | null
           user_agent?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      system_feature_releases: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          expires_after_days: number
+          feature_key: string
+          id: string
+          label: string
+          released_at: string
+          route: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          expires_after_days?: number
+          feature_key: string
+          id?: string
+          label?: string
+          released_at?: string
+          route?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          expires_after_days?: number
+          feature_key?: string
+          id?: string
+          label?: string
+          released_at?: string
+          route?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -3838,6 +3960,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_feature_release_views: {
+        Row: {
+          feature_key: string
+          seen_at: string
+          user_id: string
+        }
+        Insert: {
+          feature_key: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          feature_key?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_groups: {
         Row: {
           created_at: string
@@ -4253,6 +4393,25 @@ export type Database = {
       enqueue_email:
         | { Args: { message: Json; queue_name?: string }; Returns: Json }
         | { Args: { payload: Json; queue_name: string }; Returns: number }
+      enqueue_onedrive_retry: {
+        Args: {
+          p_attachment_id: string
+          p_bucket_name: string
+          p_comment_id: string
+          p_created_by: string
+          p_feature_key: string
+          p_file_name: string
+          p_file_size: number
+          p_folder_template: string
+          p_last_error: string
+          p_last_error_code: string
+          p_mime_type: string
+          p_storage_path: string
+          p_target_path: string
+          p_ticket_id: string
+        }
+        Returns: string
+      }
       enqueue_ticket_notification_email: {
         Args: {
           p_actor_id: string
