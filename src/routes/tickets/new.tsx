@@ -49,6 +49,13 @@ import { cn } from "@/lib/utils";
 import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
 import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
+import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import {
+  getFieldFeedbackClasses,
+  FieldFeedbackBadge,
+  usePrefersReducedMotion,
+  type FieldFeedbackState,
+} from "@/components/ui/field-feedback";
 
 const tenWordsValidator = (val: string) => {
   if (!val) return false;
@@ -600,11 +607,46 @@ export default function NewTicketPage() {
   // Respeita escolha manual do usuário e tem fallback total (não bloqueia o formulário).
   const watchedTitle = form.watch("title") || "";
   const watchedProblem = form.watch("problem_description") || "";
+
+  // Autosave em tempo real (cada keystroke) para não perder texto em
+  // refresh / crash / atualização do sistema. Restaura no mount.
+  useLiveAutosave("new_ticket.title", watchedTitle, (v) =>
+    form.setValue("title", v, { shouldDirty: true }),
+  );
+  useLiveAutosave("new_ticket.problem_description", watchedProblem, (v) =>
+    form.setValue("problem_description", v, { shouldDirty: true }),
+  );
+
   const aiCategory = useAiCategorySuggestion({
     title: watchedTitle,
     description: watchedProblem,
     enabled: showForm,
   });
+
+  // Estado padronizado de feedback (verde/laranja + ícone) para categoria e subcategoria
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const watchedCategory = form.watch("category_id");
+  const watchedSubcategory = form.watch("subcategory_id");
+  const categoryFeedback: FieldFeedbackState =
+    aiCategory.status === "loading"
+      ? "loading"
+      : aiCategory.status === "success" &&
+        !!aiCategory.suggestion?.category_id &&
+        !!watchedCategory
+      ? watchedCategory === aiCategory.suggestion.category_id
+        ? "match"
+        : "mismatch"
+      : "idle";
+  const subcategoryFeedback: FieldFeedbackState =
+    aiCategory.status === "loading"
+      ? "loading"
+      : aiCategory.status === "success" &&
+        !!aiCategory.suggestion?.subcategory_id &&
+        !!watchedSubcategory
+      ? watchedSubcategory === aiCategory.suggestion.subcategory_id
+        ? "match"
+        : "mismatch"
+      : "idle";
 
   useEffect(() => {
     const s = aiCategory.suggestion;
@@ -771,6 +813,9 @@ export default function NewTicketPage() {
         description: "Seu chamado foi registrado e nossa equipe técnica já foi notificada.",
         type: "success"
       });
+
+      // Limpa o autosave (texto digitado letra a letra) após sucesso
+      clearLiveAutosave("new_ticket.title", "new_ticket.problem_description");
 
       // Redireciona com um pequeno delay para que o usuário veja a notificação de sucesso
       setTimeout(() => navigate("/chamados"), 1500);
@@ -1807,6 +1852,7 @@ export default function NewTicketPage() {
                               pulseCategory && "text-orange-600 opacity-100"
                             )}>
                               <span>Categoria <span className="text-destructive">*</span></span>
+                              <FieldFeedbackBadge state={categoryFeedback} />
                               {pulseCategory && (
                                 <span className="text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
                                   ⚠ Não condiz com o assunto
@@ -1865,18 +1911,7 @@ export default function NewTicketPage() {
                                   id="field-category-trigger"
                                   className={cn(
                                     fieldState.invalid && errorRing,
-                                    // Verde grosso pulsando quando a categoria escolhida BATE com a sugestão da IA
-                                    aiCategory.status === "success" &&
-                                      !!aiCategory.suggestion?.category_id &&
-                                      !!field.value &&
-                                      field.value === aiCategory.suggestion.category_id &&
-                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/60 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.35)]",
-                                    // Vermelho/laranja quando diverge do assunto
-                                    aiCategory.status === "success" &&
-                                      !!aiCategory.suggestion?.category_id &&
-                                      !!field.value &&
-                                      field.value !== aiCategory.suggestion.category_id &&
-                                      "border-4 border-orange-500 ring-4 ring-orange-400/50 animate-pulse text-red-600 underline decoration-orange-500 decoration-4 underline-offset-4"
+                                    getFieldFeedbackClasses(categoryFeedback, prefersReducedMotion),
                                   )}
                                 >
                                   <SelectValue placeholder="Selecione" />
@@ -1917,6 +1952,7 @@ export default function NewTicketPage() {
                               )}
                             >
                               Subcategoria <span className="text-destructive">*</span>
+                              <FieldFeedbackBadge state={subcategoryFeedback} className="ml-2" />
                               {pulseSubcategory && (
                                 <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
                                   ← Confirme a sugestão da IA
@@ -1953,18 +1989,7 @@ export default function NewTicketPage() {
                                   id="field-subcategory-trigger"
                                   className={cn(
                                     fieldState.invalid && errorRing,
-                                    // Verde grosso pulsando quando a subcategoria escolhida BATE com a sugestão da IA
-                                    aiCategory.status === "success" &&
-                                      !!aiCategory.suggestion?.subcategory_id &&
-                                      !!field.value &&
-                                      field.value === aiCategory.suggestion.subcategory_id &&
-                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/60 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.35)]",
-                                    // Vermelho/laranja quando diverge do assunto
-                                    aiCategory.status === "success" &&
-                                      !!aiCategory.suggestion?.subcategory_id &&
-                                      !!field.value &&
-                                      field.value !== aiCategory.suggestion.subcategory_id &&
-                                      "border-4 border-orange-500 ring-4 ring-orange-400/50 animate-pulse text-red-600 underline decoration-orange-500 decoration-4 underline-offset-4"
+                                    getFieldFeedbackClasses(subcategoryFeedback, prefersReducedMotion),
                                   )}
                                 >
                                   <SelectValue placeholder="Selecione" />
