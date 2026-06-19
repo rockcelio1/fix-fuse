@@ -35,6 +35,7 @@ import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
 import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
+import { AppSidebar } from "@/components/layout/AppSidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Lazy load components with error handling for chunk load failures
