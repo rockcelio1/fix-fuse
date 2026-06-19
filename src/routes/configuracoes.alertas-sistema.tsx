@@ -474,7 +474,9 @@ export default function AlertasSistemaPage() {
                 ) : (
                   views.map((v, i) => (
                     <TableRow key={`${v.user_id}-${v.alert_key}-${i}`}>
-                      <TableCell className="font-mono text-xs">{v.user_id}</TableCell>
+                      <TableCell className="text-sm">
+                        {userNames[v.user_id] ?? v.user_id}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-mono text-xs">
                           {v.alert_key}
