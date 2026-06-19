@@ -23,10 +23,61 @@ export type EffectiveProvider = "system_default" | "onedrive" | "disabled";
 export const STORAGE_FEATURES = {
   ticketAttachment: "ticket_attachment",
   ticketCommentAttachment: "ticket_comment_attachment",
+  ticketScreenshot: "ticket_screenshot",
 } as const;
 
 export type StorageFeatureKey =
   (typeof STORAGE_FEATURES)[keyof typeof STORAGE_FEATURES];
+
+/**
+ * Enfileira um anexo que caiu para o bucket Supabase (fallback) para um novo
+ * retry futuro pelo `onedrive-retry-worker`. Idempotente: se já existir um
+ * item ativo (`pending`/`processing`) para o mesmo attachment, não duplica.
+ */
+export async function enqueueRetryAfterFallback(params: {
+  attachmentId: string;
+  ticketId: string;
+  commentId?: string | null;
+  featureKey: StorageFeatureKey;
+  storagePath: string;
+  fileName: string;
+  fileSize?: number | null;
+  mimeType?: string | null;
+  fallbackReason?: string;
+  errorCode?: string;
+}): Promise<void> {
+  try {
+    const { data: existing } = await supabase
+      .from("onedrive_upload_queue" as any)
+      .select("id")
+      .eq("attachment_id", params.attachmentId)
+      .in("status", ["pending", "processing"])
+      .maybeSingle();
+    if (existing) return;
+
+    const route = await loadRoute(params.featureKey);
+    const { data: u } = await supabase.auth.getUser();
+
+    await supabase.rpc("enqueue_onedrive_retry" as any, {
+      p_attachment_id: params.attachmentId,
+      p_ticket_id: params.ticketId,
+      p_comment_id: params.commentId ?? null,
+      p_feature_key: params.featureKey,
+      p_folder_template: route?.folder_template ?? null,
+      p_target_path: null,
+      p_file_name: params.fileName,
+      p_file_size: params.fileSize ?? null,
+      p_mime_type: params.mimeType ?? null,
+      p_bucket_name: "ticket-attachments",
+      p_storage_path: params.storagePath,
+      p_last_error: params.fallbackReason ?? "fallback",
+      p_last_error_code: params.errorCode ?? "fallback",
+      p_created_by: u.user?.id ?? null,
+    } as any);
+  } catch (err) {
+    console.warn("[fileStorageService] enqueueRetryAfterFallback failed", err);
+  }
+}
 
 export interface StorageRouteDecision {
   featureKey: StorageFeatureKey;
