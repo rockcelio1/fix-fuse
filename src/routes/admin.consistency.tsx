@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { ProfileAuditPanel } from "@/components/admin/ProfileAuditPanel";
 
 export default function ConsistencyPage() {
-  const { role } = useCurrentUser();
+  const { role, loading: userLoading } = useCurrentUser();
   const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -39,6 +39,10 @@ export default function ConsistencyPage() {
   useEffect(() => {
     fetchStats();
   }, []);
+
+  if (userLoading) {
+    return <div className="p-8 text-center text-muted-foreground">Carregando...</div>;
+  }
 
   if (role !== 'administrador') {
     return <div className="p-8 text-center">Acesso negado.</div>;
