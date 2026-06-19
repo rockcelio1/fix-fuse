@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { ProfileAuditPanel } from "@/components/admin/ProfileAuditPanel";
 
 export default function ConsistencyPage() {
-  const { role } = useCurrentUser();
+  const { role, loading: userLoading } = useCurrentUser();
   const navigate = useNavigate();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
