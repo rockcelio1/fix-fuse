@@ -225,6 +225,7 @@ export function SpamWarningModal() {
             <Button
               variant="ghost"
               size="sm"
+              data-testid="dismiss-alert-btn"
               onClick={async () => {
                 try {
                   await (supabase.rpc as any)("dismiss_user_alert", {
@@ -237,6 +238,7 @@ export function SpamWarningModal() {
                     /* noop */
                   }
                 }
+                setDismissed(true);
                 setOpen(false);
               }}
             >
