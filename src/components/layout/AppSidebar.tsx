@@ -35,6 +35,9 @@ import { NewBadge } from "@/components/NewBadge";
 import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions } from "@/hooks/use-menu-permissions";
 import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
+import { prefetchRoute } from "@/lib/route-preload";
+
+const handlePrefetch = (path: string) => () => prefetchRoute(path);
 
 const MENU_ITEMS = [
   { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
@@ -114,7 +117,12 @@ function AppSidebarComponent({ onLogout }: Props) {
                     data-menu-path={item.to}
                     className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
                   >
-                    <Link to={item.to}>
+                    <Link
+                      to={item.to}
+                      onMouseEnter={handlePrefetch(item.to)}
+                      onFocus={handlePrefetch(item.to)}
+                      onTouchStart={handlePrefetch(item.to)}
+                    >
                       <item.icon />
                       <span className="font-bold flex-1">{item.label}</span>
                     </Link>
@@ -143,7 +151,12 @@ function AppSidebarComponent({ onLogout }: Props) {
                 data-menu-path="/configuracoes"
                 className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
               >
-                <Link to="/configuracoes">
+                <Link
+                  to="/configuracoes"
+                  onMouseEnter={handlePrefetch("/configuracoes")}
+                  onFocus={handlePrefetch("/configuracoes")}
+                  onTouchStart={handlePrefetch("/configuracoes")}
+                >
                   <Settings />
                   <span className="font-bold flex-1">Configurações</span>
                   <NewBadge
