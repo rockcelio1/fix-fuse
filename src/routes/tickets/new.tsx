@@ -51,6 +51,9 @@ import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
 import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
 import { useAttachmentsAutosave } from "@/hooks/use-attachments-autosave";
+import { UrgencySelector } from "@/components/sla/UrgencySelector";
+import { useSlaConfig } from "@/hooks/use-sla-config";
+import { classifyUrgencyWithAI, logSlaEvent, type AiUrgencySuggestion, type UrgencyKey } from "@/services/slaService";
 import { DraftStatusBadge } from "@/components/ui/draft-status";
 import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
 import {
