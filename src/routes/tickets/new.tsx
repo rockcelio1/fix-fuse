@@ -50,6 +50,7 @@ import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
 import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
 import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { DraftStatusBadge } from "@/components/ui/draft-status";
 import {
   getFieldFeedbackClasses,
   FieldFeedbackBadge,
@@ -610,11 +611,35 @@ export default function NewTicketPage() {
 
   // Autosave em tempo real (cada keystroke) para não perder texto em
   // refresh / crash / atualização do sistema. Restaura no mount.
-  useLiveAutosave("new_ticket.title", watchedTitle, (v) =>
-    form.setValue("title", v, { shouldDirty: true }),
+  // Isolado por usuário autenticado e por tela (scope), com expiração de 24h.
+  const autosaveScope = "new_ticket";
+  const autosaveUserId = user?.id ?? null;
+  const autosaveOpts = { userId: autosaveUserId, scope: autosaveScope };
+  const titleDraftStatus = useLiveAutosave<string>(
+    "title",
+    watchedTitle,
+    (v) => form.setValue("title", v, { shouldDirty: true }),
+    autosaveOpts,
   );
-  useLiveAutosave("new_ticket.problem_description", watchedProblem, (v) =>
-    form.setValue("problem_description", v, { shouldDirty: true }),
+  const problemDraftStatus = useLiveAutosave<string>(
+    "problem_description",
+    watchedProblem,
+    (v) => form.setValue("problem_description", v, { shouldDirty: true }),
+    autosaveOpts,
+  );
+  const watchedCategoryForDraft = form.watch("category_id") || "";
+  const watchedSubcategoryForDraft = form.watch("subcategory_id") || "";
+  useLiveAutosave<string>(
+    "category_id",
+    watchedCategoryForDraft,
+    (v) => form.setValue("category_id", v, { shouldDirty: true, shouldValidate: true }),
+    autosaveOpts,
+  );
+  useLiveAutosave<string>(
+    "subcategory_id",
+    watchedSubcategoryForDraft,
+    (v) => form.setValue("subcategory_id", v, { shouldDirty: true, shouldValidate: true }),
+    autosaveOpts,
   );
 
   const aiCategory = useAiCategorySuggestion({
@@ -814,8 +839,16 @@ export default function NewTicketPage() {
         type: "success"
       });
 
-      // Limpa o autosave (texto digitado letra a letra) após sucesso
-      clearLiveAutosave("new_ticket.title", "new_ticket.problem_description");
+      // Limpa o autosave (texto digitado letra a letra) APENAS após sucesso.
+      // Em caso de erro de rede/validação o rascunho é preservado para retomada.
+      clearLiveAutosave(
+        autosaveScope,
+        autosaveUserId,
+        "title",
+        "problem_description",
+        "category_id",
+        "subcategory_id",
+      );
 
       // Redireciona com um pequeno delay para que o usuário veja a notificação de sucesso
       setTimeout(() => navigate("/chamados"), 1500);
@@ -1811,8 +1844,9 @@ export default function NewTicketPage() {
                       name="title"
                       render={({ field, fieldState }) => (
                         <FormItem className="relative">
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">
-                            Título / Assunto <span className="text-destructive">*</span>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap">
+                            <span>Título / Assunto <span className="text-destructive">*</span></span>
+                            <DraftStatusBadge status={titleDraftStatus} />
                           </FormLabel>
                           <FormControl>
                             <Input
@@ -2021,8 +2055,9 @@ export default function NewTicketPage() {
                         const ok = wordCount >= 10;
                         return (
                         <FormItem className="relative">
-                          <FormLabel className="text-xs font-bold uppercase text-primary">
-                            Relate o problema ou sugestão
+                          <FormLabel className="text-xs font-bold uppercase text-primary flex items-center gap-2 flex-wrap">
+                            <span>Relate o problema ou sugestão</span>
+                            <DraftStatusBadge status={problemDraftStatus} />
                           </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
                             Informe pelo menos 10 palavras descrevendo o problema.
