@@ -1689,6 +1689,7 @@ export default function NewTicketPage() {
                               onValueChange={(v) => {
                                 field.onChange(v);
                                 if (v !== aiAppliedSubcategoryId) setAiManualSubcategory(true);
+                                triggerMismatchAlert(form.getValues("category_id"), v);
                                 setPulseSubcategory(false);
                                 focusNext("field-problem-description", 200);
                               }}
