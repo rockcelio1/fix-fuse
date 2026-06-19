@@ -2306,26 +2306,56 @@ export default function NewTicketPage() {
                     <FormField
                       control={form.control}
                       name="urgency"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">
-                            Urgência
-                          </FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="baixa">Baixa</SelectItem>
-                              <SelectItem value="media">Média</SelectItem>
-                              <SelectItem value="alta">Alta</SelectItem>
-                              <SelectItem value="critica">Crítica</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormItem>
-                      )}
+                      render={({ field, fieldState }) => {
+                        const aiSuggested =
+                          !!aiUrgency?.success &&
+                          aiUrgency.urgency_key === field.value &&
+                          (aiUrgency.confidence ?? 0) >= minConfidence &&
+                          !urgencyUserOverridden;
+                        const aiLowConfidence =
+                          !!aiUrgency &&
+                          (aiUrgency.success === false || (aiUrgency.confidence ?? 0) < minConfidence);
+                        return (
+                          <FormItem>
+                            <UrgencySelector
+                              urgencies={
+                                sla.urgencies.length
+                                  ? sla.urgencies
+                                  : ([
+                                      { id: "1", key: "baixa", name: "Baixa", description: null, color: "#22c55e", sla_hours: 32, legend: "Solicitação simples ou sem impacto imediato.", display_order: 1, is_active: true },
+                                      { id: "2", key: "media", name: "Média", description: null, color: "#eab308", sla_hours: 16, legend: "Impacto parcial, com alternativa.", display_order: 2, is_active: true },
+                                      { id: "3", key: "alta", name: "Alta", description: null, color: "#f97316", sla_hours: 8, legend: "Usuário ou setor impedido de trabalhar.", display_order: 3, is_active: true },
+                                      { id: "4", key: "critica", name: "Crítica", description: null, color: "#ef4444", sla_hours: 2, legend: "Parada geral ou risco operacional.", display_order: 4, is_active: true },
+                                    ] as any)
+                              }
+                              value={field.value ?? null}
+                              onChange={(key, opts) => {
+                                setUrgencyUserOverridden(true);
+                                field.onChange(key);
+                                logSlaEvent({
+                                  user_id: user?.id ?? null,
+                                  event: opts?.confirmedHighPriority
+                                    ? "sla_high_priority_confirmed"
+                                    : "sla_urgency_manual_selected",
+                                  new_urgency: key,
+                                  source: aiSuggested ? "user_override_ai" : "manual",
+                                });
+                              }}
+                              aiSuggested={aiSuggested}
+                              aiConfidence={aiUrgency?.confidence ?? null}
+                              aiReason={aiUrgency?.reason ?? null}
+                              aiLowConfidence={aiLowConfidence}
+                              popupEnabled={popupEnabled}
+                              required
+                              showError={!!fieldState.error}
+                            />
+                            <FormMessage />
+                            {aiUrgencyLoading && (
+                              <p className="text-xs text-muted-foreground mt-1">Analisando urgência com IA…</p>
+                            )}
+                          </FormItem>
+                        );
+                      }}
                     />
                   </Card>
                   <Card className="glass-card p-6">
