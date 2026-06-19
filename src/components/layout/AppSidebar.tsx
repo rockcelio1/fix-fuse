@@ -1,0 +1,175 @@
+import { memo, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarFooter,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from "@/components/ui/sidebar";
+import {
+  LayoutDashboard,
+  Ticket,
+  FileText,
+  Settings,
+  LogOut,
+  Bell,
+  Monitor,
+  ShieldAlert,
+  Mail,
+  Star,
+  Activity,
+  AlertTriangle,
+  Inbox,
+  BellRing,
+  Database,
+  FileBarChart2,
+  FileCode2,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import facomLogo from "@/assets/logo-facom-transparent.png";
+import { HelpTooltip } from "@/components/HelpTooltip";
+import { NewBadge } from "@/components/NewBadge";
+import { useFeatureRelease } from "@/hooks/use-feature-releases";
+import { useCurrentUserMenuPermissions } from "@/hooks/use-menu-permissions";
+import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
+
+const MENU_ITEMS = [
+  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
+  { key: "chamados", label: "Chamados", icon: Ticket, to: "/chamados" },
+  { key: "avaliacoes", label: "Avaliações", icon: Star, to: "/admin/evaluations", adminOnly: true },
+  { key: "email", label: "E-mail", icon: Mail, to: "/email", adminOnly: true },
+  { key: "saude_backup", label: "Saúde & Backup", icon: Activity, to: "/admin/health", adminOnly: true },
+  { key: "saude_db", label: "Saúde do Banco", icon: Database, to: "/admin/database-health", adminOnly: true },
+  { key: "consistencia", label: "Consistência", icon: ShieldAlert, to: "/admin/consistency", adminOnly: true },
+  { key: "relatorios", label: "Relatórios", icon: FileBarChart2, to: "/admin/reports", adminOnly: true },
+  { key: "relatorios_erro", label: "Relatórios de Erro", icon: AlertTriangle, to: "/admin/issue-reports", adminOnly: true },
+  { key: "fila_distribuicao", label: "Fila de Distribuição", icon: Inbox, to: "/admin/distribution-queue", adminOnly: true },
+  { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
+  { key: "log_notif", label: "Log de Notificações", icon: Mail, to: "/admin/notification-log", adminOnly: true },
+  { key: "config_notif", label: "Avisos & Alertas", icon: Bell, to: "/admin/settings/notifications", adminOnly: true },
+  { key: "templates_notif", label: "Templates de Notificação", icon: FileCode2, to: "/admin/notification-templates", adminOnly: true },
+  { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
+  { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
+] as const;
+
+interface Props {
+  duration: number;
+  onLogout: () => void;
+}
+
+/**
+ * Barra lateral memoizada. Usa o próprio useLocation para detectar a rota ativa,
+ * de modo que apenas este componente re-renderize ao trocar de menu — o Layout
+ * e o conteúdo da página não são remontados, melhorando a velocidade percebida.
+ */
+function AppSidebarComponent({ duration, onLogout }: Props) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { canSee } = useCurrentUserMenuPermissions();
+  const settingsRelease = useFeatureRelease("settings.users");
+
+  const items = useMemo(
+    () => MENU_ITEMS.filter((item) => canSee({ key: item.key, label: item.label, adminOnly: (item as any).adminOnly })),
+    [canSee],
+  );
+
+  return (
+    <Sidebar collapsible="icon" className="border-r border-primary/5 glass-card">
+      <SidebarHeader className="p-6 flex flex-row items-center gap-3">
+        <motion.img
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: duration * 2, ease: "linear" }}
+          whileHover={{ scale: 1.1 }}
+          src={facomLogo}
+          alt="FACOM"
+          className="h-10 w-10 shrink-0 drop-shadow-lg"
+        />
+        <span className="font-black text-xl group-data-[collapsible=icon]:hidden tracking-tighter uppercase text-center flex flex-col">
+          <span className="facom-text-shimmer">CHAMADOS</span>
+          <span className="facom-text-shimmer-reverse">FACOM</span>
+        </span>
+      </SidebarHeader>
+      <SidebarContent className="px-3">
+        <SidebarMenu className="gap-2">
+          {items.map((item) => {
+            const isActive = pathname.startsWith(item.to);
+            return (
+              <SidebarMenuItem key={item.to}>
+                <HelpTooltip
+                  elementKey={`menu-${item.key}`}
+                  overrideData={{
+                    title: item.label,
+                    description: `Acessar a tela de ${item.label.toLowerCase()} do sistema.`,
+                  }}
+                >
+                  <SidebarMenuButton
+                    tooltip={item.label}
+                    isActive={isActive}
+                    onClick={() => navigate(item.to)}
+                    className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
+                  >
+                    <item.icon />
+                    <span className="font-bold flex-1">{item.label}</span>
+                  </SidebarMenuButton>
+                </HelpTooltip>
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter className="p-4 border-t border-primary/5">
+        <SidebarMenu>
+          <IssueReportButton variant="sidebar" />
+          <SidebarMenuItem>
+            <HelpTooltip
+              elementKey="menu-configuracoes"
+              overrideData={{
+                title: "Configurações",
+                description: "Ajuste suas preferências de perfil, sons, e configurações administrativas.",
+              }}
+            >
+              <SidebarMenuButton
+                tooltip="Configurações"
+                isActive={pathname.startsWith("/configuracoes")}
+                onClick={() => navigate("/configuracoes")}
+                className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
+              >
+                <Settings />
+                <span className="font-bold flex-1">Configurações</span>
+                <NewBadge
+                  releasedAt={settingsRelease?.released_at}
+                  ttlHours={settingsRelease?.ttl_hours ?? 12}
+                  className="ml-1 group-data-[collapsible=icon]:hidden"
+                />
+              </SidebarMenuButton>
+            </HelpTooltip>
+          </SidebarMenuItem>
+
+          <SidebarMenuItem>
+            <HelpTooltip
+              elementKey="menu-sair"
+              overrideData={{
+                title: "Sair",
+                description: "Encerra sua sessão atual de forma segura.",
+              }}
+            >
+              <SidebarMenuButton
+                tooltip="Sair"
+                onClick={onLogout}
+                className="h-11 rounded-xl transition-all duration-300 hover:bg-destructive/10 hover:text-destructive"
+              >
+                <LogOut />
+                <span className="font-bold">Sair do Sistema</span>
+              </SidebarMenuButton>
+            </HelpTooltip>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+export const AppSidebar = memo(AppSidebarComponent);
