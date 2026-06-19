@@ -1844,8 +1844,9 @@ export default function NewTicketPage() {
                       name="title"
                       render={({ field, fieldState }) => (
                         <FormItem className="relative">
-                          <FormLabel className="text-xs font-bold uppercase opacity-70">
-                            Título / Assunto <span className="text-destructive">*</span>
+                          <FormLabel className="text-xs font-bold uppercase opacity-70 flex items-center gap-2 flex-wrap">
+                            <span>Título / Assunto <span className="text-destructive">*</span></span>
+                            <DraftStatusBadge status={titleDraftStatus} />
                           </FormLabel>
                           <FormControl>
                             <Input
@@ -2054,8 +2055,9 @@ export default function NewTicketPage() {
                         const ok = wordCount >= 10;
                         return (
                         <FormItem className="relative">
-                          <FormLabel className="text-xs font-bold uppercase text-primary">
-                            Relate o problema ou sugestão
+                          <FormLabel className="text-xs font-bold uppercase text-primary flex items-center gap-2 flex-wrap">
+                            <span>Relate o problema ou sugestão</span>
+                            <DraftStatusBadge status={problemDraftStatus} />
                           </FormLabel>
                           <FormDescription className="text-[10px] uppercase font-bold opacity-70">
                             Informe pelo menos 10 palavras descrevendo o problema.
