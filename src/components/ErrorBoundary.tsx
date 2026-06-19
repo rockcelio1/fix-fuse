@@ -71,6 +71,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <div className="flex flex-col gap-3">
               <Button 
                 onClick={() => {
+                  dispatchSafeLazyReset();
                   this.setState({ hasError: false, error: null });
                 }} 
                 aria-label="Tentar carregar novamente"
