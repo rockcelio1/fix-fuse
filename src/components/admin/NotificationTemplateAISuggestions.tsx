@@ -61,7 +61,7 @@ export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, cu
   const generate = async () => {
     setLoading(true); setSuggestions([]); setPreviewIdx(null);
     try {
-      const payload: any = { mode, withAnimations, count: 2 };
+      const payload: any = { mode, withAnimations, count };
       if (mode === "new") payload.prompt = prompt;
       if (mode === "improve" && current) payload.current = {
         event_key: current.event_key, display_name: current.display_name,
