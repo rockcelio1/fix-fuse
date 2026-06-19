@@ -1,0 +1,161 @@
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { AlertTriangle, ExternalLink, PlayCircle, X } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
+const ALERT_KEY = "email_spam_warning_view_count";
+const MAX_VIEWS = 3;
+const AUTO_CLOSE_MS = 10_000;
+const OUTLOOK_URL =
+  "https://outlook.cloud.microsoft/mail/junkemail/id/AAQkADc4OWU2ZjU2LWZmZjktNDljNy1iY2Q0LWE3MzQ2OWY5YmE3ZgAQAP2sIsAKZHVItNshVNOuRVI%3D";
+const VIDEO_URL = "/tutorials/retirar-email-spam-outlook.mp4";
+
+function storageKey(userId: string) {
+  return `${ALERT_KEY}:${userId}`;
+}
+
+export function SpamWarningModal() {
+  const { user } = useCurrentUser();
+  const [open, setOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      const count = Number(localStorage.getItem(storageKey(user.id)) || "0");
+      if (count >= MAX_VIEWS) return;
+      localStorage.setItem(storageKey(user.id), String(count + 1));
+      setOpen(true);
+    } catch {
+      setOpen(true);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => setOpen(false), AUTO_CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  if (!user?.id) return null;
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <AlertTriangle className="h-5 w-5 text-amber-500" aria-hidden="true" />
+              ATENÇÃO: VERIFIQUE SEU LIXO ELETRÔNICO
+            </DialogTitle>
+            <DialogDescription className="pt-2 text-sm leading-relaxed">
+              Os e-mails enviados pelo sistema podem chegar na pasta{" "}
+              <strong>Spam</strong> ou <strong>Lixo Eletrônico</strong> do seu
+              Outlook. Para garantir o recebimento das notificações, verifique
+              essa pasta e marque o e-mail como{" "}
+              <strong>"NÃO É LIXO ELETRÔNICO"</strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-center gap-3 py-2">
+            <motion.span
+              aria-hidden="true"
+              className="text-3xl"
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { x: [0, 10, 0], rotate: [0, -5, 0] }
+              }
+              transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+            >
+              👉
+            </motion.span>
+            <Button
+              asChild
+              size="lg"
+              className="flex-1 font-semibold"
+              onClick={() => setOpen(false)}
+            >
+              <a
+                href={OUTLOOK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Retirar e-mail do spam abrindo o Outlook em nova aba"
+              >
+                <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
+                RETIRAR E-MAIL DO SPAM
+              </a>
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground -mt-1">
+            Após abrir o Outlook, selecione o e-mail do sistema e clique em{" "}
+            <strong>"NÃO É LIXO ELETRÔNICO"</strong>.
+          </p>
+
+          <ol className="text-xs text-muted-foreground list-decimal list-inside space-y-1">
+            <li>Clique em "RETIRAR E-MAIL DO SPAM".</li>
+            <li>O Outlook abrirá na pasta Lixo Eletrônico.</li>
+            <li>Selecione o e-mail enviado pelo sistema.</li>
+            <li>Clique em "NÃO É LIXO ELETRÔNICO".</li>
+            <li>Os próximos e-mails tendem a chegar na Caixa de Entrada.</li>
+          </ol>
+
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setVideoOpen(true)}
+            >
+              <PlayCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+              Assistir vídeo
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="ml-auto"
+              onClick={() => setOpen(false)}
+            >
+              Entendi
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={videoOpen} onOpenChange={setVideoOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Como retirar e-mail do Spam no Outlook</DialogTitle>
+          </DialogHeader>
+          <div className="aspect-video w-full bg-black rounded overflow-hidden">
+            <video
+              src={VIDEO_URL}
+              controls
+              className="h-full w-full"
+              onError={(e) => {
+                const target = e.currentTarget;
+                target.style.display = "none";
+                const fallback = target.nextElementSibling as HTMLElement | null;
+                if (fallback) fallback.style.display = "flex";
+              }}
+            />
+            <div
+              className="hidden h-full w-full items-center justify-center text-white text-sm p-4 text-center"
+              role="status"
+            >
+              Vídeo de orientação em breve. Enquanto isso, siga o passo a passo
+              acima.
+            </div>
+          </div>
+          <Button variant="secondary" onClick={() => setVideoOpen(false)}>
+            <X className="mr-2 h-4 w-4" aria-hidden="true" />
+            Fechar
+          </Button>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
