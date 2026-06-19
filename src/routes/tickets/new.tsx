@@ -876,6 +876,7 @@ export default function NewTicketPage() {
         "problem_description",
         "category_id",
         "subcategory_id",
+        "attachments",
       );
 
       // Redireciona com um pequeno delay para que o usuário veja a notificação de sucesso
