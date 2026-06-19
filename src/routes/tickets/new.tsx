@@ -104,6 +104,17 @@ const ticketSchema = z.object({
       "São necessários 6 algarismos do número do patrimônio, incluindo os zeros",
     ),
   location_unit: z.enum(["vale", "sede"], { required_error: "Selecione onde você está alocado: Vale ou Sede" }),
+}).superRefine((data, ctx) => {
+  // Quando a unidade for "Vale", o usuário deve escolher CANTEIRO ou CONTRATO VALE.
+  if (data.location_unit === "vale") {
+    if (!data.location || !["CANTEIRO", "CONTRATO VALE"].includes(data.location)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["location"],
+        message: "Selecione CANTEIRO ou CONTRATO VALE",
+      });
+    }
+  }
 });
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
