@@ -259,6 +259,7 @@ const Layout = memo(function Layout() {
 
         <SidebarProvider>
           <div className="flex min-h-screen w-full relative z-10">
+            {/* Sidebar memoizada — não re-renderiza ao trocar de rota */}
             <AppSidebar onLogout={handleLogout} />
             <SidebarActiveRouteSync />
 
@@ -267,35 +268,7 @@ const Layout = memo(function Layout() {
 
               <div className="flex-1 p-8 relative">
                 <ScrollRestoration />
-                <ErrorBoundary>
-                  <Suspense fallback={
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      aria-busy="true"
-                      className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground"
-                    >
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
-                      >
-                        <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
-                      </div>
-                      <motion.img
-                        src={facomLogo}
-                        alt=""
-                        aria-hidden="true"
-                        animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
-                        className="h-10 w-10 opacity-80"
-                      />
-                      <p className="text-sm font-medium">Carregando conteúdo…</p>
-                      <span className="sr-only">Carregando a tela solicitada. Aguarde.</span>
-                    </div>
-                  }>
-                    <Outlet />
-                  </Suspense>
-                </ErrorBoundary>
+                <LayoutContent />
               </div>
 
               <Footer />
@@ -307,6 +280,48 @@ const Layout = memo(function Layout() {
       </div>
   );
 });
+
+/**
+ * Conteúdo da rota atual. Isolado em um componente próprio para que apenas esta
+ * subárvore re-renderize ao navegar pelo menu lateral — a sidebar permanece
+ * intocada. O ErrorBoundary é resetado automaticamente a cada mudança de rota,
+ * para que clicar em outro item do menu sempre tente carregar a nova página
+ * sem exigir clique extra em "Tentar novamente".
+ */
+function LayoutContent() {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={
+        <div
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
+          >
+            <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
+          </div>
+          <motion.img
+            src={facomLogo}
+            alt=""
+            aria-hidden="true"
+            animate={{ rotate: 360 }}
+            transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}
+            className="h-10 w-10 opacity-80"
+          />
+          <p className="text-sm font-medium">Carregando conteúdo…</p>
+          <span className="sr-only">Carregando a tela solicitada. Aguarde.</span>
+        </div>
+      }>
+        <Outlet />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 
 const App = () => (
