@@ -28,6 +28,8 @@ export interface AISuggestion {
   body_html: string;
   variables: string[];
   rationale?: string;
+  writing_tips?: string[];
+  style_label?: string;
 }
 
 interface CurrentTemplate {
@@ -50,6 +52,7 @@ interface Props {
 export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, current, onSaved }: Props) {
   const [prompt, setPrompt] = useState("");
   const [withAnimations, setWithAnimations] = useState(false);
+  const [count, setCount] = useState(4);
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<AISuggestion[]>([]);
   const [previewIdx, setPreviewIdx] = useState<number | null>(null);
@@ -58,7 +61,7 @@ export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, cu
   const generate = async () => {
     setLoading(true); setSuggestions([]); setPreviewIdx(null);
     try {
-      const payload: any = { mode, withAnimations, count: 2 };
+      const payload: any = { mode, withAnimations, count };
       if (mode === "new") payload.prompt = prompt;
       if (mode === "improve" && current) payload.current = {
         event_key: current.event_key, display_name: current.display_name,
@@ -190,11 +193,22 @@ export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, cu
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-2">
               <Switch checked={withAnimations} onCheckedChange={setWithAnimations} id="anim" />
-              <Label htmlFor="anim" className="text-sm">Permitir animações (CSS keyframes inline)</Label>
+              <Label htmlFor="anim" className="text-sm">Animações profissionais (CSS inline)</Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="count" className="text-sm">Modelos:</Label>
+              <select
+                id="count"
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value))}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
             </div>
             <Button onClick={generate} disabled={loading || (mode === "new" && !prompt.trim())}>
               {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-              Gerar sugestões
+              Gerar sugestões (paleta FACOM)
             </Button>
           </div>
 
@@ -211,10 +225,21 @@ export function NotificationTemplateAISuggestions({ open, onOpenChange, mode, cu
                         <div className="font-semibold text-sm truncate">{s.display_name}</div>
                         <code className="text-[11px] text-muted-foreground">{s.event_key}</code>
                       </div>
-                      <Badge variant="outline" className="text-[10px]">Sugestão #{i + 1}</Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge variant="outline" className="text-[10px]">Sugestão #{i + 1}</Badge>
+                        {s.style_label && <Badge className="text-[10px] bg-[#E97524] hover:bg-[#E97524] text-white">{s.style_label}</Badge>}
+                      </div>
                     </div>
                     <div className="text-xs"><strong>Assunto:</strong> {s.subject}</div>
                     {s.rationale && <p className="text-xs text-muted-foreground italic">"{s.rationale}"</p>}
+                    {!!s.writing_tips?.length && (
+                      <div className="text-xs bg-muted/40 rounded p-2 space-y-0.5">
+                        <div className="font-medium">Dicas de escrita da IA:</div>
+                        <ul className="list-disc pl-4">
+                          {s.writing_tips.map((t, k) => <li key={k}>{t}</li>)}
+                        </ul>
+                      </div>
+                    )}
                     {invalid && (
                       <div className="text-xs text-destructive flex items-start gap-1">
                         <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
