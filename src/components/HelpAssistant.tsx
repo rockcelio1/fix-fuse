@@ -173,6 +173,7 @@ export function HelpAssistant() {
       }}
     >
       <HelpTutorial open={isTutorialOpen} onOpenChange={setIsTutorialOpen} />
+      <HelpAIGuide topic={guideTopic} open={guideOpen} onOpenChange={setGuideOpen} />
       
       <Popover open={isOpen} onOpenChange={(v) => { if (!dragRef.current.moved) setIsOpen(v); }}>
         <PopoverTrigger asChild>
