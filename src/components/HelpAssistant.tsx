@@ -64,6 +64,30 @@ export function HelpAssistant() {
     return () => window.removeEventListener("mousemove", onMouse);
   }, []);
 
+  // Piscar involuntário (como humano): intervalo aleatório de 2.5–6s,
+  // ocasionalmente uma piscada dupla rápida para parecer natural.
+  const [blink, setBlink] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      const nextDelay = 2500 + Math.random() * 3500; // 2.5s – 6s
+      timer = setTimeout(() => {
+        const doubleBlink = Math.random() < 0.18;
+        setBlink(true);
+        setTimeout(() => {
+          setBlink(false);
+          if (doubleBlink) {
+            setTimeout(() => setBlink(true), 140);
+            setTimeout(() => setBlink(false), 260);
+          }
+          schedule();
+        }, 120); // duração da piscada
+      }, nextDelay);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, []);
+
   const openGuide = (t: GuideTopic) => {
     setGuideTopic(t);
     setGuideOpen(true);
