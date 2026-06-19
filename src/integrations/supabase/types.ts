@@ -3268,6 +3268,7 @@ export type Database = {
           show_on_login: boolean
           title: string
           updated_at: string
+          video_url: string | null
         }
         Insert: {
           alert_key: string
@@ -3281,6 +3282,7 @@ export type Database = {
           show_on_login?: boolean
           title: string
           updated_at?: string
+          video_url?: string | null
         }
         Update: {
           alert_key?: string
@@ -3294,6 +3296,7 @@ export type Database = {
           show_on_login?: boolean
           title?: string
           updated_at?: string
+          video_url?: string | null
         }
         Relationships: []
       }
