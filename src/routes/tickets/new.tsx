@@ -1952,6 +1952,7 @@ export default function NewTicketPage() {
                               )}
                             >
                               Subcategoria <span className="text-destructive">*</span>
+                              <FieldFeedbackBadge state={subcategoryFeedback} className="ml-2" />
                               {pulseSubcategory && (
                                 <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-orange-600 animate-pulse">
                                   ← Confirme a sugestão da IA
