@@ -64,6 +64,7 @@ const AdminSlaPage = safeLazy(() => import("./routes/admin.sla.tsx"));
 const NotificationSoundPrefsPage = safeLazy(() => import("./routes/settings.notification-sounds.tsx"));
 const AdminAuditPage = safeLazy(() => import("./routes/admin/audit"));
 const UnsubscribePage = safeLazy(() => import("./routes/unsubscribe.tsx"));
+const AlertasSistemaPage = safeLazy(() => import("./routes/configuracoes.alertas-sistema.tsx"));
 
 
 
