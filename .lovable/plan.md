@@ -1,103 +1,96 @@
+# Integração OneDrive/SharePoint — Fase 1 + Anexos de Chamado
 
-## Escopo aprovado
+## Decisões já fechadas
+- **Provider:** conector gerenciado da Lovable. Como o escopo escolhido é `Sites.ReadWrite.All` (corporativo, com pasta compartilhada da empresa), o conector correto é **Microsoft SharePoint** (gateway `microsoft_sharepoint`), não OneDrive pessoal. A UI continuará chamada "OneDrive / Armazenamento" para o usuário final, mas tecnicamente operamos sobre o Drive padrão de um Site do SharePoint.
+- **Escopo Fase 1:** conexão, configuração administrativa, roteamento mínimo (Anexos de chamado + Prints de comentário), upload real, download, fallback para storage atual, auditoria.
+- **Fora desta fase (ficam para fases seguintes):** relatos, relatórios, auditoria/exports, manutenção/backups, migração de arquivos antigos, fila de retry persistente (faremos apenas retry em memória com mensagem amigável), tela de Logs avançada (haverá apenas listagem básica).
 
-1. Backend: bloquear fechamento por solicitante + auditoria + testes
-2. E-mail de fechamento redesenhado + CTA "Avaliar"
-3. Central de alertas in-app + editor de notificações (Email → "Conf Notificações Sistema")
+## O que será entregue
 
-Bloqueio de novo chamado: **rígido** (precisa avaliar tudo que está fechado).
-Templates: **e-mail + in-app sincronizados** com placeholders.
-Som no sino: **configurável por usuário**.
+### 1. Conector
+- Vincular o conector **Microsoft SharePoint** ao projeto (`standard_connectors--connect`). Sem App Registration manual no Azure — o gateway cuida do OAuth e do refresh de token.
+- Validar com `verify_credentials` antes de salvar configurações.
 
----
+### 2. Banco de dados (aditivo, nada destrutivo)
+Tabelas novas no schema `public` (com GRANTs + RLS + policies admin-only via `has_role`):
+- `storage_integration_settings` — singleton com: site_id, site_web_url, drive_id, root_folder_path, root_folder_item_id, fallback_mode (`disabled` | `system_default`), status, last_verified_at.
+- `storage_feature_routes` — uma linha por funcionalidade: `feature_key` (ex.: `ticket_attachment`, `ticket_comment_attachment`), `provider` (`system_default` | `onedrive` | `inherit`), `folder_template` (ex.: `Chamados/{ano}/{numero_chamado}/Abertura`), `enabled`.
+- `storage_audit_logs` — eventos listados na seção 16 do prompt (sem tokens, sem conteúdo). Inclui `correlation_id`.
 
-## Etapa 1 — Backend de fechamento seguro + auditoria + testes
+Em `ticket_attachments` (existente) **somente adicionar colunas opcionais** (sem mexer em dados):
+- `storage_provider` text default `'system_default'`
+- `onedrive_drive_id`, `onedrive_item_id`, `onedrive_web_url` text null
+- `storage_provider_requested`, `storage_provider_effective` text null
+- `fallback_reason` text null
+- `checksum_sha256` text null
 
-**Migração (DB)**
-- `tickets_close_audit` — tabela de auditoria de tentativas de fechamento: `ticket_id`, `actor_id`, `attempted_status`, `result` (`allowed` | `denied`), `reason`, `justification`, `created_at`. RLS: só admin/coordenador lê; insert via trigger SECURITY DEFINER.
-- Função `public.can_close_ticket(_user_id, _ticket_id)` retorna boolean. Permite apenas:
-  - `administrador`, `coordenador`
-  - `tecnico` se `assigned_to = _user_id` ou coordena o grupo do ticket
-- Trigger `BEFORE UPDATE` em `tickets` que detecta transição para status de fechamento (`fechado`, `closed`, `resolvido_fechado`):
-  - Exige `closure_reason` (NOT NULL/não vazio) — caso contrário `RAISE EXCEPTION`.
-  - Se `can_close_ticket` = false → loga em `tickets_close_audit` como `denied` e `RAISE EXCEPTION 'unauthorized_ticket_close'`.
-  - Caso permitido → grava `closed_at = now()`, `closed_by = auth.uid()` e registra `allowed`.
-- Atualiza policies de UPDATE em `tickets` para incluir cláusula `WITH CHECK` que bloqueia status fechado quando `NOT can_close_ticket`.
+Migração será uma única chamada `supabase--migration` para revisão.
 
-**UI**
-- `EditRequesterDialog`/botões "Fechar Chamado" no `tickets/index.tsx` e `$ticketId.tsx` já gateados; adicionar Dialog de **dupla confirmação** com campo obrigatório de justificativa (mín. 10 caracteres) para staff autorizado.
-- Mensagem amigável quando backend retornar `unauthorized_ticket_close`.
+### 3. Edge Functions (Deno, gateway)
+- `onedrive-verify` — chama `verify_credentials` do gateway, retorna status + identidade.
+- `onedrive-list-sites` — `GET /sites?search=` para o admin escolher o Site.
+- `onedrive-list-folders` — lista pastas do drive para escolher/criar pasta raiz.
+- `onedrive-ensure-folder` — cria pasta (idempotente) resolvendo `folder_template` com variáveis (`{ano}`, `{numero_chamado}`).
+- `onedrive-upload` — recebe arquivo (multipart), valida MIME/extensão/tamanho, faz `PUT /sites/{siteId}/drive/root:/{path}:/content` (≤4MB) ou upload session para maiores, retorna `drive_item_id`/`web_url`. Aplica fallback se configurado.
+- `onedrive-download` — valida permissão do usuário sobre o chamado, retorna stream/URL temporária via `/content`.
+- `onedrive-test-upload` — sobe `.txt` de teste sob confirmação.
 
-**Testes**
-- `src/__tests__/ticketClose.test.ts` (vitest) cobrindo:
-  - Solicitante chamando `supabase.from('tickets').update({ status: 'fechado' })` → recebe erro.
-  - Técnico não atribuído → erro.
-  - Técnico atribuído sem justificativa → erro.
-  - Admin com justificativa → sucesso e linha em `tickets_close_audit`.
-- Usa cliente service-role mockado via supabase-js de teste.
+Todas com CORS, validação Zod, checagem de role `admin` (via `has_role`) onde aplicável, e gravação em `storage_audit_logs`. Nenhum token Microsoft é exposto ao frontend.
 
----
+### 4. Camada cliente
+`src/services/fileStorageService.ts`:
+- `uploadAttachment({ featureKey, file, context })` consulta `storage_feature_routes`, decide provider efetivo, chama edge function ou cai no upload atual.
+- `getAttachmentUrl(attachment)` decide entre URL atual e edge function `onedrive-download`.
+- Mantém 100% da assinatura atual usada pelos componentes de upload.
 
-## Etapa 2 — E-mail de fechamento + CTA avaliação
+### 5. UI — Configurações
+Nova rota `Configurações → OneDrive / Armazenamento` (admin-only) com abas:
+1. **Conexão** — status, botão Conectar/Reconectar/Desconectar (abre fluxo do conector), conta/tenant.
+2. **Pastas** — escolher Site SharePoint, pasta raiz, status.
+3. **Roteamento por Funcionalidade** — tabela com Anexo de chamado + Print de comentário (demais features aparecem como "Em breve" desabilitadas), seletor de provider e `folder_template`.
+4. **Teste de Upload** — confirmação + envio de `.txt` real, exibe resultado.
+5. **Logs** — últimos 50 eventos de `storage_audit_logs`.
 
-**Backend**
-- Nova função `handle_ticket_closed_notification()` chamada pelo trigger de fechamento (apenas no caminho `allowed`).
-- Gera assunto: `[Chamados FACOM] Chamado #CH-000NNN fechado — sua avaliação é necessária`.
-- HTML novo com:
-  - Cabeçalho destacado em vermelho/amarelo: "Avaliação obrigatória".
-  - Resumo: número, título, técnico responsável, motivo do fechamento, **tempo de atendimento** (`closed_at - created_at` formatado).
-  - Bloco de aviso: "Você não conseguirá abrir novos chamados até avaliar este atendimento."
-  - Botão CTA grande (verde) `Avaliar agora` → `https://chamado.facom.com.br/chamados/{id}/avaliar`.
-  - Lista de anexos (links com signed URLs de longa duração, 30 dias).
-- Enviado a solicitante **e** à equipe técnica via `enqueue_ticket_notification_email`.
+Padrão visual idêntico ao restante do app (mesmos tokens, shadcn, sem hardcode de cores).
 
-**Bloqueio rígido de novo chamado**
-- View `pending_evaluations_by_user(user_id)` retornando tickets fechados sem avaliação.
-- RLS/trigger `BEFORE INSERT` em `tickets`: se solicitante tem avaliações pendentes, `RAISE EXCEPTION 'pending_evaluations_block'`.
-- UI `tickets/new.tsx`: query `pending_evaluations` no load; se houver, mostra banner vermelho com lista clicável e desabilita o formulário.
+### 6. Integração nos fluxos existentes (cirúrgica)
+Apenas dois pontos de chamada são trocados para usar `fileStorageService.uploadAttachment` com `featureKey`:
+- Anexos no formulário de novo chamado (`src/routes/tickets/new.tsx`).
+- Anexos em comentários do detalhe do chamado (`src/routes/tickets/$ticketId.tsx`).
+Visualização/download passa por `getAttachmentUrl`, que respeita `storage_provider` da linha — arquivos antigos continuam abrindo normalmente.
 
----
+### 7. Feature flags
+Adicionadas em `.env` (públicas, padrão `false`):
+```
+VITE_ENABLE_ONEDRIVE_STORAGE=false
+VITE_ENABLE_ONEDRIVE_STORAGE_ROUTING=false
+VITE_ENABLE_ONEDRIVE_MANUAL_TEST=false
+VITE_ENABLE_ONEDRIVE_AUDIT_LOGS=false
+```
+Com tudo `false`, o sistema se comporta exatamente como hoje. Você liga em Preview.
 
-## Etapa 3 — Central de alertas in-app + som configurável
+### 8. Segurança
+- RLS em todas as tabelas novas: leitura/escrita restritas a `has_role(auth.uid(), 'admin')`, exceto `storage_audit_logs` que admin lê e edge function (service_role) escreve.
+- Edge functions checam role antes de operações administrativas e checam permissão do chamado antes de download.
+- Validação MIME + extensão + tamanho; lista de bloqueio do prompt (exe, msi, bat, cmd, ps1, js, html, vbs, scr, jar, com, dll, docm, xlsm, iso, img, zip/rar/7z).
+- Nenhum token vai para o cliente. Nenhum token vai para log.
 
-**Backend**
-- `system_notification_templates` (nova): `key` (ex: `ticket_commented`, `ticket_closed`, `ticket_assigned`, `ticket_status_changed`), `channel` (`email`|`in_app`), `subject`, `body_html`, `variables jsonb`, `enabled bool`, `updated_at`. Seed com templates atuais.
-- `user_notification_sound_prefs`: `user_id`, `event_key`, `play_sound bool`. Default: importantes ligado.
-- Triggers de ticket existentes passam a:
-  1. Renderizar template via `render_notification_template(key, vars)` (função SQL com `replace()` de `{{var}}`).
-  2. Inserir em `in_app_notifications` para cada destinatário com `event_key` e `metadata.play_sound = pref do usuário`.
+### 9. Documentação
+- `docs/ONEDRIVE_STORAGE_INTEGRATION.md`
+- `docs/ONEDRIVE_STORAGE_INTEGRATION_ROLLBACK.md`
+- `docs/ONEDRIVE_STORAGE_INTEGRATION_TESTES.md`
+- `docs/ONEDRIVE_STORAGE_INTEGRATION_CHANGELOG.md`
 
-**UI**
-- `NotificationBell` já existe — estender:
-  - Tocar som (Web Audio existente `audioSynth`) quando `metadata.play_sound = true` (lendo da preferência).
-  - Toast persistente (requireInteraction-like) usando sonner com `duration: Infinity`.
-- Realtime subscribe em `in_app_notifications` (já preparado em `cloud-realtime`).
+## Rollback
+1. Desligar as 4 feature flags → sistema volta ao comportamento atual instantaneamente.
+2. Desconectar o conector Microsoft SharePoint nas configurações da Lovable.
+3. Tabelas novas e colunas aditivas em `ticket_attachments` ficam, mas sem efeito. Drop opcional via migração reversa documentada no rollback.md.
 
-**Editor de templates (Menu Email → aba "Conf Notificações Sistema")**
-- `src/routes/admin/email/notifications-config.tsx` ou nova tab dentro da página Email existente.
-- Lista os templates do banco, agrupados por evento.
-- Para cada um:
-  - Campo Assunto, editor HTML simples (textarea com syntax highlight básico).
-  - Chips de variáveis disponíveis (`{{ticket_number}}`, `{{requester_name}}`, etc.) — clique insere no cursor.
-  - **Preview** ao vivo com dados de exemplo renderizando o HTML em `<iframe sandbox>`.
-  - Toggle `enabled`.
-- Salvar → update na tabela, registrado em `audit_logs`.
-- Botão "Restaurar padrão" por template.
+## O que **não** vou fazer (respeitando a Regra Máxima)
+- Não tocar em login, SSO, recuperação de senha, DNS, Resend, e-mails.
+- Não apagar nenhum anexo, print, log ou tabela.
+- Não migrar arquivos antigos.
+- Não publicar em produção — entrega fica em Preview.
 
----
-
-## Detalhes técnicos
-
-- Todas as migrações seguem GRANT → ENABLE RLS → CREATE POLICY.
-- Status de fechamento detectado por enum/lookup atual; verificar `tickets.status` valores reais antes (read_query).
-- Sem alterações destrutivas: tudo aditivo, com seeds idempotentes e fallback (se template não existir, usa HTML hardcoded atual).
-- Edge function `send-transactional-email` já existe; templates novos passam pelo mesmo pipeline `enqueue_email`.
-
-## Ordem de entrega
-
-Vou implementar nesta ordem, parando para você validar entre etapas:
-1. Etapa 1 (backend de fechamento + testes) — mais crítica, mexe em RLS.
-2. Etapa 2 (e-mail novo + bloqueio de novo chamado).
-3. Etapa 3 (sino com som + editor de templates).
-
-Confirme para eu começar pela Etapa 1.
+## Pergunta antes de executar
+Se aprovado, eu começo chamando `standard_connectors--connect` para vincular o conector Microsoft SharePoint. Confirma seguir por aí? Se preferir mesmo o conector **Microsoft OneDrive** (drive pessoal do admin, sem SharePoint), me avise — nesse caso troco o escopo efetivo para `Files.ReadWrite` mesmo tendo pedido `Sites.ReadWrite.All`.
