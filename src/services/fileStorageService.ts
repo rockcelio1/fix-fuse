@@ -1,21 +1,18 @@
 /**
- * fileStorageService
+ * fileStorageService — Fase 2
  *
- * Camada única de decisão de armazenamento de arquivos do sistema.
+ * Decide e executa o destino de um upload de anexo:
+ *  - Consulta `storage_feature_routes` para a feature.
+ *  - Se OneDrive estiver habilitado por flag E a rota mandar `onedrive`, faz
+ *    upload pela edge function `onedrive-upload` (registra metadado e tudo).
+ *  - Em falha do OneDrive, aplica fallback:
+ *      * `system_default` (padrão): devolve `effective='system_default'` e o
+ *        caller fará o upload tradicional para o bucket existente.
+ *      * `disabled`: lança erro para o caller exibir mensagem.
+ *  - Para download, devolve URL temporária de cada provider.
  *
- * Nesta Fase 1 da integração OneDrive, o serviço:
- *  - Consulta `storage_feature_routes` para descobrir o provider configurado para a feature.
- *  - Aplica feature flags (VITE_ENABLE_ONEDRIVE_STORAGE / *_ROUTING).
- *  - Se OneDrive estiver desligado, indisponível, ou rota for `system_default`/`inherit`,
- *    devolve o provider efetivo `system_default` para que o chamador continue
- *    usando o fluxo atual de upload (Supabase Storage existente). Nada muda.
- *  - Não faz uploads para o OneDrive nesta fase (as edge functions de upload
- *    serão adicionadas em uma fase seguinte). Aqui só decidimos para onde iria.
- *
- * Garantias:
- *  - Sem flags ligadas, este serviço sempre devolve `system_default` e o sistema
- *    se comporta exatamente como hoje.
- *  - Nunca expõe tokens, nem consulta o provider remoto.
+ * Sem feature flag ligada, o serviço sempre devolve `system_default` e o
+ * sistema se comporta exatamente como antes.
  */
 
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +36,15 @@ export interface StorageRouteDecision {
   fallbackReason?: string;
 }
 
+export interface UploadResult {
+  provider: EffectiveProvider;
+  attachmentId?: string; // se OneDrive registrou direto
+  onedriveItemId?: string;
+  webUrl?: string;
+  /** Quando OneDrive falhou e caímos para system_default, registra o motivo. */
+  fallbackReason?: string;
+}
+
 const ONEDRIVE_ENABLED =
   (import.meta as any).env?.VITE_ENABLE_ONEDRIVE_STORAGE === "true";
 const ROUTING_ENABLED =
@@ -50,36 +56,44 @@ interface RouteRow {
   folder_template: string | null;
   enabled: boolean;
 }
+interface SettingsRow {
+  fallback_mode: "disabled" | "system_default";
+  status: string;
+}
 
 const routeCache = new Map<string, { value: RouteRow | null; at: number }>();
-const ROUTE_TTL_MS = 60_000;
+let settingsCache: { value: SettingsRow | null; at: number } | null = null;
+const TTL_MS = 60_000;
 
 async function loadRoute(featureKey: StorageFeatureKey): Promise<RouteRow | null> {
-  const cached = routeCache.get(featureKey);
-  if (cached && Date.now() - cached.at < ROUTE_TTL_MS) return cached.value;
-
-  const { data, error } = await supabase
+  const c = routeCache.get(featureKey);
+  if (c && Date.now() - c.at < TTL_MS) return c.value;
+  const { data } = await supabase
     .from("storage_feature_routes")
     .select("feature_key, provider, folder_template, enabled")
     .eq("feature_key", featureKey)
     .maybeSingle();
-
-  if (error) {
-    // Falha de leitura nunca deve quebrar upload: cai para system_default.
-    routeCache.set(featureKey, { value: null, at: Date.now() });
-    return null;
-  }
-  const row = (data ?? null) as RouteRow | null;
-  routeCache.set(featureKey, { value: row, at: Date.now() });
-  return row;
+  routeCache.set(featureKey, { value: (data as any) ?? null, at: Date.now() });
+  return (data as any) ?? null;
 }
 
-/**
- * Decide para onde um arquivo desta feature deveria ir.
- * Resultado sempre seguro mesmo quando as feature flags estão desligadas.
- */
+async function loadSettings(): Promise<SettingsRow | null> {
+  if (settingsCache && Date.now() - settingsCache.at < TTL_MS) return settingsCache.value;
+  const { data } = await supabase
+    .from("storage_integration_settings")
+    .select("fallback_mode, status")
+    .maybeSingle();
+  settingsCache = { value: (data as any) ?? null, at: Date.now() };
+  return (data as any) ?? null;
+}
+
+export function invalidateStorageRouteCache() {
+  routeCache.clear();
+  settingsCache = null;
+}
+
 export async function resolveStorageRoute(
-  featureKey: StorageFeatureKey
+  featureKey: StorageFeatureKey,
 ): Promise<StorageRouteDecision> {
   if (!ONEDRIVE_ENABLED || !ROUTING_ENABLED) {
     return {
@@ -90,7 +104,6 @@ export async function resolveStorageRoute(
       fallbackReason: "feature_flag_off",
     };
   }
-
   const row = await loadRoute(featureKey);
   if (!row || !row.enabled || row.provider === "inherit" || row.provider === "system_default") {
     return {
@@ -100,7 +113,6 @@ export async function resolveStorageRoute(
       folderTemplate: row?.folder_template ?? null,
     };
   }
-
   if (row.provider === "disabled") {
     return {
       featureKey,
@@ -109,21 +121,107 @@ export async function resolveStorageRoute(
       folderTemplate: row.folder_template,
     };
   }
-
-  // provider === 'onedrive'. As edge functions de upload virão na próxima fase;
-  // por ora caímos para system_default com motivo explícito para auditoria.
   return {
     featureKey,
     providerRequested: "onedrive",
-    providerEffective: "system_default",
+    providerEffective: "onedrive",
     folderTemplate: row.folder_template,
-    fallbackReason: "onedrive_upload_not_implemented_yet",
   };
 }
 
+export interface UploadParams {
+  featureKey: StorageFeatureKey;
+  file: File;
+  ticketId: string;
+  commentId?: string | null;
+}
+
 /**
- * Limpa o cache local (útil após alterações administrativas).
+ * Tenta fazer upload no provider configurado. Retorna o que foi feito.
+ *
+ * - Se OneDrive falhar e fallback for `system_default`, devolve
+ *   `provider='system_default'` com `fallbackReason` preenchido — o caller
+ *   então faz o upload tradicional. Se fallback for `disabled`, lança erro.
+ * - Se a rota efetiva já for `system_default`, devolve imediatamente sem
+ *   tocar no OneDrive (caller faz o upload tradicional).
  */
-export function invalidateStorageRouteCache() {
-  routeCache.clear();
+export async function tryUploadAttachment(p: UploadParams): Promise<UploadResult> {
+  const decision = await resolveStorageRoute(p.featureKey);
+  if (decision.providerEffective === "disabled") {
+    throw new Error("Armazenamento desativado para esta funcionalidade.");
+  }
+  if (decision.providerEffective !== "onedrive") {
+    return { provider: "system_default" };
+  }
+
+  try {
+    const form = new FormData();
+    form.append("file", p.file, p.file.name);
+    form.append("ticket_id", p.ticketId);
+    if (p.commentId) form.append("comment_id", p.commentId);
+    form.append("feature_key", p.featureKey);
+    if (decision.folderTemplate) form.append("folder_path", decision.folderTemplate);
+
+    const { data, error } = await supabase.functions.invoke("onedrive-upload", {
+      body: form,
+    });
+    if (error || !data || (data as any).error) {
+      throw new Error((data as any)?.error || error?.message || "onedrive_failed");
+    }
+    return {
+      provider: "onedrive",
+      attachmentId: (data as any).attachment_id,
+      onedriveItemId: (data as any).onedrive_item_id,
+      webUrl: (data as any).web_url,
+    };
+  } catch (err: any) {
+    const settings = await loadSettings();
+    if ((settings?.fallback_mode ?? "system_default") === "system_default") {
+      return {
+        provider: "system_default",
+        fallbackReason: err?.message ?? "onedrive_error",
+      };
+    }
+    throw err;
+  }
+}
+
+/**
+ * Devolve URL temporária para visualizar/baixar um anexo. Para anexos
+ * `system_default`, usa Supabase Storage signed URL (compatível com o
+ * comportamento atual). Para anexos OneDrive, chama a edge function.
+ */
+export async function getAttachmentDownloadUrl(attachment: {
+  id: string;
+  storage_path: string;
+  storage_provider?: string | null;
+}): Promise<string | null> {
+  if ((attachment.storage_provider ?? "system_default") !== "onedrive") {
+    const { data } = await supabase.storage
+      .from("ticket-attachments")
+      .createSignedUrl(attachment.storage_path, 60 * 60);
+    return data?.signedUrl ?? null;
+  }
+  const { data, error } = await supabase.functions.invoke("onedrive-download", {
+    method: "GET",
+    body: undefined,
+    headers: undefined,
+    // supabase-js permite passar query via path
+  } as any);
+  // supabase.functions.invoke não tem query — fallback para fetch direto
+  if (error || !data) {
+    return fetchOneDriveUrl(attachment.id);
+  }
+  return (data as any)?.url ?? null;
+}
+
+async function fetchOneDriveUrl(attachmentId: string): Promise<string | null> {
+  const { data: sess } = await supabase.auth.getSession();
+  const token = sess.session?.access_token;
+  if (!token) return null;
+  const url = `${(import.meta as any).env.VITE_SUPABASE_URL}/functions/v1/onedrive-download?attachment_id=${encodeURIComponent(attachmentId)}`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) return null;
+  const body = await r.json().catch(() => null);
+  return body?.url ?? null;
 }
