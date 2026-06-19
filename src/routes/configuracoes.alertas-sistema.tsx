@@ -38,12 +38,14 @@ interface SystemAlert {
   title: string;
   description: string | null;
   link: string | null;
+  video_url: string | null;
   enabled: boolean;
   max_views: number;
   display_seconds: number;
   show_on_login: boolean;
   updated_at: string;
 }
+
 
 interface AlertViewRow {
   user_id: string;
