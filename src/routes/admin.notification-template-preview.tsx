@@ -265,7 +265,7 @@ export default function NotificationTemplatePreviewPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Enviar notificação de teste</CardTitle>
-              <CardDescription>Dispara o template atual para o e-mail informado usando o pipeline real de envio.</CardDescription>
+              <CardDescription>O envio é enfileirado e processado em segundo plano. Acompanhe o status na fila abaixo.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex gap-2 flex-wrap">
@@ -276,22 +276,20 @@ export default function NotificationTemplatePreviewPage() {
                   onChange={(e) => setTestEmail(e.target.value)}
                   className="max-w-sm"
                 />
-                <Button onClick={sendTest} disabled={sending}>
-                  {sending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-                  Enviar teste
+                <Button onClick={sendTest}>
+                  <Send className="h-4 w-4 mr-2" />
+                  Enviar teste (em fila)
                 </Button>
               </div>
-              {testResult && (
-                <div className={`p-3 rounded-md text-sm flex items-start gap-2 ${
-                  testResult.ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                : "bg-destructive/10 text-destructive border border-destructive/40"
-                }`}>
-                  {testResult.ok ? <CheckCircle2 className="h-4 w-4 mt-0.5" /> : <AlertTriangle className="h-4 w-4 mt-0.5" />}
-                  <span>{testResult.message}</span>
-                </div>
-              )}
             </CardContent>
           </Card>
+
+          <NotificationSendQueuePanel filterTemplateId={template.id} />
+        </div>
+      </div>
+    </div>
+  );
+}
         </div>
       </div>
     </div>
