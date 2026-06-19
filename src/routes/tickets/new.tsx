@@ -50,7 +50,9 @@ import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
 import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
 import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { useAttachmentsAutosave } from "@/hooks/use-attachments-autosave";
 import { DraftStatusBadge } from "@/components/ui/draft-status";
+import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
 import {
   getFieldFeedbackClasses,
   FieldFeedbackBadge,
@@ -641,6 +643,32 @@ export default function NewTicketPage() {
     (v) => form.setValue("subcategory_id", v, { shouldDirty: true, shouldValidate: true }),
     autosaveOpts,
   );
+  const attachmentsDraftStatus = useAttachmentsAutosave(
+    attachments,
+    setAttachments,
+    autosaveOpts,
+  );
+
+  const handleDiscardLiveDraft = () => {
+    clearLiveAutosave(
+      autosaveScope,
+      autosaveUserId,
+      "title",
+      "problem_description",
+      "category_id",
+      "subcategory_id",
+      "attachments",
+    );
+    form.reset({
+      ...form.getValues(),
+      title: "",
+      problem_description: "",
+      category_id: "" as any,
+      subcategory_id: "" as any,
+    });
+    setAttachments([]);
+    toast.success("Rascunho descartado.");
+  };
 
   const aiCategory = useAiCategorySuggestion({
     title: watchedTitle,
@@ -848,6 +876,7 @@ export default function NewTicketPage() {
         "problem_description",
         "category_id",
         "subcategory_id",
+        "attachments",
       );
 
       // Redireciona com um pequeno delay para que o usuário veja a notificação de sucesso
@@ -2236,6 +2265,41 @@ export default function NewTicketPage() {
                     />
                   </Card>
                 </div>
+
+                {(() => {
+                  const submissionStatus: SubmissionStatus = createTicketMutation.isPending
+                    ? "submitting"
+                    : createTicketMutation.isError
+                    ? "error"
+                    : createTicketMutation.isSuccess
+                    ? "success"
+                    : "idle";
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                      <div className="flex items-center gap-3">
+                        <DraftStatusBadge
+                          status={attachmentsDraftStatus}
+                          labels={{
+                            saving: "Salvando anexos...",
+                            saved: "Anexos no rascunho",
+                            idle: "",
+                          }}
+                        />
+                        <SubmissionStatusBadge status={submissionStatus} />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleDiscardLiveDraft}
+                        disabled={createTicketMutation.isPending}
+                        className="text-xs text-muted-foreground hover:text-destructive"
+                      >
+                        Descartar rascunho
+                      </Button>
+                    </div>
+                  );
+                })()}
 
                 <Button
                   type="submit"

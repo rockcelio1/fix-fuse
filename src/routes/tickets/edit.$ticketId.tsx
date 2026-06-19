@@ -29,6 +29,9 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { ArrowLeft, Save, Info, User, AlertCircle } from "lucide-react";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { DraftStatusBadge } from "@/components/ui/draft-status";
+import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
 import { motion } from "framer-motion";
 
 const ticketSchema = z.object({
@@ -158,6 +161,7 @@ export default function EditTicketPage() {
     },
     onSuccess: () => {
       toast.success("Chamado atualizado com sucesso!");
+      clearLiveAutosave(autosaveScope, autosaveUserId, "title", "description");
       queryClient.invalidateQueries({ queryKey: ["tickets"] });
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
       navigate("/chamados");
@@ -166,6 +170,31 @@ export default function EditTicketPage() {
       toast.error("Erro ao atualizar chamado: " + error.message);
     },
   });
+
+  // Autosave por usuário, por chamado, com TTL de 24h.
+  const autosaveScope = `edit_ticket::${ticketId ?? "unknown"}`;
+  const autosaveUserId = user?.id ?? null;
+  const watchedTitle = form.watch("title") || "";
+  const watchedDescription = form.watch("description") || "";
+  const titleDraftStatus = useLiveAutosave<string>(
+    "title",
+    watchedTitle,
+    (v) => form.setValue("title", v, { shouldDirty: true }),
+    { userId: autosaveUserId, scope: autosaveScope, enabled: !!ticketId && !isLocked },
+  );
+  const descriptionDraftStatus = useLiveAutosave<string>(
+    "description",
+    watchedDescription,
+    (v) => form.setValue("description", v, { shouldDirty: true }),
+    { userId: autosaveUserId, scope: autosaveScope, enabled: !!ticketId && !isLocked },
+  );
+  const submissionStatus: SubmissionStatus = updateTicketMutation.isPending
+    ? "submitting"
+    : updateTicketMutation.isError
+    ? "error"
+    : updateTicketMutation.isSuccess
+    ? "success"
+    : "idle";
 
   if (isLoadingTicket) return <div className="p-8 text-center">Carregando dados...</div>;
 
@@ -203,7 +232,10 @@ export default function EditTicketPage() {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Título / Assunto</FormLabel>
+                    <FormLabel className="flex items-center gap-2 flex-wrap">
+                      <span>Título / Assunto</span>
+                      <DraftStatusBadge status={titleDraftStatus} />
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="Ex: Problema no acesso ao e-mail" {...field} />
                     </FormControl>
@@ -318,7 +350,10 @@ export default function EditTicketPage() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Descrição Detalhada</FormLabel>
+                    <FormLabel className="flex items-center gap-2 flex-wrap">
+                      <span>Descrição Detalhada</span>
+                      <DraftStatusBadge status={descriptionDraftStatus} />
+                    </FormLabel>
                     <FormControl>
                       <Textarea 
                         placeholder="Descreva o problema com o máximo de detalhes possível..." 
@@ -330,6 +365,35 @@ export default function EditTicketPage() {
                   </FormItem>
                 )}
               />
+
+              <div className="flex items-center justify-between pt-2">
+                <SubmissionStatusBadge status={submissionStatus} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    clearLiveAutosave(autosaveScope, autosaveUserId, "title", "description");
+                    if (ticket) {
+                      form.reset({
+                        title: ticket.title || "",
+                        description: ticket.description || "",
+                        category_id: ticket.category_id || "",
+                        subcategory_id: ticket.subcategory_id || "",
+                        urgency: (ticket.urgency as any) || "media",
+                        impact: (ticket.impact as any) || "medio",
+                        location: ticket.location || "",
+                        tried_solutions: ticket.tried_solutions || "",
+                      });
+                    }
+                    toast.success("Rascunho descartado.");
+                  }}
+                  disabled={updateTicketMutation.isPending || isLocked}
+                  className="text-xs text-muted-foreground hover:text-destructive"
+                >
+                  Descartar rascunho
+                </Button>
+              </div>
 
               <div className="flex gap-4 pt-4">
                 <Button 

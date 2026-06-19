@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { DraftStatusBadge } from "@/components/ui/draft-status";
 import { 
   Dialog,
   DialogContent,
@@ -80,6 +82,16 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [editRequesterOpen, setEditRequesterOpen] = useState(false);
+
+  // Autosave do comentário em rascunho — por usuário, por chamado, TTL 24h.
+  const commentAutosaveScope = `ticket_comment::${ticketId ?? "unknown"}`;
+  const commentAutosaveUserId = user?.id ?? null;
+  const commentDraftStatus = useLiveAutosave<string>(
+    "body",
+    comment,
+    setComment,
+    { userId: commentAutosaveUserId, scope: commentAutosaveScope, enabled: !!ticketId },
+  );
 
 
   useEffect(() => {
@@ -388,6 +400,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
+      clearLiveAutosave(commentAutosaveScope, commentAutosaveUserId, "body");
       // Limpa pré-visualizações
       pendingAttachments.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
       setPendingAttachments([]);
@@ -1236,6 +1249,24 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
                   {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                     <div className="pt-4 border-t space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <DraftStatusBadge status={commentDraftStatus} />
+                        {comment.length > 0 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              clearLiveAutosave(commentAutosaveScope, commentAutosaveUserId, "body");
+                              setComment("");
+                              toast.success("Rascunho descartado.");
+                            }}
+                            className="text-xs text-muted-foreground hover:text-destructive h-7"
+                          >
+                            Descartar rascunho
+                          </Button>
+                        )}
+                      </div>
                       <Textarea 
                         placeholder="Escreva um comentário ou tire uma dúvida... (cole prints com Ctrl+V)" 
                         value={comment}
