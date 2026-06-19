@@ -1030,20 +1030,42 @@ export default function NewTicketPage() {
 
       <Dialog
         open={mismatchDialog.open}
-        onOpenChange={(o) => setMismatchDialog((m) => ({ ...m, open: o }))}
+        onOpenChange={(o) => {
+          if (!o) denyAiSuggestionFromMismatch();
+          else setMismatchDialog((m) => ({ ...m, open: o }));
+        }}
       >
-        <DialogContent className="border-orange-500">
+        <DialogContent
+          className="border-orange-500"
+          aria-labelledby="mismatch-title"
+          aria-describedby="mismatch-desc"
+          onOpenAutoFocus={(e) => {
+            // Foca o botão de aplicar sugestão (ação primária)
+            e.preventDefault();
+            requestAnimationFrame(() => {
+              document.getElementById("mismatch-apply-btn")?.focus();
+            });
+          }}
+        >
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-orange-600">
-              <AlertCircle className="h-5 w-5" />
+            <DialogTitle
+              id="mismatch-title"
+              className="flex items-center gap-2 text-orange-600"
+            >
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
               Assunto não condiz com a categoria
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription id="mismatch-desc">
               Com base no título/assunto informado, a IA sugere uma categoria
-              diferente da que você selecionou. Confira antes de continuar.
+              diferente da que você selecionou. Pressione Esc para fechar ou
+              Tab para navegar entre as opções.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 text-sm">
+          <div
+            className="space-y-3 text-sm"
+            role="group"
+            aria-label="Comparação entre sua escolha e a sugestão da IA"
+          >
             <div className="rounded-md border bg-muted/40 p-3">
               <div className="text-[10px] uppercase opacity-60 mb-1">Sua escolha</div>
               <div className="font-medium">
@@ -1068,20 +1090,24 @@ export default function NewTicketPage() {
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
-              onClick={() => setMismatchDialog({ open: false })}
+              onClick={denyAiSuggestionFromMismatch}
+              aria-label="Manter minha escolha de categoria"
             >
               Manter minha escolha
             </Button>
             <Button
+              id="mismatch-apply-btn"
               className="bg-orange-600 hover:bg-orange-700 text-white"
-              onClick={applyAiSuggestionFromMismatch}
+              onClick={() => applyAiSuggestionFromMismatch(false)}
+              aria-label="Aplicar sugestão da IA"
             >
-              <Sparkles className="h-4 w-4 mr-1" />
+              <Sparkles className="h-4 w-4 mr-1" aria-hidden="true" />
               Aplicar sugestão da IA
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
 
 
 
