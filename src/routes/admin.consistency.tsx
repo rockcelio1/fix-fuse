@@ -40,6 +40,10 @@ export default function ConsistencyPage() {
     fetchStats();
   }, []);
 
+  if (userLoading) {
+    return <div className="p-8 text-center text-muted-foreground">Carregando...</div>;
+  }
+
   if (role !== 'administrador') {
     return <div className="p-8 text-center">Acesso negado.</div>;
   }
