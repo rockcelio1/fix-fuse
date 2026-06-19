@@ -39,12 +39,50 @@ export function HelpAssistant() {
 
   // Eyes that follow the mouse + expressions
   const iconRef = useRef<HTMLDivElement>(null);
-  type Expression = "neutral" | "happy" | "surprised" | "crosseyed" | "down" | "wink";
+  type Expression =
+    | "neutral"
+    | "happy"
+    | "surprised"
+    | "crosseyed"
+    | "down"
+    | "wink"
+    | "love"
+    | "sleepy"
+    | "suspicious"
+    | "thinking"
+    | "excited"
+    | "mischief"
+    | "sad"
+    | "angry"
+    | "dizzy"
+    | "kiss";
+
   const [eyeAngle, setEyeAngle] = useState<{ lx: number; ly: number; rx: number; ry: number }>({
     lx: 0, ly: 0, rx: 0, ry: 0,
   });
   const [browTilt, setBrowTilt] = useState<{ l: number; r: number; y: number }>({ l: 0, r: 0, y: 0 });
   const [expression, setExpression] = useState<Expression>("happy");
+  const [mouseFar, setMouseFar] = useState(true);
+
+  // Expressões "idle" que ciclam automaticamente quando o mouse está longe.
+  // Cada uma define tilt das sobrancelhas — assim a sobrancelha fica sempre
+  // expressiva.
+  const idleCycle: { expr: Exclude<Expression, "crosseyed" | "down">; brow: { l: number; r: number; y: number } }[] = [
+    { expr: "happy",      brow: { l: 0,   r: 0,   y: 0 } },
+    { expr: "wink",       brow: { l: -10, r: 0,   y: -1 } },
+    { expr: "love",       brow: { l: -4,  r: 4,   y: -2 } },
+    { expr: "sleepy",     brow: { l: 8,   r: -8,  y: 3 } },
+    { expr: "suspicious", brow: { l: -12, r: 4,   y: -2 } },
+    { expr: "thinking",   brow: { l: -8,  r: 6,   y: -1 } },
+    { expr: "excited",    brow: { l: -8,  r: -8,  y: -4 } },
+    { expr: "mischief",   brow: { l: -14, r: -14, y: -3 } },
+    { expr: "sad",        brow: { l: 12,  r: -12, y: 2 } },
+    { expr: "angry",      brow: { l: -18, r: 18,  y: 3 } },
+    { expr: "dizzy",      brow: { l: 6,   r: -6,  y: 1 } },
+    { expr: "kiss",       brow: { l: -4,  r: 4,   y: -1 } },
+    { expr: "neutral",    brow: { l: 0,   r: 0,   y: 0 } },
+  ];
+  const [idleIndex, setIdleIndex] = useState(0);
 
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
@@ -72,32 +110,51 @@ export function HelpAssistant() {
       };
 
       if (middle) {
-        // Zarolho: olhos cruzam para o centro
         setEyeAngle({ lx: 2.5, ly: 0, rx: -2.5, ry: 0 });
-        setBrowTilt({ l: -8, r: 8, y: 1 });
+        setBrowTilt({ l: -10, r: 10, y: 1 });
         setExpression("crosseyed");
+        setMouseFar(false);
       } else if (below) {
-        // Olhar para baixo
         setEyeAngle({ lx: 0, ly: 3, rx: 0, ry: 3 });
-        setBrowTilt({ l: 4, r: -4, y: 2 });
+        setBrowTilt({ l: 6, r: -6, y: 2 });
         setExpression("down");
+        setMouseFar(false);
       } else {
         const l = compute(0.38);
         const r = compute(0.62);
         setEyeAngle({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
-        // Surpresa quando o mouse está bem perto; senão feliz
         if (dist < rect.width) {
-          setBrowTilt({ l: -6, r: -6, y: -3 });
+          setBrowTilt({ l: -8, r: -8, y: -4 });
           setExpression("surprised");
+          setMouseFar(false);
         } else {
-          setBrowTilt({ l: 0, r: 0, y: 0 });
-          setExpression("happy");
+          // Mouse longe: deixa o ciclo "idle" controlar a expressão.
+          setMouseFar(true);
         }
       }
     };
     window.addEventListener("mousemove", onMouse);
     return () => window.removeEventListener("mousemove", onMouse);
   }, []);
+
+  // Cicla expressões "idle" quando o mouse está longe — dá vida ao boneco.
+  useEffect(() => {
+    if (!mouseFar) return;
+    const t = setInterval(() => {
+      setIdleIndex((i) => (i + 1) % idleCycle.length);
+    }, 2200);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mouseFar]);
+
+  useEffect(() => {
+    if (!mouseFar) return;
+    const cur = idleCycle[idleIndex];
+    setExpression(cur.expr);
+    setBrowTilt(cur.brow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mouseFar, idleIndex]);
+
 
   // Piscar involuntário (como humano): intervalo aleatório de 2.5–6s,
   // ocasionalmente uma piscada dupla rápida para parecer natural.
@@ -325,15 +382,23 @@ export function HelpAssistant() {
                 animate={{ y: [0, -3, 0] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               >
-                {/* Eyebrows row */}
-                <div className="flex items-center gap-2 -mb-0.5">
+                {/* Eyebrows (destacadas) */}
+                <div className="flex items-center gap-2 -mb-1">
                   <motion.div
-                    className="h-[3px] w-4 rounded-full bg-white/90"
+                    className="h-[5px] w-5 rounded-full bg-slate-900 ring-1 ring-white/60"
+                    style={{
+                      boxShadow:
+                        "0 1px 0 rgba(0,0,0,0.5), 0 0 4px rgba(0,0,0,0.45)",
+                    }}
                     animate={{ rotate: browTilt.l, y: browTilt.y }}
                     transition={{ type: "spring", stiffness: 260, damping: 18 }}
                   />
                   <motion.div
-                    className="h-[3px] w-4 rounded-full bg-white/90"
+                    className="h-[5px] w-5 rounded-full bg-slate-900 ring-1 ring-white/60"
+                    style={{
+                      boxShadow:
+                        "0 1px 0 rgba(0,0,0,0.5), 0 0 4px rgba(0,0,0,0.45)",
+                    }}
                     animate={{ rotate: browTilt.r, y: browTilt.y }}
                     transition={{ type: "spring", stiffness: 260, damping: 18 }}
                   />
@@ -343,62 +408,153 @@ export function HelpAssistant() {
                   {/* Left Eye */}
                   <motion.div
                     className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
-                    animate={{ scaleY: blink ? 0.05 : 1 }}
-                    transition={{ duration: 0.12, ease: "easeInOut" }}
+                    animate={{
+                      scaleY:
+                        blink ||
+                        expression === "sleepy" ||
+                        expression === "kiss" ||
+                        (expression === "wink")
+                          ? expression === "wink"
+                            ? 0.05
+                            : expression === "sleepy"
+                              ? 0.25
+                              : 0.4
+                          : 1,
+                      rotate: expression === "dizzy" ? [0, 360] : 0,
+                    }}
+                    transition={
+                      expression === "dizzy"
+                        ? { duration: 1.4, repeat: Infinity, ease: "linear" }
+                        : { duration: 0.18, ease: "easeInOut" }
+                    }
                   >
-                    <motion.div
-                      className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
-                      style={{ top: "25%", left: "25%" }}
-                      animate={{ x: eyeAngle.lx, y: eyeAngle.ly }}
-                      transition={{ type: "spring", stiffness: 320, damping: 18 }}
-                    >
-                      <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
-                    </motion.div>
+                    {expression === "love" ? (
+                      <span className="absolute inset-0 flex items-center justify-center text-rose-500 text-[11px]">♥</span>
+                    ) : expression === "dizzy" ? (
+                      <span className="absolute inset-0 flex items-center justify-center text-slate-900 text-[11px] font-black">✕</span>
+                    ) : expression === "suspicious" ? (
+                      <motion.div
+                        className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                        style={{ top: "30%", left: "55%" }}
+                      >
+                        <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                        style={{ top: "25%", left: "25%" }}
+                        animate={{ x: eyeAngle.lx, y: eyeAngle.ly }}
+                        transition={{ type: "spring", stiffness: 320, damping: 18 }}
+                      >
+                        <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                      </motion.div>
+                    )}
                   </motion.div>
                   {/* Right Eye */}
                   <motion.div
                     className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
-                    animate={{ scaleY: blink ? 0.05 : 1 }}
-                    transition={{ duration: 0.12, ease: "easeInOut" }}
+                    animate={{
+                      scaleY:
+                        blink ||
+                        expression === "sleepy" ||
+                        expression === "kiss"
+                          ? expression === "sleepy"
+                            ? 0.25
+                            : 0.4
+                          : 1,
+                      rotate: expression === "dizzy" ? [0, -360] : 0,
+                    }}
+                    transition={
+                      expression === "dizzy"
+                        ? { duration: 1.4, repeat: Infinity, ease: "linear" }
+                        : { duration: 0.18, ease: "easeInOut" }
+                    }
                   >
-                    <motion.div
-                      className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
-                      style={{ top: "25%", left: "25%" }}
-                      animate={{ x: eyeAngle.rx, y: eyeAngle.ry }}
-                      transition={{ type: "spring", stiffness: 320, damping: 18 }}
-                    >
-                      <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
-                    </motion.div>
+                    {expression === "love" ? (
+                      <span className="absolute inset-0 flex items-center justify-center text-rose-500 text-[11px]">♥</span>
+                    ) : expression === "dizzy" ? (
+                      <span className="absolute inset-0 flex items-center justify-center text-slate-900 text-[11px] font-black">✕</span>
+                    ) : expression === "suspicious" ? (
+                      <motion.div
+                        className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                        style={{ top: "30%", left: "15%" }}
+                      >
+                        <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                        style={{ top: "25%", left: "25%" }}
+                        animate={{ x: eyeAngle.rx, y: eyeAngle.ry }}
+                        transition={{ type: "spring", stiffness: 320, damping: 18 }}
+                      >
+                        <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                      </motion.div>
+                    )}
                   </motion.div>
                 </div>
                 {/* Mouth */}
                 <motion.svg
-                  width="28"
-                  height="14"
-                  viewBox="0 0 28 14"
-                  className="mt-0.5"
+                  width="30"
+                  height="16"
+                  viewBox="0 0 30 16"
+                  className="mt-1"
                   aria-hidden
                 >
                   <motion.path
-                    fill="none"
+                    fill={
+                      expression === "kiss" || expression === "surprised"
+                        ? "#f87171"
+                        : "none"
+                    }
                     stroke="#ffffff"
-                    strokeWidth="2.2"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
+                    strokeLinejoin="round"
                     animate={{
-                      d:
-                        expression === "surprised"
-                          ? "M10 4 Q14 13 18 4 Q14 13 10 4 Z"
-                          : expression === "down"
-                            ? "M6 9 Q14 4 22 9"
-                            : expression === "crosseyed"
-                              ? "M6 7 Q10 11 14 7 T22 7"
-                              : expression === "wink"
-                                ? "M7 6 Q14 12 21 6"
-                                : "M5 5 Q14 14 23 5",
+                      d: (() => {
+                        switch (expression) {
+                          case "surprised":  return "M11 5 Q15 14 19 5 Q15 14 11 5 Z";
+                          case "down":       return "M6 11 Q15 4 24 11";
+                          case "sad":        return "M6 12 Q15 5 24 12";
+                          case "crosseyed":  return "M6 8 Q10 12 14 8 T22 8";
+                          case "wink":       return "M8 6 Q15 13 22 6";
+                          case "excited":    return "M5 5 Q15 16 25 5 L5 5 Z";
+                          case "happy":      return "M5 6 Q15 15 25 6";
+                          case "love":       return "M5 6 Q15 15 25 6";
+                          case "mischief":   return "M5 7 Q12 13 18 8 T25 6";
+                          case "thinking":   return "M9 9 L21 9";
+                          case "suspicious": return "M9 9 Q15 7 21 9";
+                          case "angry":      return "M7 11 Q15 6 23 11";
+                          case "sleepy":     return "M10 9 Q15 11 20 9";
+                          case "dizzy":      return "M6 9 Q9 6 12 9 T18 9 T24 9";
+                          case "kiss":       return "M12 6 Q15 10 18 6 Q15 12 12 6 Z";
+                          default:           return "M8 8 L22 8";
+                        }
+                      })(),
                     }}
                     transition={{ type: "spring", stiffness: 220, damping: 18 }}
                   />
                 </motion.svg>
+                {/* Bochechas (aparecem em algumas expressões) */}
+                {(expression === "love" ||
+                  expression === "happy" ||
+                  expression === "kiss" ||
+                  expression === "excited") && (
+                  <div className="absolute -mt-3 flex w-full justify-between px-1 pointer-events-none">
+                    <span className="h-1.5 w-2 rounded-full bg-rose-400/70 blur-[1px]" />
+                    <span className="h-1.5 w-2 rounded-full bg-rose-400/70 blur-[1px]" />
+                  </div>
+                )}
+                {/* Gota de suor para "thinking" / "dizzy" */}
+                {(expression === "thinking" || expression === "dizzy") && (
+                  <motion.span
+                    className="absolute right-1 top-1 h-2 w-1.5 rounded-full bg-cyan-300"
+                    initial={{ opacity: 0, y: -2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    style={{ boxShadow: "0 0 6px rgba(125,211,252,0.9)" }}
+                  />
+                )}
               </motion.div>
               <span
                 className="text-[10px] font-black uppercase tracking-widest mt-0.5"
