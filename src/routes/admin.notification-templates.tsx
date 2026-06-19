@@ -199,20 +199,22 @@ export default function NotificationTemplatesPage() {
                   <Textarea
                     value={selected.body_html}
                     onChange={(e) => update({ body_html: e.target.value })}
-                    className="font-mono text-xs min-h-[280px]"
+                    className="font-mono text-xs w-full max-w-full min-h-[clamp(220px,40vh,420px)]"
                   />
                 </TabsContent>
                 <TabsContent value="preview">
+                  {/* Pré-visualização com altura fluida e largura total para
+                      evitar overflow horizontal em telas estreitas. */}
                   <iframe
                     sandbox=""
                     srcDoc={previewHtml}
-                    className="w-full min-h-[280px] border rounded-md bg-white"
+                    className="w-full max-w-full min-h-[clamp(260px,55vh,560px)] border rounded-md bg-white"
                     title="Pré-visualização do template"
                   />
                 </TabsContent>
               </Tabs>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t">
                 <Button variant="outline" onClick={restoreDefault}>
                   <RotateCcw className="h-4 w-4 mr-2" /> Restaurar padrão
                 </Button>
