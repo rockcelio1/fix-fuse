@@ -3255,6 +3255,48 @@ export type Database = {
         }
         Relationships: []
       }
+      system_alerts: {
+        Row: {
+          alert_key: string
+          created_at: string
+          description: string | null
+          display_seconds: number
+          enabled: boolean
+          id: string
+          link: string | null
+          max_views: number
+          show_on_login: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          alert_key: string
+          created_at?: string
+          description?: string | null
+          display_seconds?: number
+          enabled?: boolean
+          id?: string
+          link?: string | null
+          max_views?: number
+          show_on_login?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          alert_key?: string
+          created_at?: string
+          description?: string | null
+          display_seconds?: number
+          enabled?: boolean
+          id?: string
+          link?: string | null
+          max_views?: number
+          show_on_login?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       system_audit_logs: {
         Row: {
           action: string
