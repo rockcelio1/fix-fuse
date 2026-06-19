@@ -214,7 +214,7 @@ export function NotificationBell() {
               title: "NOVO CHAMADO ABERTO", 
               content: `Chamado #${(payload.new as any).ticket_number}: ${(payload.new as any).title}` 
             });
-            playNotificationSound(undefined, false);
+            playNotificationSound(undefined, true);
           }
         )
         .subscribe();
