@@ -13,10 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye, Pencil, ExternalLink, History, AlertTriangle, Copy } from "lucide-react";
+import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye, Pencil, ExternalLink, History, AlertTriangle, Copy, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { findUnknownVariables, validateHtml } from "@/lib/notification-template-render";
 import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
+import { NotificationTemplateAISuggestions } from "@/components/admin/NotificationTemplateAISuggestions";
 
 interface Template {
   id: string;
@@ -92,6 +93,7 @@ export default function NotificationTemplatesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [aiMode, setAiMode] = useState<"new" | "improve" | null>(null);
   const [audit, setAudit] = useState<any[]>([]);
   const [newTpl, setNewTpl] = useState({ event_key: "", display_name: "", subject: "" });
   // Snapshot do template selecionado antes de entrar em edição, usado para diff/auditoria.
@@ -371,6 +373,10 @@ export default function NotificationTemplatesPage() {
             Crie, edite e pré-visualize os templates de e-mail e notificações in-app. Variáveis são substituídas no envio.
           </p>
         </div>
+        <div className="flex items-center gap-2 flex-wrap">
+        <Button variant="outline" onClick={() => setAiMode("new")}>
+          <Sparkles className="h-4 w-4 mr-2" /> Sugerir com IA
+        </Button>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button><Plus className="h-4 w-4 mr-2" /> Novo template</Button>
@@ -412,6 +418,7 @@ export default function NotificationTemplatesPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-4 lg:gap-6">
@@ -472,6 +479,9 @@ export default function NotificationTemplatesPage() {
                   )}
                   <Button size="sm" variant="outline" onClick={duplicateTemplate} disabled={editing}>
                     <Copy className="h-4 w-4 mr-1" /> Duplicar
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setAiMode("improve")} disabled={editing}>
+                    <Sparkles className="h-4 w-4 mr-1" /> Melhorar com IA
                   </Button>
                   <Button size="sm" variant="outline" asChild>
                     <Link to={`/admin/notification-templates/${selected.id}/preview`}>
@@ -602,6 +612,14 @@ export default function NotificationTemplatesPage() {
       </div>
 
       <NotificationSendQueuePanel />
+
+      <NotificationTemplateAISuggestions
+        open={aiMode !== null}
+        onOpenChange={(o) => !o && setAiMode(null)}
+        mode={aiMode ?? "new"}
+        current={aiMode === "improve" ? selected : null}
+        onSaved={() => { setAiMode(null); load(); }}
+      />
 
       <Dialog open={auditOpen} onOpenChange={setAuditOpen}>
         <DialogContent className="max-w-3xl">
