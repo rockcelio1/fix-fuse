@@ -9,6 +9,7 @@ export type CategorySuggestion = {
   subcategory_name?: string | null;
   confidence: number;
   reason?: string;
+  elapsed_ms?: number;
 };
 
 export type SuggestionStatus =
