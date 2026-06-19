@@ -157,6 +157,8 @@ export default function NewTicketPage() {
     suggestedSubcategoryName?: string;
     chosenCategoryName?: string;
     chosenSubcategoryName?: string;
+    categoryWrong?: boolean;
+    subcategoryWrong?: boolean;
   }>({ open: false });
   const mismatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [autoSaveTimer, setAutoSaveTimer] = useState<number | null>(null);
