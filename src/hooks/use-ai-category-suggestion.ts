@@ -109,12 +109,14 @@ export function useAiCategorySuggestion(params: {
     status,
     suggestion,
     error,
+    elapsedMs,
     threshold: CONFIDENCE_THRESHOLD,
     runNow: () => run(true),
     reset: () => {
       setStatus("idle");
       setSuggestion(null);
       setError(null);
+      setElapsedMs(null);
     },
   };
 }
