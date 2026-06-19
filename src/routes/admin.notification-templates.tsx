@@ -112,15 +112,18 @@ export default function NotificationTemplatesPage() {
   }
 
   return (
-    <div className="container max-w-7xl py-8 space-y-6">
+    <div className="container max-w-7xl px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Configuração de Notificações do Sistema</h1>
+        <h1 className="font-bold">Configuração de Notificações do Sistema</h1>
         <p className="text-muted-foreground text-sm">
           Edite o assunto e o corpo HTML aplicado a e-mails e à central de alertas in-app. Variáveis disponíveis são substituídas no envio.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
+      {/* Layout fluido: coluna única em mobile, sidebar + editor a partir de lg.
+          A coluna de eventos vira uma lista horizontal rolável em telas estreitas
+          para preservar visibilidade sem ocupar a altura toda. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-4 lg:gap-6">
         <Card>
           <CardHeader><CardTitle className="text-base">Eventos</CardTitle></CardHeader>
           <CardContent className="space-y-1 p-2">
@@ -196,20 +199,22 @@ export default function NotificationTemplatesPage() {
                   <Textarea
                     value={selected.body_html}
                     onChange={(e) => update({ body_html: e.target.value })}
-                    className="font-mono text-xs min-h-[280px]"
+                    className="font-mono text-xs w-full max-w-full min-h-[clamp(220px,40vh,420px)]"
                   />
                 </TabsContent>
                 <TabsContent value="preview">
+                  {/* Pré-visualização com altura fluida e largura total para
+                      evitar overflow horizontal em telas estreitas. */}
                   <iframe
                     sandbox=""
                     srcDoc={previewHtml}
-                    className="w-full min-h-[280px] border rounded-md bg-white"
+                    className="w-full max-w-full min-h-[clamp(260px,55vh,560px)] border rounded-md bg-white"
                     title="Pré-visualização do template"
                   />
                 </TabsContent>
               </Tabs>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t">
                 <Button variant="outline" onClick={restoreDefault}>
                   <RotateCcw className="h-4 w-4 mr-2" /> Restaurar padrão
                 </Button>
