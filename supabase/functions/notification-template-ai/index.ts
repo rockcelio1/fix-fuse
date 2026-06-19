@@ -87,7 +87,7 @@ function systemPrompt(withAnimations: boolean): string {
           "Proibido: JavaScript, vídeo, áudio, requests externas, animações que travem o cliente de e-mail.",
         ].join(" ")
       : "Não inclua animações nem <style> com @keyframes.",
-    "RODAPÉ OBRIGATÓRIO em TODO template: inclua no final do body, centralizado, o texto exato 'Sistema Desenvolvido por Celio (27) 99922-0732', responsivo (font-size clamp 11–13px, quebra em telas <480px), com um contorno/borda animada em volta do nome 'Celio' (use @keyframes ring-glow quando animações habilitadas; senão, borda sólida laranja FACOM arredondada).",
+    "RODAPÉ OBRIGATÓRIO em TODO template: inclua no final do body, centralizado, o texto exato 'Sistema Desenvolvido por Celio (27) 99922-0732' DENTRO de um único container (ex: <span> ou <div> inline-block com padding 8px 18px e border-radius 999px) com contorno/borda animada envolvendo TODO o texto (use @keyframes ring-glow quando animações habilitadas; senão, borda sólida 2px laranja FACOM #E97524 arredondada). NUNCA aplique a borda apenas em volta da palavra 'Celio' — a borda deve envolver a frase inteira. Responsivo: font-size clamp 11–13px, quebra natural em telas <480px.",
     "Para cada sugestão também forneça 'writing_tips': 2 a 4 dicas curtas de escrita/microcopy.",
     "DIVERSIFIQUE FORTEMENTE os estilos entre as sugestões — cada uma DEVE ter um style_label distinto escolhido entre estes temas (varie a cada execução):",
     "  • 'Corporativo Sóbrio' — minimalista, tipografia firme, sem ornamentos.",
