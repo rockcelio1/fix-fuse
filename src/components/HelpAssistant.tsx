@@ -39,12 +39,50 @@ export function HelpAssistant() {
 
   // Eyes that follow the mouse + expressions
   const iconRef = useRef<HTMLDivElement>(null);
-  type Expression = "neutral" | "happy" | "surprised" | "crosseyed" | "down" | "wink";
+  type Expression =
+    | "neutral"
+    | "happy"
+    | "surprised"
+    | "crosseyed"
+    | "down"
+    | "wink"
+    | "love"
+    | "sleepy"
+    | "suspicious"
+    | "thinking"
+    | "excited"
+    | "mischief"
+    | "sad"
+    | "angry"
+    | "dizzy"
+    | "kiss";
+
   const [eyeAngle, setEyeAngle] = useState<{ lx: number; ly: number; rx: number; ry: number }>({
     lx: 0, ly: 0, rx: 0, ry: 0,
   });
   const [browTilt, setBrowTilt] = useState<{ l: number; r: number; y: number }>({ l: 0, r: 0, y: 0 });
   const [expression, setExpression] = useState<Expression>("happy");
+  const [mouseFar, setMouseFar] = useState(true);
+
+  // Expressões "idle" que ciclam automaticamente quando o mouse está longe.
+  // Cada uma define tilt das sobrancelhas — assim a sobrancelha fica sempre
+  // expressiva.
+  const idleCycle: { expr: Exclude<Expression, "crosseyed" | "down">; brow: { l: number; r: number; y: number } }[] = [
+    { expr: "happy",      brow: { l: 0,   r: 0,   y: 0 } },
+    { expr: "wink",       brow: { l: -10, r: 0,   y: -1 } },
+    { expr: "love",       brow: { l: -4,  r: 4,   y: -2 } },
+    { expr: "sleepy",     brow: { l: 8,   r: -8,  y: 3 } },
+    { expr: "suspicious", brow: { l: -12, r: 4,   y: -2 } },
+    { expr: "thinking",   brow: { l: -8,  r: 6,   y: -1 } },
+    { expr: "excited",    brow: { l: -8,  r: -8,  y: -4 } },
+    { expr: "mischief",   brow: { l: -14, r: -14, y: -3 } },
+    { expr: "sad",        brow: { l: 12,  r: -12, y: 2 } },
+    { expr: "angry",      brow: { l: -18, r: 18,  y: 3 } },
+    { expr: "dizzy",      brow: { l: 6,   r: -6,  y: 1 } },
+    { expr: "kiss",       brow: { l: -4,  r: 4,   y: -1 } },
+    { expr: "neutral",    brow: { l: 0,   r: 0,   y: 0 } },
+  ];
+  const [idleIndex, setIdleIndex] = useState(0);
 
   useEffect(() => {
     const onMouse = (e: MouseEvent) => {
@@ -72,32 +110,51 @@ export function HelpAssistant() {
       };
 
       if (middle) {
-        // Zarolho: olhos cruzam para o centro
         setEyeAngle({ lx: 2.5, ly: 0, rx: -2.5, ry: 0 });
-        setBrowTilt({ l: -8, r: 8, y: 1 });
+        setBrowTilt({ l: -10, r: 10, y: 1 });
         setExpression("crosseyed");
+        setMouseFar(false);
       } else if (below) {
-        // Olhar para baixo
         setEyeAngle({ lx: 0, ly: 3, rx: 0, ry: 3 });
-        setBrowTilt({ l: 4, r: -4, y: 2 });
+        setBrowTilt({ l: 6, r: -6, y: 2 });
         setExpression("down");
+        setMouseFar(false);
       } else {
         const l = compute(0.38);
         const r = compute(0.62);
         setEyeAngle({ lx: l.x, ly: l.y, rx: r.x, ry: r.y });
-        // Surpresa quando o mouse está bem perto; senão feliz
         if (dist < rect.width) {
-          setBrowTilt({ l: -6, r: -6, y: -3 });
+          setBrowTilt({ l: -8, r: -8, y: -4 });
           setExpression("surprised");
+          setMouseFar(false);
         } else {
-          setBrowTilt({ l: 0, r: 0, y: 0 });
-          setExpression("happy");
+          // Mouse longe: deixa o ciclo "idle" controlar a expressão.
+          setMouseFar(true);
         }
       }
     };
     window.addEventListener("mousemove", onMouse);
     return () => window.removeEventListener("mousemove", onMouse);
   }, []);
+
+  // Cicla expressões "idle" quando o mouse está longe — dá vida ao boneco.
+  useEffect(() => {
+    if (!mouseFar) return;
+    const t = setInterval(() => {
+      setIdleIndex((i) => (i + 1) % idleCycle.length);
+    }, 2200);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mouseFar]);
+
+  useEffect(() => {
+    if (!mouseFar) return;
+    const cur = idleCycle[idleIndex];
+    setExpression(cur.expr);
+    setBrowTilt(cur.brow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mouseFar, idleIndex]);
+
 
   // Piscar involuntário (como humano): intervalo aleatório de 2.5–6s,
   // ocasionalmente uma piscada dupla rápida para parecer natural.
