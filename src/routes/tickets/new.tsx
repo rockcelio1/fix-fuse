@@ -56,6 +56,7 @@ import { useSlaConfig } from "@/hooks/use-sla-config";
 import { classifyUrgencyWithAI, logSlaEvent, type AiUrgencySuggestion, type UrgencyKey } from "@/services/slaService";
 import { DraftStatusBadge } from "@/components/ui/draft-status";
 import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
+import { NewTicketWarningDialog } from "@/components/tickets/NewTicketWarningDialog";
 import {
   getFieldFeedbackClasses,
   FieldFeedbackBadge,
