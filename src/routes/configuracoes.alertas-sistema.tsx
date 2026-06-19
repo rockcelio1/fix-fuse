@@ -521,8 +521,8 @@ export default function AlertasSistemaPage() {
                       <TableCell>
                         {new Date(r.created_at).toLocaleString("pt-BR")}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {r.user_id ?? "—"}
+                      <TableCell className="text-sm">
+                        {r.user_id ? (userNames[r.user_id] ?? r.user_id) : "—"}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-mono text-xs">
