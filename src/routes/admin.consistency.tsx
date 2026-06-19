@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,10 +9,18 @@ import { toast } from "sonner";
 import { ProfileAuditPanel } from "@/components/admin/ProfileAuditPanel";
 
 export default function ConsistencyPage() {
-  const { role, loading: userLoading } = useCurrentUser();
+  const { user, role, loading: userLoading } = useCurrentUser();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const tab = searchParams.get("tab") ?? "overview";
+  const setTab = (next: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
+  const blockedLoggedRef = useRef(false);
 
   const fetchStats = async () => {
     setLoading(true);
