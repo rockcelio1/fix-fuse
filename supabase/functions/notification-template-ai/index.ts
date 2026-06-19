@@ -33,32 +33,78 @@ interface Body {
   count?: number;              // quantidade de sugestões (default 2)
 }
 
+// Paleta oficial da FACOM (extraída de src/styles.css)
+const FACOM_PALETTE = {
+  orange: "#E97524",
+  yellow: "#F5A623",
+  blue: "#3b82f6",
+  dark: "#0F172A",
+  light: "#F8FAFC",
+  text: "#1E293B",
+  muted: "#64748B",
+};
+
+// URL base e links reais do sistema (chamado.facom.com.br)
+const SYSTEM_BASE_URL = "https://chamado.facom.com.br";
+const SYSTEM_LINKS = {
+  dashboard: `${SYSTEM_BASE_URL}/`,
+  meus_chamados: `${SYSTEM_BASE_URL}/tickets`,
+  abrir_chamado: `${SYSTEM_BASE_URL}/tickets/new`,
+  ticket_detalhe: `${SYSTEM_BASE_URL}/tickets/{{ticket_id}}`,
+  avaliar: `${SYSTEM_BASE_URL}/tickets/{{ticket_id}}/evaluate`,
+  base_conhecimento: `${SYSTEM_BASE_URL}/knowledge-base`,
+  perfil: `${SYSTEM_BASE_URL}/profile`,
+  notificacoes: `${SYSTEM_BASE_URL}/notifications`,
+};
+
 function systemPrompt(withAnimations: boolean): string {
   return [
-    "Você é um designer de e-mails transacionais para um Service Desk em português do Brasil.",
-    "Sugira templates HTML inline-styled (sem <script>, sem links externos de CSS).",
-    "Use somente variáveis do catálogo permitido entre chaves duplas, ex.: {{ticket_number}}.",
-    `Catálogo permitido: ${KNOWN_VARIABLES.join(", ")}.`,
-    "O HTML deve ser auto-contido, responsivo (max-width:640px), com tipografia limpa,",
-    "compatível com clientes de e-mail (use tabelas/inline-style quando necessário).",
+    "Você é um designer SÊNIOR de e-mails transacionais para o Service Desk FACOM, em português do Brasil.",
+    "Crie templates HTML profissionais, modernos, com hierarquia visual forte, microcopy clara e CTA destacado.",
+    "Use SEMPRE a paleta de cores oficial da FACOM (não use outras cores como acento):",
+    `  - Laranja FACOM: ${FACOM_PALETTE.orange} (primária, CTAs, destaques)`,
+    `  - Amarelo FACOM: ${FACOM_PALETTE.yellow} (gradientes, alertas leves)`,
+    `  - Azul FACOM:   ${FACOM_PALETTE.blue} (links, informação)`,
+    `  - Texto: ${FACOM_PALETTE.text} | Secundário: ${FACOM_PALETTE.muted} | Fundo claro: ${FACOM_PALETTE.light} | Fundo escuro: ${FACOM_PALETTE.dark}`,
+    "Use gradientes diagonais entre laranja→amarelo no header e botões para reforçar a marca.",
+    "HTML deve ser inline-styled, auto-contido, responsivo (max-width:640px), com tabelas para compatibilidade de e-mail, sem <script>, sem fontes/CSS externos.",
+    `Variáveis permitidas (use entre chaves duplas, ex.: {{ticket_number}}): ${KNOWN_VARIABLES.join(", ")}.`,
+    "Inclua SEMPRE pelo menos um CTA apontando para um link REAL do sistema (use exatamente estas URLs quando aplicável):",
+    `  - Detalhe do chamado: ${SYSTEM_LINKS.ticket_detalhe}`,
+    `  - Meus chamados:      ${SYSTEM_LINKS.meus_chamados}`,
+    `  - Abrir chamado:      ${SYSTEM_LINKS.abrir_chamado}`,
+    `  - Avaliar atendimento:${SYSTEM_LINKS.avaliar}`,
+    `  - Base de conhecimento:${SYSTEM_LINKS.base_conhecimento}`,
+    `  - Notificações:       ${SYSTEM_LINKS.notificacoes}`,
+    `  - Perfil:             ${SYSTEM_LINKS.perfil}`,
+    `Use {{ticket_url}} apenas quando o template já receber essa variável; caso contrário use a URL completa acima.`,
     withAnimations
-      ? "Pode incluir <style> com @keyframes inline para animar o cabeçalho/botão de forma sutil (fade-in, pulse). Nada de scripts."
-      : "Não inclua animações.",
+      ? [
+          "ANIMAÇÕES PROFISSIONAIS habilitadas: inclua um bloco <style> no início do body com @keyframes sutis e elegantes.",
+          "Padrões aceitos: fade-in-up (entrada do card), shimmer (no header com gradiente animado), pulse-glow (no botão CTA), badge-pop (no status).",
+          "Duração 600–2000ms, easing ease-out, sem loops agressivos (máx 2 iterações ou pulse muito suave infinito apenas no CTA).",
+          "Garanta fallback: o template deve ficar visualmente correto mesmo sem animação (clientes de e-mail antigos).",
+          "Proibido: JavaScript, transform 3D pesado, animações que ocultam conteúdo por mais de 300ms.",
+        ].join(" ")
+      : "Não inclua animações nem <style> com @keyframes.",
+    "Para cada sugestão também forneça 'writing_tips': 2 a 4 dicas curtas de escrita/microcopy aplicáveis ao template (ex.: tom, assunto alternativo, CTA mais forte).",
+    "Varie significativamente o estilo entre sugestões: ex.: 1) corporativo sóbrio, 2) moderno com gradiente FACOM, 3) minimalista, 4) destaque com card de status, 5) com timeline, 6) com bloco de avaliação.",
     "Responda APENAS em JSON válido, sem comentários ou texto fora do JSON.",
-    "Formato: { \"suggestions\": [{ \"event_key\": string, \"display_name\": string, \"subject\": string, \"body_html\": string, \"variables\": string[], \"rationale\": string }] }",
-    "event_key deve ser snake_case curto e descritivo, ex.: ticket_sla_warning.",
-  ].join(" ");
+    "Formato: { \"suggestions\": [{ \"event_key\": string, \"display_name\": string, \"subject\": string, \"body_html\": string, \"variables\": string[], \"rationale\": string, \"writing_tips\": string[], \"style_label\": string }] }",
+    "event_key em snake_case curto, ex.: ticket_sla_warning.",
+  ].join("\n");
 }
 
 function userPrompt(body: Body): string {
-  const n = Math.max(1, Math.min(3, body.count ?? 2));
+  const n = Math.max(1, Math.min(6, body.count ?? 4));
   if (body.mode === "new") {
-    return `Gere ${n} sugestões de NOVOS templates para o evento descrito a seguir. Cada sugestão deve ser distinta em tom/visual. Descrição do evento: "${body.prompt || "evento genérico do Service Desk"}".`;
+    return `Gere ${n} sugestões de NOVOS templates DISTINTOS (estilos visuais diferentes, cada um rotulado em style_label) para o evento: "${body.prompt || "evento genérico do Service Desk"}". Sempre aplique a paleta FACOM e inclua CTA com link real.`;
   }
   const c = body.current!;
   return [
-    `Gere ${n} sugestões para MELHORAR o template existente abaixo, mantendo o mesmo event_key e propósito.`,
-    "Melhore clareza, hierarquia visual, microcopy e call-to-action.",
+    `Gere ${n} sugestões para MELHORAR o template abaixo, mantendo event_key e propósito.`,
+    "Aplique a paleta FACOM, melhore hierarquia, microcopy, CTA com link real do sistema e (se animações habilitadas) animações profissionais sutis.",
+    "Cada sugestão deve ter um style_label diferente.",
     `event_key: ${c.event_key}`,
     `display_name: ${c.display_name}`,
     `subject atual: ${c.subject}`,
