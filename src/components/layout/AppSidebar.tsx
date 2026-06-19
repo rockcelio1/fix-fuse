@@ -117,7 +117,12 @@ function AppSidebarComponent({ onLogout }: Props) {
                     data-menu-path={item.to}
                     className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
                   >
-                    <Link to={item.to}>
+                    <Link
+                      to={item.to}
+                      onMouseEnter={handlePrefetch(item.to)}
+                      onFocus={handlePrefetch(item.to)}
+                      onTouchStart={handlePrefetch(item.to)}
+                    >
                       <item.icon />
                       <span className="font-bold flex-1">{item.label}</span>
                     </Link>
