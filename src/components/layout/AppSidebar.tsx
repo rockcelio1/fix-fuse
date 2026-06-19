@@ -53,6 +53,7 @@ const MENU_ITEMS = [
   { key: "monitor_notif", label: "Monitor Notificações", icon: BellRing, to: "/admin/notification-monitor", adminOnly: true },
   { key: "log_notif", label: "Log de Notificações", icon: Mail, to: "/admin/notification-log", adminOnly: true },
   { key: "config_notif", label: "Avisos & Alertas", icon: Bell, to: "/admin/settings/notifications", adminOnly: true },
+  { key: "alertas_sistema", label: "Alertas do Sistema", icon: Bell, to: "/configuracoes/alertas-sistema", adminOnly: true },
   { key: "templates_notif", label: "Templates de Notificação", icon: FileCode2, to: "/admin/notification-templates", adminOnly: true },
   { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
   { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },

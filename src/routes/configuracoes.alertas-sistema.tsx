@@ -1,0 +1,317 @@
+import { useEffect, useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Bell, Loader2, RefreshCw, Save } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { toast } from "sonner";
+
+interface SystemAlert {
+  id: string;
+  alert_key: string;
+  title: string;
+  description: string | null;
+  link: string | null;
+  enabled: boolean;
+  max_views: number;
+  display_seconds: number;
+  show_on_login: boolean;
+  updated_at: string;
+}
+
+interface AlertViewRow {
+  user_id: string;
+  alert_key: string;
+  view_count: number;
+  last_viewed_at: string | null;
+}
+
+export default function AlertasSistemaPage() {
+  const { role } = useCurrentUser();
+  const isAdmin = role === "administrador";
+  const [alerts, setAlerts] = useState<SystemAlert[]>([]);
+  const [views, setViews] = useState<AlertViewRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data: a, error: e1 } = await (supabase as any)
+        .from("system_alerts")
+        .select("*")
+        .order("title");
+      if (e1) throw e1;
+      setAlerts((a ?? []) as SystemAlert[]);
+
+      if (isAdmin) {
+        const { data: v } = await (supabase as any)
+          .from("user_alert_views")
+          .select("user_id, alert_key, view_count, last_viewed_at")
+          .order("last_viewed_at", { ascending: false })
+          .limit(500);
+        setViews((v ?? []) as AlertViewRow[]);
+      }
+    } catch (err: any) {
+      toast.error("Erro ao carregar alertas: " + (err?.message ?? "desconhecido"));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
+
+  const updateField = (id: string, patch: Partial<SystemAlert>) => {
+    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+  };
+
+  const save = async (alert: SystemAlert) => {
+    setSavingId(alert.id);
+    try {
+      const { error } = await (supabase as any)
+        .from("system_alerts")
+        .update({
+          title: alert.title,
+          description: alert.description,
+          link: alert.link,
+          enabled: alert.enabled,
+          max_views: alert.max_views,
+          display_seconds: alert.display_seconds,
+          show_on_login: alert.show_on_login,
+        })
+        .eq("id", alert.id);
+      if (error) throw error;
+      toast.success("Alerta atualizado.");
+    } catch (err: any) {
+      toast.error("Erro ao salvar: " + (err?.message ?? "desconhecido"));
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const resetCounter = async (alert_key: string) => {
+    if (!confirm(`Zerar o contador de visualizações de "${alert_key}" para todos os usuários?`)) return;
+    try {
+      const { error } = await (supabase as any)
+        .from("user_alert_views")
+        .delete()
+        .eq("alert_key", alert_key);
+      if (error) throw error;
+      toast.success("Contadores zerados.");
+      await load();
+    } catch (err: any) {
+      toast.error("Erro ao zerar: " + (err?.message ?? "desconhecido"));
+    }
+  };
+
+  if (!isAdmin) {
+    return (
+      <div className="p-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Acesso restrito</CardTitle>
+            <CardDescription>
+              Somente administradores podem gerenciar os alertas do sistema.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Bell className="h-6 w-6" /> Alertas do Sistema
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Configure os alertas exibidos no login dos usuários. As visualizações
+            são guardadas no banco e sobrevivem a atualizações do sistema.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+          Atualizar
+        </Button>
+      </div>
+
+      {loading && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+        </div>
+      )}
+
+      <div className="grid gap-4">
+        {alerts.map((a) => (
+          <Card key={a.id}>
+            <CardHeader>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <CardTitle className="text-base">{a.title}</CardTitle>
+                  <CardDescription>
+                    <Badge variant="outline" className="font-mono text-xs">
+                      {a.alert_key}
+                    </Badge>
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label htmlFor={`enabled-${a.id}`} className="text-xs">
+                    Ativo
+                  </Label>
+                  <Switch
+                    id={`enabled-${a.id}`}
+                    checked={a.enabled}
+                    onCheckedChange={(v) => updateField(a.id, { enabled: v })}
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Título</Label>
+                  <Input
+                    value={a.title}
+                    onChange={(e) => updateField(a.id, { title: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Link (opcional)</Label>
+                  <Input
+                    value={a.link ?? ""}
+                    onChange={(e) => updateField(a.id, { link: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Descrição</Label>
+                <Textarea
+                  rows={3}
+                  value={a.description ?? ""}
+                  onChange={(e) => updateField(a.id, { description: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="space-y-2">
+                  <Label>Máx. visualizações</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={a.max_views}
+                    onChange={(e) =>
+                      updateField(a.id, { max_views: Number(e.target.value) || 1 })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Tempo (seg.)</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={a.display_seconds}
+                    onChange={(e) =>
+                      updateField(a.id, { display_seconds: Number(e.target.value) || 1 })
+                    }
+                  />
+                </div>
+                <div className="space-y-2 flex flex-col">
+                  <Label className="text-xs">Mostrar no login</Label>
+                  <Switch
+                    checked={a.show_on_login}
+                    onCheckedChange={(v) => updateField(a.id, { show_on_login: v })}
+                  />
+                </div>
+                <div className="flex items-end gap-2">
+                  <Button
+                    onClick={() => save(a)}
+                    disabled={savingId === a.id}
+                    className="w-full"
+                  >
+                    {savingId === a.id ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-2" />
+                    )}
+                    Salvar
+                  </Button>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => resetCounter(a.alert_key)}
+                >
+                  Zerar contador de todos os usuários
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            Últimas visualizações registradas
+          </CardTitle>
+          <CardDescription>
+            Histórico por usuário (limitado às 500 mais recentes).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Usuário (id)</TableHead>
+                <TableHead>Alerta</TableHead>
+                <TableHead className="text-right">Vezes vistas</TableHead>
+                <TableHead>Última visualização</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {views.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    Nenhuma visualização registrada ainda.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                views.map((v, i) => (
+                  <TableRow key={`${v.user_id}-${v.alert_key}-${i}`}>
+                    <TableCell className="font-mono text-xs">{v.user_id}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono text-xs">
+                        {v.alert_key}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">{v.view_count}</TableCell>
+                    <TableCell>
+                      {v.last_viewed_at
+                        ? new Date(v.last_viewed_at).toLocaleString("pt-BR")
+                        : "—"}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

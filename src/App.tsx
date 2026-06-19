@@ -64,6 +64,7 @@ const AdminSlaPage = safeLazy(() => import("./routes/admin.sla.tsx"));
 const NotificationSoundPrefsPage = safeLazy(() => import("./routes/settings.notification-sounds.tsx"));
 const AdminAuditPage = safeLazy(() => import("./routes/admin/audit"));
 const UnsubscribePage = safeLazy(() => import("./routes/unsubscribe.tsx"));
+const AlertasSistemaPage = safeLazy(() => import("./routes/configuracoes.alertas-sistema.tsx"));
 
 
 
@@ -373,6 +374,7 @@ const App = () => (
             <Route path="/admin/storage-onedrive" element={<StorageOneDrivePage />} />
             <Route path="/admin/sla" element={<AdminSlaPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
+            <Route path="/configuracoes/alertas-sistema" element={<AlertasSistemaPage />} />
             <Route path="/assets" element={<AssetListPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
