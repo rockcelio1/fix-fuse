@@ -84,7 +84,7 @@ function AppSidebarComponent({ onLogout }: Props) {
       <SidebarHeader className="p-6 flex flex-row items-center gap-3">
         <motion.img
           animate={{ rotate: 360 }}
-          transition={{ repeat: Infinity, duration: duration * 2, ease: "linear" }}
+          transition={{ repeat: Infinity, duration: 10, ease: "linear" }}
           whileHover={{ scale: 1.1 }}
           src={facomLogo}
           alt="FACOM"
