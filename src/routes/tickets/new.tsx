@@ -1987,18 +1987,7 @@ export default function NewTicketPage() {
                                   id="field-subcategory-trigger"
                                   className={cn(
                                     fieldState.invalid && errorRing,
-                                    // Verde grosso pulsando quando a subcategoria escolhida BATE com a sugestão da IA
-                                    aiCategory.status === "success" &&
-                                      !!aiCategory.suggestion?.subcategory_id &&
-                                      !!field.value &&
-                                      field.value === aiCategory.suggestion.subcategory_id &&
-                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/60 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.35)]",
-                                    // Vermelho/laranja quando diverge do assunto
-                                    aiCategory.status === "success" &&
-                                      !!aiCategory.suggestion?.subcategory_id &&
-                                      !!field.value &&
-                                      field.value !== aiCategory.suggestion.subcategory_id &&
-                                      "border-4 border-orange-500 ring-4 ring-orange-400/50 animate-pulse text-red-600 underline decoration-orange-500 decoration-4 underline-offset-4"
+                                    getFieldFeedbackClasses(subcategoryFeedback, prefersReducedMotion),
                                   )}
                                 >
                                   <SelectValue placeholder="Selecione" />
