@@ -470,6 +470,9 @@ export default function NotificationTemplatesPage() {
                       Cancelar edição
                     </Button>
                   )}
+                  <Button size="sm" variant="outline" onClick={duplicateTemplate} disabled={editing}>
+                    <Copy className="h-4 w-4 mr-1" /> Duplicar
+                  </Button>
                   <Button size="sm" variant="outline" asChild>
                     <Link to={`/admin/notification-templates/${selected.id}/preview`}>
                       <ExternalLink className="h-4 w-4 mr-1" /> Tela de pré-visualização
