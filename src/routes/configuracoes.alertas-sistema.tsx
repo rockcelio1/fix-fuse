@@ -84,6 +84,7 @@ export default function AlertasSistemaPage() {
     title: string;
     description: string;
     link: string;
+    video_url: string;
     enabled: boolean;
     show_on_login: boolean;
     max_views: number;
@@ -97,11 +98,13 @@ export default function AlertasSistemaPage() {
     title: "",
     description: "",
     link: "",
+    video_url: "",
     enabled: true,
     show_on_login: true,
     max_views: 3,
     display_seconds: 10,
   };
+
   const [editor, setEditor] = useState<EditorState>(emptyEditor);
   const [editorSaving, setEditorSaving] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
