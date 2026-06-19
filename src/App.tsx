@@ -319,15 +319,19 @@ function Layout() {
               </div>
             </header>
             
-            <div className="flex-1 p-8">
+            <div className="flex-1 p-8 relative">
               <Suspense fallback={
-                <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-12 w-12 animate-spin text-primary opacity-20" />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
+                >
+                  <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
                 </div>
               }>
                 <Outlet />
               </Suspense>
             </div>
+
             <Footer />
           </main>
         </div>
