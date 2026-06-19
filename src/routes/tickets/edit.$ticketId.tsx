@@ -29,6 +29,9 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { ArrowLeft, Save, Info, User, AlertCircle } from "lucide-react";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import { DraftStatusBadge } from "@/components/ui/draft-status";
+import { SubmissionStatusBadge, type SubmissionStatus } from "@/components/ui/submission-status";
 import { motion } from "framer-motion";
 
 const ticketSchema = z.object({
