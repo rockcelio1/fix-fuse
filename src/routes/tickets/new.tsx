@@ -1611,16 +1611,25 @@ export default function NewTicketPage() {
                               onValueChange={(v) => {
                                 field.onChange(v);
                                 if (v !== aiAppliedCategoryId) setAiManualCategory(true);
+                                triggerMismatchAlert(v, form.getValues("subcategory_id"));
                                 // Avança para subcategoria assim que carregar
                                 focusNext("field-subcategory-trigger", 250);
                               }}
                               value={field.value}
                             >
                               <FormControl>
-                                <SelectTrigger id="field-category-trigger" className={cn(fieldState.invalid && errorRing)}>
+                                <SelectTrigger
+                                  id="field-category-trigger"
+                                  className={cn(
+                                    fieldState.invalid && errorRing,
+                                    pulseCategory &&
+                                      "border-2 border-orange-500 ring-4 ring-orange-400/40 animate-pulse"
+                                  )}
+                                >
                                   <SelectValue placeholder="Selecione" />
                                 </SelectTrigger>
                               </FormControl>
+
                               <SelectContent>
                                 {categories?.map((c) => (
                                   <SelectItem key={c.id} value={c.id}>
