@@ -139,10 +139,13 @@ export default function NotificationTemplatePreviewPage() {
     enqueueNotificationSend({
       kind: "test",
       templateId: template.id,
+      templateEventKey: template.event_key,
       templateName: template.display_name,
       recipient: target,
       subject: rendered.subject,
       html: rendered.body,
+      renderedVariables: sampleValues,
+      scenarioId: activeScenarioId,
       context: `template_test_${template.event_key}`,
       metadata: { scenario: activeScenarioId },
     });
