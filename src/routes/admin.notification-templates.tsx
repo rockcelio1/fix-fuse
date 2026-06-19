@@ -394,7 +394,13 @@ export default function NotificationTemplatesPage() {
           </CardContent>
         </Card>
 
-        {selected && (
+        {selected && (() => {
+          const unknownVars = findUnknownVariables(
+            (selected.subject || "") + " " + (selected.body_html || ""),
+            selected.variables || [],
+          );
+          const ro = !editing;
+          return (
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -403,20 +409,48 @@ export default function NotificationTemplatesPage() {
                     value={selected.display_name}
                     onChange={(e) => update({ display_name: e.target.value })}
                     className="font-semibold text-lg h-9"
+                    disabled={ro}
                   />
                   <CardDescription><code>{selected.event_key}</code></CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Switch checked={selected.enabled} onCheckedChange={(v) => update({ enabled: v })} />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Switch checked={selected.enabled} onCheckedChange={(v) => update({ enabled: v })} disabled={ro} />
                   <Label className="text-xs">Ativo</Label>
+                  {!editing ? (
+                    <Button size="sm" onClick={startEdit}>
+                      <Pencil className="h-4 w-4 mr-1" /> Editar
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={cancelEdit}>
+                      Cancelar edição
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" asChild>
+                    <Link to={`/admin/notification-templates/${selected.id}/preview`}>
+                      <ExternalLink className="h-4 w-4 mr-1" /> Tela de pré-visualização
+                    </Link>
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={openAudit}>
+                    <History className="h-4 w-4 mr-1" /> Histórico
+                  </Button>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {unknownVars.length > 0 && (
+                <div className="p-3 border border-destructive/50 bg-destructive/10 text-destructive rounded-md text-sm flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <div>
+                    Variáveis desconhecidas detectadas e que impedem o salvamento:&nbsp;
+                    {unknownVars.map((v) => <code key={v} className="mx-1">{`{{${v}}}`}</code>)}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label>Canal</Label>
-                  <Select value={selected.channel} onValueChange={(v) => update({ channel: v as any })}>
+                  <Select value={selected.channel} onValueChange={(v) => update({ channel: v as any })} disabled={ro}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="both"><Mail className="h-3.5 w-3.5 inline mr-1" /><Bell className="h-3.5 w-3.5 inline mr-1" /> E-mail + In-app</SelectItem>
@@ -457,10 +491,11 @@ export default function NotificationTemplatesPage() {
                       <button
                         key={v.key}
                         type="button"
+                        disabled={ro}
                         onClick={() => toggleVariable(v.key)}
                         className={`text-left p-2 rounded-md border text-xs transition-colors ${
                           active ? "bg-primary/10 border-primary/40" : "bg-background hover:bg-muted"
-                        }`}
+                        } ${ro ? "opacity-60 cursor-not-allowed" : ""}`}
                       >
                         <code className="font-mono text-[11px]">{`{{${v.key}}}`}</code>
                         <div className="text-muted-foreground">{v.description}</div>
@@ -472,10 +507,9 @@ export default function NotificationTemplatesPage() {
 
               <div>
                 <Label>Assunto</Label>
-                <Input value={selected.subject} onChange={(e) => update({ subject: e.target.value })} />
+                <Input value={selected.subject} onChange={(e) => update({ subject: e.target.value })} disabled={ro} />
               </div>
 
-              {/* Pré-visualização aberta por padrão, conforme solicitado. */}
               <Tabs defaultValue="preview">
                 <TabsList>
                   <TabsTrigger value="preview"><Eye className="h-3.5 w-3.5 mr-1" /> Pré-visualização</TabsTrigger>
@@ -494,28 +528,57 @@ export default function NotificationTemplatesPage() {
                     value={selected.body_html}
                     onChange={(e) => update({ body_html: e.target.value })}
                     className="font-mono text-xs w-full max-w-full min-h-[clamp(220px,40vh,420px)]"
+                    disabled={ro}
                   />
                 </TabsContent>
               </Tabs>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
-                <Button variant="destructive" onClick={removeTemplate}>
+                <Button variant="destructive" onClick={removeTemplate} disabled={editing}>
                   <Trash2 className="h-4 w-4 mr-2" /> Excluir
                 </Button>
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={restoreDefault}>
+                  <Button variant="outline" onClick={restoreDefault} disabled={ro}>
                     <RotateCcw className="h-4 w-4 mr-2" /> Restaurar padrão
                   </Button>
-                  <Button onClick={save} disabled={saving}>
+                  <Button onClick={save} disabled={saving || ro || unknownVars.length > 0}>
                     {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                    Salvar
+                    Salvar alterações
                   </Button>
                 </div>
               </div>
             </CardContent>
           </Card>
-        )}
+          );
+        })()}
       </div>
+
+      <Dialog open={auditOpen} onOpenChange={setAuditOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Histórico de alterações</DialogTitle>
+            <DialogDescription>Auditoria de quem alterou o template, quando e o que mudou.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-auto space-y-2">
+            {audit.length === 0 && <p className="text-sm text-muted-foreground">Nenhum registro ainda.</p>}
+            {audit.map((row) => (
+              <div key={row.id} className="border rounded-md p-3 text-xs">
+                <div className="flex justify-between gap-2 flex-wrap">
+                  <span><Badge variant="outline" className="mr-2">{row.action}</Badge>
+                    <strong>{row.actor_email || "—"}</strong></span>
+                  <span className="text-muted-foreground">{new Date(row.created_at).toLocaleString("pt-BR")}</span>
+                </div>
+                {row.changed_fields?.length > 0 && (
+                  <div className="mt-1">Campos: {row.changed_fields.join(", ")}</div>
+                )}
+                {row.diff && Object.keys(row.diff).length > 0 && (
+                  <pre className="mt-1 bg-muted/40 p-2 rounded overflow-auto text-[10px]">{JSON.stringify(row.diff, null, 2)}</pre>
+                )}
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
