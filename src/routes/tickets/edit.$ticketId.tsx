@@ -366,6 +366,35 @@ export default function EditTicketPage() {
                 )}
               />
 
+              <div className="flex items-center justify-between pt-2">
+                <SubmissionStatusBadge status={submissionStatus} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    clearLiveAutosave(autosaveScope, autosaveUserId, "title", "description");
+                    if (ticket) {
+                      form.reset({
+                        title: ticket.title || "",
+                        description: ticket.description || "",
+                        category_id: ticket.category_id || "",
+                        subcategory_id: ticket.subcategory_id || "",
+                        urgency: (ticket.urgency as any) || "media",
+                        impact: (ticket.impact as any) || "medio",
+                        location: ticket.location || "",
+                        tried_solutions: ticket.tried_solutions || "",
+                      });
+                    }
+                    toast.success("Rascunho descartado.");
+                  }}
+                  disabled={updateTicketMutation.isPending || isLocked}
+                  className="text-xs text-muted-foreground hover:text-destructive"
+                >
+                  Descartar rascunho
+                </Button>
+              </div>
+
               <div className="flex gap-4 pt-4">
                 <Button 
                   type="button" 
