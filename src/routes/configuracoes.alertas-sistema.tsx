@@ -104,6 +104,8 @@ export default function AlertasSistemaPage() {
   const [editorSaving, setEditorSaving] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [previewAlert, setPreviewAlert] = useState<SystemAlert | null>(null);
+
 
   // Filters
   const [filterAlertKey, setFilterAlertKey] = useState<string>("all");
