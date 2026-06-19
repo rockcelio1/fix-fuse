@@ -1425,9 +1425,12 @@ export default function NewTicketPage() {
             <div className="space-y-2 text-sm bg-muted/40 rounded-md p-3 max-h-64 overflow-auto">
               <p><b>Título:</b> {pendingValues.title}</p>
               <p><b>Solicitante:</b> {pendingValues.full_name} — {pendingValues.job_title}</p>
-              <p><b>Telefone:</b> ({pendingValues.ddd || "27"}) {pendingValues.phone}</p>
+              <p><b>Telefone:</b> {pendingValues.ddd || "27"} {pendingValues.phone}</p>
               <p><b>Patrimônio:</b> {pendingValues.patrimony}</p>
               <p><b>Unidade:</b> {pendingValues.location_unit === "vale" ? "Vale" : "Sede"}</p>
+              {pendingValues.location && (
+                <p><b>Localização:</b> {pendingValues.location}{pendingValues.location === "CONTRATO VALE" && pendingValues.contract_name ? ` — ${pendingValues.contract_name}` : ""}</p>
+              )}
               <p><b>Urgência:</b> {pendingValues.urgency} | <b>Impacto:</b> {pendingValues.impact}</p>
               <p className="whitespace-pre-wrap"><b>Descrição:</b> {pendingValues.problem_description}</p>
               {attachments.length > 0 && (
