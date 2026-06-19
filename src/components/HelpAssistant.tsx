@@ -226,13 +226,35 @@ export function HelpAssistant() {
               title="Falar com Assistente Virtual (arraste para mover)"
             >
               <motion.div
+                className="flex items-center gap-2"
                 animate={{ y: [0, -3, 0] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               >
-                <Bot className="h-8 w-8 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]" />
+                {/* Left Eye */}
+                <div className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden">
+                  <motion.div
+                    className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                    style={{ top: "25%", left: "25%" }}
+                    animate={{ x: eyeAngle.lx, y: eyeAngle.ly }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  >
+                    <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                  </motion.div>
+                </div>
+                {/* Right Eye */}
+                <div className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden">
+                  <motion.div
+                    className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                    style={{ top: "25%", left: "25%" }}
+                    animate={{ x: eyeAngle.rx, y: eyeAngle.ry }}
+                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  >
+                    <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                  </motion.div>
+                </div>
               </motion.div>
               <span
-                className="text-lg font-black uppercase tracking-tighter"
+                className="text-sm font-black uppercase tracking-tighter"
                 style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6), 0 0 8px rgba(125,211,252,0.7)" }}
               >
                 IA
