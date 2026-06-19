@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
@@ -47,6 +48,7 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 
 export default function AdminHealthAndBackupPage() {
   const { user } = useCurrentUser();
+  const navigate = useNavigate();
   const [healthData, setHealthData] = useState<any>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState<string | null>(null);
@@ -329,14 +331,14 @@ export default function AdminHealthAndBackupPage() {
           </CardHeader>
           <CardContent className="pt-6">
             <div className="space-y-3">
-              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/email-logs"}>
+              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => navigate("/admin/email-logs")}>
                 <div className="flex items-center gap-3">
                   <Mail className="h-5 w-5 text-muted-foreground" />
                   <span className="font-bold">Logs de E-mail</span>
                 </div>
                 <ChevronRight className="h-4 w-4 opacity-50" />
               </Button>
-              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => window.location.href = "/admin/auth-logs"}>
+              <Button variant="ghost" className="w-full justify-between h-12 px-4 rounded-xl hover:bg-primary/5 border border-transparent hover:border-primary/10" onClick={() => navigate("/admin/auth-logs")}>
                 <div className="flex items-center gap-3">
                   <ShieldCheck className="h-5 w-5 text-muted-foreground" />
                   <span className="font-bold">Logs de Autenticação</span>

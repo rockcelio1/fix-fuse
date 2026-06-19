@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, Eye, EyeOff, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { PasswordRequirements, isPasswordValid } from "@/components/auth/PasswordRequirements";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 
 export default function ResetPasswordPage() {
@@ -27,6 +28,7 @@ export default function ResetPasswordPage() {
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const [forced, setForced] = useState(false);
   const navigate = useNavigate();
+  const { refresh: refreshCurrentUser } = useCurrentUser();
 
   // Detecta se o usuário está autenticado e se a troca é forçada
   useEffect(() => {
@@ -111,13 +113,12 @@ export default function ResetPasswordPage() {
       // tenham sido efetuadas") ao sair desta página.
       setForced(false);
 
+      await refreshCurrentUser();
+
       // Mostra aviso centralizado e redireciona após breve confirmação visual.
-      // Hard reload garante que o useCurrentUser refaça o fetch do profile
-      // (force_password_change agora é false). Sem isso, o ProtectedRoute usa
-      // o estado em cache e redireciona o usuário de volta para esta tela.
       setSuccess(true);
       setTimeout(() => {
-        window.location.href = "/dashboard";
+        navigate("/dashboard", { replace: true });
       }, 1500);
       return;
     } catch (error: any) {

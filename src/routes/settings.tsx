@@ -25,7 +25,7 @@ import { SystemMessageAdmin } from "@/components/admin/SystemMessageAdmin";
 
 
 export default function SettingsPage() {
-  const { user, role } = useCurrentUser();
+  const { user, role, refresh: refreshCurrentUser } = useCurrentUser();
   const { settings, updateSettings, playNotificationSound, locked: notificationLocked, soundEnabled, setSoundEnabled } = useNotificationSystem();
   const isAdministrator = role === 'administrador';
   const navigate = useNavigate();
@@ -434,10 +434,8 @@ export default function SettingsPage() {
                       .update({ show_help_tooltips: checked })
                       .eq('id', user?.id || '');
                     if (error) throw error;
+                    await refreshCurrentUser();
                     toast.success(checked ? "Explicações ativadas!" : "Explicações desativadas.");
-                    // Forçar atualização local sem reload total se possível, 
-                    // mas reload é mais seguro para garantir que todos os tooltips ouçam
-                    setTimeout(() => window.location.reload(), 500);
                   } catch (error) {
                     toast.error("Erro ao salvar preferência.");
                   }
