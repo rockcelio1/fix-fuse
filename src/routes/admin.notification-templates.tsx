@@ -89,7 +89,12 @@ export default function NotificationTemplatesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [audit, setAudit] = useState<any[]>([]);
   const [newTpl, setNewTpl] = useState({ event_key: "", display_name: "", subject: "" });
+  // Snapshot do template selecionado antes de entrar em edição, usado para diff/auditoria.
+  const [snapshot, setSnapshot] = useState<Template | null>(null);
 
   const selected = useMemo(
     () => templates.find((t) => t.id === selectedId) || null,
