@@ -181,11 +181,34 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
   return createElement(CurrentUserContext.Provider, { value }, children);
 }
 
+/**
+ * Fallback seguro usado quando o hook é chamado fora do provider
+ * (ex.: HMR, componentes lazy carregados durante uma transição de rota,
+ * ou árvores de erro renderizadas antes da hidratação do provider).
+ *
+ * Em vez de lançar e quebrar toda a tela, devolvemos um estado "loading"
+ * inerte. Componentes que dependem do usuário continuam exibindo seus
+ * próprios placeholders, e nada quebra visualmente.
+ */
+const FALLBACK_CURRENT_USER: CurrentUserContextValue = {
+  user: null,
+  role: null,
+  loading: true,
+  refresh: async () => {
+    /* no-op fora do provider */
+  },
+};
+
 export function useCurrentUser() {
   const context = useContext(CurrentUserContext);
 
   if (!context) {
-    throw new Error("useCurrentUser must be used within CurrentUserProvider.");
+    if (typeof window !== "undefined") {
+      log.warn(
+        "useCurrentUser foi chamado fora de CurrentUserProvider; usando fallback seguro.",
+      );
+    }
+    return FALLBACK_CURRENT_USER;
   }
 
   return context;
