@@ -95,7 +95,12 @@ const ticketSchema = z.object({
     .refine((v) => isValidDDD(v), "DDD inválido para o Brasil"),
   phone: z
     .string()
-    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx"),
+    .regex(/^\d{5}-\d{4}$/, "Telefone deve estar no padrão xxxxx-xxxx")
+    .refine((v) => {
+      const digits = v.replace(/\D/g, "");
+      // celular começa com 9; fixo 8 dígitos não permitido aqui (mantém 9 dígitos)
+      return digits.length === 9 && digits[0] === "9";
+    }, "Número de celular inválido (deve começar com 9 e ter 9 dígitos)"),
 
 
   patrimony: z
@@ -105,18 +110,37 @@ const ticketSchema = z.object({
       "São necessários 6 algarismos do número do patrimônio, incluindo os zeros",
     ),
   location_unit: z.enum(["vale", "sede"], { required_error: "Selecione onde você está alocado: Vale ou Sede" }),
+  contract_name: z.string().trim().optional(),
 }).superRefine((data, ctx) => {
-  // Quando a unidade for "Vale", o usuário deve escolher CANTEIRO ou CONTRATO VALE.
+  // Quando a unidade for "Vale", o usuário deve escolher CANTEIRO CENTRAL ou CONTRATO VALE.
   if (data.location_unit === "vale") {
-    if (!data.location || !["CANTEIRO", "CONTRATO VALE"].includes(data.location)) {
+    if (!data.location || !["CANTEIRO CENTRAL", "CONTRATO VALE"].includes(data.location)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["location"],
-        message: "Selecione CANTEIRO ou CONTRATO VALE",
+        message: "Selecione CANTEIRO CENTRAL ou CONTRATO VALE",
       });
+    }
+    if (data.location === "CONTRATO VALE") {
+      const name = (data.contract_name || "").trim();
+      if (name.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["contract_name"],
+          message: "Informe o nome do contrato (mínimo 2 caracteres)",
+        });
+      }
     }
   }
 });
+
+// Normaliza telefone removendo qualquer caractere não numérico.
+// Retorna apenas os dígitos concatenados (DDD + número), ex.: "27999220732".
+export function normalizePhoneDigits(ddd: string | null | undefined, local: string | null | undefined): string {
+  const d = (ddd || "").replace(/\D/g, "");
+  const l = (local || "").replace(/\D/g, "");
+  return `${d}${l}`;
+}
 
 type TicketFormValues = z.infer<typeof ticketSchema>;
 
