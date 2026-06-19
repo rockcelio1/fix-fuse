@@ -151,7 +151,12 @@ function AppSidebarComponent({ onLogout }: Props) {
                 data-menu-path="/configuracoes"
                 className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
               >
-                <Link to="/configuracoes">
+                <Link
+                  to="/configuracoes"
+                  onMouseEnter={handlePrefetch("/configuracoes")}
+                  onFocus={handlePrefetch("/configuracoes")}
+                  onTouchStart={handlePrefetch("/configuracoes")}
+                >
                   <Settings />
                   <span className="font-bold flex-1">Configurações</span>
                   <NewBadge
