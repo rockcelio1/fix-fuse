@@ -53,6 +53,7 @@ import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
 import {
   getFieldFeedbackClasses,
   FieldFeedbackBadge,
+  usePrefersReducedMotion,
   type FieldFeedbackState,
 } from "@/components/ui/field-feedback";
 
