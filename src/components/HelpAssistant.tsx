@@ -182,12 +182,21 @@ export function HelpAssistant() {
 
   // Balão de dicas animadas que rotacionam
   const tips = [
-    "Olá! Precisa de ajuda? 👋",
-    "Clique em mim para abrir a Central de Ajuda 💡",
-    "Posso te guiar pelo sistema 🤖",
-    "Dica: arraste-me para qualquer canto da tela 🪄",
+    "Psst… clique em mim para abrir a Central de Ajuda 💡",
+    "Sabia que você pode me arrastar para qualquer canto? 🪄",
+    "Hmm… posso te mostrar como abrir um chamado em 30s ⏱️",
+    "Está perdido? Eu te guio passo a passo 🧭",
+    "Experimente o tutorial animado — é rapidinho! 🎬",
     "Pesquise dúvidas na base de conhecimento 🔎",
-    "Confira o tutorial animado 🎬",
+    "Atalho: digite sua dúvida e eu acho a resposta 🤖",
+    "Você pode acompanhar seus chamados pelo menu lateral 📋",
+    "Dica: anexe prints para agilizar o atendimento 📎",
+    "Precisando falar com humano? Eu te encaminho 🙋",
+    "Confira novidades em ‘Alertas do Sistema’ 🛎️",
+    "Use filtros para encontrar chamados rapidinho 🔧",
+    "Estou pensando em como facilitar seu dia… 💭",
+    "Lembrete: salve alterações antes de sair da tela 💾",
+    "Quer ver o manual completo? Eu gero pra você 📚",
   ];
   const [tipIndex, setTipIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
@@ -563,27 +572,65 @@ export function HelpAssistant() {
                 IA
               </span>
             </Button>
-            {/* Tip balloon */}
+            {/* Thought bubble (balão de pensamento) */}
             <AnimatePresence>
               {showTip && !isOpen && (
                 <motion.div
                   key={tipIndex}
-                  initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                  initial={{ opacity: 0, y: 10, scale: 0.85 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.9 }}
-                  transition={{ type: "spring", stiffness: 260, damping: 22 }}
-                  className="absolute -top-3 right-full mr-3 w-56 px-3 py-2 rounded-2xl bg-white text-slate-800 text-xs font-semibold shadow-xl border border-primary/20"
-                  style={{ filter: "drop-shadow(0 6px 14px rgba(59,130,246,0.25))" }}
+                  exit={{ opacity: 0, y: 10, scale: 0.85 }}
+                  transition={{ type: "spring", stiffness: 240, damping: 20 }}
+                  className="absolute right-full mr-5 bottom-1/2 translate-y-1/2 w-60 pointer-events-none"
                 >
-                  <motion.span
-                    animate={{ y: [0, -1, 0] }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                    className="block"
+                  {/* Cloud-shaped bubble */}
+                  <motion.div
+                    animate={{ y: [0, -4, 0] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                    className="relative px-4 py-3 bg-white text-slate-900 text-sm font-semibold leading-snug border-2 border-primary/50 ring-4 ring-primary/15"
+                    style={{
+                      borderRadius: "28px 32px 30px 34px / 32px 28px 34px 30px",
+                      boxShadow:
+                        "0 12px 28px rgba(59,130,246,0.35), 0 0 0 1px rgba(255,255,255,0.6) inset, 0 -6px 14px rgba(34,211,238,0.18) inset",
+                    }}
                   >
-                    {tips[tipIndex]}
-                  </motion.span>
-                  <span
-                    className="absolute top-4 -right-1.5 h-3 w-3 rotate-45 bg-white border-r border-b border-primary/20"
+                    {/* Decorative cloud bumps */}
+                    <span
+                      className="absolute -top-2 left-6 h-4 w-5 rounded-full bg-white border-2 border-primary/50"
+                      style={{ borderBottom: "none" }}
+                    />
+                    <span
+                      className="absolute -top-3 left-16 h-5 w-6 rounded-full bg-white border-2 border-primary/50"
+                      style={{ borderBottom: "none" }}
+                    />
+                    <span
+                      className="absolute -top-2 right-8 h-4 w-5 rounded-full bg-white border-2 border-primary/50"
+                      style={{ borderBottom: "none" }}
+                    />
+                    <motion.span
+                      animate={{ opacity: [0.7, 1, 0.7] }}
+                      transition={{ duration: 2.4, repeat: Infinity }}
+                      className="block"
+                    >
+                      {tips[tipIndex]}
+                    </motion.span>
+                  </motion.div>
+
+                  {/* Trail of small thought bubbles toward the mascot */}
+                  <motion.span
+                    className="absolute -bottom-2 -right-2 h-3 w-3 rounded-full bg-white border-2 border-primary/50 shadow-md"
+                    animate={{ scale: [0.8, 1, 0.8], opacity: [0.7, 1, 0.7] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <motion.span
+                    className="absolute -bottom-5 -right-5 h-2 w-2 rounded-full bg-white border-2 border-primary/50 shadow"
+                    animate={{ scale: [0.6, 1, 0.6], opacity: [0.5, 0.9, 0.5] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
+                  />
+                  <motion.span
+                    className="absolute -bottom-7 -right-7 h-1.5 w-1.5 rounded-full bg-white border border-primary/50"
+                    animate={{ scale: [0.5, 1, 0.5], opacity: [0.4, 0.8, 0.4] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
                   />
                 </motion.div>
               )}
