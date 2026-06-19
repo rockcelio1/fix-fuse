@@ -220,6 +220,38 @@ export default function NotificationTemplatePreviewPage() {
             </div>
 
             <div className="space-y-2 pt-2 border-t">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" /> Cenários de exemplo
+                </Label>
+                {activeScenarioId && (
+                  <button type="button" onClick={clearScenario} className="text-[11px] text-muted-foreground hover:underline">
+                    limpar
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Aplique um conjunto de valores coerentes com um evento/status do chamado.
+              </p>
+              <div className="flex flex-col gap-1">
+                {scenariosForEvent(template.event_key).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => applyScenario(s)}
+                    className={`text-left text-xs p-2 rounded-md border transition-colors ${
+                      activeScenarioId === s.id ? "bg-primary/10 border-primary/40" : "hover:bg-muted"
+                    }`}
+                  >
+                    <div className="font-medium">{s.label}</div>
+                    <div className="text-[11px] text-muted-foreground">{s.description}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+
+            <div className="space-y-2 pt-2 border-t">
               <Label className="text-xs">Variáveis usadas neste template</Label>
               {usedVariables.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma variável detectada.</p>}
               {usedVariables.map((k) => (
