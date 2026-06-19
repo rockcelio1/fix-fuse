@@ -73,16 +73,11 @@ export function NotificationBell() {
 
 
 
-  // Auto-hide the custom notification after 5 seconds as requested by user
-  useEffect(() => {
-    if (hasNew) {
-      const timer = setTimeout(() => {
-        setHasNew(false);
-        stopAllSounds();
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [hasNew, stopAllSounds]);
+  // Notificação permanece em tela até o usuário clicar em OK (ciência explícita).
+  // Não há auto-hide: a regra de negócio exige acknowledgement manual,
+  // garantindo que o som siga tocando até a confirmação.
+
+  const shownLoginAlertRef = useRef(false);
 
   const fetchNotifications = async () => {
     if (!user?.id) return;
@@ -93,9 +88,24 @@ export function NotificationBell() {
       setLoading(false);
       return;
     }
-    setNotifications(res.data || []);
-    setUnreadCount((res.data || []).filter((n: any) => !n.read_at).length);
+    const list = res.data || [];
+    setNotifications(list);
+    const unread = list.filter((n: any) => !n.read_at);
+    setUnreadCount(unread.length);
     setLoading(false);
+
+    // Ao logar (primeira carga da sessão): se houver fila de notificações
+    // não lidas, dispara o alerta visual + sonoro CONTÍNUO até o usuário
+    // clicar em OK. Atende: "que o sistema guarde a notificação do usuário
+    // até ele logar; logando apresenta para o usuário".
+    if (!shownLoginAlertRef.current && unread.length > 0 && !pausedRef.current) {
+      shownLoginAlertRef.current = true;
+      const latest = unread[0];
+      setLastNotification({ title: latest.title, content: latest.content });
+      setHasNew(true);
+      playNotificationSound(undefined, true);
+      browserNotifications.notify(latest.title, latest.content);
+    }
   };
 
   // Heurística simples para identificar a categoria de uma notificação
