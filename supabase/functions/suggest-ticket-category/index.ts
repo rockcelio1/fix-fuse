@@ -121,7 +121,7 @@ Formato de resposta (JSON puro):
 
 
     const ctl = new AbortController();
-    const timeout = setTimeout(() => ctl.abort(), 12000);
+    const timeout = setTimeout(() => ctl.abort(), 8000);
 
     let aiResp: Response;
     try {
@@ -140,8 +140,8 @@ Formato de resposta (JSON puro):
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt },
             ],
-            temperature: 0.1,
-            max_tokens: 300,
+            temperature: 0,
+            max_tokens: 150,
             response_format: { type: "json_object" },
           }),
           signal: ctl.signal,
