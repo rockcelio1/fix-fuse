@@ -246,6 +246,7 @@ Formato de resposta (JSON puro):
       subcategory_name: subcategory?.name ?? null,
       confidence,
       reason: String(parsed.reason ?? ""),
+      elapsed_ms: Date.now() - startedAt,
     });
   } catch (e: any) {
     console.error("suggest-ticket-category error", e);
