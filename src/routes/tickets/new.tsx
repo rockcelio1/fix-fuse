@@ -1136,10 +1136,6 @@ export default function NewTicketPage() {
               </div>
             </div>
           </div>
-
-              </div>
-            </div>
-          </div>
           <DialogFooter className="gap-2">
             <Button
               variant="outline"
