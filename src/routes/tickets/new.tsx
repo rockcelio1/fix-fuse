@@ -820,11 +820,29 @@ export default function NewTicketPage() {
         console.error("Falha ao atualizar perfil (não bloqueante):", profileErr);
       }
 
-      // Upload de anexos (até 5 MB cada) no bucket privado ticket-attachments
+      // Upload de anexos (até 5 MB cada). Roteamento OneDrive vs bucket
+      // padrão é decidido pelo fileStorageService (sem flags ligadas, sempre
+      // vai para o bucket atual, comportamento inalterado).
       const ticketId = (data as any)?.id as string | undefined;
       if (ticketId && attachments.length) {
+        const { tryUploadAttachment, STORAGE_FEATURES } = await import(
+          "@/services/fileStorageService"
+        );
         for (const file of attachments) {
           if (file.size > 5 * 1024 * 1024) continue;
+          let routed = { provider: "system_default" as const };
+          try {
+            const r = await tryUploadAttachment({
+              featureKey: STORAGE_FEATURES.ticketAttachment,
+              file,
+              ticketId,
+            });
+            routed = r as any;
+          } catch (err) {
+            console.error("[attachment] OneDrive failed, falling back", err);
+          }
+          if (routed.provider === "onedrive") continue; // edge function já registrou
+
           const safeName = file.name.replace(/[^\w.\-]+/g, "_");
           const path = `${ticketId}/${crypto.randomUUID()}-${safeName}`;
           const { error: upErr } = await supabase.storage
@@ -841,6 +859,10 @@ export default function NewTicketPage() {
             file_name: file.name,
             file_size: file.size,
             mime_type: file.type || null,
+            storage_provider: "system_default",
+            storage_provider_requested: (routed as any).fallbackReason ? "onedrive" : "system_default",
+            storage_provider_effective: "system_default",
+            fallback_reason: (routed as any).fallbackReason ?? null,
           } as any);
         }
       }
