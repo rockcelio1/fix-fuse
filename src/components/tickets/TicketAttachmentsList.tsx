@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { getAttachmentDownloadUrl } from "@/services/fileStorageService";
 
 interface Props {
   ticketId: string;
@@ -34,6 +35,7 @@ interface AttachmentRow {
   is_internal: boolean | null;
   comment_id: string | null;
   created_at: string;
+  storage_provider?: string | null;
 }
 
 interface PreviewState {
@@ -68,7 +70,7 @@ export function TicketAttachmentsList({ ticketId, includeInternal = false }: Pro
     queryFn: async () => {
       let query = supabase
         .from("ticket_attachments")
-        .select("id, storage_path, file_name, file_size, mime_type, is_internal, comment_id, created_at")
+        .select("id, storage_path, file_name, file_size, mime_type, is_internal, comment_id, created_at, storage_provider")
         .eq("ticket_id", ticketId)
         .is("comment_id", null)
         .order("created_at", { ascending: true });
@@ -85,6 +87,14 @@ export function TicketAttachmentsList({ ticketId, includeInternal = false }: Pro
   });
 
   const getSignedUrl = async (att: AttachmentRow, forceDownload = false) => {
+    if ((att.storage_provider ?? "system_default") === "onedrive") {
+      const url = await getAttachmentDownloadUrl(att);
+      if (!url) {
+        toast.error("Não foi possível gerar o link do arquivo (OneDrive).");
+        return null;
+      }
+      return url;
+    }
     const { data, error } = await supabase.storage
       .from("ticket-attachments")
       .createSignedUrl(

@@ -277,11 +277,27 @@ export default function StorageOneDrivePage() {
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2">
-                <Button disabled title="Disponível na próxima fase">
-                  Conectar OneDrive
-                </Button>
-                <Button variant="outline" disabled title="Disponível na próxima fase">
-                  Testar upload
+                <Button
+                  onClick={async () => {
+                    const t = toast.loading("Verificando conexão com OneDrive...");
+                    const { data, error } = await supabase.functions.invoke(
+                      "onedrive-verify",
+                      { body: {} },
+                    );
+                    toast.dismiss(t);
+                    if (error || (data as any)?.error) {
+                      toast.error(
+                        `Falha: ${(data as any)?.error ?? error?.message ?? "desconhecido"}`,
+                      );
+                    } else {
+                      toast.success(
+                        `Conectado: ${(data as any)?.account_label ?? "OneDrive"}`,
+                      );
+                    }
+                    void loadAll();
+                  }}
+                >
+                  Verificar conexão
                 </Button>
                 <Button variant="ghost" onClick={() => void loadAll()} disabled={loading}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

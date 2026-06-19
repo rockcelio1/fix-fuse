@@ -43,12 +43,39 @@ export async function uploadCommentAttachments(
     return { success: 0, failed: attachments.map((a) => ({ name: a.file.name, error: "Total acima de 50 MB." })) };
   }
 
+  // Importa o roteador de armazenamento de forma assíncrona para não criar
+  // dependência circular com o cliente do Supabase.
+  const { tryUploadAttachment, STORAGE_FEATURES } = await import(
+    "@/services/fileStorageService"
+  );
+
   for (const att of attachments) {
     const ext = extOf(att.file.name);
     try {
       if (att.file.size > MAX_FILE_SIZE) throw new Error("Acima de 10 MB.");
       if (!ALLOWED_EXT.has(ext) && !ALLOWED_MIME.has(att.file.type)) {
         throw new Error("Formato não permitido.");
+      }
+
+      // Tenta OneDrive (se rota configurada). Caso contrário ou em fallback,
+      // segue para o upload tradicional no bucket existente.
+      let routed: { provider: "system_default" | "onedrive"; fallbackReason?: string } = { provider: "system_default" };
+      try {
+        const r = await tryUploadAttachment({
+          featureKey: STORAGE_FEATURES.ticketCommentAttachment,
+          file: att.file,
+          ticketId,
+          commentId,
+        });
+        routed = r as any;
+      } catch (err: any) {
+        // Fallback disabled → propaga erro para o caller.
+        throw err;
+      }
+
+      if (routed.provider === "onedrive") {
+        result.success++;
+        continue;
       }
 
       const storedName = `${crypto.randomUUID()}.${ext || "bin"}`;
@@ -72,6 +99,10 @@ export async function uploadCommentAttachments(
         file_size: att.file.size,
         mime_type: att.file.type || null,
         is_internal: false,
+        storage_provider: "system_default",
+        storage_provider_requested: routed.fallbackReason ? "onedrive" : "system_default",
+        storage_provider_effective: "system_default",
+        fallback_reason: routed.fallbackReason ?? null,
       } as any);
       if (ins.error) throw ins.error;
 
