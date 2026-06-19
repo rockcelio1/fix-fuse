@@ -641,6 +641,30 @@ export default function NewTicketPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aiCategory.status, aiCategory.suggestion, allCategoriesAndSubs]);
 
+  // Audita cada sugestão recebida da IA (uma vez por sugestão única)
+  const lastAuditKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const s = aiCategory.suggestion;
+    if (!s || aiCategory.status === "loading") return;
+    const key = `${s.category_id ?? ""}::${s.subcategory_id ?? ""}::${watchedTitle}`;
+    if (lastAuditKeyRef.current === key) return;
+    lastAuditKeyRef.current = key;
+    logAiCategoryEvent({
+      event: "suggested",
+      userId: user?.id,
+      titlePreview: watchedTitle,
+      suggestedCategoryId: s.category_id,
+      suggestedCategoryName: s.category_name,
+      suggestedSubcategoryId: s.subcategory_id,
+      suggestedSubcategoryName: s.subcategory_name,
+      confidence: s.confidence,
+      elapsedMs: aiCategory.elapsedMs,
+      metadata: { status: aiCategory.status },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiCategory.suggestion, aiCategory.status]);
+
+
   const createTicketMutation = useMutation({
     mutationFn: async (values: TicketFormValues) => {
       if (!user) throw new Error("Usuário não autenticado");
