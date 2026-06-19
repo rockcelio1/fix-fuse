@@ -83,6 +83,16 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [editRequesterOpen, setEditRequesterOpen] = useState(false);
 
+  // Autosave do comentário em rascunho — por usuário, por chamado, TTL 24h.
+  const commentAutosaveScope = `ticket_comment::${ticketId ?? "unknown"}`;
+  const commentAutosaveUserId = user?.id ?? null;
+  const commentDraftStatus = useLiveAutosave<string>(
+    "body",
+    comment,
+    setComment,
+    { userId: commentAutosaveUserId, scope: commentAutosaveScope, enabled: !!ticketId },
+  );
+
 
   useEffect(() => {
     // Parar alertas sonoros ao visualizar qualquer detalhe de chamado
