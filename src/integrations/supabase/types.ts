@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_category_suggestion_logs: {
+        Row: {
+          chosen_category_id: string | null
+          chosen_subcategory_id: string | null
+          confidence: number | null
+          created_at: string
+          elapsed_ms: number | null
+          event: string
+          id: string
+          metadata: Json | null
+          suggested_category_id: string | null
+          suggested_category_name: string | null
+          suggested_subcategory_id: string | null
+          suggested_subcategory_name: string | null
+          title_preview: string | null
+          user_id: string | null
+        }
+        Insert: {
+          chosen_category_id?: string | null
+          chosen_subcategory_id?: string | null
+          confidence?: number | null
+          created_at?: string
+          elapsed_ms?: number | null
+          event: string
+          id?: string
+          metadata?: Json | null
+          suggested_category_id?: string | null
+          suggested_category_name?: string | null
+          suggested_subcategory_id?: string | null
+          suggested_subcategory_name?: string | null
+          title_preview?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          chosen_category_id?: string | null
+          chosen_subcategory_id?: string | null
+          confidence?: number | null
+          created_at?: string
+          elapsed_ms?: number | null
+          event?: string
+          id?: string
+          metadata?: Json | null
+          suggested_category_id?: string | null
+          suggested_category_name?: string | null
+          suggested_subcategory_id?: string | null
+          suggested_subcategory_name?: string | null
+          title_preview?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       ai_chat_logs: {
         Row: {
           ai_response: string
