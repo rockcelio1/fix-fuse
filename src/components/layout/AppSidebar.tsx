@@ -56,7 +56,6 @@ const MENU_ITEMS = [
 ] as const;
 
 interface Props {
-  duration: number;
   onLogout: () => void;
 }
 
@@ -64,8 +63,16 @@ interface Props {
  * Barra lateral memoizada. Usa o próprio useLocation para detectar a rota ativa,
  * de modo que apenas este componente re-renderize ao trocar de menu — o Layout
  * e o conteúdo da página não são remontados, melhorando a velocidade percebida.
+ *
+ * A duração da animação do logo é lida do CSS var `--processing-rotation-duration`
+ * (definida globalmente em useProcessingDuration), evitando uma prop que mudaria
+ * a cada fetch e quebraria o React.memo.
  */
-function AppSidebarComponent({ duration, onLogout }: Props) {
+function AppSidebarComponent({ onLogout }: Props) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { canSee } = useCurrentUserMenuPermissions();
+  const settingsRelease = useFeatureRelease("settings.users");
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { canSee } = useCurrentUserMenuPermissions();
