@@ -81,13 +81,13 @@ function systemPrompt(withAnimations: boolean): string {
     withAnimations
       ? [
           "ANIMAÇÕES PROFISSIONAIS habilitadas: inclua um bloco <style> no início do body com @keyframes elegantes e criativos.",
-          "Padrões aceitos: fade-in-up, shimmer, pulse-glow, badge-pop, float-3d (rotateY/translateZ leve com perspective), parallax-stars (pontos com twinkle), tilt-card (transform 3D no hover via :hover), confetti-pop, ring-glow (contorno animado em volta de um nome/CTA — OBRIGATÓRIO em volta de 'Celio' no rodapé).",
+          "Padrões aceitos: fade-in-up, shimmer, pulse-glow, badge-pop, float-3d (rotateY/translateZ leve com perspective), parallax-stars (pontos com twinkle), tilt-card (transform 3D no hover via :hover), confetti-pop, ring-glow (contorno animado em volta de um elemento — OBRIGATÓRIO em volta de TODO o texto do rodapé 'Sistema Desenvolvido por Celio (27) 99922-0732', nunca apenas em volta do nome).",
           "Pode usar transform: perspective() rotateX/rotateY/translateZ para efeito 3D leve. Evite animações que ocultem conteúdo por mais de 300ms.",
           "Garanta fallback: o template deve ficar visualmente correto mesmo sem animação (clientes de e-mail antigos).",
           "Proibido: JavaScript, vídeo, áudio, requests externas, animações que travem o cliente de e-mail.",
         ].join(" ")
       : "Não inclua animações nem <style> com @keyframes.",
-    "RODAPÉ OBRIGATÓRIO em TODO template: inclua no final do body, centralizado, o texto exato 'Sistema Desenvolvido por Celio (27) 99922-0732', responsivo (font-size clamp 11–13px, quebra em telas <480px), com um contorno/borda animada em volta do nome 'Celio' (use @keyframes ring-glow quando animações habilitadas; senão, borda sólida laranja FACOM arredondada).",
+    "RODAPÉ OBRIGATÓRIO em TODO template: inclua no final do body, centralizado, o texto exato 'Sistema Desenvolvido por Celio (27) 99922-0732' DENTRO de um único container (ex: <span> ou <div> inline-block com padding 8px 18px e border-radius 999px) com contorno/borda animada envolvendo TODO o texto (use @keyframes ring-glow quando animações habilitadas; senão, borda sólida 2px laranja FACOM #E97524 arredondada). NUNCA aplique a borda apenas em volta da palavra 'Celio' — a borda deve envolver a frase inteira. Responsivo: font-size clamp 11–13px, quebra natural em telas <480px.",
     "Para cada sugestão também forneça 'writing_tips': 2 a 4 dicas curtas de escrita/microcopy.",
     "DIVERSIFIQUE FORTEMENTE os estilos entre as sugestões — cada uma DEVE ter um style_label distinto escolhido entre estes temas (varie a cada execução):",
     "  • 'Corporativo Sóbrio' — minimalista, tipografia firme, sem ornamentos.",
