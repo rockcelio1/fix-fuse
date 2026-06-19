@@ -613,6 +613,14 @@ export default function NotificationTemplatesPage() {
 
       <NotificationSendQueuePanel />
 
+      <NotificationTemplateAISuggestions
+        open={aiMode !== null}
+        onOpenChange={(o) => !o && setAiMode(null)}
+        mode={aiMode ?? "new"}
+        current={aiMode === "improve" ? selected : null}
+        onSaved={() => { setAiMode(null); load(); }}
+      />
+
       <Dialog open={auditOpen} onOpenChange={setAuditOpen}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
