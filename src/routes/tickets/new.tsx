@@ -49,6 +49,12 @@ import { cn } from "@/lib/utils";
 import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
 import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
+import { useLiveAutosave, clearLiveAutosave } from "@/hooks/use-live-autosave";
+import {
+  getFieldFeedbackClasses,
+  FieldFeedbackBadge,
+  type FieldFeedbackState,
+} from "@/components/ui/field-feedback";
 
 const tenWordsValidator = (val: string) => {
   if (!val) return false;
