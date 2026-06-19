@@ -100,6 +100,47 @@ export function SpamWarningModal() {
             </DialogDescription>
           </DialogHeader>
 
+          {activeAlerts.length > 1 && (
+            <div className="pt-1">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar alerta por título…"
+                aria-label="Buscar alerta por título"
+                className="w-full h-9 rounded-md border bg-background px-3 text-sm"
+              />
+              {search && (
+                <ul className="mt-2 max-h-32 overflow-auto text-xs rounded-md border divide-y">
+                  {activeAlerts
+                    .filter((a) => a.title.toLowerCase().includes(search.toLowerCase()))
+                    .map((a) => (
+                      <li key={a.alert_key} className="px-2 py-1 flex justify-between">
+                        <span>{a.title}</span>
+                        <span className="text-muted-foreground">
+                          {a.view_count}/{a.max_views}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {status && (
+            <p
+              className="text-xs text-muted-foreground"
+              role="status"
+              aria-live="polite"
+            >
+              Exibição {status.view_count} de {status.max_views}.{" "}
+              {status.view_count >= status.max_views
+                ? "Este aviso não será mais exibido automaticamente."
+                : `Restam ${status.max_views - status.view_count} exibição(ões).`}
+            </p>
+          )}
+
+
           <div className="flex items-center gap-3 py-2">
             <motion.span
               aria-hidden="true"
