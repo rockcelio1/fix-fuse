@@ -19,7 +19,7 @@ export type SuggestionStatus =
   | "error";
 
 const MIN_CHARS = 5;
-const DEBOUNCE_MS = 1000;
+const DEBOUNCE_MS = 350;
 const CONFIDENCE_THRESHOLD = 0.75;
 
 const cache = new Map<string, CategorySuggestion>();
