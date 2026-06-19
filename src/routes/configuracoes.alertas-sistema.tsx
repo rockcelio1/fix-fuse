@@ -554,13 +554,25 @@ export default function AlertasSistemaPage() {
                 </div>
               </div>
 
-              <div className="pt-2 border-t">
+              <div className="pt-2 border-t flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => openEdit(a)}>
+                  Editar
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => resetCounter(a.alert_key)}
                 >
                   Zerar contador de todos os usuários
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="ml-auto"
+                  onClick={() => deleteAlert(a)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
                 </Button>
               </div>
             </CardContent>
