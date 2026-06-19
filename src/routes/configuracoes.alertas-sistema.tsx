@@ -458,7 +458,7 @@ export default function AlertasSistemaPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Usuário (id)</TableHead>
+                  <TableHead>Usuário</TableHead>
                   <TableHead>Alerta</TableHead>
                   <TableHead className="text-right">Vezes vistas</TableHead>
                   <TableHead>Última visualização</TableHead>
