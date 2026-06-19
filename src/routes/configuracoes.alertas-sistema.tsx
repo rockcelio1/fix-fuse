@@ -49,6 +49,7 @@ export default function AlertasSistemaPage() {
   const [views, setViews] = useState<AlertViewRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [auditTotal, setAuditTotal] = useState(0);
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
 
@@ -90,6 +91,31 @@ export default function AlertasSistemaPage() {
     const { data: au, count } = await auditQ;
     setAudit((au ?? []) as AuditRow[]);
     setAuditTotal(count ?? 0);
+
+    // Resolve user_id -> full_name for display in both tables
+    const ids = Array.from(
+      new Set<string>(
+        [
+          ...((v ?? []) as AlertViewRow[]).map((x) => x.user_id),
+          ...((au ?? []) as AuditRow[]).map((x) => x.user_id ?? ""),
+        ].filter(Boolean)
+      )
+    );
+    if (ids.length) {
+      const { data: profs } = await (supabase as any)
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", ids);
+      const map: Record<string, string> = {};
+      ((profs ?? []) as Array<{ id: string; full_name: string | null; email: string | null }>).forEach(
+        (p) => {
+          map[p.id] = p.full_name?.trim() || p.email || p.id;
+        }
+      );
+      setUserNames(map);
+    } else {
+      setUserNames({});
+    }
   };
 
   const load = async () => {
@@ -432,7 +458,7 @@ export default function AlertasSistemaPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Usuário (id)</TableHead>
+                  <TableHead>Usuário</TableHead>
                   <TableHead>Alerta</TableHead>
                   <TableHead className="text-right">Vezes vistas</TableHead>
                   <TableHead>Última visualização</TableHead>
@@ -448,7 +474,9 @@ export default function AlertasSistemaPage() {
                 ) : (
                   views.map((v, i) => (
                     <TableRow key={`${v.user_id}-${v.alert_key}-${i}`}>
-                      <TableCell className="font-mono text-xs">{v.user_id}</TableCell>
+                      <TableCell className="text-sm">
+                        {userNames[v.user_id] ?? v.user_id}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-mono text-xs">
                           {v.alert_key}
@@ -475,7 +503,7 @@ export default function AlertasSistemaPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Quando</TableHead>
-                  <TableHead>Usuário (id)</TableHead>
+                  <TableHead>Usuário</TableHead>
                   <TableHead>Alerta</TableHead>
                   <TableHead>Ação</TableHead>
                 </TableRow>
@@ -493,8 +521,8 @@ export default function AlertasSistemaPage() {
                       <TableCell>
                         {new Date(r.created_at).toLocaleString("pt-BR")}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {r.user_id ?? "—"}
+                      <TableCell className="text-sm">
+                        {r.user_id ? (userNames[r.user_id] ?? r.user_id) : "—"}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-mono text-xs">
