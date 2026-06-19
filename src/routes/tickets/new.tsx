@@ -1478,6 +1478,7 @@ export default function NewTicketPage() {
               <form
                 onSubmit={form.handleSubmit(
                   (v) => {
+                    if (!ensureNoMismatchOrAutoFix()) return;
                     setPendingValues(v);
                     setConfirmOpen(true);
                   },
