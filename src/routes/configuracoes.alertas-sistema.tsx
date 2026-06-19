@@ -1044,6 +1044,16 @@ export default function AlertasSistemaPage() {
           )}
 
           <div className="flex flex-wrap gap-2 pt-2">
+            {previewAlert?.video_url && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(previewAlert.video_url!, "_blank", "noopener,noreferrer")}
+              >
+                <PlayCircle className="mr-2 h-4 w-4" />
+                Assistir vídeo
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"
@@ -1058,6 +1068,7 @@ export default function AlertasSistemaPage() {
               Entendi
             </Button>
           </div>
+
 
           <p className="text-[11px] text-muted-foreground pt-1 border-t mt-2">
             Pré-visualização — fecha automaticamente em {previewAlert?.display_seconds ?? 10}s no login real,
