@@ -279,6 +279,50 @@ export default function NotificationTemplatesPage() {
     if (data) setSelectedId((data as any).id);
   };
 
+  /**
+   * Duplica o template selecionado em uma nova entrada para edição,
+   * preservando o original. Gera event_key e nome únicos com sufixo.
+   */
+  const duplicateTemplate = async () => {
+    if (!selected) return;
+    const baseKey = selected.event_key.replace(/_copy(_\d+)?$/, "");
+    const existing = new Set(templates.map((t) => t.event_key));
+    let newKey = `${baseKey}_copy`;
+    let i = 2;
+    while (existing.has(newKey)) newKey = `${baseKey}_copy_${i++}`;
+    const payload = {
+      event_key: newKey,
+      display_name: `${selected.display_name} (cópia)`,
+      channel: selected.channel,
+      subject: selected.subject,
+      body_html: selected.body_html,
+      default_subject: selected.default_subject || selected.subject,
+      default_body_html: selected.default_body_html || selected.body_html,
+      variables: [...(selected.variables || [])],
+      enabled: false, // a cópia começa desativada para evitar duplicidade de disparos
+    };
+    const { data, error } = await supabase
+      .from("system_notification_templates" as any)
+      .insert(payload)
+      .select()
+      .single();
+    if (error) return toast.error("Erro ao duplicar", { description: error.message });
+    toast.success("Template duplicado — edite a cópia sem afetar o original");
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("notification_template_audit_logs" as any).insert({
+        template_id: (data as any)?.id ?? null,
+        template_event_key: newKey,
+        action: "created",
+        actor_user_id: user?.id ?? null,
+        actor_email: user?.email ?? null,
+        metadata: { duplicated_from: selected.id, duplicated_from_event_key: selected.event_key },
+      });
+    } catch {}
+    await load();
+    if (data) setSelectedId((data as any).id);
+  };
+
   const toggleVariable = (key: string) => {
     if (!selected) return;
     const set = new Set(selected.variables || []);
