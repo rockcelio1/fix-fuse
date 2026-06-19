@@ -373,6 +373,7 @@ const App = () => (
             <Route path="/admin/storage-onedrive" element={<StorageOneDrivePage />} />
             <Route path="/admin/sla" element={<AdminSlaPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
+            <Route path="/configuracoes/alertas-sistema" element={<AlertasSistemaPage />} />
             <Route path="/assets" element={<AssetListPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
