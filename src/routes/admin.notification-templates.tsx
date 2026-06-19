@@ -121,8 +121,52 @@ export default function NotificationTemplatesPage() {
     setTemplates((prev) => prev.map((t) => (t.id === selected.id ? { ...t, ...patch } : t)));
   };
 
+  const startEdit = () => {
+    if (!selected) return;
+    setSnapshot({ ...selected });
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    if (snapshot) {
+      setTemplates((prev) => prev.map((t) => (t.id === snapshot.id ? snapshot : t)));
+    }
+    setEditing(false);
+    setSnapshot(null);
+  };
+
+  const writeAudit = async (action: string, changedFields: string[] = [], extra: Record<string, any> = {}) => {
+    if (!selected) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("notification_template_audit_logs" as any).insert({
+        template_id: selected.id,
+        template_event_key: selected.event_key,
+        action,
+        changed_fields: changedFields,
+        diff: extra.diff || {},
+        actor_user_id: user?.id ?? null,
+        actor_email: user?.email ?? null,
+        metadata: extra.metadata || {},
+      });
+    } catch { /* nunca bloqueia a operação principal */ }
+  };
+
   const save = async () => {
     if (!selected) return;
+    // Validação: HTML válido + variáveis conhecidas
+    const htmlCheck = validateHtml(selected.body_html);
+    if (!htmlCheck.ok) return toast.error("HTML inválido", { description: htmlCheck.error });
+    const unknown = findUnknownVariables(
+      (selected.subject || "") + " " + (selected.body_html || ""),
+      selected.variables || [],
+    );
+    if (unknown.length) {
+      return toast.error("Variáveis desconhecidas", {
+        description: `Não é possível salvar com: ${unknown.map((v) => `{{${v}}}`).join(", ")}. Remova ou adicione-as como variáveis ativas.`,
+      });
+    }
+
     setSaving(true);
     const { error } = await supabase
       .from("system_notification_templates" as any)
@@ -137,6 +181,20 @@ export default function NotificationTemplatesPage() {
       .eq("id", selected.id);
     setSaving(false);
     if (error) return toast.error("Erro ao salvar", { description: error.message });
+
+    // Diff em relação ao snapshot
+    const changed: string[] = [];
+    const diff: Record<string, { from: any; to: any }> = {};
+    if (snapshot) {
+      (["display_name","subject","body_html","channel","enabled","variables"] as const).forEach((f) => {
+        const a = JSON.stringify((snapshot as any)[f]);
+        const b = JSON.stringify((selected as any)[f]);
+        if (a !== b) { changed.push(f); diff[f] = { from: (snapshot as any)[f], to: (selected as any)[f] }; }
+      });
+    }
+    await writeAudit("updated", changed, { diff });
+    setEditing(false);
+    setSnapshot(null);
     toast.success("Template salvo");
   };
 
@@ -149,14 +207,35 @@ export default function NotificationTemplatesPage() {
   const removeTemplate = async () => {
     if (!selected) return;
     if (!confirm(`Excluir template "${selected.display_name}"? Esta ação não pode ser desfeita.`)) return;
+    const eventKey = selected.event_key;
+    const tplId = selected.id;
     const { error } = await supabase
       .from("system_notification_templates" as any)
       .delete()
-      .eq("id", selected.id);
+      .eq("id", tplId);
     if (error) return toast.error("Erro ao excluir", { description: error.message });
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from("notification_template_audit_logs" as any).insert({
+        template_id: tplId, template_event_key: eventKey, action: "deleted",
+        actor_user_id: user?.id ?? null, actor_email: user?.email ?? null,
+      });
+    } catch {}
     toast.success("Template excluído");
     setSelectedId(null);
     load();
+  };
+
+  const openAudit = async () => {
+    if (!selected) return;
+    setAuditOpen(true);
+    const { data } = await supabase
+      .from("notification_template_audit_logs" as any)
+      .select("*")
+      .eq("template_id", selected.id)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setAudit((data as any[]) || []);
   };
 
   const createTemplate = async () => {
