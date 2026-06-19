@@ -503,7 +503,7 @@ export default function AlertasSistemaPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Quando</TableHead>
-                  <TableHead>Usuário (id)</TableHead>
+                  <TableHead>Usuário</TableHead>
                   <TableHead>Alerta</TableHead>
                   <TableHead>Ação</TableHead>
                 </TableRow>
