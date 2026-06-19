@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,10 +9,18 @@ import { toast } from "sonner";
 import { ProfileAuditPanel } from "@/components/admin/ProfileAuditPanel";
 
 export default function ConsistencyPage() {
-  const { role, loading: userLoading } = useCurrentUser();
+  const { user, role, loading: userLoading } = useCurrentUser();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const tab = searchParams.get("tab") ?? "overview";
+  const setTab = (next: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
+  const blockedLoggedRef = useRef(false);
 
   const fetchStats = async () => {
     setLoading(true);
@@ -41,10 +49,30 @@ export default function ConsistencyPage() {
   }, []);
 
   if (userLoading) {
-    return <div className="p-8 text-center text-muted-foreground">Carregando...</div>;
+    return (
+      <div className="p-8 text-center text-muted-foreground" role="status" aria-live="polite">
+        <RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin" />
+        Carregando permissões...
+      </div>
+    );
   }
 
   if (role !== 'administrador') {
+    if (!blockedLoggedRef.current) {
+      blockedLoggedRef.current = true;
+      (supabase as any)
+        .from("system_audit_logs")
+        .insert({
+          action: "consistency_access_denied",
+          entity_type: "route",
+          entity_id: "/admin/consistency",
+          user_id: user?.id ?? null,
+          details: { role, path: "/admin/consistency", user_agent: navigator.userAgent },
+        })
+        .then(({ error }: any) => {
+          if (error) console.warn("audit log failed", error);
+        });
+    }
     return <div className="p-8 text-center">Acesso negado.</div>;
   }
 
