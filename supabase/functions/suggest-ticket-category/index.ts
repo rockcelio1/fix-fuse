@@ -8,8 +8,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const MODEL = "google/gemini-3-flash-preview";
-const MAX_TEXT = 2000;
+const MODEL = "google/gemini-2.5-flash-lite";
+const MAX_TEXT = 800;
 
 type Category = { id: string; name: string; is_active?: boolean | null };
 type Subcategory = {
