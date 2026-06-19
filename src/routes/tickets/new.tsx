@@ -47,6 +47,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { useAiCategorySuggestion } from "@/hooks/use-ai-category-suggestion";
+import { logAiCategoryEvent } from "@/lib/ai-category-audit";
 import { Badge } from "@/components/ui/badge";
 
 const tenWordsValidator = (val: string) => {
