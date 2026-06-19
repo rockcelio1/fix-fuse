@@ -857,8 +857,74 @@ export default function NewTicketPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subcategories, pendingSubcategoryId]);
 
+  // Dispara alerta de divergência: pisca categoria + subcategoria em laranja
+  // e abre um pop-up informando que o assunto não condiz com a escolha.
+  const triggerMismatchAlert = (chosenCategoryId: string, chosenSubcategoryId?: string) => {
+    const s = aiCategory.suggestion;
+    if (!s || !s.category_id) return;
+    // Só alerta se a IA tem alta confiança e a escolha diverge da sugestão
+    if (aiCategory.status !== "success") return;
+    const divergesCat = chosenCategoryId && chosenCategoryId !== s.category_id;
+    const divergesSub =
+      chosenSubcategoryId && s.subcategory_id && chosenSubcategoryId !== s.subcategory_id;
+    if (!divergesCat && !divergesSub) return;
+
+    const allCats = allCategoriesAndSubs?.categories ?? [];
+    const allSubs = allCategoriesAndSubs?.subcategories ?? [];
+    const suggestedCategoryName =
+      s.category_name || allCats.find((c: any) => c.id === s.category_id)?.name;
+    const suggestedSubcategoryName =
+      s.subcategory_name || allSubs.find((x: any) => x.id === s.subcategory_id)?.name;
+    const chosenCategoryName = allCats.find((c: any) => c.id === chosenCategoryId)?.name;
+    const chosenSubcategoryName = chosenSubcategoryId
+      ? allSubs.find((x: any) => x.id === chosenSubcategoryId)?.name
+      : undefined;
+
+    setPulseCategory(true);
+    setPulseSubcategory(true);
+    if (mismatchTimerRef.current) clearTimeout(mismatchTimerRef.current);
+    mismatchTimerRef.current = setTimeout(() => {
+      setPulseCategory(false);
+      setPulseSubcategory(false);
+    }, 6000);
+
+    toast.warning("O assunto não condiz com a categoria selecionada.", {
+      description: `IA sugere: ${suggestedCategoryName ?? "?"}${
+        suggestedSubcategoryName ? ` › ${suggestedSubcategoryName}` : ""
+      }`,
+    });
+    setMismatchDialog({
+      open: true,
+      suggestedCategoryName,
+      suggestedSubcategoryName,
+      chosenCategoryName,
+      chosenSubcategoryName,
+    });
+  };
+
+  const applyAiSuggestionFromMismatch = () => {
+    const s = aiCategory.suggestion;
+    if (!s?.category_id) {
+      setMismatchDialog({ open: false });
+      return;
+    }
+    form.setValue("category_id", s.category_id, { shouldValidate: true });
+    setAiAppliedCategoryId(s.category_id);
+    setAiManualCategory(false);
+    if (s.subcategory_id) {
+      setTimeout(() => {
+        form.setValue("subcategory_id", s.subcategory_id!, { shouldValidate: true });
+        setAiAppliedSubcategoryId(s.subcategory_id!);
+        setAiManualSubcategory(false);
+      }, 60);
+    }
+    setPulseCategory(false);
+    setPulseSubcategory(false);
+    setMismatchDialog({ open: false });
+  };
 
   const titleSuggestionsId = useMemo(() => "recent-ticket-titles", []);
+
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12 relative">
