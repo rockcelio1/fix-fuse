@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   Bell,
   ExternalLink,
+  Eye,
   Loader2,
   Plus,
   RefreshCw,
@@ -26,6 +27,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
