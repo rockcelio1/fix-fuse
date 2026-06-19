@@ -34,6 +34,7 @@ export function useAiCategorySuggestion(params: {
   const [status, setStatus] = useState<SuggestionStatus>("idle");
   const [suggestion, setSuggestion] = useState<CategorySuggestion | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -45,6 +46,7 @@ export function useAiCategorySuggestion(params: {
     if (!force && cache.has(key)) {
       const cached = cache.get(key)!;
       setSuggestion(cached);
+      setElapsedMs(cached.elapsed_ms ?? 0);
       setStatus(
         cached.success && cached.confidence >= CONFIDENCE_THRESHOLD
           ? "success"
@@ -59,6 +61,7 @@ export function useAiCategorySuggestion(params: {
 
     setStatus("loading");
     setError(null);
+    const t0 = performance.now();
 
     try {
       const { data, error: invokeErr } = await supabase.functions.invoke(
@@ -69,9 +72,12 @@ export function useAiCategorySuggestion(params: {
       if (invokeErr) throw invokeErr;
 
       const result = data as CategorySuggestion;
-      cache.set(key, result);
-      setSuggestion(result);
-      if (result.success && result.confidence >= CONFIDENCE_THRESHOLD) {
+      const roundtrip = Math.round(performance.now() - t0);
+      const enriched = { ...result, elapsed_ms: result.elapsed_ms ?? roundtrip };
+      cache.set(key, enriched);
+      setSuggestion(enriched);
+      setElapsedMs(enriched.elapsed_ms ?? roundtrip);
+      if (enriched.success && enriched.confidence >= CONFIDENCE_THRESHOLD) {
         setStatus("success");
       } else {
         setStatus("low_confidence");
