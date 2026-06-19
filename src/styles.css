@@ -557,3 +557,78 @@
 #lovable-badge {
   display: none !important;
 }
+
+/* =========================================================================
+   Camada responsiva global — mobile-first
+   -------------------------------------------------------------------------
+   Hierarquia visual: tipografia escala suavemente entre 14px (320px) e
+   17px (1440px) usando clamp(), eliminando degraus por breakpoint.
+   Larguras fixas em px são contidas por max-width:100% para impedir scroll
+   horizontal. Dispositivos de toque recebem alvos mínimos de 44x44px nos
+   elementos interativos compactos (icon buttons).
+   ========================================================================= */
+:root {
+  --fluid-font-base: clamp(0.875rem, 0.78rem + 0.45vw, 1.0625rem);
+}
+
+html { font-size: var(--fluid-font-base); }
+html, body { max-width: 100vw; overflow-x: hidden; }
+
+/* Mídia nunca deve causar overflow horizontal */
+img, svg, video, canvas, iframe { max-width: 100%; height: auto; }
+iframe { display: block; }
+
+/* Em dispositivos sem hover real (touch), garantir alvos confortáveis
+   nos botões compactos (ícones) e elevar a área de toque dos links. */
+@media (pointer: coarse) {
+  button[class*="size-9"],
+  button[class*="h-9"][class*="w-9"],
+  a[role="button"] {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* Tabelas resilientes: em telas estreitas, embrulhe a tabela em
+   `.table-stack` para transformar cada linha em um card empilhado,
+   preservando legibilidade sem scroll horizontal forçado. */
+@media (max-width: 640px) {
+  .table-stack table,
+  .table-stack thead,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td,
+  .table-stack th { display: block; width: 100%; }
+  .table-stack thead { position: absolute; left: -9999px; }
+  .table-stack tr {
+    border: 1px solid hsl(var(--border, 220 13% 91%));
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    background: var(--card, #fff);
+  }
+  .table-stack td {
+    padding: 0.25rem 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .table-stack td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    opacity: 0.7;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Container utilitário para evitar shifts em imagens (CLS) */
+.media-frame { position: relative; overflow: hidden; aspect-ratio: 16 / 9; }
+.media-frame > img,
+.media-frame > video { width: 100%; height: 100%; object-fit: cover; }
+
+/* Headings fluidos — degraus suaves entre mobile e desktop */
+h1 { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem); line-height: 1.15; }
+h2 { font-size: clamp(1.25rem, 1.0rem + 1.2vw, 1.75rem); line-height: 1.2; }
+h3 { font-size: clamp(1.05rem, 0.95rem + 0.6vw, 1.375rem); line-height: 1.25; }
