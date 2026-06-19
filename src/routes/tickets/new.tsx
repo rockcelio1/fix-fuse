@@ -149,6 +149,15 @@ export default function NewTicketPage() {
   const [pendingSubcategoryId, setPendingSubcategoryId] = useState<string | null>(null);
   const [subcategoryOpen, setSubcategoryOpen] = useState(false);
   const [pulseSubcategory, setPulseSubcategory] = useState(false);
+  const [pulseCategory, setPulseCategory] = useState(false);
+  const [mismatchDialog, setMismatchDialog] = useState<{
+    open: boolean;
+    suggestedCategoryName?: string;
+    suggestedSubcategoryName?: string;
+    chosenCategoryName?: string;
+    chosenSubcategoryName?: string;
+  }>({ open: false });
+  const mismatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [autoSaveTimer, setAutoSaveTimer] = useState<number | null>(null);
   const [showDraftsList, setShowDraftsList] = useState(false);
   const [selectedDraftId, setSelectedDraftId] = useState<string | undefined>();
