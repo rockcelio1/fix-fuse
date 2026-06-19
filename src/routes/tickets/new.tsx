@@ -1777,6 +1777,18 @@ export default function NewTicketPage() {
                                     Sugerido por IA
                                   </Badge>
                                 )}
+                              {(aiCategory.status === "success" ||
+                                aiCategory.status === "low_confidence") &&
+                                aiCategory.elapsedMs != null && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[9px] gap-1 normal-case text-emerald-700 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                                    aria-live="polite"
+                                    title="Tempo de resposta da IA"
+                                  >
+                                    ⚡ IA respondeu em {aiCategory.elapsedMs} ms
+                                  </Badge>
+                                )}
                               {aiManualCategory && field.value && (
                                 <Badge variant="outline" className="text-[9px] normal-case">
                                   Selecionado manualmente
