@@ -2394,7 +2394,7 @@ export default function NewTicketPage() {
                       }}
                     />
                   </Card>
-                  <Card className="glass-card p-6">
+                  <Card className="glass-card p-6 space-y-4">
                     <FormField
                       control={form.control}
                       name="location"
@@ -2404,7 +2404,7 @@ export default function NewTicketPage() {
                           <FormItem className="relative">
                             <FormLabel className="text-xs font-bold uppercase opacity-70">
                               {isVale
-                                ? "Localização (CANTEIRO ou CONTRATO VALE)"
+                                ? "Localização (CANTEIRO CENTRAL ou CONTRATO VALE)"
                                 : "Localização (sala / setor)"}
                               <span className="text-destructive ml-1">*</span>
                             </FormLabel>
@@ -2412,15 +2412,20 @@ export default function NewTicketPage() {
                               {isVale ? (
                                 <Select
                                   value={field.value || ""}
-                                  onValueChange={field.onChange}
+                                  onValueChange={(v) => {
+                                    field.onChange(v);
+                                    if (v !== "CONTRATO VALE") {
+                                      form.setValue("contract_name", "", { shouldValidate: true });
+                                    }
+                                  }}
                                 >
                                   <SelectTrigger
                                     className={cn(fieldState.invalid && errorRing)}
                                   >
-                                    <SelectValue placeholder="Selecione CANTEIRO ou CONTRATO VALE" />
+                                    <SelectValue placeholder="Selecione CANTEIRO CENTRAL ou CONTRATO VALE" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="CANTEIRO">CANTEIRO</SelectItem>
+                                    <SelectItem value="CANTEIRO CENTRAL">CANTEIRO CENTRAL</SelectItem>
                                     <SelectItem value="CONTRATO VALE">CONTRATO VALE</SelectItem>
                                   </SelectContent>
                                 </Select>
@@ -2439,6 +2444,31 @@ export default function NewTicketPage() {
                       }}
                     />
 
+                    {form.watch("location_unit") === "vale" &&
+                      form.watch("location") === "CONTRATO VALE" && (
+                        <FormField
+                          control={form.control}
+                          name="contract_name"
+                          render={({ field, fieldState }) => (
+                            <FormItem className="relative">
+                              <FormLabel className="text-xs font-bold uppercase opacity-70">
+                                Nome do Contrato <span className="text-destructive">*</span>
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  value={field.value || ""}
+                                  placeholder="Ex: Contrato Manutenção Mina XYZ"
+                                  className={cn(fieldState.invalid && errorRing)}
+                                  aria-invalid={fieldState.invalid}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                              <ErrorArrow show={fieldState.invalid} />
+                            </FormItem>
+                          )}
+                        />
+                      )}
                   </Card>
                 </div>
 
