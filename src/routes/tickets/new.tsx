@@ -1057,14 +1057,52 @@ export default function NewTicketPage() {
               className="flex items-center gap-2 text-orange-600"
             >
               <AlertCircle className="h-5 w-5" aria-hidden="true" />
-              Assunto não condiz com a categoria
+              {mismatchDialog.categoryWrong && mismatchDialog.subcategoryWrong
+                ? "Categoria e Subcategoria não condizem com o assunto"
+                : mismatchDialog.categoryWrong
+                ? "Categoria não condiz com o assunto"
+                : "Subcategoria não condiz com o assunto"}
             </DialogTitle>
             <DialogDescription id="mismatch-desc">
-              Com base no título/assunto informado, a IA sugere uma categoria
-              diferente da que você selecionou. Pressione Esc para fechar ou
-              Tab para navegar entre as opções.
+              Com base no título/assunto informado, a IA detectou divergência
+              {mismatchDialog.categoryWrong && mismatchDialog.subcategoryWrong
+                ? " em ambos os campos abaixo."
+                : mismatchDialog.categoryWrong
+                ? " na Categoria selecionada."
+                : " na Subcategoria selecionada."}{" "}
+              Pressione Esc para fechar ou Tab para navegar.
             </DialogDescription>
           </DialogHeader>
+
+          {/* Lista do que está errado */}
+          <div
+            className="rounded-md border-2 border-red-400 bg-red-50 p-3 text-sm dark:bg-red-950/30"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="text-[10px] uppercase font-bold text-red-700 dark:text-red-300 mb-1">
+              Campo(s) com erro
+            </div>
+            <ul className="list-disc pl-5 text-red-700 dark:text-red-300 font-medium space-y-0.5">
+              {mismatchDialog.categoryWrong && (
+                <li>
+                  Categoria:{" "}
+                  <span className="line-through opacity-80">
+                    {mismatchDialog.chosenCategoryName ?? "—"}
+                  </span>
+                </li>
+              )}
+              {mismatchDialog.subcategoryWrong && (
+                <li>
+                  Subcategoria:{" "}
+                  <span className="line-through opacity-80">
+                    {mismatchDialog.chosenSubcategoryName ?? "—"}
+                  </span>
+                </li>
+              )}
+            </ul>
+          </div>
+
           <div
             className="space-y-3 text-sm"
             role="group"
@@ -1073,21 +1111,32 @@ export default function NewTicketPage() {
             <div className="rounded-md border bg-muted/40 p-3">
               <div className="text-[10px] uppercase opacity-60 mb-1">Sua escolha</div>
               <div className="font-medium">
-                {mismatchDialog.chosenCategoryName ?? "—"}
-                {mismatchDialog.chosenSubcategoryName
-                  ? ` › ${mismatchDialog.chosenSubcategoryName}`
-                  : ""}
+                <span className={cn(mismatchDialog.categoryWrong && "text-red-600 font-semibold")}>
+                  {mismatchDialog.chosenCategoryName ?? "—"}
+                </span>
+                {mismatchDialog.chosenSubcategoryName && (
+                  <>
+                    {" › "}
+                    <span className={cn(mismatchDialog.subcategoryWrong && "text-red-600 font-semibold")}>
+                      {mismatchDialog.chosenSubcategoryName}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
-            <div className="rounded-md border border-orange-400 bg-orange-50 p-3 dark:bg-orange-950/30">
-              <div className="text-[10px] uppercase opacity-70 mb-1 text-orange-700 dark:text-orange-400">
-                Sugestão da IA
+            <div className="rounded-md border border-emerald-400 bg-emerald-50 p-3 dark:bg-emerald-950/30">
+              <div className="text-[10px] uppercase opacity-70 mb-1 text-emerald-700 dark:text-emerald-400">
+                Sugestão correta da IA
               </div>
-              <div className="font-semibold text-orange-700 dark:text-orange-300">
+              <div className="font-semibold text-emerald-700 dark:text-emerald-300">
                 {mismatchDialog.suggestedCategoryName ?? "—"}
                 {mismatchDialog.suggestedSubcategoryName
                   ? ` › ${mismatchDialog.suggestedSubcategoryName}`
                   : ""}
+              </div>
+            </div>
+          </div>
+
               </div>
             </div>
           </div>
