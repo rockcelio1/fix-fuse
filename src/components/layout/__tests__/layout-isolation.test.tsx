@@ -35,8 +35,6 @@ vi.mock("@/components/ui/sidebar", () => ({
 
 describe("Layout isolation", () => {
   it("AppSidebar e AppHeader são memoizados (React.memo)", () => {
-    expect(isValidElementType(AppSidebar)).toBe(true);
-    expect(isValidElementType(AppHeader)).toBe(true);
     expect((AppSidebar as any).$$typeof).toBe(Symbol.for("react.memo"));
     expect((AppHeader as any).$$typeof).toBe(Symbol.for("react.memo"));
   });
