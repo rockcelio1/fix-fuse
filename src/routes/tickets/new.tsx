@@ -926,6 +926,8 @@ export default function NewTicketPage() {
       suggestedSubcategoryName,
       chosenCategoryName,
       chosenSubcategoryName,
+      categoryWrong: !!divergesCat,
+      subcategoryWrong: !!divergesSub,
     });
 
     logAiCategoryEvent({
