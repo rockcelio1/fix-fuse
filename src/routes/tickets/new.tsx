@@ -2266,6 +2266,41 @@ export default function NewTicketPage() {
                   </Card>
                 </div>
 
+                {(() => {
+                  const submissionStatus: SubmissionStatus = createTicketMutation.isPending
+                    ? "submitting"
+                    : createTicketMutation.isError
+                    ? "error"
+                    : createTicketMutation.isSuccess
+                    ? "success"
+                    : "idle";
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                      <div className="flex items-center gap-3">
+                        <DraftStatusBadge
+                          status={attachmentsDraftStatus}
+                          labels={{
+                            saving: "Salvando anexos...",
+                            saved: "Anexos no rascunho",
+                            idle: "",
+                          }}
+                        />
+                        <SubmissionStatusBadge status={submissionStatus} />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleDiscardLiveDraft}
+                        disabled={createTicketMutation.isPending}
+                        className="text-xs text-muted-foreground hover:text-destructive"
+                      >
+                        Descartar rascunho
+                      </Button>
+                    </div>
+                  );
+                })()}
+
                 <Button
                   type="submit"
                   disabled={createTicketMutation.isPending || hasPendingEvaluation}
