@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, Outlet, useNavigate } from "react-router-dom";
-import { isValidElementType } from "react-is";
+// react-is não tem tipos no projeto; import dinâmico só onde precisar.
 import { AppSidebar } from "../AppSidebar";
 import { AppHeader } from "../AppHeader";
 
