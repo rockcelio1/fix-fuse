@@ -1865,13 +1865,13 @@ export default function NewTicketPage() {
                                   id="field-category-trigger"
                                   className={cn(
                                     fieldState.invalid && errorRing,
-                                    // Verde grosso pulsando quando a IA acertou
+                                    // Verde grosso pulsando quando a categoria escolhida BATE com a sugestão da IA
                                     aiCategory.status === "success" &&
-                                      aiAppliedCategoryId === field.value &&
+                                      !!aiCategory.suggestion?.category_id &&
                                       !!field.value &&
-                                      !aiManualCategory &&
-                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/50 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.25)]",
-                                    // Vermelho/laranja quando o usuário escolheu algo divergente do assunto
+                                      field.value === aiCategory.suggestion.category_id &&
+                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/60 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.35)]",
+                                    // Vermelho/laranja quando diverge do assunto
                                     aiCategory.status === "success" &&
                                       !!aiCategory.suggestion?.category_id &&
                                       !!field.value &&
@@ -1953,13 +1953,13 @@ export default function NewTicketPage() {
                                   id="field-subcategory-trigger"
                                   className={cn(
                                     fieldState.invalid && errorRing,
-                                    // Verde grosso pulsando quando a IA acertou
+                                    // Verde grosso pulsando quando a subcategoria escolhida BATE com a sugestão da IA
                                     aiCategory.status === "success" &&
-                                      aiAppliedSubcategoryId === field.value &&
+                                      !!aiCategory.suggestion?.subcategory_id &&
                                       !!field.value &&
-                                      !aiManualSubcategory &&
-                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/50 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.25)]",
-                                    // Vermelho/laranja quando o usuário escolheu subcategoria divergente
+                                      field.value === aiCategory.suggestion.subcategory_id &&
+                                      "border-4 border-emerald-500 ring-4 ring-emerald-400/60 animate-pulse shadow-[0_0_0_2px_rgba(16,185,129,0.35)]",
+                                    // Vermelho/laranja quando diverge do assunto
                                     aiCategory.status === "success" &&
                                       !!aiCategory.suggestion?.subcategory_id &&
                                       !!field.value &&
