@@ -1,10 +1,11 @@
-import React, { ComponentType, createElement, useRef } from 'react';
+import React, { ComponentType, createElement } from 'react';
 
 /**
  * A wrapper around React.lazy semantics that:
  *  - retries failed dynamic imports with backoff
- *  - re-attempts the import when a fresh instance mounts (e.g. ErrorBoundary
- *    "Tentar novamente"), unlike React.lazy which caches rejection forever
+ *  - re-attempts the import when the app dispatches a `safe-lazy:reset` event
+ *    (e.g. user clicks "Tentar novamente" in the ErrorBoundary), unlike
+ *    React.lazy which caches the rejection forever
  *  - exposes a `preload()` to warm chunks ahead of navigation
  */
 function isChunkLoadError(error: any) {
@@ -21,6 +22,14 @@ function isChunkLoadError(error: any) {
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Status = 'pending' | 'fulfilled' | 'rejected';
+
+export const SAFE_LAZY_RESET_EVENT = 'safe-lazy:reset';
+
+export function dispatchSafeLazyReset() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SAFE_LAZY_RESET_EVENT));
+  }
+}
 
 export type LazyWithPreload<T extends ComponentType<any>> =
   React.ComponentType<React.ComponentProps<T>> & {
@@ -73,34 +82,23 @@ export function safeLazy<T extends ComponentType<any>>(
     return pending;
   };
 
-  const reset = () => {
-    status = 'pending';
-    pending = null;
-    error = null;
-  };
+  // Reset on explicit retry signal (only when currently rejected — successful
+  // loads should stay cached).
+  if (typeof window !== 'undefined') {
+    window.addEventListener(SAFE_LAZY_RESET_EVENT, () => {
+      if (status === 'rejected') {
+        status = 'pending';
+        pending = null;
+        error = null;
+      }
+    });
+  }
 
   const LazyComponent = ((props: React.ComponentProps<T>) => {
-    // Record the module status the FIRST time this instance renders so we can
-    // distinguish "I started the failing load" (propagate error to the
-    // boundary) from "I mounted into an already-rejected module" (retry).
-    const initialStatusRef = useRef<Status | null>(null);
-    if (initialStatusRef.current === null) initialStatusRef.current = status;
-
-    if (status === 'rejected') {
-      if (initialStatusRef.current === 'pending') {
-        // This instance owns the failed load — surface the error to the
-        // nearest ErrorBoundary so the user gets a retry UI.
-        throw error;
-      }
-      // Fresh mount (post-retry) into rejected state — reset and reload.
-      reset();
-    }
-
     if (status === 'fulfilled' && resolved) {
       return createElement(resolved.default, props);
     }
-
-    // Pending — suspend.
+    if (status === 'rejected') throw error;
     throw start();
   }) as LazyWithPreload<T>;
 
