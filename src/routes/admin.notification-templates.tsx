@@ -10,7 +10,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, RotateCcw, Save, Mail, Bell } from "lucide-react";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
+import { Loader2, RotateCcw, Save, Mail, Bell, Plus, Trash2, Eye } from "lucide-react";
 
 interface Template {
   id: string;
@@ -25,15 +28,70 @@ interface Template {
   default_body_html: string;
 }
 
+/**
+ * Catálogo central de variáveis disponíveis em qualquer template.
+ * Centralizar aqui facilita manutenção e descoberta pelo usuário.
+ */
+const AVAILABLE_VARIABLES: { key: string; description: string; sample: string }[] = [
+  { key: "ticket_id", description: "ID interno do chamado", sample: "00000000-0000-0000-0000-000000000000" },
+  { key: "ticket_number", description: "Número visível do chamado", sample: "12345" },
+  { key: "ticket_title", description: "Título do chamado", sample: "Exemplo de chamado" },
+  { key: "title", description: "Alias para título", sample: "Exemplo de chamado" },
+  { key: "ticket_url", description: "Link direto para o chamado", sample: "https://chamado.facom.com.br/tickets/12345" },
+  { key: "ticket_status", description: "Status atual", sample: "Em andamento" },
+  { key: "ticket_priority", description: "Prioridade", sample: "Alta" },
+  { key: "ticket_urgency", description: "Urgência classificada", sample: "Média" },
+  { key: "ticket_category", description: "Categoria", sample: "Suporte TI" },
+  { key: "ticket_subcategory", description: "Subcategoria", sample: "Acesso" },
+  { key: "ticket_description", description: "Descrição/relato", sample: "Não consigo acessar o sistema." },
+  { key: "ticket_created_at", description: "Data de abertura", sample: "19/06/2026 09:00" },
+  { key: "ticket_updated_at", description: "Última atualização", sample: "19/06/2026 10:15" },
+  { key: "ticket_closed_at", description: "Data de fechamento", sample: "19/06/2026 17:00" },
+  { key: "sla_due_at", description: "Prazo do SLA", sample: "20/06/2026 09:00" },
+  { key: "sla_status", description: "Situação do SLA", sample: "Dentro do prazo" },
+  { key: "user_name", description: "Nome do solicitante", sample: "João da Silva" },
+  { key: "user_email", description: "E-mail do solicitante", sample: "joao@facom.com.br" },
+  { key: "user_department", description: "Setor do solicitante", sample: "Administrativo" },
+  { key: "user_location", description: "Localização do solicitante", sample: "Sala 12 / Bloco A" },
+  { key: "technician_name", description: "Nome do técnico", sample: "Maria Técnica" },
+  { key: "tech_name", description: "Alias para nome do técnico", sample: "Maria Técnica" },
+  { key: "technician_email", description: "E-mail do técnico", sample: "maria@facom.com.br" },
+  { key: "author", description: "Autor do comentário/ação", sample: "Carlos Atendente" },
+  { key: "comment_text", description: "Conteúdo do comentário", sample: "Atualização: aguardando peça." },
+  { key: "closure_reason", description: "Motivo do fechamento", sample: "Resolvido pelo técnico" },
+  { key: "resolution_text", description: "Descrição da resolução", sample: "Cabo substituído." },
+  { key: "duration", description: "Tempo total até fechamento", sample: "2h 30min" },
+  { key: "evaluation_url", description: "Link para avaliar o atendimento", sample: "https://chamado.facom.com.br/avaliar/12345" },
+  { key: "rating", description: "Nota recebida", sample: "5" },
+  { key: "system_name", description: "Nome do sistema", sample: "Chamados FACOM" },
+  { key: "support_email", description: "E-mail de suporte", sample: "suporte@facom.com.br" },
+  { key: "current_date", description: "Data atual", sample: "19/06/2026" },
+];
+
+const SAMPLE_VALUES: Record<string, string> = Object.fromEntries(
+  AVAILABLE_VARIABLES.map((v) => [v.key, v.sample]),
+);
+
+const DEFAULT_BODY = `<div style="padding:24px;font-family:Inter,Arial,sans-serif;color:#111827">
+  <h2 style="margin:0 0 12px">Novo evento do sistema</h2>
+  <p>Olá {{user_name}},</p>
+  <p>Chamado <strong>#{{ticket_number}}</strong> — {{ticket_title}}</p>
+  <p style="margin-top:16px">
+    <a href="{{ticket_url}}" style="background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Abrir chamado</a>
+  </p>
+</div>`;
+
 export default function NotificationTemplatesPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newTpl, setNewTpl] = useState({ event_key: "", display_name: "", subject: "" });
 
   const selected = useMemo(
     () => templates.find((t) => t.id === selectedId) || null,
-    [templates, selectedId]
+    [templates, selectedId],
   );
 
   const load = async () => {
@@ -43,8 +101,9 @@ export default function NotificationTemplatesPage() {
       .select("*")
       .order("display_name");
     if (error) toast.error("Erro ao carregar templates");
-    setTemplates(((data as any[]) || []) as Template[]);
-    if (data?.length && !selectedId) setSelectedId((data[0] as any).id);
+    const list = ((data as any[]) || []) as Template[];
+    setTemplates(list);
+    if (list.length && !selectedId) setSelectedId(list[0].id);
     setLoading(false);
   };
 
@@ -61,17 +120,16 @@ export default function NotificationTemplatesPage() {
     const { error } = await supabase
       .from("system_notification_templates" as any)
       .update({
+        display_name: selected.display_name,
         subject: selected.subject,
         body_html: selected.body_html,
         channel: selected.channel,
         enabled: selected.enabled,
+        variables: selected.variables,
       })
       .eq("id", selected.id);
     setSaving(false);
-    if (error) {
-      toast.error("Erro ao salvar", { description: error.message });
-      return;
-    }
+    if (error) return toast.error("Erro ao salvar", { description: error.message });
     toast.success("Template salvo");
   };
 
@@ -81,31 +139,82 @@ export default function NotificationTemplatesPage() {
     toast.message("Padrão restaurado (lembre-se de salvar).");
   };
 
+  const removeTemplate = async () => {
+    if (!selected) return;
+    if (!confirm(`Excluir template "${selected.display_name}"? Esta ação não pode ser desfeita.`)) return;
+    const { error } = await supabase
+      .from("system_notification_templates" as any)
+      .delete()
+      .eq("id", selected.id);
+    if (error) return toast.error("Erro ao excluir", { description: error.message });
+    toast.success("Template excluído");
+    setSelectedId(null);
+    load();
+  };
+
+  const createTemplate = async () => {
+    const event_key = newTpl.event_key.trim().toLowerCase().replace(/\s+/g, "_");
+    const display_name = newTpl.display_name.trim();
+    const subject = newTpl.subject.trim() || display_name;
+    if (!event_key || !display_name) return toast.error("Informe chave do evento e nome.");
+    const payload = {
+      event_key,
+      display_name,
+      channel: "both",
+      subject,
+      body_html: DEFAULT_BODY,
+      default_subject: subject,
+      default_body_html: DEFAULT_BODY,
+      variables: ["ticket_number", "ticket_title", "user_name", "ticket_url"],
+      enabled: true,
+    };
+    const { data, error } = await supabase
+      .from("system_notification_templates" as any)
+      .insert(payload)
+      .select()
+      .single();
+    if (error) return toast.error("Erro ao criar", { description: error.message });
+    toast.success("Template criado");
+    setCreateOpen(false);
+    setNewTpl({ event_key: "", display_name: "", subject: "" });
+    await load();
+    if (data) setSelectedId((data as any).id);
+  };
+
+  const toggleVariable = (key: string) => {
+    if (!selected) return;
+    const set = new Set(selected.variables || []);
+    if (set.has(key)) set.delete(key); else set.add(key);
+    update({ variables: Array.from(set) });
+  };
+
   const previewHtml = useMemo(() => {
     if (!selected) return "";
-    // Valores fictícios para demonstração. Substituímos por TEXTO PURO
-    // (sem <mark>) porque variáveis aparecem dentro de atributos HTML
-    // como href="..."; injetar marcação ali quebra os links e faz os
-    // botões serem renderizados como URLs em texto.
-    const sample: Record<string, string> = {
-      ticket_id: "00000000-0000-0000-0000-000000000000",
-      ticket_number: "12345",
-      ticket_title: "Exemplo de chamado",
-      user_name: "João da Silva",
-      technician_name: "Maria Técnica",
-    };
-    let s = selected.body_html;
-    selected.variables?.forEach((v) => {
-      s = s.replaceAll(`{{${v}}}`, sample[v] ?? `[${v}]`);
+    let subject = selected.subject || "";
+    let body = selected.body_html || "";
+    // Substitui todas as variáveis conhecidas + as declaradas no template.
+    const keys = new Set<string>([
+      ...Object.keys(SAMPLE_VALUES),
+      ...(selected.variables || []),
+    ]);
+    keys.forEach((k) => {
+      const v = SAMPLE_VALUES[k] ?? `[${k}]`;
+      const re = new RegExp(`{{\\s*${k}\\s*}}`, "g");
+      subject = subject.replace(re, v);
+      body = body.replace(re, v);
     });
     return `<!doctype html><html><head><meta charset="utf-8"><style>
       body{font-family:Inter,Arial,sans-serif;color:#111827;margin:0;background:#f3f4f6}
-      .email-shell{max-width:640px;margin:16px auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
-      a{display:inline-block}
-    </style></head><body><div class="email-shell">${s}</div></body></html>`;
+      .shell{max-width:640px;margin:16px auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
+      .subject{padding:12px 16px;border-bottom:1px solid #e5e7eb;background:#f9fafb;font-size:13px;color:#374151}
+      .subject b{color:#111827}
+    </style></head><body>
+      <div class="shell">
+        <div class="subject"><b>Assunto:</b> ${subject || "(sem assunto)"}</div>
+        ${body}
+      </div>
+    </body></html>`;
   }, [selected]);
-
-
 
   if (loading) {
     return <div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -113,16 +222,56 @@ export default function NotificationTemplatesPage() {
 
   return (
     <div className="container max-w-7xl px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
-      <div>
-        <h1 className="font-bold">Configuração de Notificações do Sistema</h1>
-        <p className="text-muted-foreground text-sm">
-          Edite o assunto e o corpo HTML aplicado a e-mails e à central de alertas in-app. Variáveis disponíveis são substituídas no envio.
-        </p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="font-bold">Configuração de Notificações do Sistema</h1>
+          <p className="text-muted-foreground text-sm">
+            Crie, edite e pré-visualize os templates de e-mail e notificações in-app. Variáveis são substituídas no envio.
+          </p>
+        </div>
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogTrigger asChild>
+            <Button><Plus className="h-4 w-4 mr-2" /> Novo template</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Novo template de notificação</DialogTitle>
+              <DialogDescription>Defina a chave do evento e o nome de exibição. O corpo poderá ser editado em seguida.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label>Chave do evento</Label>
+                <Input
+                  placeholder="ex.: ticket_reopened"
+                  value={newTpl.event_key}
+                  onChange={(e) => setNewTpl({ ...newTpl, event_key: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Nome de exibição</Label>
+                <Input
+                  placeholder="ex.: Chamado reaberto"
+                  value={newTpl.display_name}
+                  onChange={(e) => setNewTpl({ ...newTpl, display_name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Assunto padrão</Label>
+                <Input
+                  placeholder="ex.: Seu chamado #{{ticket_number}} foi reaberto"
+                  value={newTpl.subject}
+                  onChange={(e) => setNewTpl({ ...newTpl, subject: e.target.value })}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button>
+              <Button onClick={createTemplate}>Criar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
-      {/* Layout fluido: coluna única em mobile, sidebar + editor a partir de lg.
-          A coluna de eventos vira uma lista horizontal rolável em telas estreitas
-          para preservar visibilidade sem ocupar a altura toda. */}
       <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-4 lg:gap-6">
         <Card>
           <CardHeader><CardTitle className="text-base">Eventos</CardTitle></CardHeader>
@@ -142,15 +291,22 @@ export default function NotificationTemplatesPage() {
                 <code className="text-[11px] text-muted-foreground">{t.event_key}</code>
               </button>
             ))}
+            {templates.length === 0 && (
+              <p className="text-sm text-muted-foreground p-3">Nenhum template ainda. Crie o primeiro.</p>
+            )}
           </CardContent>
         </Card>
 
         {selected && (
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>{selected.display_name}</CardTitle>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="space-y-1 min-w-0 flex-1">
+                  <Input
+                    value={selected.display_name}
+                    onChange={(e) => update({ display_name: e.target.value })}
+                    className="font-semibold text-lg h-9"
+                  />
                   <CardDescription><code>{selected.event_key}</code></CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
@@ -173,38 +329,62 @@ export default function NotificationTemplatesPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Variáveis disponíveis</Label>
+                  <Label>Variáveis ativas neste template</Label>
                   <div className="flex flex-wrap gap-1 pt-2">
                     {(selected.variables || []).map((v) => (
-                      <Badge key={v} variant="secondary" className="cursor-pointer font-mono text-[11px]"
-                        onClick={() => navigator.clipboard.writeText(`{{${v}}}`)}>
+                      <Badge
+                        key={v}
+                        variant="secondary"
+                        className="cursor-pointer font-mono text-[11px]"
+                        onClick={() => navigator.clipboard.writeText(`{{${v}}}`)}
+                        title="Clique para copiar"
+                      >
                         {`{{${v}}}`}
                       </Badge>
                     ))}
+                    {(!selected.variables || selected.variables.length === 0) && (
+                      <span className="text-xs text-muted-foreground">Nenhuma. Adicione abaixo.</span>
+                    )}
                   </div>
                 </div>
               </div>
+
+              <details className="border rounded-md p-3 bg-muted/30">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Catálogo de variáveis disponíveis ({AVAILABLE_VARIABLES.length})
+                </summary>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3">
+                  {AVAILABLE_VARIABLES.map((v) => {
+                    const active = (selected.variables || []).includes(v.key);
+                    return (
+                      <button
+                        key={v.key}
+                        type="button"
+                        onClick={() => toggleVariable(v.key)}
+                        className={`text-left p-2 rounded-md border text-xs transition-colors ${
+                          active ? "bg-primary/10 border-primary/40" : "bg-background hover:bg-muted"
+                        }`}
+                      >
+                        <code className="font-mono text-[11px]">{`{{${v.key}}}`}</code>
+                        <div className="text-muted-foreground">{v.description}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
 
               <div>
                 <Label>Assunto</Label>
                 <Input value={selected.subject} onChange={(e) => update({ subject: e.target.value })} />
               </div>
 
-              <Tabs defaultValue="html">
+              {/* Pré-visualização aberta por padrão, conforme solicitado. */}
+              <Tabs defaultValue="preview">
                 <TabsList>
+                  <TabsTrigger value="preview"><Eye className="h-3.5 w-3.5 mr-1" /> Pré-visualização</TabsTrigger>
                   <TabsTrigger value="html">HTML</TabsTrigger>
-                  <TabsTrigger value="preview">Pré-visualização</TabsTrigger>
                 </TabsList>
-                <TabsContent value="html">
-                  <Textarea
-                    value={selected.body_html}
-                    onChange={(e) => update({ body_html: e.target.value })}
-                    className="font-mono text-xs w-full max-w-full min-h-[clamp(220px,40vh,420px)]"
-                  />
-                </TabsContent>
                 <TabsContent value="preview">
-                  {/* Pré-visualização com altura fluida e largura total para
-                      evitar overflow horizontal em telas estreitas. */}
                   <iframe
                     sandbox=""
                     srcDoc={previewHtml}
@@ -212,16 +392,28 @@ export default function NotificationTemplatesPage() {
                     title="Pré-visualização do template"
                   />
                 </TabsContent>
+                <TabsContent value="html">
+                  <Textarea
+                    value={selected.body_html}
+                    onChange={(e) => update({ body_html: e.target.value })}
+                    className="font-mono text-xs w-full max-w-full min-h-[clamp(220px,40vh,420px)]"
+                  />
+                </TabsContent>
               </Tabs>
 
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t">
-                <Button variant="outline" onClick={restoreDefault}>
-                  <RotateCcw className="h-4 w-4 mr-2" /> Restaurar padrão
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+                <Button variant="destructive" onClick={removeTemplate}>
+                  <Trash2 className="h-4 w-4 mr-2" /> Excluir
                 </Button>
-                <Button onClick={save} disabled={saving}>
-                  {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                  Salvar
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={restoreDefault}>
+                    <RotateCcw className="h-4 w-4 mr-2" /> Restaurar padrão
+                  </Button>
+                  <Button onClick={save} disabled={saving}>
+                    {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                    Salvar
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
