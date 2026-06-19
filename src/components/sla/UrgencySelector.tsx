@@ -120,11 +120,9 @@ export function UrgencySelector({
         </p>
       )}
 
-      <details className="rounded-md border bg-muted/30 px-3 py-2 text-xs">
-        <summary className="cursor-pointer font-medium text-foreground">
-          Legenda de urgência
-        </summary>
-        <ul className="mt-2 space-y-1">
+      <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs">
+        <div className="font-medium text-foreground mb-2">Legenda de urgência</div>
+        <ul className="space-y-1">
           {urgencies.map((u) => (
             <li key={u.key} className="flex items-start gap-2">
               <span
@@ -138,7 +136,7 @@ export function UrgencySelector({
             </li>
           ))}
         </ul>
-      </details>
+      </div>
 
       <AlertDialog open={!!pendingHighKey} onOpenChange={(o) => !o && setPendingHighKey(null)}>
         <AlertDialogContent>
