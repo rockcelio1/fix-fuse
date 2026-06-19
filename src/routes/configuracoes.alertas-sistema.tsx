@@ -32,32 +32,71 @@ interface AlertViewRow {
   last_viewed_at: string | null;
 }
 
+interface AuditRow {
+  id: string;
+  user_id: string | null;
+  alert_key: string;
+  action: string;
+  created_at: string;
+}
+
+const PAGE_SIZE = 25;
+
 export default function AlertasSistemaPage() {
   const { role } = useCurrentUser();
   const isAdmin = role === "administrador";
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);
   const [views, setViews] = useState<AlertViewRow[]>([]);
+  const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [auditTotal, setAuditTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+
+  // Filters
+  const [filterAlertKey, setFilterAlertKey] = useState<string>("all");
+  const [filterFrom, setFilterFrom] = useState<string>("");
+  const [filterTo, setFilterTo] = useState<string>("");
+  const [page, setPage] = useState(0);
+
+  const loadAlerts = async () => {
+    const { data: a, error: e1 } = await (supabase as any)
+      .from("system_alerts")
+      .select("*")
+      .order("title");
+    if (e1) throw e1;
+    setAlerts((a ?? []) as SystemAlert[]);
+  };
+
+  const loadHistory = async () => {
+    let viewsQ = (supabase as any)
+      .from("user_alert_views")
+      .select("user_id, alert_key, view_count, last_viewed_at")
+      .order("last_viewed_at", { ascending: false })
+      .limit(500);
+    if (filterAlertKey !== "all") viewsQ = viewsQ.eq("alert_key", filterAlertKey);
+    if (filterFrom) viewsQ = viewsQ.gte("last_viewed_at", filterFrom);
+    if (filterTo) viewsQ = viewsQ.lte("last_viewed_at", filterTo);
+    const { data: v } = await viewsQ;
+    setViews((v ?? []) as AlertViewRow[]);
+
+    let auditQ = (supabase as any)
+      .from("user_alert_audit_log")
+      .select("id, user_id, alert_key, action, created_at", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+    if (filterAlertKey !== "all") auditQ = auditQ.eq("alert_key", filterAlertKey);
+    if (filterFrom) auditQ = auditQ.gte("created_at", filterFrom);
+    if (filterTo) auditQ = auditQ.lte("created_at", filterTo);
+    const { data: au, count } = await auditQ;
+    setAudit((au ?? []) as AuditRow[]);
+    setAuditTotal(count ?? 0);
+  };
 
   const load = async () => {
     setLoading(true);
     try {
-      const { data: a, error: e1 } = await (supabase as any)
-        .from("system_alerts")
-        .select("*")
-        .order("title");
-      if (e1) throw e1;
-      setAlerts((a ?? []) as SystemAlert[]);
-
-      if (isAdmin) {
-        const { data: v } = await (supabase as any)
-          .from("user_alert_views")
-          .select("user_id, alert_key, view_count, last_viewed_at")
-          .order("last_viewed_at", { ascending: false })
-          .limit(500);
-        setViews((v ?? []) as AlertViewRow[]);
-      }
+      await loadAlerts();
+      if (isAdmin) await loadHistory();
     } catch (err: any) {
       toast.error("Erro ao carregar alertas: " + (err?.message ?? "desconhecido"));
     } finally {
@@ -69,6 +108,12 @@ export default function AlertasSistemaPage() {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void loadHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterAlertKey, filterFrom, filterTo, page]);
 
   const updateField = (id: string, patch: Partial<SystemAlert>) => {
     setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
