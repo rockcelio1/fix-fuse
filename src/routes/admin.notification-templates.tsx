@@ -373,6 +373,10 @@ export default function NotificationTemplatesPage() {
             Crie, edite e pré-visualize os templates de e-mail e notificações in-app. Variáveis são substituídas no envio.
           </p>
         </div>
+        <div className="flex items-center gap-2 flex-wrap">
+        <Button variant="outline" onClick={() => setAiMode("new")}>
+          <Sparkles className="h-4 w-4 mr-2" /> Sugerir com IA
+        </Button>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button><Plus className="h-4 w-4 mr-2" /> Novo template</Button>
