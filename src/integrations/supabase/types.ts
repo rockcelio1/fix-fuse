@@ -4409,6 +4409,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_alert_views: {
+        Row: {
+          alert_key: string
+          created_at: string
+          dismissed_at: string | null
+          first_viewed_at: string | null
+          id: string
+          last_viewed_at: string | null
+          updated_at: string
+          user_id: string
+          view_count: number
+        }
+        Insert: {
+          alert_key: string
+          created_at?: string
+          dismissed_at?: string | null
+          first_viewed_at?: string | null
+          id?: string
+          last_viewed_at?: string | null
+          updated_at?: string
+          user_id: string
+          view_count?: number
+        }
+        Update: {
+          alert_key?: string
+          created_at?: string
+          dismissed_at?: string | null
+          first_viewed_at?: string | null
+          id?: string
+          last_viewed_at?: string | null
+          updated_at?: string
+          user_id?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       user_audit_logs: {
         Row: {
           action: string
@@ -4966,6 +5002,10 @@ export type Database = {
       increment_recovery_quota: {
         Args: { user_email: string }
         Returns: undefined
+      }
+      increment_user_alert_view: {
+        Args: { p_alert_key: string; p_max_views?: number }
+        Returns: Json
       }
       is_admin:
         | { Args: never; Returns: boolean }
