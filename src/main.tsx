@@ -9,17 +9,13 @@ import './styles/sla.css'
 
 
 
-// Global handler for dynamic import failures (Vite chunk errors)
+// Global handler for dynamic import failures (Vite chunk errors).
+// Nunca recarrega a página automaticamente para não desmontar o menu lateral.
 window.addEventListener('error', (e) => {
   const errorMsg = e.message || '';
   if (errorMsg.includes('Failed to fetch dynamically imported module') || 
       errorMsg.includes('Importing a module script failed')) {
-    const hasReloaded = sessionStorage.getItem('chunk-error-reloaded');
-    if (!hasReloaded) {
-      sessionStorage.setItem('chunk-error-reloaded', 'true');
-      console.warn('Chunk load error detected in main. Forcing page reload...');
-      window.location.reload();
-    }
+    console.warn('Chunk load error detected in main. Route boundary will handle it without a full reload.');
   }
 }, true);
 

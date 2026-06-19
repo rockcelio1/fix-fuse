@@ -6,7 +6,7 @@
  * (incluindo guard de domínio para SSO FACOM) permanece a mesma.
  */
 
-import { useEffect, useState } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usersService, type Profile, type AppRole } from "@/services/users.service";
 import { handleError } from "@/lib/errors";
@@ -20,6 +20,15 @@ interface FetchResult {
   role: AppRole | null;
   error?: string;
 }
+
+interface CurrentUserContextValue {
+  user: Profile | null;
+  role: AppRole | null;
+  loading: boolean;
+  refresh: () => Promise<void>;
+}
+
+const CurrentUserContext = createContext<CurrentUserContextValue | null>(null);
 
 async function fetchUserData(userId: string, metadata?: any): Promise<FetchResult> {
   const res = await usersService.getProfileWithRole(userId);
@@ -87,7 +96,7 @@ async function fetchUserData(userId: string, metadata?: any): Promise<FetchResul
   };
 }
 
-export function useCurrentUser() {
+function useCurrentUserState(): CurrentUserContextValue {
   const [user, setUser] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,14 +123,18 @@ export function useCurrentUser() {
       }
     };
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const refresh = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       if (!mounted) return;
-      if (session?.user) {
-        initializeUser(session.user.id, session.user.user_metadata);
-      } else {
+      if (session?.user) await initializeUser(session.user.id, session.user.user_metadata);
+      else {
+        setUser(null);
+        setRole(null);
         setLoading(false);
       }
-    });
+    };
+
+    refresh();
 
     const {
       data: { subscription },
@@ -146,5 +159,34 @@ export function useCurrentUser() {
     };
   }, []);
 
-  return { user, role, loading };
+  const refresh = useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      const { profile, role } = await fetchUserData(session.user.id, session.user.user_metadata);
+      setUser(profile);
+      setRole(role);
+    } else {
+      setUser(null);
+      setRole(null);
+    }
+    setLoading(false);
+  }, []);
+
+  return useMemo(() => ({ user, role, loading, refresh }), [user, role, loading, refresh]);
+}
+
+export function CurrentUserProvider({ children }: { children: ReactNode }) {
+  const value = useCurrentUserState();
+
+  return createElement(CurrentUserContext.Provider, { value }, children);
+}
+
+export function useCurrentUser() {
+  const context = useContext(CurrentUserContext);
+
+  if (!context) {
+    throw new Error("useCurrentUser must be used within CurrentUserProvider.");
+  }
+
+  return context;
 }

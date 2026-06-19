@@ -1,7 +1,11 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Home, LogIn, RefreshCw } from 'lucide-react';
+
+function navigateWithoutReload(path: string) {
+  window.history.pushState({}, '', path);
+  window.dispatchEvent(new Event('popstate'));
+}
 
 interface Props {
   children: React.ReactNode;
@@ -46,7 +50,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <div className="text-sm text-muted-foreground font-medium space-y-2">
                 <p>
                   {isChunkError 
-                    ? "O sistema foi atualizado recentemente. Clique no botão abaixo para carregar a versão mais recente." 
+                    ? "Não foi possível carregar esta tela agora. O menu lateral foi preservado; tente abrir o conteúdo novamente." 
                     : (this.state.error?.message || "Erro inesperado detectado.")}
                 </p>
                 
@@ -67,12 +71,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <Button 
                 onClick={() => {
                   this.setState({ hasError: false, error: null });
-                  window.location.reload();
                 }} 
                 className="w-full h-12 font-bold flex items-center justify-center gap-2 btn-3d-ai"
               >
                 <RefreshCw className="h-4 w-4" />
-                {isChunkError ? "Atualizar Sistema" : "Tentar novamente"}
+                Tentar novamente
               </Button>
 
               {!isChunkError && (
@@ -80,7 +83,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                   <Button 
                     onClick={() => {
                       this.setState({ hasError: false, error: null });
-                      window.location.href = '/dashboard';
+                      navigateWithoutReload('/dashboard');
                     }} 
                     variant="secondary" 
                     className="w-full h-12 font-bold flex items-center justify-center gap-2"
@@ -92,7 +95,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                   <Button 
                     onClick={() => {
                       this.setState({ hasError: false, error: null });
-                      window.location.href = '/login';
+                      navigateWithoutReload('/login');
                     }} 
                     variant="ghost" 
                     className="w-full h-12 font-bold flex items-center justify-center gap-2 opacity-70 hover:opacity-100"

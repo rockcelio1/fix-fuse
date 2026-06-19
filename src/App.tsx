@@ -1,16 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { QueryClient, QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
-import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Ticket, FileText, Settings, LogOut, Bell, Search, User, Monitor, ShieldAlert, Wrench, Bot, Sparkles, Mail, Star, Activity, Loader2, AlertTriangle, Inbox, BellRing, Database, Info, FileBarChart2, FileCode2, Volume2 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { lazy, Suspense, useCallback } from "react";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { memo, Suspense, useCallback, useLayoutEffect } from "react";
 import { safeLazy } from "./lib/safe-lazy";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
@@ -20,23 +11,14 @@ import { Toaster } from "@/components/ui/sonner";
 import { NotificationPortal } from "@/components/ui/NotificationPortal";
 import { Footer } from "@/components/Footer";
 
-import { useCurrentUser } from "@/hooks/use-current-user";
+import { CurrentUserProvider, useCurrentUser } from "@/hooks/use-current-user";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import facomLogo from "@/assets/logo-facom-transparent.png";
-import { motion, AnimatePresence } from "framer-motion";
-import { NotificationBell } from "@/components/NotificationBell";
+import { motion } from "framer-motion";
 import { HelpAssistant } from "@/components/HelpAssistant";
-import { HelpTooltip } from "@/components/HelpTooltip";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { NewBadge } from "@/components/NewBadge";
-import { useFeatureRelease } from "@/hooks/use-feature-releases";
-import { useCurrentUserMenuPermissions, SYSTEM_MENUS } from "@/hooks/use-menu-permissions";
-import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -231,11 +213,30 @@ function CustomCursor() {
   );
 }
 
-function Layout() {
-  const navigate = useNavigate();
-  // Mantém o efeito global de duração de rotação (CSS var). Não usamos o valor
-  // aqui para evitar re-render do Layout a cada fetch — quem precisa lê do CSS.
+const GlobalProcessingEffects = memo(function GlobalProcessingEffects() {
   useProcessingDuration();
+  return <CustomCursor />;
+});
+
+function SidebarActiveRouteSync() {
+  const { pathname } = useLocation();
+
+  useLayoutEffect(() => {
+    const buttons = document.querySelectorAll<HTMLElement>("[data-menu-path]");
+    buttons.forEach((button) => {
+      const path = button.dataset.menuPath;
+      const active = !!path && (pathname === path || pathname.startsWith(`${path}/`));
+      button.dataset.active = String(active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
+  }, [pathname]);
+
+  return null;
+}
+
+const Layout = memo(function Layout() {
+  const navigate = useNavigate();
 
   const handleLogout = useCallback(async () => {
     await supabase.auth.signOut();
@@ -243,8 +244,7 @@ function Layout() {
   }, [navigate]);
 
   return (
-    <ErrorBoundary>
-      <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground relative overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground relative overflow-hidden">
         <div className="fixed inset-0 pointer-events-none z-0">
           <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px]" />
           <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-facom-orange/5 rounded-full blur-[120px]" />
@@ -253,34 +253,36 @@ function Layout() {
         <SidebarProvider>
           <div className="flex min-h-screen w-full relative z-10">
             <AppSidebar onLogout={handleLogout} />
+            <SidebarActiveRouteSync />
 
             <main className="flex-1 flex flex-col min-w-0 bg-transparent">
               <AppHeader />
 
               <div className="flex-1 p-8 relative">
                 <ScrollRestoration />
-                <Suspense fallback={
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
-                  >
-                    <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
-                  </div>
-                }>
-                  <Outlet />
-                </Suspense>
+                <ErrorBoundary>
+                  <Suspense fallback={
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 right-0 top-0 h-0.5 overflow-hidden"
+                    >
+                      <div className="h-full w-1/3 bg-primary/70 animate-[loading-bar_1.1s_ease-in-out_infinite]" />
+                    </div>
+                  }>
+                    <Outlet />
+                  </Suspense>
+                </ErrorBoundary>
               </div>
 
               <Footer />
             </main>
           </div>
-          <CustomCursor />
+          <GlobalProcessingEffects />
           <HelpAssistant />
         </SidebarProvider>
       </div>
-    </ErrorBoundary>
   );
-}
+});
 
 
 const App = () => (
@@ -289,7 +291,7 @@ const App = () => (
       <Toaster />
       <NotificationPortal />
       <BrowserRouter>
-
+        <CurrentUserProvider>
         <Routes>
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
@@ -341,6 +343,7 @@ const App = () => (
             <Route path="/backup" element={<Navigate to="/admin/health" replace />} />
           </Route>
         </Routes>
+        </CurrentUserProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

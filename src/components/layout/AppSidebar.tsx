@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Sidebar,
   SidebarContent,
@@ -69,10 +69,9 @@ interface Props {
  * a cada fetch e quebraria o React.memo.
  */
 function AppSidebarComponent({ onLogout }: Props) {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
   const { canSee } = useCurrentUserMenuPermissions();
   const settingsRelease = useFeatureRelease("settings.users");
+  const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
 
   const items = useMemo(
     () => MENU_ITEMS.filter((item) => canSee({ key: item.key, label: item.label, adminOnly: (item as any).adminOnly })),
@@ -98,7 +97,7 @@ function AppSidebarComponent({ onLogout }: Props) {
       <SidebarContent className="px-3">
         <SidebarMenu className="gap-2">
           {items.map((item) => {
-            const isActive = pathname.startsWith(item.to);
+            const isActive = currentPath === item.to || currentPath.startsWith(`${item.to}/`);
             return (
               <SidebarMenuItem key={item.to}>
                 <HelpTooltip
@@ -109,13 +108,16 @@ function AppSidebarComponent({ onLogout }: Props) {
                   }}
                 >
                   <SidebarMenuButton
+                    asChild
                     tooltip={item.label}
                     isActive={isActive}
-                    onClick={() => navigate(item.to)}
+                    data-menu-path={item.to}
                     className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
                   >
-                    <item.icon />
-                    <span className="font-bold flex-1">{item.label}</span>
+                    <Link to={item.to}>
+                      <item.icon />
+                      <span className="font-bold flex-1">{item.label}</span>
+                    </Link>
                   </SidebarMenuButton>
                 </HelpTooltip>
               </SidebarMenuItem>
@@ -135,18 +137,21 @@ function AppSidebarComponent({ onLogout }: Props) {
               }}
             >
               <SidebarMenuButton
+                asChild
                 tooltip="Configurações"
-                isActive={pathname.startsWith("/configuracoes")}
-                onClick={() => navigate("/configuracoes")}
+                isActive={currentPath === "/configuracoes" || currentPath.startsWith("/configuracoes/")}
+                data-menu-path="/configuracoes"
                 className="h-11 rounded-xl transition-all duration-300 hover:bg-primary/10"
               >
-                <Settings />
-                <span className="font-bold flex-1">Configurações</span>
-                <NewBadge
-                  releasedAt={settingsRelease?.released_at}
-                  ttlHours={settingsRelease?.ttl_hours ?? 12}
-                  className="ml-1 group-data-[collapsible=icon]:hidden"
-                />
+                <Link to="/configuracoes">
+                  <Settings />
+                  <span className="font-bold flex-1">Configurações</span>
+                  <NewBadge
+                    releasedAt={settingsRelease?.released_at}
+                    ttlHours={settingsRelease?.ttl_hours ?? 12}
+                    className="ml-1 group-data-[collapsible=icon]:hidden"
+                  />
+                </Link>
               </SidebarMenuButton>
             </HelpTooltip>
           </SidebarMenuItem>
