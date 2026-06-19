@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getAttachmentSignedUrl } from "@/services/comment-attachments.service";
+import { getAttachmentDownloadUrl } from "@/services/fileStorageService";
 import { FileText, FileSpreadsheet, File as FileIcon, Download, ImageIcon } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
@@ -15,6 +16,7 @@ interface Att {
   file_size: number | null;
   mime_type: string | null;
   storage_path: string;
+  storage_provider?: string | null;
 }
 
 function ext(name: string) {
@@ -48,9 +50,13 @@ function AttachmentItem({ att }: { att: Att }) {
 
   useEffect(() => {
     let cancel = false;
-    getAttachmentSignedUrl(att.storage_path).then((u) => { if (!cancel) setUrl(u); });
+    const loader =
+      (att.storage_provider ?? "system_default") === "onedrive"
+        ? getAttachmentDownloadUrl(att)
+        : getAttachmentSignedUrl(att.storage_path);
+    Promise.resolve(loader).then((u) => { if (!cancel) setUrl(u); });
     return () => { cancel = true; };
-  }, [att.storage_path]);
+  }, [att.id, att.storage_path, att.storage_provider]);
 
   if (isImage(att) && url) {
     return (
@@ -105,7 +111,7 @@ export function CommentAttachments({ commentId }: CommentAttachmentsProps) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("ticket_attachments")
-        .select("id, file_name, file_size, mime_type, storage_path")
+        .select("id, file_name, file_size, mime_type, storage_path, storage_provider")
         .eq("comment_id", commentId)
         .order("created_at", { ascending: true });
       if (error) throw error;
