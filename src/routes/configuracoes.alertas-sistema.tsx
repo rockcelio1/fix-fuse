@@ -883,6 +883,19 @@ export default function AlertasSistemaPage() {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label>Vídeo de instrução (URL — opcional)</Label>
+                <Input
+                  value={editor.video_url}
+                  onChange={(e) => setEditor((p) => ({ ...p, video_url: e.target.value }))}
+                  placeholder="https://... (YouTube, MP4, etc.)"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Quando preenchido, o usuário verá um botão <strong>Assistir vídeo</strong> no aviso.
+                </p>
+              </div>
+
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label>Máx. visualizações</Label>
