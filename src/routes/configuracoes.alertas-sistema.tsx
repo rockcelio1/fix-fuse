@@ -7,7 +7,25 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Bell, Loader2, RefreshCw, Save } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertTriangle,
+  Bell,
+  ExternalLink,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
@@ -52,6 +70,38 @@ export default function AlertasSistemaPage() {
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+
+  // Editor / criação
+  type EditorState = {
+    open: boolean;
+    mode: "create" | "edit";
+    id: string | null;
+    alert_key: string;
+    title: string;
+    description: string;
+    link: string;
+    enabled: boolean;
+    show_on_login: boolean;
+    max_views: number;
+    display_seconds: number;
+  };
+  const emptyEditor: EditorState = {
+    open: false,
+    mode: "create",
+    id: null,
+    alert_key: "",
+    title: "",
+    description: "",
+    link: "",
+    enabled: true,
+    show_on_login: true,
+    max_views: 3,
+    display_seconds: 10,
+  };
+  const [editor, setEditor] = useState<EditorState>(emptyEditor);
+  const [editorSaving, setEditorSaving] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
 
   // Filters
   const [filterAlertKey, setFilterAlertKey] = useState<string>("all");
@@ -184,6 +234,139 @@ export default function AlertasSistemaPage() {
     }
   };
 
+  // ===== Editor (criar / editar / excluir) =====
+  const openCreate = () => {
+    setEditor({ ...emptyEditor, open: true, mode: "create" });
+    setAiPrompt("");
+  };
+
+  const openEdit = (a: SystemAlert) => {
+    setEditor({
+      open: true,
+      mode: "edit",
+      id: a.id,
+      alert_key: a.alert_key,
+      title: a.title,
+      description: a.description ?? "",
+      link: a.link ?? "",
+      enabled: a.enabled,
+      show_on_login: a.show_on_login,
+      max_views: a.max_views,
+      display_seconds: a.display_seconds,
+    });
+    setAiPrompt("");
+  };
+
+  const slugify = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 60);
+
+  const saveEditor = async () => {
+    const title = editor.title.trim();
+    if (!title) {
+      toast.error("Informe o título do alerta.");
+      return;
+    }
+    let alert_key = editor.alert_key.trim() || slugify(title);
+    if (!alert_key) {
+      toast.error("Informe a chave do alerta.");
+      return;
+    }
+    setEditorSaving(true);
+    try {
+      const payload = {
+        alert_key,
+        title,
+        description: editor.description.trim() || null,
+        link: editor.link.trim() || null,
+        enabled: editor.enabled,
+        show_on_login: editor.show_on_login,
+        max_views: Math.max(1, Number(editor.max_views) || 1),
+        display_seconds: Math.max(1, Number(editor.display_seconds) || 1),
+      };
+      if (editor.mode === "create") {
+        const { error } = await (supabase as any).from("system_alerts").insert(payload);
+        if (error) throw error;
+        toast.success("Alerta criado.");
+      } else {
+        const { error } = await (supabase as any)
+          .from("system_alerts")
+          .update(payload)
+          .eq("id", editor.id);
+        if (error) throw error;
+        toast.success("Alerta atualizado.");
+      }
+      setEditor(emptyEditor);
+      await load();
+    } catch (err: any) {
+      toast.error("Erro ao salvar: " + (err?.message ?? "desconhecido"));
+    } finally {
+      setEditorSaving(false);
+    }
+  };
+
+  const deleteAlert = async (a: SystemAlert) => {
+    if (!confirm(`Excluir definitivamente o alerta "${a.title}"?`)) return;
+    try {
+      const { error } = await (supabase as any)
+        .from("system_alerts")
+        .delete()
+        .eq("id", a.id);
+      if (error) throw error;
+      toast.success("Alerta excluído.");
+      await load();
+    } catch (err: any) {
+      toast.error("Erro ao excluir: " + (err?.message ?? "desconhecido"));
+    }
+  };
+
+  // ===== Geração com ajuda da IA =====
+  const aiGenerate = async () => {
+    const prompt = aiPrompt.trim();
+    if (!prompt) {
+      toast.error("Descreva o aviso que a IA deve criar.");
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const systemPrompt =
+        'Você é um assistente que cria avisos curtos para um sistema corporativo. ' +
+        'Responda SOMENTE com um JSON válido no formato: ' +
+        '{"title": "string (máx 80 chars)", "description": "string (máx 400 chars, pode usar emojis)", "link": "string ou null"}. ' +
+        "Nada além do JSON.";
+      const { data, error } = await (supabase as any).functions.invoke("chat-with-ai", {
+        body: { message: prompt, history: [], systemPrompt },
+      });
+      if (error) throw error;
+      const raw: string = data?.reply ?? "";
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("A IA não retornou JSON válido.");
+      const parsed = JSON.parse(match[0]) as {
+        title?: string;
+        description?: string;
+        link?: string | null;
+      };
+      setEditor((prev) => ({
+        ...prev,
+        title: (parsed.title ?? prev.title).slice(0, 200),
+        description: (parsed.description ?? prev.description).slice(0, 2000),
+        link: parsed.link ?? prev.link,
+        alert_key: prev.alert_key || slugify(parsed.title ?? prev.title),
+      }));
+      toast.success("Conteúdo gerado pela IA.");
+    } catch (err: any) {
+      toast.error("Falha na IA: " + (err?.message ?? "desconhecido"));
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+
   const toCsv = (rows: Record<string, unknown>[]) => {
     if (!rows.length) return "";
     const headers = Object.keys(rows[0]);
@@ -255,10 +438,16 @@ export default function AlertasSistemaPage() {
             são guardadas no banco e sobrevivem a atualizações do sistema.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Atualizar
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Atualizar
+          </Button>
+          <Button size="sm" onClick={openCreate}>
+            <Plus className="h-4 w-4 mr-2" />
+            Novo alerta
+          </Button>
+        </div>
       </div>
 
       {loading && (
@@ -365,13 +554,25 @@ export default function AlertasSistemaPage() {
                 </div>
               </div>
 
-              <div className="pt-2 border-t">
+              <div className="pt-2 border-t flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => openEdit(a)}>
+                  Editar
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => resetCounter(a.alert_key)}
                 >
                   Zerar contador de todos os usuários
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="ml-auto"
+                  onClick={() => deleteAlert(a)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
                 </Button>
               </div>
             </CardContent>
@@ -564,6 +765,220 @@ export default function AlertasSistemaPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Editor (criar / editar) com pré-visualização e ajuda da IA */}
+      <Dialog
+        open={editor.open}
+        onOpenChange={(v) => setEditor((p) => ({ ...p, open: v }))}
+      >
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editor.mode === "create" ? "Novo alerta do sistema" : "Editar alerta"}
+            </DialogTitle>
+            <DialogDescription>
+              Cadastre o conteúdo, configure o comportamento no login e veja como
+              será exibido para o usuário.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid lg:grid-cols-2 gap-6">
+            {/* Formulário */}
+            <div className="space-y-4">
+              <div className="rounded-md border bg-muted/30 p-3 space-y-2">
+                <Label className="text-xs flex items-center gap-1">
+                  <Sparkles className="h-3.5 w-3.5" /> Gerar com ajuda da IA
+                </Label>
+                <Textarea
+                  rows={2}
+                  placeholder="Ex.: Aviso para os usuários conferirem a pasta de spam quando não receberem e-mails do sistema."
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={aiGenerate}
+                  disabled={aiLoading}
+                >
+                  {aiLoading ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4 mr-2" />
+                  )}
+                  Gerar com IA
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Título</Label>
+                <Input
+                  value={editor.title}
+                  onChange={(e) =>
+                    setEditor((p) => ({
+                      ...p,
+                      title: e.target.value,
+                      alert_key:
+                        p.mode === "create" && (!p.alert_key || p.alert_key === slugify(p.title))
+                          ? slugify(e.target.value)
+                          : p.alert_key,
+                    }))
+                  }
+                  placeholder="Ex.: Verifique a pasta de Spam"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Chave (identificador)</Label>
+                <Input
+                  value={editor.alert_key}
+                  onChange={(e) =>
+                    setEditor((p) => ({ ...p, alert_key: slugify(e.target.value) }))
+                  }
+                  disabled={editor.mode === "edit"}
+                  placeholder="ex.: spam_warning"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Usada internamente. Não pode ser alterada depois.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Descrição</Label>
+                <Textarea
+                  rows={4}
+                  value={editor.description}
+                  onChange={(e) =>
+                    setEditor((p) => ({ ...p, description: e.target.value }))
+                  }
+                  placeholder="Mensagem que o usuário verá."
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Link (opcional)</Label>
+                <Input
+                  value={editor.link}
+                  onChange={(e) => setEditor((p) => ({ ...p, link: e.target.value }))}
+                  placeholder="https://..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label>Máx. visualizações</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={editor.max_views}
+                    onChange={(e) =>
+                      setEditor((p) => ({
+                        ...p,
+                        max_views: Number(e.target.value) || 1,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Tempo (seg.)</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={editor.display_seconds}
+                    onChange={(e) =>
+                      setEditor((p) => ({
+                        ...p,
+                        display_seconds: Number(e.target.value) || 1,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={editor.enabled}
+                    onCheckedChange={(v) => setEditor((p) => ({ ...p, enabled: v }))}
+                  />
+                  <Label className="text-xs">Ativo</Label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={editor.show_on_login}
+                    onCheckedChange={(v) =>
+                      setEditor((p) => ({ ...p, show_on_login: v }))
+                    }
+                  />
+                  <Label className="text-xs">Mostrar no login</Label>
+                </div>
+              </div>
+            </div>
+
+            {/* Pré-visualização */}
+            <div className="space-y-2">
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                Pré-visualização
+              </Label>
+              <div className="rounded-xl border bg-background shadow-lg p-5 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-full bg-amber-100 text-amber-700 p-2">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-base leading-tight">
+                      {editor.title || "Título do alerta"}
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">
+                      {editor.description || "A descrição aparecerá aqui para o usuário."}
+                    </p>
+                    {editor.link && (
+                      <a
+                        href={editor.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-sm text-primary mt-2 underline-offset-2 hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Abrir link
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-2 border-t">
+                  <Badge variant={editor.enabled ? "default" : "outline"}>
+                    {editor.enabled ? "Ativo" : "Inativo"}
+                  </Badge>
+                  {editor.show_on_login && <Badge variant="secondary">Login</Badge>}
+                  <Badge variant="outline">
+                    {editor.max_views}× máx.
+                  </Badge>
+                  <Badge variant="outline">{editor.display_seconds}s</Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => setEditor(emptyEditor)}
+              disabled={editorSaving}
+            >
+              Cancelar
+            </Button>
+            <Button onClick={saveEditor} disabled={editorSaving}>
+              {editorSaving ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              {editor.mode === "create" ? "Criar alerta" : "Salvar alterações"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
