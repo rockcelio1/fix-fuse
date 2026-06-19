@@ -112,15 +112,18 @@ export default function NotificationTemplatesPage() {
   }
 
   return (
-    <div className="container max-w-7xl py-8 space-y-6">
+    <div className="container max-w-7xl px-3 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Configuração de Notificações do Sistema</h1>
+        <h1 className="font-bold">Configuração de Notificações do Sistema</h1>
         <p className="text-muted-foreground text-sm">
           Edite o assunto e o corpo HTML aplicado a e-mails e à central de alertas in-app. Variáveis disponíveis são substituídas no envio.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
+      {/* Layout fluido: coluna única em mobile, sidebar + editor a partir de lg.
+          A coluna de eventos vira uma lista horizontal rolável em telas estreitas
+          para preservar visibilidade sem ocupar a altura toda. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-4 lg:gap-6">
         <Card>
           <CardHeader><CardTitle className="text-base">Eventos</CardTitle></CardHeader>
           <CardContent className="space-y-1 p-2">
