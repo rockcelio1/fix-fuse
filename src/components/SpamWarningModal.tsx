@@ -4,16 +4,17 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle, ExternalLink, PlayCircle, X } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { supabase } from "@/integrations/supabase/client";
 
-const ALERT_KEY = "email_spam_warning_view_count";
+const ALERT_KEY = "email_spam_warning";
 const MAX_VIEWS = 3;
 const AUTO_CLOSE_MS = 10_000;
 const OUTLOOK_URL =
   "https://outlook.cloud.microsoft/mail/junkemail/id/AAQkADc4OWU2ZjU2LWZmZjktNDljNy1iY2Q0LWE3MzQ2OWY5YmE3ZgAQAP2sIsAKZHVItNshVNOuRVI%3D";
 const VIDEO_URL = "/tutorials/retirar-email-spam-outlook.mp4";
 
-function storageKey(userId: string) {
-  return `${ALERT_KEY}:${userId}`;
+function localKey(userId: string) {
+  return `email_spam_warning_view_count:${userId}`;
 }
 
 export function SpamWarningModal() {
@@ -24,14 +25,34 @@ export function SpamWarningModal() {
 
   useEffect(() => {
     if (!user?.id) return;
-    try {
-      const count = Number(localStorage.getItem(storageKey(user.id)) || "0");
-      if (count >= MAX_VIEWS) return;
-      localStorage.setItem(storageKey(user.id), String(count + 1));
-      setOpen(true);
-    } catch {
-      setOpen(true);
-    }
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data, error } = await (supabase.rpc as any)(
+          "increment_user_alert_view",
+          { p_alert_key: ALERT_KEY, p_max_views: MAX_VIEWS }
+        );
+        if (cancelled) return;
+        if (error) throw error;
+        const result = data as { should_show?: boolean } | null;
+        if (result?.should_show) setOpen(true);
+      } catch {
+        // Fallback local: não quebra a tela se o banco falhar
+        try {
+          const count = Number(localStorage.getItem(localKey(user.id)) || "0");
+          if (count >= MAX_VIEWS) return;
+          localStorage.setItem(localKey(user.id), String(count + 1));
+          if (!cancelled) setOpen(true);
+        } catch {
+          if (!cancelled) setOpen(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user?.id]);
 
   useEffect(() => {
