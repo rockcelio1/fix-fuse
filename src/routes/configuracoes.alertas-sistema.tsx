@@ -403,7 +403,7 @@ export default function AlertasSistemaPage() {
                 }}
               />
             </div>
-            <div className="flex items-end">
+            <div className="flex items-end gap-2 flex-wrap">
               <Button
                 variant="ghost"
                 size="sm"
@@ -415,6 +415,12 @@ export default function AlertasSistemaPage() {
                 }}
               >
                 Limpar filtros
+              </Button>
+              <Button variant="outline" size="sm" onClick={exportViewsCsv}>
+                Exportar visualizações (CSV)
+              </Button>
+              <Button variant="outline" size="sm" onClick={exportAuditAllPages}>
+                Exportar auditoria (CSV)
               </Button>
             </div>
           </div>
