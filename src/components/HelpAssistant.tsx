@@ -321,48 +321,117 @@ export function HelpAssistant() {
               title="Falar com Assistente Virtual (arraste para mover)"
             >
               <motion.div
-                className="flex items-center gap-2"
+                className="flex flex-col items-center justify-center gap-0.5"
                 animate={{ y: [0, -3, 0] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               >
-                {/* Left Eye */}
-                <motion.div
-                  className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
-                  animate={{ scaleY: blink ? 0.05 : 1 }}
-                  transition={{ duration: 0.12, ease: "easeInOut" }}
-                >
+                {/* Eyebrows row */}
+                <div className="flex items-center gap-2 -mb-0.5">
                   <motion.div
-                    className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
-                    style={{ top: "25%", left: "25%" }}
-                    animate={{ x: eyeAngle.lx, y: eyeAngle.ly }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                  >
-                    <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
-                  </motion.div>
-                </motion.div>
-                {/* Right Eye */}
-                <motion.div
-                  className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
-                  animate={{ scaleY: blink ? 0.05 : 1 }}
-                  transition={{ duration: 0.12, ease: "easeInOut" }}
-                >
+                    className="h-[3px] w-4 rounded-full bg-white/90"
+                    animate={{ rotate: browTilt.l, y: browTilt.y }}
+                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                  />
                   <motion.div
-                    className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
-                    style={{ top: "25%", left: "25%" }}
-                    animate={{ x: eyeAngle.rx, y: eyeAngle.ry }}
-                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                    className="h-[3px] w-4 rounded-full bg-white/90"
+                    animate={{ rotate: browTilt.r, y: browTilt.y }}
+                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                  />
+                </div>
+                {/* Eyes row */}
+                <div className="flex items-center gap-2">
+                  {/* Left Eye */}
+                  <motion.div
+                    className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
+                    animate={{ scaleY: blink ? 0.05 : 1 }}
+                    transition={{ duration: 0.12, ease: "easeInOut" }}
                   >
-                    <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                    <motion.div
+                      className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                      style={{ top: "25%", left: "25%" }}
+                      animate={{ x: eyeAngle.lx, y: eyeAngle.ly }}
+                      transition={{ type: "spring", stiffness: 320, damping: 18 }}
+                    >
+                      <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                    </motion.div>
                   </motion.div>
-                </motion.div>
+                  {/* Right Eye */}
+                  <motion.div
+                    className="relative h-5 w-5 rounded-full bg-white shadow-inner overflow-hidden origin-center"
+                    animate={{ scaleY: blink ? 0.05 : 1 }}
+                    transition={{ duration: 0.12, ease: "easeInOut" }}
+                  >
+                    <motion.div
+                      className="absolute h-2.5 w-2.5 rounded-full bg-slate-900"
+                      style={{ top: "25%", left: "25%" }}
+                      animate={{ x: eyeAngle.rx, y: eyeAngle.ry }}
+                      transition={{ type: "spring", stiffness: 320, damping: 18 }}
+                    >
+                      <div className="absolute top-0.5 left-0.5 h-1 w-1 rounded-full bg-white/80" />
+                    </motion.div>
+                  </motion.div>
+                </div>
+                {/* Mouth */}
+                <motion.svg
+                  width="28"
+                  height="14"
+                  viewBox="0 0 28 14"
+                  className="mt-0.5"
+                  aria-hidden
+                >
+                  <motion.path
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    animate={{
+                      d:
+                        expression === "surprised"
+                          ? "M10 4 Q14 13 18 4 Q14 13 10 4 Z"
+                          : expression === "down"
+                            ? "M6 9 Q14 4 22 9"
+                            : expression === "crosseyed"
+                              ? "M6 7 Q10 11 14 7 T22 7"
+                              : expression === "wink"
+                                ? "M7 6 Q14 12 21 6"
+                                : "M5 5 Q14 14 23 5",
+                    }}
+                    transition={{ type: "spring", stiffness: 220, damping: 18 }}
+                  />
+                </motion.svg>
               </motion.div>
               <span
-                className="text-sm font-black uppercase tracking-tighter"
+                className="text-[10px] font-black uppercase tracking-widest mt-0.5"
                 style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6), 0 0 8px rgba(125,211,252,0.7)" }}
               >
                 IA
               </span>
             </Button>
+            {/* Tip balloon */}
+            <AnimatePresence>
+              {showTip && !isOpen && (
+                <motion.div
+                  key={tipIndex}
+                  initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.9 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                  className="absolute -top-3 right-full mr-3 w-56 px-3 py-2 rounded-2xl bg-white text-slate-800 text-xs font-semibold shadow-xl border border-primary/20"
+                  style={{ filter: "drop-shadow(0 6px 14px rgba(59,130,246,0.25))" }}
+                >
+                  <motion.span
+                    animate={{ y: [0, -1, 0] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                    className="block"
+                  >
+                    {tips[tipIndex]}
+                  </motion.span>
+                  <span
+                    className="absolute top-4 -right-1.5 h-3 w-3 rotate-45 bg-white border-r border-b border-primary/20"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
             {/* Scanning highlight */}
             <motion.div
               className="absolute inset-[6px] rounded-full pointer-events-none overflow-hidden"
