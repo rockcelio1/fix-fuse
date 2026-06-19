@@ -649,7 +649,7 @@ export default function NewTicketPage() {
     autosaveOpts,
   );
 
-  const handleDiscardDraft = () => {
+  const handleDiscardLiveDraft = () => {
     clearLiveAutosave(
       autosaveScope,
       autosaveUserId,
