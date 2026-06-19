@@ -2080,6 +2080,33 @@ export type Database = {
         }
         Relationships: []
       }
+      new_ticket_warning_views: {
+        Row: {
+          acknowledged_at: string
+          created_at: string
+          id: string
+          user_agent: string | null
+          user_id: string
+          view_number: number
+        }
+        Insert: {
+          acknowledged_at?: string
+          created_at?: string
+          id?: string
+          user_agent?: string | null
+          user_id: string
+          view_number: number
+        }
+        Update: {
+          acknowledged_at?: string
+          created_at?: string
+          id?: string
+          user_agent?: string | null
+          user_id?: string
+          view_number?: number
+        }
+        Relationships: []
+      }
       notification_delivery_queue: {
         Row: {
           attempts: number
