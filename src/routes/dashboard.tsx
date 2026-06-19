@@ -45,6 +45,8 @@ import facomLogo from "@/assets/logo-facom-transparent.png";
 import { JarvisIcon } from "@/components/JarvisIcon";
 import { BrasiliaClock } from "@/components/BrasiliaClock";
 import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
+import { SpamWarningModal } from "@/components/SpamWarningModal";
+
 
 export default function DashboardComponent() {
   const { welcomeSettings } = useSystemSettings();
@@ -398,6 +400,8 @@ const item = {
       animate="show"
       className="space-y-8 pb-10"
     >
+      <SpamWarningModal />
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight facom-text-shimmer">Painel do Solicitante</h1>
