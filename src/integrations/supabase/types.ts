@@ -2118,6 +2118,81 @@ export type Database = {
           },
         ]
       }
+      notification_template_audit_logs: {
+        Row: {
+          action: string
+          actor_email: string | null
+          actor_user_id: string | null
+          changed_fields: string[] | null
+          created_at: string
+          diff: Json | null
+          id: string
+          metadata: Json | null
+          template_event_key: string | null
+          template_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          actor_user_id?: string | null
+          changed_fields?: string[] | null
+          created_at?: string
+          diff?: Json | null
+          id?: string
+          metadata?: Json | null
+          template_event_key?: string | null
+          template_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          actor_user_id?: string | null
+          changed_fields?: string[] | null
+          created_at?: string
+          diff?: Json | null
+          id?: string
+          metadata?: Json | null
+          template_event_key?: string | null
+          template_id?: string | null
+        }
+        Relationships: []
+      }
+      notification_template_render_warnings: {
+        Row: {
+          context: string | null
+          created_at: string
+          id: string
+          metadata: Json | null
+          missing_variables: string[] | null
+          related_ticket_id: string | null
+          related_user_id: string | null
+          template_event_key: string | null
+          template_id: string | null
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          missing_variables?: string[] | null
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          template_event_key?: string | null
+          template_id?: string | null
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+          missing_variables?: string[] | null
+          related_ticket_id?: string | null
+          related_user_id?: string | null
+          template_event_key?: string | null
+          template_id?: string | null
+        }
+        Relationships: []
+      }
       notification_types: {
         Row: {
           description: string | null
