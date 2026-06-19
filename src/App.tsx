@@ -496,6 +496,7 @@ const App = () => (
             <Route path="/admin/notification-log" element={<NotificationLogPage />} />
             <Route path="/admin/settings/notifications" element={<NotificationSettingsPage />} />
             <Route path="/admin/notification-templates" element={<NotificationTemplatesPage />} />
+            <Route path="/admin/notification-templates/:id/preview" element={<NotificationTemplatePreviewPage />} />
             <Route path="/admin/storage-onedrive" element={<StorageOneDrivePage />} />
             <Route path="/admin/sla" element={<AdminSlaPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
