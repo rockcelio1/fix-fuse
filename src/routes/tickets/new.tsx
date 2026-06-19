@@ -398,6 +398,7 @@ export default function NewTicketPage() {
 
       patrimony: "",
       location_unit: undefined as any,
+      contract_name: "",
     },
   });
 
