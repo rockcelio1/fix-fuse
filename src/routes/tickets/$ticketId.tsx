@@ -400,6 +400,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       setComment("");
+      clearLiveAutosave(commentAutosaveScope, commentAutosaveUserId, "body");
       // Limpa pré-visualizações
       pendingAttachments.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
       setPendingAttachments([]);
