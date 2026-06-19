@@ -10,6 +10,12 @@ function navigateWithoutReload(path: string) {
 
 interface Props {
   children: React.ReactNode;
+  /**
+   * Quando muda (ex.: pathname), reseta o ErrorBoundary automaticamente.
+   * Garante que clicar em um item da sidebar tente renderizar a nova rota
+   * sem clique extra e sem afetar o menu lateral.
+   */
+  resetKey?: string;
 }
 
 interface State {
@@ -27,9 +33,15 @@ export class ErrorBoundary extends React.Component<Props, State> {
     return { hasError: true, error };
   }
 
+  componentDidUpdate(prevProps: Props) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      dispatchSafeLazyReset();
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("Global Error Boundary caught an error:", error, errorInfo);
-    // You could also log this to your database here if needed
   }
 
   render() {
