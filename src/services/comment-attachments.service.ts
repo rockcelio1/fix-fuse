@@ -59,7 +59,7 @@ export async function uploadCommentAttachments(
 
       // Tenta OneDrive (se rota configurada). Caso contrário ou em fallback,
       // segue para o upload tradicional no bucket existente.
-      let routed = { provider: "system_default" as const, fallbackReason: undefined as string | undefined };
+      let routed: { provider: "system_default" | "onedrive"; fallbackReason?: string } = { provider: "system_default" };
       try {
         const r = await tryUploadAttachment({
           featureKey: STORAGE_FEATURES.ticketCommentAttachment,

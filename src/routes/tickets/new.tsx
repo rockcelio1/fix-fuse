@@ -830,7 +830,7 @@ export default function NewTicketPage() {
         );
         for (const file of attachments) {
           if (file.size > 5 * 1024 * 1024) continue;
-          let routed = { provider: "system_default" as const };
+          let routed: { provider: "system_default" | "onedrive"; fallbackReason?: string } = { provider: "system_default" };
           try {
             const r = await tryUploadAttachment({
               featureKey: STORAGE_FEATURES.ticketAttachment,
