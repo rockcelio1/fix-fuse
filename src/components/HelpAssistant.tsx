@@ -209,8 +209,11 @@ export function HelpAssistant() {
       const next = setTimeout(() => {
         setTipIndex((i) => (i + 1) % tips.length);
         cycle();
-      }, 9000);
+      }, 180000); // 3 minutos entre dicas
       return () => {
+        clearTimeout(hide);
+        clearTimeout(next);
+      };
         clearTimeout(hide);
         clearTimeout(next);
       };
