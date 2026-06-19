@@ -73,10 +73,6 @@ function AppSidebarComponent({ onLogout }: Props) {
   const navigate = useNavigate();
   const { canSee } = useCurrentUserMenuPermissions();
   const settingsRelease = useFeatureRelease("settings.users");
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { canSee } = useCurrentUserMenuPermissions();
-  const settingsRelease = useFeatureRelease("settings.users");
 
   const items = useMemo(
     () => MENU_ITEMS.filter((item) => canSee({ key: item.key, label: item.label, adminOnly: (item as any).adminOnly })),
