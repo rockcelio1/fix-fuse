@@ -535,7 +535,10 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   variant={viewMode === "list" ? "secondary" : "ghost"}
                   size="sm"
                   className="rounded-none"
-                  onClick={() => updateFilters({ view: "", page: "" })}
+                  onClick={() => {
+                    setPage(0);
+                    updateFilters({ view: "", page: "" });
+                  }}
                   title="Visualizar como lista"
                 >
                   <List className="h-4 w-4" />
@@ -545,7 +548,10 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   variant={viewMode === "kanban" ? "secondary" : "ghost"}
                   size="sm"
                   className="rounded-none"
-                  onClick={() => updateFilters({ view: "kanban", page: "" })}
+                  onClick={() => {
+                    setPage(0);
+                    updateFilters({ view: "kanban", page: "" });
+                  }}
                   title="Visualizar como Kanban"
                 >
                   <Columns3 className="h-4 w-4" />
