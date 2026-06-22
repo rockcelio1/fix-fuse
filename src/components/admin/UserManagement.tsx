@@ -84,7 +84,7 @@ export function UserManagement() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ full_name: "", phone: "", job_title: "", status: "active", role: "solicitante" });
+  const [editForm, setEditForm] = useState({ full_name: "", email: "", phone: "", job_title: "", status: "active", role: "solicitante" });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [newPasswordManual, setNewPasswordManual] = useState("@@@123Ab");
@@ -1356,9 +1356,17 @@ export function UserManagement() {
               </div>
               <div className="space-y-2 col-span-2">
                 <Label>E-mail</Label>
-                <Input value={selectedUser?.email || ""} disabled />
+                <Input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  disabled={(selectedUser?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL}
+                  placeholder="usuario@dominio.com"
+                />
                 <p className="text-[11px] text-muted-foreground">
-                  O e-mail principal é gerenciado pelo sistema de autenticação e não pode ser alterado aqui.
+                  {(selectedUser?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL
+                    ? "O e-mail do administrador raiz do sistema não pode ser alterado."
+                    : "Alterar o e-mail atualizará o login do usuário e confirmará automaticamente o novo endereço."}
                 </p>
               </div>
               <div className="space-y-2">
@@ -1536,6 +1544,7 @@ export function UserManagement() {
                     if (!selectedUser) return;
                     setEditForm({
                       full_name: selectedUser.full_name || "",
+                      email: selectedUser.email || "",
                       phone: selectedUser.phone || "",
                       job_title: selectedUser.job_title || "",
                       status: selectedUser.status || "active",
@@ -1566,6 +1575,19 @@ export function UserManagement() {
                     }
                     setIsSavingEdit(true);
                     try {
+                      const newEmail = (editForm.email || "").trim().toLowerCase();
+                      const oldEmail = (selectedUser.email || "").trim().toLowerCase();
+                      if (newEmail && newEmail !== oldEmail) {
+                        if (isLocked) throw new Error(`O e-mail do administrador raiz ${LOCKED_ADMIN_EMAIL} não pode ser alterado.`);
+                        const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                        if (!emailRe.test(newEmail)) throw new Error("E-mail inválido.");
+                        const { data: eData, error: eErr } = await supabase.functions.invoke("auth-v2", {
+                          body: { action: "change-user-email", userId: selectedUser.id, newEmail },
+                        });
+                        if (eErr) throw eErr;
+                        if (!eData?.success) throw new Error(eData?.error || "Falha ao alterar o e-mail.");
+                      }
+
                       const { error: profErr } = await supabase
                         .from("profiles")
                         .update({
