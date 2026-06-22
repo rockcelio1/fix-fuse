@@ -75,6 +75,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const { ticketId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") || "comments";
+  const returnTo = searchParams.get("returnTo") || "";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
@@ -147,7 +148,9 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
 
   const setTab = (newTab: string) => {
-    setSearchParams({ tab: newTab }, { replace: true });
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", newTab);
+    setSearchParams(next, { replace: true });
     // Etapa 2 — atualização parcial: removida invalidação preventiva ao trocar de aba.
     // Realtime + staleTime já garantem dados frescos sem refetch desnecessário,
     // preservando rolagem e estado da aba.
@@ -894,7 +897,11 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/chamados")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(returnTo.startsWith("/chamados") ? returnTo : "/chamados")}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
