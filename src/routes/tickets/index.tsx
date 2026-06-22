@@ -26,7 +26,9 @@ import {
   Trash2,
   Edit,
   RefreshCw,
-  History
+  History,
+  Columns3,
+  List
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -71,6 +73,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
   const categoryParam = searchParams.get("category") || "";
   const subcategoryParam = searchParams.get("subcategory") || "";
+  const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
+  const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
@@ -80,8 +84,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
   const [categoryFilter, setCategoryFilter] = useState<string>(categoryParam);
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
-  const [page, setPage] = useState(0);
-  const pageSize = 20;
+  const [page, setPage] = useState(pageParam - 1);
+  const pageSize = viewMode === "kanban" ? 100 : 20;
+  const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
 
   // Carrega categorias/subcategorias para os filtros (somente ativas)
   const { data: catData } = useQuery({
@@ -181,14 +186,28 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const handleSearchChange = (val: string) => {
     setSearchTerm(val);
     setPage(0); // Reset to first page on search
-    updateFilters({ search: val });
+    updateFilters({ search: val, page: "" });
   };
 
   const handleSort = (field: string) => {
     const newDir = sortField === field && sortDirection === "asc" ? "desc" : "asc";
     setSortField(field);
     setSortDirection(newDir);
-    updateFilters({ sortField: field, sortDirection: newDir });
+    setPage(0);
+    updateFilters({ sortField: field, sortDirection: newDir, page: "" });
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const safePage = Math.max(0, nextPage);
+    setPage(safePage);
+    updateFilters({ page: safePage > 0 ? String(safePage + 1) : "" });
+  };
+
+  const ticketDetailPath = (ticketId: string) => {
+    const currentParams = new URLSearchParams(searchParams);
+    const query = currentParams.toString();
+    const returnTo = `/chamados${query ? `?${query}` : ""}`;
+    return `/chamados/${ticketId}?returnTo=${encodeURIComponent(returnTo)}`;
   };
 
   const { data: ticketsData, isLoading } = useQuery({
@@ -212,7 +231,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         .select(`
           *,
           profiles!tickets_user_id_fkey (full_name),
-          ticket_categories (name)
+          ticket_categories (name),
+          ticket_subcategories (name)
         `, { count: 'exact' });
 
       if (role === 'solicitante' && user) {
@@ -234,9 +254,14 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         query = query.eq("subcategory_id", subcategoryFilter);
       }
 
-      query = query
-        .order(sortField, { ascending: sortDirection === "asc" })
-        .range(page * pageSize, (page + 1) * pageSize - 1);
+      const safeSortField = allowedSortFields.has(sortField) ? sortField : "created_at";
+      query = query.order(safeSortField, { ascending: sortDirection === "asc" });
+
+      if (viewMode === "kanban") {
+        query = query.limit(pageSize);
+      } else {
+        query = query.range(page * pageSize, (page + 1) * pageSize - 1);
+      }
 
       const { data, error, count } = await query;
 
