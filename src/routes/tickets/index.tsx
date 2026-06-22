@@ -443,10 +443,61 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2 w-full md:w-auto">
-              <Button variant="outline" size="sm">
-                <Filter className="mr-2 h-4 w-4" /> Filtros
-              </Button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+              <Select
+                value={categoryFilter || "all"}
+                onValueChange={(v) => {
+                  const next = v === "all" ? "" : v;
+                  setCategoryFilter(next);
+                  setSubcategoryFilter("");
+                  setPage(0);
+                  updateFilters({ category: next, subcategory: "" });
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as categorias</SelectItem>
+                  {(catData?.categories ?? []).map((c: any) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={subcategoryFilter || "all"}
+                onValueChange={(v) => {
+                  const next = v === "all" ? "" : v;
+                  setSubcategoryFilter(next);
+                  setPage(0);
+                  updateFilters({ subcategory: next });
+                }}
+                disabled={!categoryFilter}
+              >
+                <SelectTrigger className="w-full sm:w-56">
+                  <SelectValue placeholder={categoryFilter ? "Subcategoria" : "Selecione categoria"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as subcategorias</SelectItem>
+                  {filteredSubcategories.map((s: any) => (
+                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {(categoryFilter || subcategoryFilter) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setCategoryFilter("");
+                    setSubcategoryFilter("");
+                    setPage(0);
+                    updateFilters({ category: "", subcategory: "" });
+                  }}
+                >
+                  Limpar
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
