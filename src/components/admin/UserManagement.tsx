@@ -2028,7 +2028,7 @@ export function UserManagement() {
                 disabled={isBulkProcessing || bulkProgress.done}
               />
               <p className="text-xs text-muted-foreground">
-                Sugestão padrão: <strong>@@@123Ab</strong>. A senha deve ter no mínimo 6 caracteres.
+                Uma senha temporária aleatória é sugerida. A senha deve ter no mínimo 6 caracteres.
               </p>
             </div>
             <div className="flex items-center gap-2">
