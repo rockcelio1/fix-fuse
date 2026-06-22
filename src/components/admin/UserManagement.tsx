@@ -1,6 +1,22 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+
+// 🔒 Gera senha temporária aleatória (12 chars, com maiúscula, minúscula, dígito e símbolo)
+// para evitar senhas padrão hardcoded. Cada usuário criado/redefinido recebe uma senha
+// única, e `force_password_change` obriga troca no primeiro acesso.
+function generateTempPassword(length = 12): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*?";
+  const all = upper + lower + digits + symbols;
+  const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+  const required = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  const rest = Array.from({ length: Math.max(0, length - required.length) }, () => pick(all));
+  return [...required, ...rest].sort(() => Math.random() - 0.5).join("");
+}
+
 import { 
   Table, 
   TableBody, 
@@ -87,7 +103,7 @@ export function UserManagement() {
   const [editForm, setEditForm] = useState({ full_name: "", email: "", phone: "", job_title: "", status: "active", role: "solicitante" });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
-  const [newPasswordManual, setNewPasswordManual] = useState("@@@123Ab");
+  const [newPasswordManual, setNewPasswordManual] = useState(generateTempPassword());
   const [forceChangeManual, setForceChangeManual] = useState(true);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [auditFilterPasswordOnly, setAuditFilterPasswordOnly] = useState(false);
@@ -99,7 +115,7 @@ export function UserManagement() {
   const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
   const [bulkSelectedRole, setBulkSelectedRole] = useState<string>("");
   const [isBulkResetPasswordOpen, setIsBulkResetPasswordOpen] = useState(false);
-  const [bulkResetPassword, setBulkResetPassword] = useState("@@@123Ab");
+  const [bulkResetPassword, setBulkResetPassword] = useState(generateTempPassword());
   const [bulkResetForceChange, setBulkResetForceChange] = useState(true);
   const [isBulkConfirmEmailOpen, setIsBulkConfirmEmailOpen] = useState(false);
   const [isBulkBlockOpen, setIsBulkBlockOpen] = useState(false);
@@ -154,7 +170,7 @@ export function UserManagement() {
   const [newUser, setNewUser] = useState({
     full_name: "",
     email: "",
-    password: "@@@123Ab",
+    password: generateTempPassword(),
     role: "solicitante"
   });
 
@@ -219,7 +235,7 @@ export function UserManagement() {
 
       toast.success("Usuário criado com sucesso!");
       setIsCreateDialogOpen(false);
-      setNewUser({ full_name: "", email: "", password: "@@@123Ab", role: "solicitante" });
+      setNewUser({ full_name: "", email: "", password: generateTempPassword(), role: "solicitante" });
       refetch();
     } catch (error: any) {
       toast.error(error.message);
@@ -564,7 +580,7 @@ export function UserManagement() {
   };
 
   const handleResetSinglePassword = async (userId: string) => {
-    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123Ab");
+    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", generateTempPassword());
     if (!newPwd) return;
     if (newPwd.length < 6) {
       toast.error("A senha deve ter ao menos 6 caracteres.");
@@ -1217,7 +1233,7 @@ export function UserManagement() {
                           )}
                           <DropdownMenuItem onClick={() => {
                             setSelectedUser(user);
-                            setNewPasswordManual("@@@123Ab");
+                            setNewPasswordManual(generateTempPassword());
                             setForceChangeManual(true);
                             setIsResettingPassword(true);
                             setIsDetailsOpen(true);
@@ -1933,7 +1949,7 @@ export function UserManagement() {
             </div>
             <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
               <Lock className="h-4 w-4 shrink-0" />
-              <p>A senha padrão será <strong>@@@123Ab</strong> e o usuário será forçado a trocá-la no primeiro acesso.</p>
+              <p>Uma <strong>senha temporária aleatória</strong> será gerada e o usuário será obrigado a trocá-la no primeiro acesso.</p>
             </div>
           </div>
           <DialogFooter>
@@ -2012,7 +2028,7 @@ export function UserManagement() {
                 disabled={isBulkProcessing || bulkProgress.done}
               />
               <p className="text-xs text-muted-foreground">
-                Sugestão padrão: <strong>@@@123Ab</strong>. A senha deve ter no mínimo 6 caracteres.
+                Uma senha temporária aleatória é sugerida. A senha deve ter no mínimo 6 caracteres.
               </p>
             </div>
             <div className="flex items-center gap-2">

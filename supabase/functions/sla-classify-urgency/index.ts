@@ -4,6 +4,21 @@
 // usando Lovable AI Gateway (modelo google/gemini-3-flash-preview).
 
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// 🔒 Verifica JWT do chamador — bloqueia consumo anônimo de créditos de IA.
+async function ensureAuthenticated(req: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) return { ok: false, status: 401, error: "Não autenticado." };
+  const client = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+  );
+  const { data, error } = await client.auth.getUser(token);
+  if (error || !data?.user) return { ok: false, status: 401, error: "Token inválido." };
+  return { ok: true };
+}
 
 const VALID_KEYS = ["baixa", "media", "alta", "critica"] as const;
 const KEY_TO_LABEL: Record<string, string> = {
@@ -35,6 +50,15 @@ function lowConfidenceResponse(reason: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+
+  // 🔒 Requer usuário autenticado — evita consumo indevido de créditos de IA.
+  const guard = await ensureAuthenticated(req);
+  if (!guard.ok) {
+    return new Response(JSON.stringify({ error: guard.error }), {
+      status: guard.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   try {

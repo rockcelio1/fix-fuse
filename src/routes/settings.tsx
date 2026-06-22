@@ -538,6 +538,41 @@ export default function SettingsPage() {
                 )}
               </div>
 
+              {/* 🔐 Autoatendimento: enviar email com link de redefinição para o próprio usuário. */}
+              <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/20 p-3">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Mail className="h-4 w-4" /> Enviar link de redefinição por email
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Preferindo redefinir sua senha por email? Enviaremos um link seguro para{" "}
+                  <strong>{user?.email}</strong>.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="self-start"
+                  onClick={async () => {
+                    if (!user?.email) {
+                      toast.error("Email do usuário não disponível.");
+                      return;
+                    }
+                    const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+                      redirectTo: `${window.location.origin}/reset-password`,
+                    });
+                    if (error) {
+                      toast.error(error.message || "Não foi possível enviar o email.");
+                    } else {
+                      toast.success("Link de redefinição enviado. Verifique seu email.");
+                    }
+                  }}
+                >
+                  <Mail className="mr-2 h-4 w-4" />
+                  Enviar link de troca de senha
+                </Button>
+              </div>
+
+
+
               <div className="grid grid-cols-2 gap-2 p-3 bg-muted/30 rounded-lg border border-border/50 shadow-inner">
                 <div id="crit-length" className="text-[10px] font-bold flex items-center gap-1 text-muted-foreground opacity-50 transition-all">
                   <Shield className="h-3 w-3" /> Mínimo 6 caracteres
