@@ -1452,6 +1452,24 @@ export default function NewTicketPage() {
         </DialogContent>
       </Dialog>
 
+      <TemplatePreviewDialog
+        open={!!templatePreview}
+        template={templatePreview}
+        onCancel={() => setTemplatePreview(null)}
+        onConfirm={() => {
+          const tpl = templatePreview;
+          if (!tpl) return;
+          form.setValue("title", tpl.title, { shouldDirty: true, shouldValidate: true });
+          form.setValue("category_id", tpl.categoryId, { shouldDirty: true, shouldValidate: true });
+          form.setValue("subcategory_id", tpl.subcategoryId, { shouldDirty: true, shouldValidate: true });
+          form.setValue("problem_description", tpl.description, { shouldDirty: true, shouldValidate: true });
+          setTemplatePreview(null);
+          toast.success("Modelo aplicado", {
+            description: `${tpl.categoryName} • ${tpl.subcategoryName}`,
+          });
+        }}
+      />
+
       <Dialog
         open={confirmOpen}
         onOpenChange={(o) => {
