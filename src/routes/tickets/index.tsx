@@ -68,15 +68,36 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const searchParam = searchParams.get("search") || "";
   const sortFieldParam = searchParams.get("sortField") || "created_at";
   const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
+  const categoryParam = searchParams.get("category") || "";
+  const subcategoryParam = searchParams.get("subcategory") || "";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
-  
+
   const [searchTerm, setSearchTerm] = useState(searchParam || "");
   const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
+  const [categoryFilter, setCategoryFilter] = useState<string>(categoryParam);
+  const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
   const [page, setPage] = useState(0);
   const pageSize = 20;
+
+  // Carrega categorias/subcategorias para os filtros (somente ativas)
+  const { data: catData } = useQuery({
+    queryKey: ["tickets-filter-categories"],
+    queryFn: async () => {
+      const [{ data: cats }, { data: subs }] = await Promise.all([
+        supabase.from("ticket_categories").select("id, name").eq("active", true).order("name"),
+        supabase.from("ticket_subcategories").select("id, name, category_id").eq("active", true).order("name"),
+      ]);
+      return { categories: cats ?? [], subcategories: subs ?? [] };
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  const filteredSubcategories = (catData?.subcategories ?? []).filter(
+    (s: any) => !categoryFilter || s.category_id === categoryFilter
+  );
 
   useEffect(() => {
     if (!user) return;
