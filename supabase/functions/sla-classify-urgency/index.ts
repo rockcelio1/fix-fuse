@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   }
 
   // 🔒 Requer usuário autenticado — evita consumo indevido de créditos de IA.
-  const guard = await requireAuth(req);
+  const guard = await ensureAuthenticated(req);
   if (!guard.ok) {
     return new Response(JSON.stringify({ error: guard.error }), {
       status: guard.status,
