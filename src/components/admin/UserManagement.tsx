@@ -1581,11 +1581,38 @@ export function UserManagement() {
                         if (isLocked) throw new Error(`O e-mail do administrador raiz ${LOCKED_ADMIN_EMAIL} não pode ser alterado.`);
                         const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                         if (!emailRe.test(newEmail)) throw new Error("E-mail inválido.");
-                        const { data: eData, error: eErr } = await supabase.functions.invoke("auth-v2", {
-                          body: { action: "change-user-email", userId: selectedUser.id, newEmail },
-                        });
+                        // Pré-validação de duplicidade na lista carregada
+                        const dup = (users || []).find(
+                          (u: any) => u.id !== selectedUser.id && (u.email || "").toLowerCase() === newEmail
+                        );
+                        if (dup) {
+                          throw new Error(
+                            `O e-mail "${newEmail}" já está em uso por ${dup.full_name || dup.email}. Escolha outro endereço.`
+                          );
+                        }
+                        const invokeChangeEmail = async () =>
+                          supabase.functions.invoke("auth-v2", {
+                            body: { action: "change-user-email", userId: selectedUser.id, newEmail },
+                          });
+                        let { data: eData, error: eErr } = await invokeChangeEmail();
+                        // Auto-retry quando a edge function ainda está com a versão antiga em cache ("Ação inválida").
+                        if (!eErr && eData && eData.success === false && /ação inválida/i.test(String(eData.error || ""))) {
+                          toast.message("Atualizando o servidor… tentando novamente automaticamente.");
+                          await new Promise((r) => setTimeout(r, 1500));
+                          ({ data: eData, error: eErr } = await invokeChangeEmail());
+                          if (!eErr && eData && eData.success === false && /ação inválida/i.test(String(eData.error || ""))) {
+                            throw new Error(
+                              'O servidor ainda está atualizando esta funcionalidade. Recarregue a página (Ctrl+F5) e tente novamente em alguns segundos.'
+                            );
+                          }
+                        }
                         if (eErr) throw eErr;
-                        if (!eData?.success) throw new Error(eData?.error || "Falha ao alterar o e-mail.");
+                        if (!eData?.success) {
+                          if (eData?.code === "email_already_registered") {
+                            throw new Error(`O e-mail "${newEmail}" já está cadastrado para outro usuário.`);
+                          }
+                          throw new Error(eData?.error || "Falha ao alterar o e-mail.");
+                        }
                       }
 
                       const { error: profErr } = await supabase
