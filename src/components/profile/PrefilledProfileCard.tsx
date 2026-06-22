@@ -60,7 +60,7 @@ export function PrefilledProfileCard() {
         return false;
       }
     }
-    if (form.phone || form.ddd) {
+    if (form.phone) {
       if (!isValidDDD(form.ddd)) {
         toast.error("Erro na validação", { description: "Selecione um DDD válido do Brasil." });
         return false;
@@ -235,7 +235,7 @@ export function PrefilledProfileCard() {
               {(() => {
                 const nameWords = form.full_name.trim().split(/\s+/).filter((w) => w.length >= 2);
                 const nameInvalid = form.full_name.trim().length > 0 && nameWords.length < 2;
-                const phoneHasInput = form.phone.length > 0 || !!form.ddd;
+                const phoneHasInput = form.phone.length > 0;
                 const phoneInvalid = phoneHasInput && !isPhoneComplete({ ddd: form.ddd, local: form.phone });
                 const patrimonyInvalid = !!form.patrimony && !/^\d{6}$/.test(form.patrimony);
                 const disabled = saving || nameInvalid || phoneInvalid || patrimonyInvalid;
