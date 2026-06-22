@@ -8,7 +8,27 @@
 // Quando `withAnimations=true` a IA pode incluir CSS keyframes inline (sem JS)
 // para animar elementos do template.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { requireAuth } from "../_shared/auth-guard.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// 🔒 Apenas administradores podem invocar — evita uso indevido de créditos de IA.
+async function ensureAdmin(req: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) return { ok: false, status: 401, error: "Não autenticado." };
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+  );
+  const { data: userData, error: userErr } = await admin.auth.getUser(token);
+  if (userErr || !userData?.user) return { ok: false, status: 401, error: "Token inválido." };
+  const { data: roles } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userData.user.id);
+  const isAdmin = (roles ?? []).some((r: any) => r.role === "administrador");
+  if (!isAdmin) return { ok: false, status: 403, error: "Acesso restrito a administradores." };
+  return { ok: true };
+}
 
 const KNOWN_VARIABLES = [
   "ticket_id","ticket_number","ticket_title","title","ticket_url","ticket_status",
