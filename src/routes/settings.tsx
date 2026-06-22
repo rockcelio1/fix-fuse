@@ -581,6 +581,17 @@ export default function SettingsPage() {
                         toast.error(error.message);
                       } else {
                         toast.success("Senha alterada com sucesso!");
+                        // Auditoria da redefinição efetiva de senha.
+                        if (user?.id) {
+                          supabase.from("user_audit_logs").insert({
+                            user_id: user.id,
+                            action: "password_changed",
+                            description: "Senha alterada pelo próprio usuário nas configurações",
+                            created_by: user.id,
+                          }).then(({ error: aerr }) => {
+                            if (aerr) console.warn("Falha ao registrar auditoria:", aerr);
+                          });
+                        }
                         input.value = "";
                         ['crit-length', 'crit-upper', 'crit-number', 'crit-special'].forEach(id => {
                           const el = document.getElementById(id);
