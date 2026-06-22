@@ -1,6 +1,22 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+
+// 🔒 Gera senha temporária aleatória (12 chars, com maiúscula, minúscula, dígito e símbolo)
+// para evitar senhas padrão hardcoded. Cada usuário criado/redefinido recebe uma senha
+// única, e `force_password_change` obriga troca no primeiro acesso.
+function generateTempPassword(length = 12): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*?";
+  const all = upper + lower + digits + symbols;
+  const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+  const required = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  const rest = Array.from({ length: Math.max(0, length - required.length) }, () => pick(all));
+  return [...required, ...rest].sort(() => Math.random() - 0.5).join("");
+}
+
 import { 
   Table, 
   TableBody, 
