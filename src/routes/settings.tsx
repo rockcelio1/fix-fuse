@@ -620,23 +620,19 @@ export default function SettingsPage() {
                   size="sm"
                   variant="outline"
                   className="self-start"
-                  onClick={async () => {
-                    if (!user?.email) {
-                      toast.error("Email do usuário não disponível.");
-                      return;
-                    }
-                    const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
-                      redirectTo: `${window.location.origin}/reset-password`,
-                    });
-                    if (error) {
-                      toast.error(error.message || "Não foi possível enviar o email.");
-                    } else {
-                      toast.success("Link de redefinição enviado. Verifique seu email.");
-                    }
-                  }}
+                  disabled={sendingReset || resetCooldown > 0}
+                  onClick={handleSendResetLink}
                 >
-                  <Mail className="mr-2 h-4 w-4" />
-                  Enviar link de troca de senha
+                  {sendingReset ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mail className="mr-2 h-4 w-4" />
+                  )}
+                  {resetCooldown > 0
+                    ? `Aguarde ${resetCooldown}s para reenviar`
+                    : sendingReset
+                    ? "Enviando..."
+                    : "Enviar link de troca de senha"}
                 </Button>
               </div>
 
