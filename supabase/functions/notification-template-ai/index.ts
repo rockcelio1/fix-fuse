@@ -8,6 +8,7 @@
 // Quando `withAnimations=true` a IA pode incluir CSS keyframes inline (sem JS)
 // para animar elementos do template.
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { requireAuth } from "../_shared/auth-guard.ts";
 
 const KNOWN_VARIABLES = [
   "ticket_id","ticket_number","ticket_title","title","ticket_url","ticket_status",
