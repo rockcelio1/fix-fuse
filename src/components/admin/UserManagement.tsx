@@ -1575,6 +1575,19 @@ export function UserManagement() {
                     }
                     setIsSavingEdit(true);
                     try {
+                      const newEmail = (editForm.email || "").trim().toLowerCase();
+                      const oldEmail = (selectedUser.email || "").trim().toLowerCase();
+                      if (newEmail && newEmail !== oldEmail) {
+                        if (isLocked) throw new Error(`O e-mail do administrador raiz ${LOCKED_ADMIN_EMAIL} não pode ser alterado.`);
+                        const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                        if (!emailRe.test(newEmail)) throw new Error("E-mail inválido.");
+                        const { data: eData, error: eErr } = await supabase.functions.invoke("auth-v2", {
+                          body: { action: "change-user-email", userId: selectedUser.id, newEmail },
+                        });
+                        if (eErr) throw eErr;
+                        if (!eData?.success) throw new Error(eData?.error || "Falha ao alterar o e-mail.");
+                      }
+
                       const { error: profErr } = await supabase
                         .from("profiles")
                         .update({
