@@ -809,7 +809,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => setPage(p => Math.max(0, p - 1))}
+                    onClick={() => handlePageChange(page - 1)}
                     disabled={page === 0}
                   >
                     Anterior
@@ -820,7 +820,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => setPage(p => p + 1)}
+                    onClick={() => handlePageChange(page + 1)}
                     disabled={page + 1 >= totalPages}
                   >
                     Próxima
