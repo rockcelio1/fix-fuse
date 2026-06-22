@@ -54,13 +54,22 @@ Deno.serve(async (req) => {
     if (!token) return json({ error: "unauthorized" }, 401);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
+    // User-context client validates the JWT via getClaims (works with rotated signing keys).
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: claimsData, error: claimsErr } = await userClient.auth.getClaims(token);
+    if (claimsErr || !claimsData?.claims?.sub) {
+      console.warn("suggest-ticket-category unauthorized", claimsErr?.message);
+      return json({ error: "unauthorized" }, 401);
+    }
+
+    // Service-role client for reading taxonomy without RLS friction.
     const supabase = createClient(supabaseUrl, serviceRole);
 
-    const { data: userData, error: userErr } = await supabase.auth.getUser(
-      token,
-    );
-    if (userErr || !userData?.user) return json({ error: "unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
     const title = String(body?.title ?? "").trim().slice(0, MAX_TEXT);
