@@ -2016,9 +2016,41 @@ export default function NewTicketPage() {
                 {/* DETALHES */}
                 <Card className="glass-card border-none shadow-xl">
                   <CardHeader>
-                    <CardTitle className="text-xl font-bold flex items-center gap-3">
-                      <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
-                    </CardTitle>
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <CardTitle className="text-xl font-bold flex items-center gap-3">
+                        <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
+                      </CardTitle>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          form.setValue(
+                            "title",
+                            "Solicitação de Treinamento Introdutório – Acesso e Uso dos Recursos de TI FACOM",
+                            { shouldDirty: true, shouldValidate: true }
+                          );
+                          form.setValue("category_id", "b326fbc2-efde-456e-b314-b05a20fdb4cd", {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                          form.setValue("subcategory_id", "8ff043cc-1f88-4807-88af-aeda0429585f", {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                          form.setValue("problem_description", TRAINING_REQUEST_TEMPLATE, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                          toast({
+                            title: "Modelo aplicado",
+                            description: "Template de Treinamento Introdutório carregado.",
+                          });
+                        }}
+                      >
+                        Usar modelo: Treinamento Introdutório
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <FormField
