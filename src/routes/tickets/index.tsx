@@ -575,6 +575,49 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 Abrir Novo Chamado
               </Button>
             </div>
+          ) : viewMode === "kanban" ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <span>Kanban com {filteredTickets.length} chamados filtrados</span>
+                {totalCount > pageSize && <span>Exibindo os {pageSize} mais recentes para manter desempenho</span>}
+              </div>
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-8">
+                {kanbanTickets.map(({ status, tickets: statusTickets }) => (
+                  <div key={status} className="rounded-md border bg-muted/20 min-h-[220px]">
+                    <div className="p-3 border-b flex items-center justify-between gap-2">
+                      <Badge className={statusMap[status]?.color}>{statusMap[status]?.label || status}</Badge>
+                      <span className="text-xs font-semibold text-muted-foreground">{statusTickets.length}</span>
+                    </div>
+                    <div className="p-2 space-y-2">
+                      {statusTickets.length === 0 ? (
+                        <p className="text-xs text-muted-foreground text-center py-8">Sem chamados</p>
+                      ) : (
+                        statusTickets.map((ticket: any) => (
+                          <button
+                            key={ticket.id}
+                            type="button"
+                            className="w-full text-left rounded-md border bg-background p-3 hover:bg-muted/60 transition-colors"
+                            onClick={() => navigate(ticketDetailPath(ticket.id))}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="font-mono text-xs font-bold">{ticket.ticket_number}</span>
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                                {priorityMap[ticket.priority]?.label || ticket.priority}
+                              </span>
+                            </div>
+                            <p className="font-medium text-sm line-clamp-2">{ticket.title}</p>
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {ticket.ticket_categories?.name || "Não definida"}
+                              {ticket.ticket_subcategories?.name ? ` • ${ticket.ticket_subcategories.name}` : ""}
+                            </p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="rounded-md border">
@@ -623,7 +666,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                         <TableRow
                           key={ticket.id}
                           className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
-                          onClick={() => navigate(`/chamados/${ticket.id}`)}
+                          onClick={() => navigate(ticketDetailPath(ticket.id))}
                         >
                           <TableCell className="font-mono text-xs font-bold">
                             {ticket.ticket_number}
@@ -713,7 +756,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-48">
-                                  <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
+                                  <DropdownMenuItem onClick={() => navigate(ticketDetailPath(ticket.id))}>
                                     <Eye className="mr-2 h-4 w-4" /> Visualizar
                                   </DropdownMenuItem>
                                   {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
