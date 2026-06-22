@@ -1356,9 +1356,17 @@ export function UserManagement() {
               </div>
               <div className="space-y-2 col-span-2">
                 <Label>E-mail</Label>
-                <Input value={selectedUser?.email || ""} disabled />
+                <Input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  disabled={(selectedUser?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL}
+                  placeholder="usuario@dominio.com"
+                />
                 <p className="text-[11px] text-muted-foreground">
-                  O e-mail principal é gerenciado pelo sistema de autenticação e não pode ser alterado aqui.
+                  {(selectedUser?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL
+                    ? "O e-mail do administrador raiz do sistema não pode ser alterado."
+                    : "Alterar o e-mail atualizará o login do usuário e confirmará automaticamente o novo endereço."}
                 </p>
               </div>
               <div className="space-y-2">
