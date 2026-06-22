@@ -35,6 +35,75 @@ export default function SettingsPage() {
   const [loadingPrefs, setLoadingPrefs] = useState(true);
   const [testStatus, setTestStatus] = useState<{ kind: 'ok' | 'error'; message: string } | null>(null);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [resetCooldown, setResetCooldown] = useState(0);
+  const [sendingReset, setSendingReset] = useState(false);
+
+  // Cooldown tick (rate limit do botão de envio de link de redefinição).
+  useEffect(() => {
+    if (resetCooldown <= 0) return;
+    const t = setInterval(() => setResetCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [resetCooldown]);
+
+  // Restaura cooldown a partir do localStorage para evitar burlar com refresh.
+  useEffect(() => {
+    if (!user?.id) return;
+    const key = `pwdResetLast:${user.id}`;
+    const last = Number(localStorage.getItem(key) || 0);
+    const elapsed = Math.floor((Date.now() - last) / 1000);
+    const remaining = 60 - elapsed;
+    if (remaining > 0) setResetCooldown(remaining);
+  }, [user?.id]);
+
+  const friendlyResetError = (msg?: string) => {
+    const m = (msg || "").toLowerCase();
+    if (m.includes("rate") || m.includes("too many") || m.includes("limit"))
+      return "Muitas solicitações em pouco tempo. Aguarde alguns minutos e tente novamente.";
+    if (m.includes("network") || m.includes("fetch"))
+      return "Falha de conexão. Verifique sua internet e tente novamente.";
+    if (m.includes("invalid") || m.includes("not found"))
+      return "Não foi possível localizar o email. Confira o endereço e tente novamente.";
+    return "Não foi possível enviar o link agora. Tente novamente em instantes.";
+  };
+
+  const handleSendResetLink = async () => {
+    if (!user?.email || !user?.id) {
+      toast.error("Email do usuário não disponível.");
+      return;
+    }
+    if (resetCooldown > 0) {
+      toast.error(`Aguarde ${resetCooldown}s antes de solicitar novamente.`);
+      return;
+    }
+    setSendingReset(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) {
+        toast.error(friendlyResetError(error.message));
+        return;
+      }
+      // Registro de auditoria (data, usuário afetado, quem iniciou).
+      try {
+        await supabase.from("user_audit_logs").insert({
+          user_id: user.id,
+          action: "password_reset_requested",
+          description: `Solicitação de link de troca de senha enviada para ${user.email}`,
+          created_by: user.id,
+        });
+      } catch (auditErr) {
+        console.warn("Falha ao registrar auditoria de reset de senha:", auditErr);
+      }
+      localStorage.setItem(`pwdResetLast:${user.id}`, String(Date.now()));
+      setResetCooldown(60);
+      toast.success("Link de redefinição enviado. Verifique seu email (inclusive spam).");
+    } catch (err: any) {
+      toast.error(friendlyResetError(err?.message));
+    } finally {
+      setSendingReset(false);
+    }
+  };
 
   // Tocar o som de teste e devolver feedback visual (sucesso ou erro de permissão do navegador).
   const handlePlayTest = async () => {
