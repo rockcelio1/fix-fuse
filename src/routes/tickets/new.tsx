@@ -63,6 +63,10 @@ import {
   usePrefersReducedMotion,
   type FieldFeedbackState,
 } from "@/components/ui/field-feedback";
+import { TitleTemplateCombobox } from "@/components/tickets/TitleTemplateCombobox";
+import { TemplatePreviewDialog } from "@/components/tickets/TemplatePreviewDialog";
+import type { TicketTemplate } from "@/lib/ticket-templates";
+import { TRAINING_REQUEST_DESCRIPTION } from "@/lib/ticket-templates";
 
 const TRAINING_REQUEST_TEMPLATE = `Solicito a abertura de chamado para realização de treinamento introdutório de TI para orientar o usuário sobre o uso correto, seguro e responsável dos recursos tecnológicos da FACOM e FACOM Vale.
 
