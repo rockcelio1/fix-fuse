@@ -191,7 +191,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   };
 
   const { data: ticketsData, isLoading } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -216,7 +216,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       if (role === 'solicitante' && user) {
         query = query.eq("user_id", user.id);
-        
+
         if (hasPending) {
           query = query.neq("status", "novo");
         }
@@ -224,6 +224,13 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       if (searchTerm) {
         query = query.or(`title.ilike.%${searchTerm}%,ticket_number.ilike.%${searchTerm}%`);
+      }
+
+      if (categoryFilter) {
+        query = query.eq("category_id", categoryFilter);
+      }
+      if (subcategoryFilter) {
+        query = query.eq("subcategory_id", subcategoryFilter);
       }
 
       query = query
