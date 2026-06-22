@@ -84,7 +84,7 @@ export function UserManagement() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ full_name: "", phone: "", job_title: "", status: "active", role: "solicitante" });
+  const [editForm, setEditForm] = useState({ full_name: "", email: "", phone: "", job_title: "", status: "active", role: "solicitante" });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [newPasswordManual, setNewPasswordManual] = useState("@@@123Ab");
