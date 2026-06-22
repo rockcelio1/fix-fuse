@@ -565,6 +565,46 @@ serve(async (req) => {
         return jsonResp({ success: true });
       }
 
+      if (action === "change-user-email") {
+        const { userId, newEmail } = body;
+        if (!userId || !newEmail) return jsonResp({ success: false, error: "userId e newEmail são obrigatórios." });
+        const normalized = String(newEmail).trim().toLowerCase();
+        const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRe.test(normalized)) return jsonResp({ success: false, error: "E-mail inválido." });
+        if (await isLockedAdmin(supabaseClient, userId)) {
+          return jsonResp({ success: false, error: "O e-mail do administrador raiz não pode ser alterado." });
+        }
+        // Verifica duplicidade
+        const { data: list } = await supabaseClient.auth.admin.listUsers();
+        const dup = list?.users?.find((u: any) => u.email?.toLowerCase() === normalized && u.id !== userId);
+        if (dup) return jsonResp({ success: false, code: "email_already_registered", error: "Já existe um usuário com este e-mail." });
+
+        const { data: oldProfile } = await supabaseClient.from("profiles").select("email").eq("id", userId).maybeSingle();
+        const oldEmail = oldProfile?.email || null;
+
+        const { error: uErr } = await supabaseClient.auth.admin.updateUserById(userId, {
+          email: normalized,
+          email_confirm: true,
+        });
+        if (uErr) throw uErr;
+
+        await supabaseClient.from("profiles").update({
+          email: normalized,
+          email_confirmed: true,
+          email_confirmed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }).eq("id", userId);
+
+        await supabaseClient.from("user_audit_logs").insert({
+          user_id: userId,
+          created_by: callerId,
+          action: "email_changed",
+          description: `E-mail alterado pelo administrador de "${oldEmail || "—"}" para "${normalized}".`,
+        });
+
+        return jsonResp({ success: true, email: normalized });
+      }
+
       if (action === "delete-duplicate-emails") {
         // Localiza e remove e-mails duplicados em profiles + participants.
         // Mantém o "melhor" registro de cada e-mail (preferência: tem conta auth > é profile > mais antigo).
