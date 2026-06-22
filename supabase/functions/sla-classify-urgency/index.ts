@@ -4,6 +4,7 @@
 // usando Lovable AI Gateway (modelo google/gemini-3-flash-preview).
 
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { requireAuth } from "../_shared/auth-guard.ts";
 
 const VALID_KEYS = ["baixa", "media", "alta", "critica"] as const;
 const KEY_TO_LABEL: Record<string, string> = {
