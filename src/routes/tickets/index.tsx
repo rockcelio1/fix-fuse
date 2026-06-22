@@ -645,6 +645,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                           Categoria <ArrowUpDown className="h-3 w-3" />
                         </div>
                       </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("subcategory_id")}>
+                        <div className="flex items-center gap-2">
+                          Subcategoria <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                      </TableHead>
                       <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
                         <div className="flex items-center gap-2">
                           Prioridade <ArrowUpDown className="h-3 w-3" />
@@ -684,6 +689,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                           </TableCell>
                           <TableCell>
                             {ticket.ticket_categories?.name || "Não definida"}
+                          </TableCell>
+                          <TableCell>
+                            {ticket.ticket_subcategories?.name || "Não definida"}
                           </TableCell>
                           <TableCell>
                             <span className={`px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
