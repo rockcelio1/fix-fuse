@@ -64,7 +64,7 @@ const EMPTY_EDITOR: EditorState = {
 };
 
 export default function SubcategoriasAdminPage() {
-  const { role, isLoading: userLoading } = useCurrentUser();
+  const { role, loading: userLoading } = useCurrentUser();
   const qc = useQueryClient();
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [editorOpen, setEditorOpen] = useState(false);
