@@ -192,12 +192,25 @@ export function PrefilledProfileCard() {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Nome completo</Label>
+                <Label htmlFor="pref-full-name">Nome completo</Label>
                 <Input
+                  id="pref-full-name"
                   value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  onChange={(e) => {
+                    const full_name = e.target.value;
+                    setForm({ ...form, full_name });
+                    setErrors((prev) => ({ ...prev, full_name: undefined }));
+                  }}
                   placeholder="Ex: Maria Silva"
+                  aria-invalid={!!errors.full_name || undefined}
+                  aria-describedby={errors.full_name ? "pref-full-name-error" : undefined}
+                  className={errors.full_name ? "border-destructive ring-2 ring-destructive/40" : ""}
                 />
+                {errors.full_name && (
+                  <p id="pref-full-name-error" role="alert" className="text-xs text-destructive">
+                    {errors.full_name}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Cargo exercido</Label>
@@ -211,31 +224,50 @@ export function PrefilledProfileCard() {
                 <Label>Telefone</Label>
                 <PhoneField
                   value={{ ddd: form.ddd, local: form.phone }}
-                  onChange={(v) => setForm({ ...form, ddd: v.ddd, phone: v.local })}
+                  onChange={(v) => {
+                    setForm({ ...form, ddd: v.ddd, phone: v.local });
+                    setErrors((prev) => ({ ...prev, ddd: undefined, phone: undefined }));
+                  }}
                   invalid={
-                    form.phone.length > 0 &&
-                    !isPhoneComplete({ ddd: form.ddd, local: form.phone })
+                    !!errors.ddd ||
+                    !!errors.phone ||
+                    (form.phone.length > 0 &&
+                      !isPhoneComplete({ ddd: form.ddd, local: form.phone }))
                   }
                 />
-                {form.phone.length > 0 &&
+                {(errors.ddd || errors.phone) ? (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.ddd || errors.phone}
+                  </p>
+                ) : (
+                  form.phone.length > 0 &&
                   !isPhoneComplete({ ddd: form.ddd, local: form.phone }) && (
                     <p className="text-xs text-destructive">
                       Selecione um DDD válido e informe os 9 dígitos do número.
                     </p>
-                  )}
+                  )
+                )}
               </div>
               <div className="space-y-1.5">
-                <Label>Patrimônio (6 dígitos)</Label>
+                <Label htmlFor="pref-patrimony">Patrimônio (6 dígitos)</Label>
                 <Input
+                  id="pref-patrimony"
                   inputMode="numeric"
                   maxLength={6}
                   value={form.patrimony}
-                  onChange={(e) =>
-                    setForm({ ...form, patrimony: e.target.value.replace(/\D/g, "").slice(0, 6) })
-                  }
+                  onChange={(e) => {
+                    setForm({ ...form, patrimony: e.target.value.replace(/\D/g, "").slice(0, 6) });
+                    setErrors((prev) => ({ ...prev, patrimony: undefined }));
+                  }}
                   placeholder="Ex: 001234"
-                  className="font-mono tracking-widest"
+                  aria-invalid={!!errors.patrimony || undefined}
+                  className={`font-mono tracking-widest ${errors.patrimony ? "border-destructive ring-2 ring-destructive/40" : ""}`}
                 />
+                {errors.patrimony && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.patrimony}
+                  </p>
+                )}
               </div>
             </div>
 
