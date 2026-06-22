@@ -63,36 +63,13 @@ import {
   usePrefersReducedMotion,
   type FieldFeedbackState,
 } from "@/components/ui/field-feedback";
+import { TitleTemplateCombobox } from "@/components/tickets/TitleTemplateCombobox";
+import { TemplatePreviewDialog } from "@/components/tickets/TemplatePreviewDialog";
+import type { TicketTemplate } from "@/lib/ticket-templates";
+import { TRAINING_REQUEST_DESCRIPTION } from "@/lib/ticket-templates";
 
-const TRAINING_REQUEST_TEMPLATE = `Solicito a abertura de chamado para realização de treinamento introdutório de TI para orientar o usuário sobre o uso correto, seguro e responsável dos recursos tecnológicos da FACOM e FACOM Vale.
-
-O treinamento deverá abordar os seguintes pontos:
-
-Acesso à rede corporativa da FACOM e FACOM Vale, explicando a forma correta de login, autenticação e utilização dos recursos disponíveis. Orientar também sobre o acesso aos servidores de arquivos, compartilhamentos de rede, pastas departamentais e permissões de acesso, demonstrando onde os documentos devem ser salvos e quais locais não devem ser utilizados para armazenamento de dados corporativos.
-
-Deverá ser explicado o procedimento correto para salvar arquivos no servidor, evitando o uso da área de trabalho, pasta downloads ou armazenamento local do computador para documentos importantes da empresa. O usuário deve ser orientado que os arquivos corporativos devem permanecer nos locais definidos pela TI, garantindo segurança, backup e disponibilidade das informações.
-
-Incluir orientações sobre impressão, seleção correta de impressoras, uso consciente de papel e toner, impressão colorida quando autorizada, tratamento de filas travadas e como solicitar suporte em caso de erro.
-
-Também deverá ser abordado o acesso à internet, incluindo boas práticas de navegação, sites permitidos e não permitidos, riscos de acessar páginas desconhecidas, downloads não autorizados, uso de e-mail, links suspeitos, anexos, golpes, vírus e demais ameaças digitais.
-
-O treinamento deve incluir o uso do sistema de chamados, explicando como abrir uma solicitação corretamente, informar o problema com clareza, anexar prints quando necessário, acompanhar o andamento do chamado e aguardar o atendimento da equipe de TI.
-
-Deverão ser reforçadas as políticas de segurança, incluindo:
-
-- Não compartilhar senha com outros usuários;
-- Não utilizar login de terceiros;
-- Bloquear o computador ao se ausentar;
-- Não instalar programas sem autorização da TI;
-- Não conectar pendrives ou dispositivos externos sem orientação;
-- Não acessar pastas, arquivos ou sistemas sem autorização;
-- Não excluir, mover ou alterar arquivos de pastas compartilhadas sem certeza da finalidade;
-- Comunicar imediatamente a TI em caso de exclusão acidental de arquivo ou pasta;
-- Informar imediatamente qualquer comportamento estranho no computador, suspeita de vírus, e-mail suspeito ou falha de acesso.
-
-Também deverá ser orientado o que o usuário pode e não pode acessar dentro da rede da FACOM, respeitando os limites de permissão, confidencialidade das informações, setores da empresa e regras internas de segurança da informação.
-
-O objetivo do treinamento é garantir que o usuário compreenda como utilizar os recursos de TI da empresa de forma correta, segura e padronizada, reduzindo riscos de perda de dados, falhas operacionais, acessos indevidos e problemas de segurança na rede corporativa.`;
+// Mantido por compatibilidade caso outro código importe este símbolo.
+const TRAINING_REQUEST_TEMPLATE = TRAINING_REQUEST_DESCRIPTION;
 
 
 const tenWordsValidator = (val: string) => {
@@ -261,6 +238,7 @@ export default function NewTicketPage() {
   const [aiManualSubcategory, setAiManualSubcategory] = useState(false);
   const [aiAppliedCategoryId, setAiAppliedCategoryId] = useState<string | null>(null);
   const [aiAppliedSubcategoryId, setAiAppliedSubcategoryId] = useState<string | null>(null);
+  const [templatePreview, setTemplatePreview] = useState<TicketTemplate | null>(null);
 
   const { data: dbDrafts, refetch: refetchDrafts } = useQuery({
     queryKey: ["db_drafts", user?.id],
@@ -1474,6 +1452,24 @@ export default function NewTicketPage() {
         </DialogContent>
       </Dialog>
 
+      <TemplatePreviewDialog
+        open={!!templatePreview}
+        template={templatePreview}
+        onCancel={() => setTemplatePreview(null)}
+        onConfirm={() => {
+          const tpl = templatePreview;
+          if (!tpl) return;
+          form.setValue("title", tpl.title, { shouldDirty: true, shouldValidate: true });
+          form.setValue("category_id", tpl.categoryId, { shouldDirty: true, shouldValidate: true });
+          form.setValue("subcategory_id", tpl.subcategoryId, { shouldDirty: true, shouldValidate: true });
+          form.setValue("problem_description", tpl.description, { shouldDirty: true, shouldValidate: true });
+          setTemplatePreview(null);
+          toast.success("Modelo aplicado", {
+            description: `${tpl.categoryName} • ${tpl.subcategoryName}`,
+          });
+        }}
+      />
+
       <Dialog
         open={confirmOpen}
         onOpenChange={(o) => {
@@ -2047,40 +2043,9 @@ export default function NewTicketPage() {
                 {/* DETALHES */}
                 <Card className="glass-card border-none shadow-xl">
                   <CardHeader>
-                    <div className="flex items-start justify-between gap-3 flex-wrap">
-                      <CardTitle className="text-xl font-bold flex items-center gap-3">
-                        <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
-                      </CardTitle>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          form.setValue(
-                            "title",
-                            "Solicitação de Treinamento Introdutório – Acesso e Uso dos Recursos de TI FACOM",
-                            { shouldDirty: true, shouldValidate: true }
-                          );
-                          form.setValue("category_id", "b326fbc2-efde-456e-b314-b05a20fdb4cd", {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                          form.setValue("subcategory_id", "8ff043cc-1f88-4807-88af-aeda0429585f", {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                          form.setValue("problem_description", TRAINING_REQUEST_TEMPLATE, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                          toast.success("Modelo aplicado", {
-                            description: "Template de Treinamento Introdutório carregado.",
-                          });
-                        }}
-                      >
-                        Usar modelo: Treinamento Introdutório
-                      </Button>
-                    </div>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3">
+                      <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <FormField
@@ -2093,31 +2058,24 @@ export default function NewTicketPage() {
                             <DraftStatusBadge status={titleDraftStatus} />
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              {...field}
+                            <TitleTemplateCombobox
                               id="field-title"
-                              placeholder="Ex: Sem acesso ao sistema"
-                              list={recentTitles.length ? titleSuggestionsId : undefined}
-                              className={cn(fieldState.invalid && errorRing)}
+                              value={field.value || ""}
+                              onChange={(v) => field.onChange(v)}
+                              invalid={fieldState.invalid}
+                              placeholder="Ex: Sem acesso ao sistema (clique na seta para ver modelos)"
+                              onSelectTemplate={(tpl) => setTemplatePreview(tpl)}
                             />
                           </FormControl>
-                          {recentTitles.length > 0 && (
-                            <datalist id={titleSuggestionsId}>
-                              {recentTitles.map((t) => (
-                                <option key={t} value={t} />
-                              ))}
-                            </datalist>
-                          )}
-                          {recentTitles.length > 0 && (
-                            <FormDescription className="text-[10px] uppercase opacity-60">
-                              Sugestões dos seus {recentTitles.length} últimos títulos disponíveis.
-                            </FormDescription>
-                          )}
+                          <FormDescription className="text-[10px] uppercase opacity-60">
+                            Digite livremente para criar um novo título, ou use a seta para escolher um modelo.
+                          </FormDescription>
                           <FormMessage />
                           <ErrorArrow show={fieldState.invalid} />
                         </FormItem>
                       )}
                     />
+
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FormField
