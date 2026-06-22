@@ -187,11 +187,11 @@ export function PrefilledProfileCard() {
                   value={{ ddd: form.ddd, local: form.phone }}
                   onChange={(v) => setForm({ ...form, ddd: v.ddd, phone: v.local })}
                   invalid={
-                    (form.phone.length > 0 || !!form.ddd) &&
+                    form.phone.length > 0 &&
                     !isPhoneComplete({ ddd: form.ddd, local: form.phone })
                   }
                 />
-                {(form.phone.length > 0 || !!form.ddd) &&
+                {form.phone.length > 0 &&
                   !isPhoneComplete({ ddd: form.ddd, local: form.phone }) && (
                     <p className="text-xs text-destructive">
                       Selecione um DDD válido e informe os 9 dígitos do número.
