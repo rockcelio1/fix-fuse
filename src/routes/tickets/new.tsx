@@ -2042,8 +2042,7 @@ export default function NewTicketPage() {
                             shouldDirty: true,
                             shouldValidate: true,
                           });
-                          toast({
-                            title: "Modelo aplicado",
+                          toast.success("Modelo aplicado", {
                             description: "Template de Treinamento Introdutório carregado.",
                           });
                         }}
