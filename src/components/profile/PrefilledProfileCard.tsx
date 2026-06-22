@@ -12,10 +12,53 @@ import { toast } from "sonner";
 import { PhoneField, parseStoredPhone, isPhoneComplete } from "@/components/forms/PhoneField";
 import { isValidDDD } from "@/lib/br-ddd";
 
+type FieldErrors = {
+  full_name?: string;
+  ddd?: string;
+  phone?: string;
+  patrimony?: string;
+};
+
+/** Normaliza telefone para storage no padrão canônico (DD) xxxxx-xxxx, ou null se vazio. */
+export function normalizeRequesterPhone(ddd: string, phone: string): string | null {
+  const d = (ddd || "").replace(/\D/g, "");
+  const p = (phone || "").replace(/\D/g, "");
+  if (!p) return null;
+  return `(${d}) ${p.slice(0, 5)}-${p.slice(5, 9)}`;
+}
+
+/** Valida campos do solicitante. Retorna objeto de erros por campo (vazio = válido). */
+export function validateRequesterFields(form: {
+  full_name: string;
+  ddd: string;
+  phone: string;
+  patrimony: string;
+}): FieldErrors {
+  const errs: FieldErrors = {};
+  if (form.full_name.trim()) {
+    const words = form.full_name.trim().split(/\s+/).filter((w) => w.length >= 2);
+    if (words.length < 2) errs.full_name = "Informe pelo menos nome e sobrenome.";
+  }
+  const phoneDigits = (form.phone || "").replace(/\D/g, "");
+  if (phoneDigits.length > 0) {
+    if (!isValidDDD(form.ddd)) errs.ddd = "Selecione um DDD válido do Brasil.";
+    if (phoneDigits.length !== 9) {
+      errs.phone = "Telefone deve ter exatamente 9 dígitos após o DDD.";
+    } else if (phoneDigits[0] !== "9") {
+      errs.phone = "Número de celular deve começar com 9.";
+    }
+  }
+  if (form.patrimony && !/^\d{6}$/.test(form.patrimony)) {
+    errs.patrimony = "Patrimônio precisa ter exatamente 6 algarismos.";
+  }
+  return errs;
+}
+
 export function PrefilledProfileCard() {
   const { user } = useCurrentUser();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [form, setForm] = useState({
     full_name: "",
     job_title: "",
@@ -50,73 +93,55 @@ export function PrefilledProfileCard() {
     })();
   }, [user?.id]);
 
-  const validate = () => {
-    if (form.full_name.trim()) {
-      const words = form.full_name.trim().split(/\s+/).filter((w) => w.length >= 2);
-      if (words.length < 2) {
-        toast.error("Erro na validação", {
-          description: "Informe pelo menos nome e sobrenome."
-        });
-        return false;
-      }
-    }
-    if (form.phone) {
-      if (!isValidDDD(form.ddd)) {
-        toast.error("Erro na validação", { description: "Selecione um DDD válido do Brasil." });
-        return false;
-      }
-      if (form.phone.length !== 9) {
-        toast.error("Erro na validação", {
-          description: "Telefone deve ter exatamente 9 dígitos após o DDD.",
-        });
-        return false;
-      }
-    }
-    if (form.patrimony && !/^\d{6}$/.test(form.patrimony)) {
-      toast.error("Erro na validação", {
-        description: "Patrimônio precisa ter exatamente 6 algarismos."
-      });
-      return false;
-    }
-    return true;
-  };
-
   const handleSave = async () => {
-    if (!user?.id || !validate()) return;
+    if (!user?.id) return;
+    const errs = validateRequesterFields(form);
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      // Auditoria: registra a tentativa bloqueada por validação
+      try {
+        await supabase.rpc("log_profile_error", {
+          p_user_id: user.id,
+          p_error: `validation_blocked: ${Object.entries(errs).map(([k, v]) => `${k}=${v}`).join(" | ")}`,
+          p_payload: { form, errors: errs } as any,
+        });
+      } catch {}
+      toast.error("Corrija os campos destacados antes de salvar.");
+      return;
+    }
+
     setSaving(true);
     const payload: any = {
       full_name: form.full_name || null,
       job_title: form.job_title || null,
-      phone: form.phone ? `(${form.ddd}) ${form.phone.slice(0, 5)}-${form.phone.slice(5)}` : null,
+      phone: normalizeRequesterPhone(form.ddd, form.phone),
       patrimony: form.patrimony || null,
       location_unit: form.location_unit || null,
     };
-    
+
     try {
       const { error } = await supabase.from("profiles").update(payload).eq("id", user.id);
-      
+
       if (error) {
-        // Log de erro no banco para auditoria
-        await supabase.rpc('log_profile_error', {
+        await supabase.rpc("log_profile_error", {
           p_user_id: user.id,
           p_error: error.message,
-          p_payload: payload
+          p_payload: payload,
         });
-        
-        handleError(error, { 
+        handleError(error, {
           context: "profile.update_prefilled",
-          fallbackMessage: "Erro, dados não foram salvos." 
+          fallbackMessage: "Erro, dados não foram salvos.",
         });
         return;
       }
-      
+
       toast.success("Dados salvos com sucesso!", {
-        description: "Suas informações foram atualizadas e serão usadas nos novos chamados."
+        description: "Suas informações foram atualizadas e serão usadas nos novos chamados.",
       });
     } catch (err) {
-      handleError(err, { 
+      handleError(err, {
         context: "profile.update_prefilled_exception",
-        fallbackMessage: "Erro inesperado ao salvar os dados." 
+        fallbackMessage: "Erro inesperado ao salvar os dados.",
       });
     } finally {
       setSaving(false);
@@ -143,6 +168,7 @@ export function PrefilledProfileCard() {
       return;
     }
     setForm({ ...form, job_title: "", ddd: "27", phone: "", patrimony: "", location_unit: "" });
+    setErrors({});
     toast.success("Dados pré-preenchidos removidos.");
   };
 
