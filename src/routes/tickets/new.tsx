@@ -415,10 +415,13 @@ export default function NewTicketPage() {
   useEffect(() => {
     if (!user?.id) return;
 
-    // Função para atualizar os dados do formulário com as informações do perfil
-    const updateFormWithProfile = (profileData: any) => {
+    // Função para atualizar os dados do formulário com as informações do perfil.
+    // `merge=true` é usado somente no carregamento inicial: preenche apenas campos vazios.
+    // Em atualizações em tempo real, NÃO sobrescrevemos o que o usuário já digitou/salvou.
+    const updateFormWithProfile = (profileData: any, merge = true) => {
       if (!profileData) return;
       setRecentTitles(Array.isArray(profileData.last_ticket_titles) ? profileData.last_ticket_titles : []);
+      if (!merge) return;
       const cur = form.getValues();
       form.reset({
         ...cur,
@@ -429,6 +432,7 @@ export default function NewTicketPage() {
         location_unit: (cur.location_unit || (profileData.location_unit as any) || undefined) as any,
       });
     };
+
 
     // Busca inicial
     (async () => {
