@@ -5151,6 +5151,56 @@ export type Database = {
         Returns: boolean
       }
       unsubscribe_email_by_token: { Args: { p_token: string }; Returns: Json }
+      update_own_requester_profile: {
+        Args: {
+          p_full_name: string
+          p_job_title: string
+          p_location_unit: string
+          p_patrimony: string
+          p_phone: string
+        }
+        Returns: {
+          avatar_url: string | null
+          can_edit_credentials: boolean | null
+          created_at: string
+          department_id: string | null
+          email: string
+          email_confirmed: boolean | null
+          email_confirmed_at: string | null
+          force_password_change: boolean | null
+          full_name: string
+          id: string
+          is_active: boolean
+          is_technical: boolean | null
+          job_title: string | null
+          last_login_at: string | null
+          last_notification_seen_at: string | null
+          last_notification_sound_at: string | null
+          last_recovery_request_at: string | null
+          last_ticket_titles: string[]
+          last_welcome_viewed_at: string | null
+          location_unit: string | null
+          microsoft_user_id: string | null
+          notification_sound_enabled: boolean
+          patrimony: string | null
+          phone: string | null
+          provider: string | null
+          recovery_month_index: number | null
+          recovery_requests_this_month: number | null
+          role: string | null
+          show_help_tooltips: boolean | null
+          status: string | null
+          tenant_id: string | null
+          updated_at: string
+          user_notification_prefs: Json | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       user_coordinates_group: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
