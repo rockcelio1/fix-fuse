@@ -27,6 +27,7 @@ import {
   Database,
   FileBarChart2,
   FileCode2,
+  FolderTree,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import facomLogo from "@/assets/logo-facom-transparent.png";
