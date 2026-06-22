@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   // 🔒 Apenas administradores podem gerar/melhorar templates via IA.
-  const guard = await requireAuth(req, { requireAdmin: true });
+  const guard = await ensureAdmin(req);
   if (!guard.ok) {
     return new Response(JSON.stringify({ error: guard.error }), {
       status: guard.status,
