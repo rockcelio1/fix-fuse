@@ -1536,6 +1536,7 @@ export function UserManagement() {
                     if (!selectedUser) return;
                     setEditForm({
                       full_name: selectedUser.full_name || "",
+                      email: selectedUser.email || "",
                       phone: selectedUser.phone || "",
                       job_title: selectedUser.job_title || "",
                       status: selectedUser.status || "active",
