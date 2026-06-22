@@ -489,6 +489,7 @@ serve(async (req) => {
       "bulk-update-menu-permissions",
       "bulk-reset-password",
       "reset-user-password",
+      "change-user-email",
       "bulk-confirm-email",
       "confirm-user-email",
       "export-participants",
