@@ -103,7 +103,7 @@ export function UserManagement() {
   const [editForm, setEditForm] = useState({ full_name: "", email: "", phone: "", job_title: "", status: "active", role: "solicitante" });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
-  const [newPasswordManual, setNewPasswordManual] = useState("@@@123Ab");
+  const [newPasswordManual, setNewPasswordManual] = useState(generateTempPassword());
   const [forceChangeManual, setForceChangeManual] = useState(true);
   const [isAuditOpen, setIsAuditOpen] = useState(false);
   const [auditFilterPasswordOnly, setAuditFilterPasswordOnly] = useState(false);
@@ -115,7 +115,7 @@ export function UserManagement() {
   const [isBulkRoleDialogOpen, setIsBulkRoleDialogOpen] = useState(false);
   const [bulkSelectedRole, setBulkSelectedRole] = useState<string>("");
   const [isBulkResetPasswordOpen, setIsBulkResetPasswordOpen] = useState(false);
-  const [bulkResetPassword, setBulkResetPassword] = useState("@@@123Ab");
+  const [bulkResetPassword, setBulkResetPassword] = useState(generateTempPassword());
   const [bulkResetForceChange, setBulkResetForceChange] = useState(true);
   const [isBulkConfirmEmailOpen, setIsBulkConfirmEmailOpen] = useState(false);
   const [isBulkBlockOpen, setIsBulkBlockOpen] = useState(false);
@@ -170,7 +170,7 @@ export function UserManagement() {
   const [newUser, setNewUser] = useState({
     full_name: "",
     email: "",
-    password: "@@@123Ab",
+    password: generateTempPassword(),
     role: "solicitante"
   });
 
@@ -235,7 +235,7 @@ export function UserManagement() {
 
       toast.success("Usuário criado com sucesso!");
       setIsCreateDialogOpen(false);
-      setNewUser({ full_name: "", email: "", password: "@@@123Ab", role: "solicitante" });
+      setNewUser({ full_name: "", email: "", password: generateTempPassword(), role: "solicitante" });
       refetch();
     } catch (error: any) {
       toast.error(error.message);
@@ -580,7 +580,7 @@ export function UserManagement() {
   };
 
   const handleResetSinglePassword = async (userId: string) => {
-    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", "@@@123Ab");
+    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", generateTempPassword());
     if (!newPwd) return;
     if (newPwd.length < 6) {
       toast.error("A senha deve ter ao menos 6 caracteres.");
@@ -1233,7 +1233,7 @@ export function UserManagement() {
                           )}
                           <DropdownMenuItem onClick={() => {
                             setSelectedUser(user);
-                            setNewPasswordManual("@@@123Ab");
+                            setNewPasswordManual(generateTempPassword());
                             setForceChangeManual(true);
                             setIsResettingPassword(true);
                             setIsDetailsOpen(true);
