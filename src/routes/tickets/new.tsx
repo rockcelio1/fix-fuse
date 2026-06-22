@@ -457,8 +457,11 @@ export default function NewTicketPage() {
         },
         (payload) => {
           console.log('Dados pré-preenchidos atualizados em tempo real:', payload.new);
-          updateFormWithProfile(payload.new);
+          // Apenas atualiza os títulos recentes; não sobrescreve campos do formulário
+          // para evitar reverter o que o usuário acabou de salvar/editar.
+          updateFormWithProfile(payload.new, false);
         }
+
       )
       .subscribe();
 
