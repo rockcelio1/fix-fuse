@@ -339,7 +339,6 @@ export default function NewTicketPage() {
     
     setSavingProfile(true);
     const payload = {
-      id: user.id,
       full_name: v.full_name,
       job_title: v.job_title,
       phone: v.phone ? normalizePhoneDigits(v.ddd || "27", v.phone) : null,
@@ -351,41 +350,61 @@ export default function NewTicketPage() {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .upsert(payload as any, { onConflict: "id" })
+        .update(payload as any)
         .eq("id", user.id)
-        .select("id, full_name, job_title, phone, patrimony, location_unit")
-        .maybeSingle();
+        .select("id");
 
-      if (error || !data) {
-        if (error) {
-          await supabase.rpc('log_profile_error', {
-            p_user_id: user.id,
-            p_error: error.message,
-            p_payload: payload
-          });
-        }
-
-        handleError(error ?? new Error("Nenhuma linha foi atualizada no perfil."), {
+      if (error) {
+        await supabase.rpc('log_profile_error', {
+          p_user_id: user.id,
+          p_error: error.message,
+          p_payload: payload,
+        });
+        handleError(error, {
           context: "tickets.new.save_profile",
-          fallbackMessage: "Erro, dados não foram salvos."
+          fallbackMessage: "Erro, dados não foram salvos.",
         });
         return;
       }
 
+      // Se nenhuma linha foi atualizada, o perfil ainda não existe — cria agora.
+      if (!data || data.length === 0) {
+        const { error: insertError } = await supabase
+          .from("profiles")
+          .insert({
+            id: user.id,
+            email: user.email ?? "",
+            ...payload,
+          } as any);
+
+        if (insertError) {
+          await supabase.rpc('log_profile_error', {
+            p_user_id: user.id,
+            p_error: insertError.message,
+            p_payload: payload,
+          });
+          handleError(insertError, {
+            context: "tickets.new.create_profile",
+            fallbackMessage: "Erro, dados não foram salvos.",
+          });
+          return;
+        }
+      }
+
       toast.success("Dados salvos com sucesso!", {
-        description: "Suas informações foram salvas no perfil para os próximos chamados."
+        description: "Suas informações foram salvas no perfil para os próximos chamados.",
       });
-      // Avança automaticamente para o campo Título
       focusNext("field-title", 100);
     } catch (err) {
       handleError(err, {
         context: "tickets.new.save_profile_exception",
-        fallbackMessage: "Erro, dados não foram salvos."
+        fallbackMessage: "Erro, dados não foram salvos.",
       });
     } finally {
       setSavingProfile(false);
     }
   };
+
 
 
   const form = useForm<TicketFormValues>({
