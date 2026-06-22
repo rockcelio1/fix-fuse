@@ -339,41 +339,46 @@ export default function NewTicketPage() {
     
     setSavingProfile(true);
     const payload = {
+      id: user.id,
       full_name: v.full_name,
       job_title: v.job_title,
       phone: v.phone ? normalizePhoneDigits(v.ddd || "27", v.phone) : null,
       patrimony: v.patrimony,
       location_unit: v.location_unit,
+      updated_at: new Date().toISOString(),
     };
-    
+
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
-        .update(payload as any)
-        .eq("id", user.id);
-        
-      if (error) {
-        // Log de erro no banco para auditoria
-        await supabase.rpc('log_profile_error', {
-          p_user_id: user.id,
-          p_error: error.message,
-          p_payload: payload
-        });
-        
-        handleError(error, { 
+        .upsert(payload as any, { onConflict: "id" })
+        .eq("id", user.id)
+        .select("id, full_name, job_title, phone, patrimony, location_unit")
+        .maybeSingle();
+
+      if (error || !data) {
+        if (error) {
+          await supabase.rpc('log_profile_error', {
+            p_user_id: user.id,
+            p_error: error.message,
+            p_payload: payload
+          });
+        }
+
+        handleError(error ?? new Error("Nenhuma linha foi atualizada no perfil."), {
           context: "tickets.new.save_profile",
           fallbackMessage: "Erro, dados não foram salvos."
         });
         return;
       }
-      
+
       toast.success("Dados salvos com sucesso!", {
         description: "Suas informações foram salvas no perfil para os próximos chamados."
       });
       // Avança automaticamente para o campo Título
       focusNext("field-title", 100);
     } catch (err) {
-      handleError(err, { 
+      handleError(err, {
         context: "tickets.new.save_profile_exception",
         fallbackMessage: "Erro, dados não foram salvos."
       });
@@ -381,6 +386,7 @@ export default function NewTicketPage() {
       setSavingProfile(false);
     }
   };
+
 
   const form = useForm<TicketFormValues>({
     resolver: zodResolver(ticketSchema),
