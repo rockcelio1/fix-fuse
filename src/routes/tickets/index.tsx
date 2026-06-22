@@ -26,7 +26,9 @@ import {
   Trash2,
   Edit,
   RefreshCw,
-  History
+  History,
+  Columns3,
+  List
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -71,6 +73,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
   const categoryParam = searchParams.get("category") || "";
   const subcategoryParam = searchParams.get("subcategory") || "";
+  const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
+  const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
@@ -80,8 +84,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
   const [categoryFilter, setCategoryFilter] = useState<string>(categoryParam);
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
-  const [page, setPage] = useState(0);
-  const pageSize = 20;
+  const [page, setPage] = useState(pageParam - 1);
+  const pageSize = viewMode === "kanban" ? 100 : 20;
+  const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
 
   // Carrega categorias/subcategorias para os filtros (somente ativas)
   const { data: catData } = useQuery({
@@ -181,18 +186,32 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const handleSearchChange = (val: string) => {
     setSearchTerm(val);
     setPage(0); // Reset to first page on search
-    updateFilters({ search: val });
+    updateFilters({ search: val, page: "" });
   };
 
   const handleSort = (field: string) => {
     const newDir = sortField === field && sortDirection === "asc" ? "desc" : "asc";
     setSortField(field);
     setSortDirection(newDir);
-    updateFilters({ sortField: field, sortDirection: newDir });
+    setPage(0);
+    updateFilters({ sortField: field, sortDirection: newDir, page: "" });
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const safePage = Math.max(0, nextPage);
+    setPage(safePage);
+    updateFilters({ page: safePage > 0 ? String(safePage + 1) : "" });
+  };
+
+  const ticketDetailPath = (ticketId: string) => {
+    const currentParams = new URLSearchParams(searchParams);
+    const query = currentParams.toString();
+    const returnTo = `/chamados${query ? `?${query}` : ""}`;
+    return `/chamados/${ticketId}?returnTo=${encodeURIComponent(returnTo)}`;
   };
 
   const { data: ticketsData, isLoading } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -212,7 +231,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         .select(`
           *,
           profiles!tickets_user_id_fkey (full_name),
-          ticket_categories (name)
+          ticket_categories (name),
+          ticket_subcategories (name)
         `, { count: 'exact' });
 
       if (role === 'solicitante' && user) {
@@ -234,9 +254,14 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         query = query.eq("subcategory_id", subcategoryFilter);
       }
 
-      query = query
-        .order(sortField, { ascending: sortDirection === "asc" })
-        .range(page * pageSize, (page + 1) * pageSize - 1);
+      const safeSortField = allowedSortFields.has(sortField) ? sortField : "created_at";
+      query = query.order(safeSortField, { ascending: sortDirection === "asc" });
+
+      if (viewMode === "kanban") {
+        query = query.limit(pageSize);
+      } else {
+        query = query.range(page * pageSize, (page + 1) * pageSize - 1);
+      }
 
       const { data, error, count } = await query;
 
@@ -410,6 +435,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   });
 
   const filteredTickets = tickets;
+  const kanbanStatuses = ["novo", "triagem", "atribuido", "em_atendimento", "aguardando_solicitante", "aguardando_fornecedor", "resolvido", "fechado"];
+  const kanbanTickets = kanbanStatuses.map((status) => ({
+    status,
+    tickets: filteredTickets.filter((ticket: any) => ticket.status === status),
+  }));
 
   return (
     <div className="space-y-6">
@@ -452,7 +482,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   setCategoryFilter(next);
                   setSubcategoryFilter("");
                   setPage(0);
-                  updateFilters({ category: next, subcategory: "" });
+                  updateFilters({ category: next, subcategory: "", page: "" });
                 }}
               >
                 <SelectTrigger className="w-full sm:w-48">
@@ -471,7 +501,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   const next = v === "all" ? "" : v;
                   setSubcategoryFilter(next);
                   setPage(0);
-                  updateFilters({ subcategory: next });
+                  updateFilters({ subcategory: next, page: "" });
                 }}
                 disabled={!categoryFilter}
               >
@@ -493,12 +523,40 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     setCategoryFilter("");
                     setSubcategoryFilter("");
                     setPage(0);
-                    updateFilters({ category: "", subcategory: "" });
+                    updateFilters({ category: "", subcategory: "", page: "" });
                   }}
                 >
                   Limpar
                 </Button>
               )}
+              <div className="flex rounded-md border overflow-hidden">
+                <Button
+                  type="button"
+                  variant={viewMode === "list" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-none"
+                  onClick={() => {
+                    setPage(0);
+                    updateFilters({ view: "", page: "" });
+                  }}
+                  title="Visualizar como lista"
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant={viewMode === "kanban" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-none"
+                  onClick={() => {
+                    setPage(0);
+                    updateFilters({ view: "kanban", page: "" });
+                  }}
+                  title="Visualizar como Kanban"
+                >
+                  <Columns3 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -523,6 +581,49 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 Abrir Novo Chamado
               </Button>
             </div>
+          ) : viewMode === "kanban" ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <span>Kanban com {filteredTickets.length} chamados filtrados</span>
+                {totalCount > pageSize && <span>Exibindo os {pageSize} mais recentes para manter desempenho</span>}
+              </div>
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-8">
+                {kanbanTickets.map(({ status, tickets: statusTickets }) => (
+                  <div key={status} className="rounded-md border bg-muted/20 min-h-[220px]">
+                    <div className="p-3 border-b flex items-center justify-between gap-2">
+                      <Badge className={statusMap[status]?.color}>{statusMap[status]?.label || status}</Badge>
+                      <span className="text-xs font-semibold text-muted-foreground">{statusTickets.length}</span>
+                    </div>
+                    <div className="p-2 space-y-2">
+                      {statusTickets.length === 0 ? (
+                        <p className="text-xs text-muted-foreground text-center py-8">Sem chamados</p>
+                      ) : (
+                        statusTickets.map((ticket: any) => (
+                          <button
+                            key={ticket.id}
+                            type="button"
+                            className="w-full text-left rounded-md border bg-background p-3 hover:bg-muted/60 transition-colors"
+                            onClick={() => navigate(ticketDetailPath(ticket.id))}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="font-mono text-xs font-bold">{ticket.ticket_number}</span>
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                                {priorityMap[ticket.priority]?.label || ticket.priority}
+                              </span>
+                            </div>
+                            <p className="font-medium text-sm line-clamp-2">{ticket.title}</p>
+                            <p className="text-xs text-muted-foreground mt-2">
+                              {ticket.ticket_categories?.name || "Não definida"}
+                              {ticket.ticket_subcategories?.name ? ` • ${ticket.ticket_subcategories.name}` : ""}
+                            </p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="rounded-md border">
@@ -542,6 +643,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category_id")}>
                         <div className="flex items-center gap-2">
                           Categoria <ArrowUpDown className="h-3 w-3" />
+                        </div>
+                      </TableHead>
+                      <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("subcategory_id")}>
+                        <div className="flex items-center gap-2">
+                          Subcategoria <ArrowUpDown className="h-3 w-3" />
                         </div>
                       </TableHead>
                       <TableHead className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
@@ -571,7 +677,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                         <TableRow
                           key={ticket.id}
                           className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
-                          onClick={() => navigate(`/chamados/${ticket.id}`)}
+                          onClick={() => navigate(ticketDetailPath(ticket.id))}
                         >
                           <TableCell className="font-mono text-xs font-bold">
                             {ticket.ticket_number}
@@ -583,6 +689,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                           </TableCell>
                           <TableCell>
                             {ticket.ticket_categories?.name || "Não definida"}
+                          </TableCell>
+                          <TableCell>
+                            {ticket.ticket_subcategories?.name || "Não definida"}
                           </TableCell>
                           <TableCell>
                             <span className={`px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
@@ -661,7 +770,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-48">
-                                  <DropdownMenuItem onClick={() => navigate(`/chamados/${ticket.id}`)}>
+                                  <DropdownMenuItem onClick={() => navigate(ticketDetailPath(ticket.id))}>
                                     <Eye className="mr-2 h-4 w-4" /> Visualizar
                                   </DropdownMenuItem>
                                   {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
@@ -714,7 +823,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => setPage(p => Math.max(0, p - 1))}
+                    onClick={() => handlePageChange(page - 1)}
                     disabled={page === 0}
                   >
                     Anterior
@@ -725,7 +834,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    onClick={() => setPage(p => p + 1)}
+                    onClick={() => handlePageChange(page + 1)}
                     disabled={page + 1 >= totalPages}
                   >
                     Próxima

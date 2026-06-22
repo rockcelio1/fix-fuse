@@ -34,7 +34,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFormDraft } from "@/hooks/use-persistence";
-import { handleError } from "@/lib/errors";
+import { handleError, toUserMessage } from "@/lib/errors";
 import { showSystemMessage } from "@/lib/system-messages";
 import {
   Dialog,
@@ -178,7 +178,7 @@ const ErrorArrow = ({ show }: { show: boolean }) => {
 
 export default function NewTicketPage() {
   const navigate = useNavigate();
-  const { user } = useCurrentUser();
+  const { user, refresh: refreshCurrentUser } = useCurrentUser();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(true);
   const [showAIPrompt, setShowAIPrompt] = useState(false);
@@ -329,7 +329,7 @@ export default function NewTicketPage() {
     if (!user) return;
     const v = form.getValues();
     // Valida campos do solicitante antes de salvar
-    const valid = await form.trigger(["full_name", "job_title", "phone", "patrimony", "location_unit"]);
+    const valid = await form.trigger(["full_name", "job_title", "ddd", "phone", "patrimony", "location_unit"]);
     if (!valid) {
       toast.error("Erro na validação", {
         description: "Corrija os campos do solicitante destacados antes de salvar."
@@ -339,20 +339,16 @@ export default function NewTicketPage() {
     
     setSavingProfile(true);
     const payload = {
-      full_name: v.full_name,
-      job_title: v.job_title,
-      phone: v.phone ? normalizePhoneDigits(v.ddd || "27", v.phone) : null,
-      patrimony: v.patrimony,
-      location_unit: v.location_unit,
-      updated_at: new Date().toISOString(),
+      p_full_name: v.full_name.trim(),
+      p_job_title: v.job_title.trim(),
+      p_phone: v.phone ? normalizePhoneDigits(v.ddd || "27", v.phone) : null,
+      p_patrimony: v.patrimony,
+      p_location_unit: v.location_unit,
     };
 
     try {
       const { data, error } = await supabase
-        .from("profiles")
-        .update(payload as any)
-        .eq("id", user.id)
-        .select("id");
+        .rpc("update_own_requester_profile" as any, payload as any);
 
       if (error) {
         await supabase.rpc('log_profile_error', {
@@ -362,34 +358,24 @@ export default function NewTicketPage() {
         });
         handleError(error, {
           context: "tickets.new.save_profile",
-          fallbackMessage: "Erro, dados não foram salvos.",
+          fallbackMessage: `Erro, dados não foram salvos. ${toUserMessage(error)}`,
         });
         return;
       }
 
-      // Se nenhuma linha foi atualizada, o perfil ainda não existe — cria agora.
-      if (!data || data.length === 0) {
-        const { error: insertError } = await supabase
-          .from("profiles")
-          .insert({
-            id: user.id,
-            email: user.email ?? "",
-            ...payload,
-          } as any);
-
-        if (insertError) {
-          await supabase.rpc('log_profile_error', {
-            p_user_id: user.id,
-            p_error: insertError.message,
-            p_payload: payload,
-          });
-          handleError(insertError, {
-            context: "tickets.new.create_profile",
-            fallbackMessage: "Erro, dados não foram salvos.",
-          });
-          return;
-        }
+      const profile = Array.isArray(data) ? data[0] : data;
+      if (profile) {
+        const storedPhone = String((profile as any).phone || "");
+        form.reset({
+          ...form.getValues(),
+          full_name: (profile as any).full_name || v.full_name,
+          job_title: (profile as any).job_title || v.job_title,
+          phone: storedPhone ? formatLocalPhone(storedPhone) : v.phone,
+          patrimony: (profile as any).patrimony || v.patrimony,
+          location_unit: ((profile as any).location_unit || v.location_unit) as any,
+        });
       }
+      await refreshCurrentUser();
 
       toast.success("Dados salvos com sucesso!", {
         description: "Suas informações foram salvas no perfil para os próximos chamados.",
@@ -398,7 +384,7 @@ export default function NewTicketPage() {
     } catch (err) {
       handleError(err, {
         context: "tickets.new.save_profile_exception",
-        fallbackMessage: "Erro, dados não foram salvos.",
+        fallbackMessage: `Erro, dados não foram salvos. ${toUserMessage(err)}`,
       });
     } finally {
       setSavingProfile(false);
