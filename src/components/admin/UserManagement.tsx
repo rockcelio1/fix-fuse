@@ -1596,13 +1596,15 @@ export function UserManagement() {
                           });
                         let { data: eData, error: eErr } = await invokeChangeEmail();
                         // Auto-retry quando a edge function ainda está com a versão antiga em cache ("Ação inválida").
-                        if (!eErr && eData && eData.success === false && /ação inválida/i.test(String(eData.error || ""))) {
+                        const isInvalidAction = () =>
+                          /ação inválida/i.test(String(eData?.error || eErr?.message || ""));
+                        if (isInvalidAction()) {
                           toast.message("Atualizando o servidor… tentando novamente automaticamente.");
                           await new Promise((r) => setTimeout(r, 1500));
                           ({ data: eData, error: eErr } = await invokeChangeEmail());
-                          if (!eErr && eData && eData.success === false && /ação inválida/i.test(String(eData.error || ""))) {
+                          if (isInvalidAction()) {
                             throw new Error(
-                              'O servidor ainda está atualizando esta funcionalidade. Recarregue a página (Ctrl+F5) e tente novamente em alguns segundos.'
+                              "A alteração de e-mail já foi liberada, mas seu navegador ainda está usando uma versão antiga. Recarregue a página e tente novamente."
                             );
                           }
                         }
@@ -1648,7 +1650,12 @@ export function UserManagement() {
                       setIsDetailsOpen(false);
                       refetch();
                     } catch (err: any) {
-                      toast.error("Erro ao salvar: " + (err.message || "falha desconhecida"));
+                      const message = String(err?.message || "falha desconhecida");
+                      toast.error(
+                        /ação inválida/i.test(message)
+                          ? "Não foi possível confirmar a alteração de e-mail porque o servidor ainda está atualizando. Recarregue a página e tente novamente."
+                          : "Erro ao salvar: " + message
+                      );
                     } finally {
                       setIsSavingEdit(false);
                     }
