@@ -211,7 +211,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   };
 
   const { data: ticketsData, isLoading } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -435,6 +435,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   });
 
   const filteredTickets = tickets;
+  const kanbanStatuses = ["novo", "triagem", "atribuido", "em_atendimento", "aguardando_solicitante", "aguardando_fornecedor", "resolvido", "fechado"];
+  const kanbanTickets = kanbanStatuses.map((status) => ({
+    status,
+    tickets: filteredTickets.filter((ticket: any) => ticket.status === status),
+  }));
 
   return (
     <div className="space-y-6">
@@ -477,7 +482,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   setCategoryFilter(next);
                   setSubcategoryFilter("");
                   setPage(0);
-                  updateFilters({ category: next, subcategory: "" });
+                  updateFilters({ category: next, subcategory: "", page: "" });
                 }}
               >
                 <SelectTrigger className="w-full sm:w-48">
@@ -496,7 +501,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   const next = v === "all" ? "" : v;
                   setSubcategoryFilter(next);
                   setPage(0);
-                  updateFilters({ subcategory: next });
+                  updateFilters({ subcategory: next, page: "" });
                 }}
                 disabled={!categoryFilter}
               >
@@ -518,12 +523,34 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     setCategoryFilter("");
                     setSubcategoryFilter("");
                     setPage(0);
-                    updateFilters({ category: "", subcategory: "" });
+                    updateFilters({ category: "", subcategory: "", page: "" });
                   }}
                 >
                   Limpar
                 </Button>
               )}
+              <div className="flex rounded-md border overflow-hidden">
+                <Button
+                  type="button"
+                  variant={viewMode === "list" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-none"
+                  onClick={() => updateFilters({ view: "", page: "" })}
+                  title="Visualizar como lista"
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant={viewMode === "kanban" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-none"
+                  onClick={() => updateFilters({ view: "kanban", page: "" })}
+                  title="Visualizar como Kanban"
+                >
+                  <Columns3 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           </div>
         </CardHeader>
