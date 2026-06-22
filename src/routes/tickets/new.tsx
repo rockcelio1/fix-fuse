@@ -64,6 +64,37 @@ import {
   type FieldFeedbackState,
 } from "@/components/ui/field-feedback";
 
+const TRAINING_REQUEST_TEMPLATE = `Solicito a abertura de chamado para realização de treinamento introdutório de TI para orientar o usuário sobre o uso correto, seguro e responsável dos recursos tecnológicos da FACOM e FACOM Vale.
+
+O treinamento deverá abordar os seguintes pontos:
+
+Acesso à rede corporativa da FACOM e FACOM Vale, explicando a forma correta de login, autenticação e utilização dos recursos disponíveis. Orientar também sobre o acesso aos servidores de arquivos, compartilhamentos de rede, pastas departamentais e permissões de acesso, demonstrando onde os documentos devem ser salvos e quais locais não devem ser utilizados para armazenamento de dados corporativos.
+
+Deverá ser explicado o procedimento correto para salvar arquivos no servidor, evitando o uso da área de trabalho, pasta downloads ou armazenamento local do computador para documentos importantes da empresa. O usuário deve ser orientado que os arquivos corporativos devem permanecer nos locais definidos pela TI, garantindo segurança, backup e disponibilidade das informações.
+
+Incluir orientações sobre impressão, seleção correta de impressoras, uso consciente de papel e toner, impressão colorida quando autorizada, tratamento de filas travadas e como solicitar suporte em caso de erro.
+
+Também deverá ser abordado o acesso à internet, incluindo boas práticas de navegação, sites permitidos e não permitidos, riscos de acessar páginas desconhecidas, downloads não autorizados, uso de e-mail, links suspeitos, anexos, golpes, vírus e demais ameaças digitais.
+
+O treinamento deve incluir o uso do sistema de chamados, explicando como abrir uma solicitação corretamente, informar o problema com clareza, anexar prints quando necessário, acompanhar o andamento do chamado e aguardar o atendimento da equipe de TI.
+
+Deverão ser reforçadas as políticas de segurança, incluindo:
+
+- Não compartilhar senha com outros usuários;
+- Não utilizar login de terceiros;
+- Bloquear o computador ao se ausentar;
+- Não instalar programas sem autorização da TI;
+- Não conectar pendrives ou dispositivos externos sem orientação;
+- Não acessar pastas, arquivos ou sistemas sem autorização;
+- Não excluir, mover ou alterar arquivos de pastas compartilhadas sem certeza da finalidade;
+- Comunicar imediatamente a TI em caso de exclusão acidental de arquivo ou pasta;
+- Informar imediatamente qualquer comportamento estranho no computador, suspeita de vírus, e-mail suspeito ou falha de acesso.
+
+Também deverá ser orientado o que o usuário pode e não pode acessar dentro da rede da FACOM, respeitando os limites de permissão, confidencialidade das informações, setores da empresa e regras internas de segurança da informação.
+
+O objetivo do treinamento é garantir que o usuário compreenda como utilizar os recursos de TI da empresa de forma correta, segura e padronizada, reduzindo riscos de perda de dados, falhas operacionais, acessos indevidos e problemas de segurança na rede corporativa.`;
+
+
 const tenWordsValidator = (val: string) => {
   if (!val) return false;
   const words = val.trim().split(/\s+/).filter((w) => w.length > 0);
