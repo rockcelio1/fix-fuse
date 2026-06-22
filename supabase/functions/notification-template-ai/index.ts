@@ -127,6 +127,16 @@ function userPrompt(body: Body): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  // 🔒 Apenas administradores podem gerar/melhorar templates via IA.
+  const guard = await requireAuth(req, { requireAdmin: true });
+  if (!guard.ok) {
+    return new Response(JSON.stringify({ error: guard.error }), {
+      status: guard.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+
   try {
     const body = (await req.json()) as Body;
     if (!body?.mode) {
