@@ -238,6 +238,7 @@ export default function NewTicketPage() {
   const [aiManualSubcategory, setAiManualSubcategory] = useState(false);
   const [aiAppliedCategoryId, setAiAppliedCategoryId] = useState<string | null>(null);
   const [aiAppliedSubcategoryId, setAiAppliedSubcategoryId] = useState<string | null>(null);
+  const [templatePreview, setTemplatePreview] = useState<TicketTemplate | null>(null);
 
   const { data: dbDrafts, refetch: refetchDrafts } = useQuery({
     queryKey: ["db_drafts", user?.id],
