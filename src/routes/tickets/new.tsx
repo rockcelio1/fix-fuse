@@ -142,6 +142,17 @@ export function normalizePhoneDigits(ddd: string | null | undefined, local: stri
   return `${d}${l}`;
 }
 
+function splitStoredPhone(stored: string | null | undefined): { ddd: string; local: string } {
+  const digits = (stored || "").replace(/\D/g, "");
+  if (digits.length >= 11) {
+    return { ddd: digits.slice(-11, -9), local: digits.slice(-9) };
+  }
+  if (digits.length === 10) {
+    return { ddd: digits.slice(0, 2), local: digits.slice(2) };
+  }
+  return { ddd: "", local: digits.slice(0, 9) };
+}
+
 type TicketFormValues = z.infer<typeof ticketSchema>;
 
 // Formata o telefone no padrão xxxxx-xxxx automaticamente
@@ -366,11 +377,13 @@ export default function NewTicketPage() {
       const profile = Array.isArray(data) ? data[0] : data;
       if (profile) {
         const storedPhone = String((profile as any).phone || "");
+        const parsedPhone = splitStoredPhone(storedPhone);
         form.reset({
           ...form.getValues(),
           full_name: (profile as any).full_name || v.full_name,
           job_title: (profile as any).job_title || v.job_title,
-          phone: storedPhone ? formatLocalPhone(storedPhone) : v.phone,
+          ddd: parsedPhone.ddd || v.ddd || "27",
+          phone: parsedPhone.local ? formatLocalPhone(parsedPhone.local) : v.phone,
           patrimony: (profile as any).patrimony || v.patrimony,
           location_unit: ((profile as any).location_unit || v.location_unit) as any,
         });
@@ -428,11 +441,13 @@ export default function NewTicketPage() {
       setRecentTitles(Array.isArray(profileData.last_ticket_titles) ? profileData.last_ticket_titles : []);
       if (!merge) return;
       const cur = form.getValues();
+      const parsedPhone = splitStoredPhone(profileData.phone);
       form.reset({
         ...cur,
         full_name: cur.full_name || profileData.full_name || "",
         job_title: cur.job_title || profileData.job_title || "",
-        phone: cur.phone || (profileData.phone ? formatLocalPhone(profileData.phone) : ""),
+        ddd: cur.ddd || parsedPhone.ddd || "27",
+        phone: cur.phone || (parsedPhone.local ? formatLocalPhone(parsedPhone.local) : ""),
         patrimony: cur.patrimony || profileData.patrimony || "",
         location_unit: (cur.location_unit || (profileData.location_unit as any) || undefined) as any,
       });
