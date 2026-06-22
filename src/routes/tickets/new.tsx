@@ -655,8 +655,8 @@ export default function NewTicketPage() {
     queryKey: ["all_categories_and_subs"],
     queryFn: async () => {
       const [{ data: cats, error: errCats }, { data: subs, error: errSubs }] = await Promise.all([
-        supabase.from("ticket_categories").select("*").order("name"),
-        supabase.from("ticket_subcategories").select("*").order("name")
+        supabase.from("ticket_categories").select("*").eq("active", true).order("name"),
+        supabase.from("ticket_subcategories").select("*").eq("active", true).order("name")
       ]);
       
       if (errCats) throw errCats;

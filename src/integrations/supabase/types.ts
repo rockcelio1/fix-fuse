@@ -5122,6 +5122,7 @@ export type Database = {
         }
         Returns: number
       }
+      normalize_category_name: { Args: { p_name: string }; Returns: string }
       pending_evaluations_count: {
         Args: { p_user_id: string }
         Returns: number

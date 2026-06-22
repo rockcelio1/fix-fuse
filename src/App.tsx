@@ -65,6 +65,7 @@ const NotificationSoundPrefsPage = safeLazy(() => import("./routes/settings.noti
 const AdminAuditPage = safeLazy(() => import("./routes/admin/audit"));
 const UnsubscribePage = safeLazy(() => import("./routes/unsubscribe.tsx"));
 const AlertasSistemaPage = safeLazy(() => import("./routes/configuracoes.alertas-sistema.tsx"));
+const SubcategoriasAdminPage = safeLazy(() => import("./routes/configuracoes.subcategorias.tsx"));
 
 
 
@@ -375,6 +376,7 @@ const App = () => (
             <Route path="/admin/sla" element={<AdminSlaPage />} />
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
             <Route path="/configuracoes/alertas-sistema" element={<AlertasSistemaPage />} />
+            <Route path="/configuracoes/subcategorias" element={<SubcategoriasAdminPage />} />
             <Route path="/assets" element={<AssetListPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />

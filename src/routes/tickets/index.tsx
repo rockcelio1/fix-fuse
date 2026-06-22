@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Plus, 
   Search, 
@@ -68,15 +69,36 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const searchParam = searchParams.get("search") || "";
   const sortFieldParam = searchParams.get("sortField") || "created_at";
   const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
+  const categoryParam = searchParams.get("category") || "";
+  const subcategoryParam = searchParams.get("subcategory") || "";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
-  
+
   const [searchTerm, setSearchTerm] = useState(searchParam || "");
   const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
+  const [categoryFilter, setCategoryFilter] = useState<string>(categoryParam);
+  const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
   const [page, setPage] = useState(0);
   const pageSize = 20;
+
+  // Carrega categorias/subcategorias para os filtros (somente ativas)
+  const { data: catData } = useQuery({
+    queryKey: ["tickets-filter-categories"],
+    queryFn: async () => {
+      const [{ data: cats }, { data: subs }] = await Promise.all([
+        supabase.from("ticket_categories").select("id, name").eq("active", true).order("name"),
+        supabase.from("ticket_subcategories").select("id, name, category_id").eq("active", true).order("name"),
+      ]);
+      return { categories: cats ?? [], subcategories: subs ?? [] };
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  const filteredSubcategories = (catData?.subcategories ?? []).filter(
+    (s: any) => !categoryFilter || s.category_id === categoryFilter
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -170,7 +192,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   };
 
   const { data: ticketsData, isLoading } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -195,7 +217,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       if (role === 'solicitante' && user) {
         query = query.eq("user_id", user.id);
-        
+
         if (hasPending) {
           query = query.neq("status", "novo");
         }
@@ -203,6 +225,13 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       if (searchTerm) {
         query = query.or(`title.ilike.%${searchTerm}%,ticket_number.ilike.%${searchTerm}%`);
+      }
+
+      if (categoryFilter) {
+        query = query.eq("category_id", categoryFilter);
+      }
+      if (subcategoryFilter) {
+        query = query.eq("subcategory_id", subcategoryFilter);
       }
 
       query = query
@@ -415,10 +444,61 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2 w-full md:w-auto">
-              <Button variant="outline" size="sm">
-                <Filter className="mr-2 h-4 w-4" /> Filtros
-              </Button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+              <Select
+                value={categoryFilter || "all"}
+                onValueChange={(v) => {
+                  const next = v === "all" ? "" : v;
+                  setCategoryFilter(next);
+                  setSubcategoryFilter("");
+                  setPage(0);
+                  updateFilters({ category: next, subcategory: "" });
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as categorias</SelectItem>
+                  {(catData?.categories ?? []).map((c: any) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={subcategoryFilter || "all"}
+                onValueChange={(v) => {
+                  const next = v === "all" ? "" : v;
+                  setSubcategoryFilter(next);
+                  setPage(0);
+                  updateFilters({ subcategory: next });
+                }}
+                disabled={!categoryFilter}
+              >
+                <SelectTrigger className="w-full sm:w-56">
+                  <SelectValue placeholder={categoryFilter ? "Subcategoria" : "Selecione categoria"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as subcategorias</SelectItem>
+                  {filteredSubcategories.map((s: any) => (
+                    <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {(categoryFilter || subcategoryFilter) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setCategoryFilter("");
+                    setSubcategoryFilter("");
+                    setPage(0);
+                    updateFilters({ category: "", subcategory: "" });
+                  }}
+                >
+                  Limpar
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
