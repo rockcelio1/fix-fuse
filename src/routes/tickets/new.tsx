@@ -2025,40 +2025,9 @@ export default function NewTicketPage() {
                 {/* DETALHES */}
                 <Card className="glass-card border-none shadow-xl">
                   <CardHeader>
-                    <div className="flex items-start justify-between gap-3 flex-wrap">
-                      <CardTitle className="text-xl font-bold flex items-center gap-3">
-                        <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
-                      </CardTitle>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          form.setValue(
-                            "title",
-                            "Solicitação de Treinamento Introdutório – Acesso e Uso dos Recursos de TI FACOM",
-                            { shouldDirty: true, shouldValidate: true }
-                          );
-                          form.setValue("category_id", "b326fbc2-efde-456e-b314-b05a20fdb4cd", {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                          form.setValue("subcategory_id", "8ff043cc-1f88-4807-88af-aeda0429585f", {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                          form.setValue("problem_description", TRAINING_REQUEST_TEMPLATE, {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
-                          toast.success("Modelo aplicado", {
-                            description: "Template de Treinamento Introdutório carregado.",
-                          });
-                        }}
-                      >
-                        Usar modelo: Treinamento Introdutório
-                      </Button>
-                    </div>
+                    <CardTitle className="text-xl font-bold flex items-center gap-3">
+                      <AlertCircle className="h-6 w-6 text-primary" /> Detalhes da Ocorrência
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <FormField
@@ -2071,31 +2040,24 @@ export default function NewTicketPage() {
                             <DraftStatusBadge status={titleDraftStatus} />
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              {...field}
+                            <TitleTemplateCombobox
                               id="field-title"
-                              placeholder="Ex: Sem acesso ao sistema"
-                              list={recentTitles.length ? titleSuggestionsId : undefined}
-                              className={cn(fieldState.invalid && errorRing)}
+                              value={field.value || ""}
+                              onChange={(v) => field.onChange(v)}
+                              invalid={fieldState.invalid}
+                              placeholder="Ex: Sem acesso ao sistema (clique na seta para ver modelos)"
+                              onSelectTemplate={(tpl) => setTemplatePreview(tpl)}
                             />
                           </FormControl>
-                          {recentTitles.length > 0 && (
-                            <datalist id={titleSuggestionsId}>
-                              {recentTitles.map((t) => (
-                                <option key={t} value={t} />
-                              ))}
-                            </datalist>
-                          )}
-                          {recentTitles.length > 0 && (
-                            <FormDescription className="text-[10px] uppercase opacity-60">
-                              Sugestões dos seus {recentTitles.length} últimos títulos disponíveis.
-                            </FormDescription>
-                          )}
+                          <FormDescription className="text-[10px] uppercase opacity-60">
+                            Digite livremente para criar um novo título, ou use a seta para escolher um modelo.
+                          </FormDescription>
                           <FormMessage />
                           <ErrorArrow show={fieldState.invalid} />
                         </FormItem>
                       )}
                     />
+
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FormField
