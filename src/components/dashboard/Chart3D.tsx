@@ -36,7 +36,7 @@ export function Chart3D({
   data,
   colors = DEFAULT_COLORS,
   height = 300,
-  autoRotateSpeed = 12,
+  autoRotateSpeed: _autoRotateSpeed = 0,
 }: Chart3DProps) {
   const option = useMemo(() => {
     if (kind === "pie3d") {
