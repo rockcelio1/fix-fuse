@@ -636,63 +636,13 @@ const item = {
             </CardHeader>
             <CardContent>
                 <div className="h-[250px] relative group">
-                  {/* Mirrored Reflection for Pie */}
-                  <div className="absolute bottom-[-100px] left-0 right-0 h-[200px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[5px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={5}
-                          dataKey="value"
-                          stroke="none"
-                        >
-                          {pieData.map((entry, index) => (
-                            <Cell key={`cell-mirror-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {/* Pie 3D rotativo — rosca em alta resolução com sombreamento. */}
+                  <Chart3D
+                    kind="pie3d"
+                    height="100%"
+                    data={pieData.map((p, i) => ({ name: p.name, value: p.value, color: COLORS[i % COLORS.length] }))}
+                  />
 
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart className="relative z-10">
-                      <defs>
-                        <filter id="pie-relief" x="-20%" y="-20%" width="140%" height="140%">
-                          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
-                          <feSpecularLighting in="blur" surfaceScale="8" specularConstant="0.9" specularExponent="40" lightingColor="#ffffff" result="specOut">
-                            <fePointLight x="-5000" y="-10000" z="20000" />
-                          </feSpecularLighting>
-                          <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
-                          <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
-                        </filter>
-                      </defs>
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={65}
-                        outerRadius={95}
-                        paddingAngle={10}
-                        dataKey="value"
-                        stroke="rgba(255,255,255,0.2)"
-                        strokeWidth={2}
-                        style={{ filter: 'url(#pie-relief)' }}
-                        animationBegin={0}
-                        animationDuration={1800}
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} className="hover:opacity-80 transition-all cursor-pointer" />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
 
                   {/* Flash Overlay for Pie */}
                   <motion.div 
