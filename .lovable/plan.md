@@ -1,89 +1,85 @@
-## Escopo
+## Objetivo
 
-Quatro frentes interligadas no módulo de chamados:
+Entregar em 3 etapas (uma por commit), conforme escolhido:
 
-1. Validação/normalização no cadastro de **categorias** e **subcategorias** (impedir duplicidades + corrigir typos comuns).
-2. **Filtros por categoria e subcategoria** na lista geral de chamados (sem perder desempenho).
-3. Ajustar o **formulário de Novo chamado** para selecionar a subcategoria corretamente dentro da categoria, persistindo no banco.
-4. **Administração completa de subcategorias** (criar, editar, desativar) por categoria.
-
----
-
-## 1. Normalização e antiduplicidade (banco)
-
-Migração única:
-
-- Função `public.normalize_category_name(text)`:
-  - `trim`, colapsa espaços, *title-case*.
-  - Tabela de correções comuns (dicionário pt-BR): `trinemsanto`/`trinemsanto`/`treinemento` → `Treinamento`, `usuario` → `Usuário`, `informatica` → `Informática`, `inicial` mantém, etc.
-  - Implementada como `regexp_replace` encadeado + `unaccent`-aware (sem dependência de extensão: lookup manual em CTE).
-- Triggers `BEFORE INSERT OR UPDATE` em `ticket_categories` e `ticket_subcategories` que aplicam a função em `NEW.name`.
-- Índice único *case-insensitive* adicional:
-  - `CREATE UNIQUE INDEX ticket_categories_name_ci_uidx ON public.ticket_categories (lower(name));`
-  - `CREATE UNIQUE INDEX ticket_subcategories_cat_name_ci_uidx ON public.ticket_subcategories (category_id, lower(name));`
-- Dedupe prévio: script de migração consolida duplicatas existentes (move FKs `tickets.category_id`/`subcategory_id` para a versão canônica e remove duplicadas).
-
-UI (frontend) já recebe nome normalizado; toast informa quando houve correção automática (compara o que o usuário digitou com o retornado pelo `RETURNING name`).
+1. Alertas de novos chamados no sino e na central de alertas.
+2. Som + alerta visual persistente para administradores e técnicos (toca ao logar mesmo se o chamado foi aberto offline).
+3. Dashboard com gráficos 3D em rotação automática.
 
 ---
 
-## 2. Filtros de categoria/subcategoria na lista de chamados
+## Etapa 1 — Sino + Central de Alertas
 
-Arquivo: `src/routes/tickets/index.tsx` (+ `DashboardFilters` se aplicável).
+**Frontend (`src/components/NotificationBell.tsx`, `src/hooks/use-notification-system.ts`)**
 
-- Adicionar dois `Select` (Categoria, Subcategoria) no painel de filtros já existente.
-- Subcategoria depende da categoria selecionada (carrega via `useQuery` com `enabled: !!categoryId`, `staleTime: 5min`).
-- Query Supabase já filtrada server-side por `eq("category_id", …)` / `eq("subcategory_id", …)` — evita filtrar em memória.
-- Índices de suporte (migração):
-  - `CREATE INDEX IF NOT EXISTS tickets_category_id_idx ON public.tickets(category_id);`
-  - `CREATE INDEX IF NOT EXISTS tickets_subcategory_id_idx ON public.tickets(subcategory_id);`
-- Filtros persistidos na URL (`?category=…&subcategory=…`) para compartilhamento e *back/forward*.
+- Já existe canal realtime de `in_app_notifications`. Vou:
+  - Garantir que toda criação de ticket gere uma `in_app_notification` do tipo `ticket_created` para cada administrador e técnico (ver backend abaixo).
+  - No sino, exibir badge com contagem de não-lidas filtradas para `ticket_created`.
+  - Na central de alertas (NotificationPortal/lista), ao clicar no item:
+    - Marcar como lida (`read_at = now()`) → remove da central.
+    - Navegar para `/tickets/$ticketId`.
 
----
+**Backend (migration + trigger)**
 
-## 3. Novo chamado — seleção correta de subcategoria
-
-Arquivo: `src/routes/tickets/new.tsx`.
-
-- Verificar/garantir:
-  - `Select` de subcategoria observa o `category_id` do form e refaz a query.
-  - Quando categoria muda, `subcategory_id` é resetado.
-  - Validação `zod`: `subcategory_id` obrigatório quando a categoria possui subcategorias ativas.
-  - `payload` enviado em `insert` inclui `subcategory_id` (auditar para confirmar que está presente).
-- Pré-selecionar a subcategoria “Treinamento Inicial de Informática” somente se o usuário escolher categoria “Treinamento de Usuário” via parâmetro de URL (não força default).
+- Trigger `AFTER INSERT ON public.tickets`: para cada usuário com role `administrador` ou `tecnico` em `user_roles`, inserir registro em `in_app_notifications` com `type='ticket_created'`, payload `{ ticket_id, title, requester_name }`, `read_at = null`.
+- Garantir RLS já existente cobre leitura/atualização própria.
 
 ---
 
-## 4. Administração de subcategorias (CRUD)
+## Etapa 2 — Som + alerta visual persistente
 
-Nova rota: `src/routes/configuracoes.subcategorias.tsx` (e item no menu “Configurações”).
+**Comportamento**
 
-- Lista por categoria (combo no topo).
-- Ações por linha: **Editar nome**, **Ativar/Desativar** (`active` boolean já existe), e definição opcional de `priority_default`, `sla_default_hours`, `group_default`.
-- Botão **Nova subcategoria** abre `Dialog` com `name` + categoria selecionada.
-- Validação client-side: nome ≥ 3 chars, *trim*, sem duplicar (checagem contra lista carregada + erro do banco em fallback).
-- Permissões: tela protegida por `is_admin`; RLS já cobre (`subcat admin manage`).
-- Não excluir registros para preservar histórico — apenas `active=false`. Listagem em Novo chamado/Filtros passa a filtrar `active=true`.
+- Notificações `ticket_created` com `read_at = null` ficam "pendentes" no banco. Quando o admin/técnico loga:
+  - Hook `use-notification-system` busca pendentes no mount.
+  - Para cada pendente "nunca tocada": toca `public/sounds/alert.mp3` (respeitando `user_notification_sound_prefs`) e mostra toast/portal visual.
+  - Marca campo novo `notified_at` (NÃO `read_at`) para não tocar de novo no próximo login. O alerta visual continua até o usuário clicar.
+
+**Migration**
+
+- `ALTER TABLE in_app_notifications ADD COLUMN notified_at timestamptz`.
+
+**Frontend**
+
+- Em `use-notification-system.ts`:
+  - Ao montar, buscar `where read_at is null and notified_at is null and type='ticket_created'`.
+  - Tocar som, exibir toast, então UPDATE `notified_at = now()`.
+  - Manter listener realtime para tocar som em tempo real quando estiver online.
+
+---
+
+## Etapa 3 — Dashboard com gráficos 3D rotativos
+
+**Bibliotecas**
+
+- Instalar `echarts` + `echarts-gl` + `echarts-for-react` (3D nativo, rotação automática via `autoRotate: true`).
+
+**Refactor `src/routes/dashboard.tsx`**
+
+- Substituir os gráficos Recharts atuais por componentes `<ReactECharts option={...} />` em 3D:
+  - Bar3D para volume de chamados por status.
+  - Bar3D para chamados por categoria.
+  - Pie/Surface3D para distribuição por prioridade.
+  - Line3D para evolução temporal.
+- Cada gráfico com `globe`/`grid3D` configurado com `viewControl.autoRotate = true` e `autoRotateSpeed = 10`.
+- Manter dados, filtros e cache atuais — só troca a camada de visualização.
+
+**Aviso ao usuário:** gráficos 3D são mais pesados e menos legíveis para análise precisa; manterei tooltips 2D ao passar o mouse para leitura de valores.
 
 ---
 
 ## Detalhes técnicos
 
-- **Migração 1** (schema): índices únicos *ci*, índices de performance em `tickets`, função `normalize_category_name`, triggers, dedupe de existentes.
-- **Migração 2 não necessária** se a 1 cobre tudo; manter uma única migração coesa.
-- **Tipagem**: regenerar `src/integrations/supabase/types.ts` após a migração (automático).
-- **Performance**: filtros usam índices novos; sem `ilike` em larga escala.
-- **Compatibilidade**: nada quebra rotas existentes; só adiciona filtros e tela admin.
+- Tabelas tocadas: `in_app_notifications` (nova coluna), `tickets` (novo trigger), `user_roles` (somente leitura no trigger).
+- Sem alterações em auth, RLS de tickets, ou edge functions existentes.
+- Sem mudança nos serviços de e-mail.
+- Migration única para etapa 1+2 (trigger + coluna `notified_at`) para reduzir round-trips.
+- Etapa 3 isolada (apenas frontend + dependências).
 
----
+## Ordem de execução
 
-## Arquivos previstos
+1. Migration (trigger + coluna).
+2. Ajuste em `use-notification-system.ts` e `NotificationBell.tsx`.
+3. Instalar echarts/echarts-gl e refazer dashboard.
 
-- `supabase/migrations/<timestamp>_categories_normalization_and_indexes.sql` (novo)
-- `src/routes/configuracoes.subcategorias.tsx` (novo)
-- `src/routes/tickets/index.tsx` (editar — filtros)
-- `src/routes/tickets/new.tsx` (auditar/ajustar subcategoria)
-- `src/components/layout/AppSidebar.tsx` (link para nova tela admin)
-- Possíveis ajustes em `src/routes/configuracoes.alertas-sistema.tsx`-style padrões reutilizados na nova tela.
-
-Posso seguir com a implementação?
+Posso prosseguir?

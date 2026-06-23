@@ -471,15 +471,23 @@ export function NotificationBell() {
                         <div 
                           key={notification.id} 
                           onClick={() => {
-                            // Abre o popup detalhado e marca como lida imediatamente
-                            setDetail(notification);
-                            if (!notification.read_at) markAsRead(notification.id);
+                            // Regra: clicar na notificação remove-a da central de alertas
+                            // e, se houver chamado vinculado, abre o chamado.
                             lastAlertedRef.current[notification.id] = Date.now();
                             stopAllSounds();
+                            const relatedId = notification.related_id;
+                            deleteNotification(notification.id);
+                            setIsOpen(false);
+                            if (relatedId) {
+                              navigate(`/tickets/${relatedId}`);
+                            } else {
+                              setDetail(notification);
+                            }
                           }}
 
                           className={`p-6 transition-colors group relative cursor-pointer ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'} ${isPulsing ? 'ring-2 ring-destructive animate-pulse bg-destructive/10' : ''}`}
                         >
+
                           <div className="flex items-start gap-4">
                             <div className={`mt-1 h-2 w-2 rounded-full shrink-0 ${!notification.read_at ? 'bg-red-600 animate-pulse shadow-[0_0_10px_rgba(220,38,38,0.5)]' : 'bg-primary/20'}`} />
                             <div className="flex-1 space-y-1">

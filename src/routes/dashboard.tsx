@@ -23,20 +23,8 @@ import {
   Star,
   RefreshCw
 } from "lucide-react";
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart, 
-  Pie, 
-  Cell, 
-  AreaChart, 
-  Area
-} from "recharts";
+import { Chart3D } from "@/components/dashboard/Chart3D";
+
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -579,132 +567,13 @@ const item = {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none z-0" />
                     
-                    {/* Mirror/Reflection Effect Container */}
-                    <div className="absolute bottom-[-150px] left-0 right-0 h-[300px] overflow-hidden opacity-20 pointer-events-none z-0 scale-y-[-1] blur-[3px]">
-                       <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data} margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
-                          <Area 
-                            type="monotone" 
-                            dataKey="chamados" 
-                            stroke="var(--color-primary)" 
-                            fill="var(--color-primary)" 
-                            fillOpacity={0.3} 
-                            strokeWidth={2}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
+                    {/* Gráfico 3D rotativo — substitui o AreaChart 2D anterior. */}
+                    <Chart3D
+                      kind="bar3d"
+                      height="100%"
+                      data={data.map((d) => ({ name: d.name, value: d.chamados }))}
+                    />
 
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart 
-                        data={data} 
-                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-                        className="relative z-10"
-                      >
-                        <defs>
-                          <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.6} />
-                            <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
-                          </linearGradient>
-                          
-                          {/* Realistic High Relief Filter (Alto Relevo) */}
-                          <filter id="realistic-relief" x="-20%" y="-20%" width="140%" height="140%">
-                            <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
-                            <feOffset in="blur" dx="2" dy="2" result="offset" />
-                            <feSpecularLighting in="blur" surfaceScale="5" specularConstant="0.8" specularExponent="20" lightingColor="#ffffff" result="specOut">
-                              <fePointLight x="-5000" y="-10000" z="20000" />
-                            </feSpecularLighting>
-                            <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
-                            <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
-                            <feMerge>
-                              <feMergeNode in="offset" />
-                              <feMergeNode in="litPaint" />
-                            </feMerge>
-                          </filter>
-
-                          {/* Neon Glow Filter with 3D depth */}
-                          <filter id="neon-glow" x="-50%" y="-50%" width="200%" height="200%">
-                            <feGaussianBlur stdDeviation="2" result="coloredBlur" />
-                            <feGaussianBlur stdDeviation="6" result="coloredBlur2" />
-                            <feOffset in="coloredBlur2" dx="2" dy="2" result="offsetBlur" />
-                            <feMerge>
-                              <feMergeNode in="offsetBlur" />
-                              <feMergeNode in="coloredBlur" />
-                              <feMergeNode in="SourceGraphic" />
-                            </feMerge>
-                          </filter>
-
-                          <filter id="mirror-shadow" x="-20%" y="-20%" width="140%" height="140%">
-                            <feDropShadow dx="0" dy="10" stdDeviation="15" floodOpacity="0.3" />
-                          </filter>
-                        </defs>
-                        
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                        <XAxis 
-                          dataKey="name" 
-                          axisLine={false} 
-                          tickLine={false} 
-                          tick={{fontSize: 12, fontWeight: 800, fill: 'var(--color-primary)'}} 
-                        />
-                        <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 800}} />
-                        <Tooltip 
-                          cursor={{stroke: 'var(--color-primary)', strokeWidth: 2, strokeDasharray: '5 5'}}
-                          content={({ active, payload, label }) => {
-                            if (!active || !payload?.length) return null;
-                            return (
-                              <motion.div
-                                initial={{ opacity: 0, y: 10, scale: 0.85 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                className="rounded-2xl border-2 border-primary bg-background/95 backdrop-blur-md px-4 py-3 shadow-[0_25px_50px_-12px_rgba(59,130,246,0.5)]"
-                                style={{ boxShadow: '0 0 20px rgba(59,130,246,0.6), 0 25px 50px -12px rgba(0,0,0,0.25)' }}
-                              >
-                                <p className="text-[10px] font-black uppercase tracking-widest text-primary">{label}</p>
-                                <motion.p
-                                  initial={{ scale: 0.5 }}
-                                  animate={{ scale: 1 }}
-                                  transition={{ delay: 0.05, type: "spring", stiffness: 400 }}
-                                  className="text-2xl font-extrabold text-foreground"
-                                >
-                                  {payload[0].value}
-                                  <span className="text-xs font-medium text-muted-foreground ml-1">chamados</span>
-                                </motion.p>
-                              </motion.div>
-                            );
-                          }}
-                        />
-                        
-                        <Area 
-                          type="monotone" 
-                          dataKey="chamados" 
-                          stroke="var(--color-primary)" 
-                          fill="url(#areaGradient)" 
-                          strokeWidth={12}
-                          style={{ 
-                            filter: 'url(#neon-glow) drop-shadow(0 0 12px rgba(59,130,246,0.9))',
-                            strokeLinecap: 'round',
-                            strokeLinejoin: 'round'
-                          }}
-                          animationBegin={400}
-                          animationDuration={2200}
-                          animationEasing="ease-out"
-                          isAnimationActive={true}
-                          dot={{ r: 8, fill: 'var(--color-primary)', strokeWidth: 4, stroke: '#fff', filter: 'url(#mirror-shadow)' }}
-                          activeDot={{ r: 14, fill: 'var(--color-primary)', strokeWidth: 5, stroke: '#fff', style: { filter: 'drop-shadow(0 0 15px rgba(59,130,246,1))' } }}
-                        />
-                        {/* Camada adicional para efeito 3D Neon */}
-                        <Area 
-                          type="monotone" 
-                          dataKey="chamados" 
-                          stroke="rgba(255,255,255,0.4)" 
-                          fill="none" 
-                          strokeWidth={2}
-                          style={{ filter: 'blur(1px)' }}
-                          isAnimationActive={true}
-                          animationDuration={2200}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
 
                     {/* Flash neon — dispara a cada 41s (controlado por showFlash) */}
                     {showFlash && (
@@ -767,63 +636,13 @@ const item = {
             </CardHeader>
             <CardContent>
                 <div className="h-[250px] relative group">
-                  {/* Mirrored Reflection for Pie */}
-                  <div className="absolute bottom-[-100px] left-0 right-0 h-[200px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[5px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={5}
-                          dataKey="value"
-                          stroke="none"
-                        >
-                          {pieData.map((entry, index) => (
-                            <Cell key={`cell-mirror-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {/* Pie 3D rotativo — rosca em alta resolução com sombreamento. */}
+                  <Chart3D
+                    kind="pie3d"
+                    height="100%"
+                    data={pieData.map((p, i) => ({ name: p.name, value: p.value, color: COLORS[i % COLORS.length] }))}
+                  />
 
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart className="relative z-10">
-                      <defs>
-                        <filter id="pie-relief" x="-20%" y="-20%" width="140%" height="140%">
-                          <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur" />
-                          <feSpecularLighting in="blur" surfaceScale="8" specularConstant="0.9" specularExponent="40" lightingColor="#ffffff" result="specOut">
-                            <fePointLight x="-5000" y="-10000" z="20000" />
-                          </feSpecularLighting>
-                          <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
-                          <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
-                        </filter>
-                      </defs>
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={65}
-                        outerRadius={95}
-                        paddingAngle={10}
-                        dataKey="value"
-                        stroke="rgba(255,255,255,0.2)"
-                        strokeWidth={2}
-                        style={{ filter: 'url(#pie-relief)' }}
-                        animationBegin={0}
-                        animationDuration={1800}
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} className="hover:opacity-80 transition-all cursor-pointer" />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
 
                   {/* Flash Overlay for Pie */}
                   <motion.div 
@@ -867,52 +686,13 @@ const item = {
               <div className="h-[300px] relative group">
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent pointer-events-none" />
                 
-                {/* Mirrored Reflection for Evaluations */}
-                <div className="absolute bottom-[-150px] left-0 right-0 h-[300px] overflow-hidden opacity-10 pointer-events-none z-0 scale-y-[-1] blur-[4px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={evaluationData}>
-                      <Bar dataKey="value" radius={[0, 0, 10, 10]} barSize={60}>
-                        {evaluationData.map((entry, index) => (
-                          <Cell key={`cell-mirror-${index}`} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                {/* Barras 3D rotativas para distribuição de avaliações. */}
+                <Chart3D
+                  kind="bar3d"
+                  height="100%"
+                  data={evaluationData.map((e) => ({ name: e.name, value: e.value, color: e.color }))}
+                />
 
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={evaluationData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }} className="relative z-10">
-                    <defs>
-                      <filter id="eval-relief" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur" />
-                        <feOffset in="blur" dx="3" dy="3" result="offset" />
-                        <feSpecularLighting in="blur" surfaceScale="10" specularConstant="0.75" specularExponent="35" lightingColor="#ffffff" result="specOut">
-                          <fePointLight x="-5000" y="-10000" z="20000" />
-                        </feSpecularLighting>
-                        <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specOut" />
-                        <feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="litPaint" />
-                      </filter>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 700}} />
-                    <Tooltip 
-                      cursor={{fill: 'rgba(0,0,0,0.02)'}}
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 30px rgba(0,0,0,0.1)', fontWeight: 'bold' }}
-                    />
-                    <Bar 
-                      dataKey="value" 
-                      radius={[12, 12, 4, 4]} 
-                      barSize={60}
-                      style={{ filter: 'url(#eval-relief)' }}
-                      animationDuration={1500}
-                    >
-                      {evaluationData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} className="hover:brightness-110 transition-all" />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
 
                 {/* Flash Overlay for Evaluations */}
                 <motion.div 
