@@ -159,7 +159,7 @@ export function Chart3D({
         },
       ],
     };
-  }, [kind, data, colors, autoRotateSpeed]);
+  }, [kind, data, colors]);
 
   return (
     <ReactECharts
