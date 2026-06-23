@@ -96,8 +96,7 @@ export function Chart3D({
           boxWidth: 200,
           boxDepth: 60,
           viewControl: {
-            autoRotate: true,
-            autoRotateSpeed,
+            autoRotate: false,
             distance: 200,
             alpha: 25,
           },
