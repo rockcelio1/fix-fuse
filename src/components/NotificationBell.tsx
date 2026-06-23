@@ -465,18 +465,18 @@ export function NotificationBell() {
                   </div>
                 ) : (
                   <div className="divide-y divide-primary/5">
-                    {notifications.map((notification) => {
+                    {notifications.filter((n: any) => !n.read_at).map((notification) => {
                       const isPulsing = pulsingId === notification.id;
                       return (
                         <div 
                           key={notification.id} 
                           onClick={() => {
-                            // Regra: clicar na notificação remove-a da central de alertas
-                            // e, se houver chamado vinculado, abre o chamado.
+                            // Marca como lida (atualiza o sino em tempo real) e abre o chamado vinculado.
+                            // A notificação some da central porque a lista filtra somente as não lidas.
                             lastAlertedRef.current[notification.id] = Date.now();
                             stopAllSounds();
                             const relatedId = notification.related_id;
-                            deleteNotification(notification.id);
+                            if (!notification.read_at) markAsRead(notification.id);
                             setIsOpen(false);
                             if (relatedId) {
                               navigate(`/tickets/${relatedId}`);
@@ -484,6 +484,7 @@ export function NotificationBell() {
                               setDetail(notification);
                             }
                           }}
+
 
                           className={`p-6 transition-colors group relative cursor-pointer ${!notification.read_at ? 'bg-primary/5' : 'hover:bg-primary/5'} ${isPulsing ? 'ring-2 ring-destructive animate-pulse bg-destructive/10' : ''}`}
                         >

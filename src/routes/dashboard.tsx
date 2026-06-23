@@ -706,7 +706,39 @@ const item = {
             </CardContent>
           </Card>
         </motion.div>
+
+        <motion.div variants={item} className="lg:col-span-12">
+          <Card className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)]">
+            <CardHeader>
+              <CardTitle className="text-lg font-bold flex items-center gap-2">
+                <Zap className="h-5 w-5 text-primary" />
+                Status dos Chamados
+              </CardTitle>
+              <CardDescription>Distribuição em 3D rotativa por situação atual.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px]">
+                <Chart3D
+                  kind="bar3d"
+                  height="100%"
+                  data={(() => {
+                    const counts: Record<string, number> = {};
+                    filteredTickets.forEach((t: any) => {
+                      const s = (t.status || "indefinido") as string;
+                      counts[s] = (counts[s] || 0) + 1;
+                    });
+                    const entries = Object.entries(counts);
+                    return entries.length > 0
+                      ? entries.map(([name, value]) => ({ name, value }))
+                      : [{ name: "Sem dados", value: 0 }];
+                  })()}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
+
 
       <motion.div variants={item}>
         <Card className="glass-card border-none shadow-2xl overflow-hidden">
