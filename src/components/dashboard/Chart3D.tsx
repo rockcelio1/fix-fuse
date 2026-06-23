@@ -36,20 +36,24 @@ export function Chart3D({
   data,
   colors = DEFAULT_COLORS,
   height = 300,
-  autoRotateSpeed = 12,
+  autoRotateSpeed: _autoRotateSpeed = 0,
 }: Chart3DProps) {
   const option = useMemo(() => {
     if (kind === "pie3d") {
-      // ECharts não tem pie 3D nativo — usamos pie em alta resolução
-      // com efeito de profundidade via roseType + emphasis para simular 3D.
       return {
         tooltip: { trigger: "item", confine: true },
-        legend: { show: false },
+        legend: {
+          show: true,
+          bottom: 0,
+          type: "scroll",
+          icon: "circle",
+          textStyle: { fontSize: 11 },
+        },
         series: [
           {
             type: "pie",
-            radius: ["35%", "75%"],
-            center: ["50%", "55%"],
+            radius: ["35%", "70%"],
+            center: ["50%", "48%"],
             roseType: "radius",
             avoidLabelOverlap: true,
             itemStyle: {
@@ -59,10 +63,13 @@ export function Chart3D({
               shadowBlur: 20,
               shadowColor: "rgba(0,0,0,0.35)",
             },
-            label: {
-              fontWeight: 800,
-              fontSize: 11,
-              color: "#0f172a",
+            label: { fontWeight: 800, fontSize: 11, color: "#0f172a" },
+            emphasis: {
+              focus: "self",
+              scale: true,
+              scaleSize: 12,
+              itemStyle: { shadowBlur: 30, shadowColor: "rgba(0,0,0,0.5)" },
+              label: { show: true, fontSize: 13, fontWeight: 900 },
             },
             data: data.map((d, i) => ({
               name: d.name,
@@ -89,8 +96,7 @@ export function Chart3D({
           boxWidth: 200,
           boxDepth: 60,
           viewControl: {
-            autoRotate: true,
-            autoRotateSpeed,
+            autoRotate: false,
             distance: 200,
             alpha: 25,
           },
@@ -126,8 +132,7 @@ export function Chart3D({
         boxWidth: 200,
         boxDepth: 60,
         viewControl: {
-          autoRotate: true,
-          autoRotateSpeed,
+          autoRotate: false,
           distance: 200,
           alpha: 25,
         },
@@ -154,7 +159,7 @@ export function Chart3D({
         },
       ],
     };
-  }, [kind, data, colors, autoRotateSpeed]);
+  }, [kind, data, colors]);
 
   return (
     <ReactECharts
