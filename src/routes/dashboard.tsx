@@ -23,20 +23,8 @@ import {
   Star,
   RefreshCw
 } from "lucide-react";
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  PieChart, 
-  Pie, 
-  Cell, 
-  AreaChart, 
-  Area
-} from "recharts";
+import { Chart3D } from "@/components/dashboard/Chart3D";
+
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
