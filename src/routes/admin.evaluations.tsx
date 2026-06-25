@@ -1,11 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star, AlertCircle } from "lucide-react";
+import { Star, AlertCircle, RefreshCw } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 
 const starLevels = [
   { rating: 1, label: "Péssimo", color: "#ef4444" },
@@ -15,74 +19,105 @@ const starLevels = [
   { rating: 5, label: "Ótimo", color: "#22c55e" },
 ];
 
+type StatusFilter = "all" | "pending" | "completed";
+
 export default function EvaluationsDashboard() {
   const [pendingEvaluations, setPendingEvaluations] = useState<any[]>([]);
   const [completedEvaluations, setCompletedEvaluations] = useState<any[]>([]);
+  const [failures, setFailures] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [recomputing, setRecomputing] = useState(false);
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
+
 
   // Admin/coordenador/técnico veem todas as avaliações. Demais usuários só veem as próprias.
   const canSeeAll = role === "administrador" || role === "coordenador" || role === "tecnico";
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!user?.id) return;
-      setLoading(true);
-      try {
-        let query = supabase
-          .from("tickets")
-          .select(`
-            id, 
-            ticket_number, 
-            title, 
-            status, 
-            resolved_at,
-            rating,
-            rating_comment,
-            requester:profiles!tickets_user_id_fkey(full_name)
-          `)
-          .eq("status", "resolvido")
-          .order("resolved_at", { ascending: false })
-          .limit(200);
+  const isAdmin = role === "administrador";
 
-        if (!canSeeAll) {
-          query = query.eq("user_id", user.id);
-        }
+  const fetchData = useCallback(async () => {
+    if (!user?.id) return;
+    setLoading(true);
+    try {
+      let query = supabase
+        .from("tickets")
+        .select(`
+          id, ticket_number, title, status, resolved_at, rating, rating_comment,
+          requester:profiles!tickets_user_id_fkey(full_name)
+        `)
+        .eq("status", "resolvido")
+        .order("resolved_at", { ascending: false })
+        .limit(500);
 
-        const { data, error } = await query;
-        if (error) throw error;
-        
-        const formatted = (data || []).map((t: any) => ({
-          id: t.id,
-          rating: t.rating,
-          feedback_text: t.rating_comment,
-          created_at: t.resolved_at,
-          tickets: { title: t.title, ticket_number: t.ticket_number },
-          profiles: t.requester
-        }));
-        
-        setPendingEvaluations(formatted.filter(e => !e.rating));
-        setCompletedEvaluations(formatted.filter(e => e.rating));
-      } catch (err) {
-        console.error("Error fetching evaluations:", err);
-      } finally {
-        setLoading(false);
-      }
+      if (!canSeeAll) query = query.eq("user_id", user.id);
+      if (startDate) query = query.gte("resolved_at", `${startDate}T00:00:00`);
+      if (endDate) query = query.lte("resolved_at", `${endDate}T23:59:59`);
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      const formatted = (data || []).map((t: any) => ({
+        id: t.id,
+        rating: t.rating,
+        feedback_text: t.rating_comment,
+        created_at: t.resolved_at,
+        tickets: { title: t.title, ticket_number: t.ticket_number },
+        profiles: t.requester,
+      }));
+
+      setPendingEvaluations(formatted.filter((e) => !e.rating));
+      setCompletedEvaluations(formatted.filter((e) => e.rating));
+    } catch (err: any) {
+      console.error("Error fetching evaluations:", err);
+      toast.error("Erro ao carregar avaliações: " + (err?.message || "falha"));
+    } finally {
+      setLoading(false);
     }
-    fetchData();
+  }, [user?.id, canSeeAll, startDate, endDate]);
 
-    // Realtime: atualiza imediatamente quando uma avaliação é criada/alterada
+  const fetchFailures = useCallback(async () => {
+    if (!canSeeAll) return;
+    const { data } = await supabase.rpc("get_evaluation_sync_failures", { _limit: 10 });
+    setFailures(data || []);
+  }, [canSeeAll]);
+
+  useEffect(() => {
+    fetchData();
+    fetchFailures();
     const channel = supabase
       .channel("evaluations-dashboard")
-      .on("postgres_changes", { event: "*", schema: "public", table: "ticket_evaluations" }, fetchData)
+      .on("postgres_changes", { event: "*", schema: "public", table: "ticket_evaluations" }, () => {
+        fetchData();
+        fetchFailures();
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, fetchData)
       .subscribe();
-
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, canSeeAll]);
+  }, [fetchData, fetchFailures]);
+
+  const handleRecompute = async () => {
+    setRecomputing(true);
+    try {
+      const { data, error } = await supabase.rpc("recompute_ticket_evaluations");
+      if (error) throw error;
+      toast.success(`Avaliações recomputadas: ${(data as any)?.updated ?? 0} chamados atualizados.`);
+      await Promise.all([fetchData(), fetchFailures()]);
+    } catch (err: any) {
+      toast.error("Falha ao recomputar: " + (err?.message || "erro desconhecido"));
+    } finally {
+      setRecomputing(false);
+    }
+  };
+
+  const visiblePending = statusFilter === "completed" ? [] : pendingEvaluations;
+  const visibleCompleted = statusFilter === "pending" ? [] : completedEvaluations;
+
 
   const chartData = starLevels.map(level => ({
     name: level.label,
@@ -98,7 +133,7 @@ export default function EvaluationsDashboard() {
 
   return (
     <div className="space-y-8 p-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-end gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">
             {canSeeAll ? "Dashboard de Avaliações" : "Minhas Avaliações"}
@@ -109,7 +144,67 @@ export default function EvaluationsDashboard() {
               : "Acompanhe as avaliações que você registrou nos seus chamados"}
           </p>
         </div>
+        {isAdmin && (
+          <Button onClick={handleRecompute} disabled={recomputing} variant="outline" size="sm">
+            <RefreshCw className={`h-4 w-4 mr-2 ${recomputing ? "animate-spin" : ""}`} />
+            Recomputar avaliações
+          </Button>
+        )}
       </div>
+
+      {/* Filtros */}
+      <Card className="glass-card">
+        <CardContent className="flex flex-wrap items-end gap-4 pt-6">
+          <div className="space-y-1">
+            <Label className="text-xs">De</Label>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-40" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Até</Label>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-40" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Status</Label>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas</SelectItem>
+                <SelectItem value="pending">Pendentes</SelectItem>
+                <SelectItem value="completed">Realizadas</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(startDate || endDate || statusFilter !== "all") && (
+            <Button variant="ghost" size="sm" onClick={() => { setStartDate(""); setEndDate(""); setStatusFilter("all"); }}>
+              Limpar filtros
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {canSeeAll && failures.length > 0 && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-destructive text-sm">
+              <AlertCircle className="h-4 w-4" /> Falhas de sincronização ({failures.length})
+            </CardTitle>
+            <CardDescription>Avaliações que não atualizaram o dashboard automaticamente.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1 text-xs">
+            {failures.map((f) => (
+              <div key={f.id} className="flex justify-between border-b border-destructive/10 py-1">
+                <span className="font-mono truncate">{f.ticket_id}</span>
+                <span className="text-destructive/80 truncate ml-2">{f.error}</span>
+                <span className="text-muted-foreground ml-2">{new Date(f.created_at).toLocaleString()}</span>
+              </div>
+            ))}
+            {isAdmin && (
+              <p className="text-muted-foreground italic pt-2">Use "Recomputar avaliações" para repropagar os dados.</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
 
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="glass-card">
@@ -160,7 +255,7 @@ export default function EvaluationsDashboard() {
           <CardHeader>
             <CardTitle className="flex justify-between items-center text-primary">
               <span>Pendências de Avaliação</span>
-              <span className="text-xs bg-primary/10 px-2 py-1 rounded-full">{pendingEvaluations.length} chamados</span>
+              <span className="text-xs bg-primary/10 px-2 py-1 rounded-full">{visiblePending.length} chamados</span>
             </CardTitle>
             <CardDescription>
               Chamados resolvidos que aguardam seu feedback.
@@ -168,10 +263,10 @@ export default function EvaluationsDashboard() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {pendingEvaluations.length === 0 ? (
+              {visiblePending.length === 0 ? (
                 <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação pendente.</p>
               ) : (
-                pendingEvaluations.map((ev) => (
+                visiblePending.map((ev) => (
                   <div 
                     key={ev.id} 
                     onClick={() => navigate(`/chamados/${ev.id}`)}
@@ -207,7 +302,7 @@ export default function EvaluationsDashboard() {
           <CardHeader>
             <CardTitle className="flex justify-between items-center">
               <span>Avaliações Realizadas</span>
-              <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{completedEvaluations.length} chamados</span>
+              <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{visibleCompleted.length} chamados</span>
             </CardTitle>
             <CardDescription>
               Histórico de feedbacks registrados no sistema.
@@ -215,10 +310,10 @@ export default function EvaluationsDashboard() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {completedEvaluations.length === 0 ? (
+              {visibleCompleted.length === 0 ? (
                 <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação realizada ainda.</p>
               ) : (
-                completedEvaluations.map((ev) => {
+                visibleCompleted.map((ev) => {
                   const level = starLevels.find(l => l.rating === ev.rating);
                   return (
                     <div 
