@@ -1,11 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Star, AlertCircle } from "lucide-react";
+import { Star, AlertCircle, RefreshCw } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 
 const starLevels = [
   { rating: 1, label: "Péssimo", color: "#ef4444" },
@@ -15,12 +19,20 @@ const starLevels = [
   { rating: 5, label: "Ótimo", color: "#22c55e" },
 ];
 
+type StatusFilter = "all" | "pending" | "completed";
+
 export default function EvaluationsDashboard() {
   const [pendingEvaluations, setPendingEvaluations] = useState<any[]>([]);
   const [completedEvaluations, setCompletedEvaluations] = useState<any[]>([]);
+  const [failures, setFailures] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [recomputing, setRecomputing] = useState(false);
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
+
 
   // Admin/coordenador/técnico veem todas as avaliações. Demais usuários só veem as próprias.
   const canSeeAll = role === "administrador" || role === "coordenador" || role === "tecnico";
