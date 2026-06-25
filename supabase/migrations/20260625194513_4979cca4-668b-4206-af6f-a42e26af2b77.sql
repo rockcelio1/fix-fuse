@@ -1,0 +1,2 @@
+ALTER TABLE public.ticket_evaluations DROP CONSTRAINT IF EXISTS ticket_evaluations_classification_check;
+ALTER TABLE public.ticket_evaluations ADD CONSTRAINT ticket_evaluations_classification_check CHECK (classification = ANY (ARRAY['pessimo'::text, 'ruim'::text, 'regular'::text, 'bom'::text, 'otimo'::text]));
