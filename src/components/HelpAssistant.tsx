@@ -569,7 +569,7 @@ export function HelpAssistant() {
                 className="text-[10px] font-black uppercase tracking-widest mt-0.5"
                 style={{ textShadow: "0 1px 2px rgba(0,0,0,0.6), 0 0 8px rgba(125,211,252,0.7)" }}
               >
-                IA
+                Ajuda
               </span>
             </Button>
             {/* Thought bubble (balão de pensamento) */}
