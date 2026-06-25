@@ -43,34 +43,61 @@ export default function EvaluationsDashboard() {
     if (!user?.id) return;
     setLoading(true);
     try {
-      let query = supabase
+      // Avaliações realizadas: todos os chamados com nota (independente de status)
+      let completedQ = supabase
         .from("tickets")
         .select(`
-          id, ticket_number, title, status, resolved_at, rating, rating_comment,
+          id, ticket_number, title, status, resolved_at, closed_at, updated_at, rating, rating_comment,
           requester:profiles!tickets_user_id_fkey(full_name)
         `)
-        .eq("status", "resolvido")
-        .order("resolved_at", { ascending: false })
+        .not("rating", "is", null)
+        .order("updated_at", { ascending: false })
+        .limit(1000);
+
+      // Pendências: chamados resolvidos/fechados sem nota
+      let pendingQ = supabase
+        .from("tickets")
+        .select(`
+          id, ticket_number, title, status, resolved_at, updated_at,
+          requester:profiles!tickets_user_id_fkey(full_name)
+        `)
+        .is("rating", null)
+        .in("status", ["resolvido", "fechado"])
+        .order("resolved_at", { ascending: false, nullsFirst: false })
         .limit(500);
 
-      if (!canSeeAll) query = query.eq("user_id", user.id);
-      if (startDate) query = query.gte("resolved_at", `${startDate}T00:00:00`);
-      if (endDate) query = query.lte("resolved_at", `${endDate}T23:59:59`);
+      if (!canSeeAll) {
+        completedQ = completedQ.eq("user_id", user.id);
+        pendingQ = pendingQ.eq("user_id", user.id);
+      }
+      const dateCol = "updated_at";
+      if (startDate) {
+        completedQ = completedQ.gte(dateCol, `${startDate}T00:00:00`);
+        pendingQ = pendingQ.gte("resolved_at", `${startDate}T00:00:00`);
+      }
+      if (endDate) {
+        completedQ = completedQ.lte(dateCol, `${endDate}T23:59:59`);
+        pendingQ = pendingQ.lte("resolved_at", `${endDate}T23:59:59`);
+      }
 
-      const { data, error } = await query;
-      if (error) throw error;
+      const [{ data: completedData, error: cErr }, { data: pendingData, error: pErr }] = await Promise.all([
+        completedQ,
+        pendingQ,
+      ]);
+      if (cErr) throw cErr;
+      if (pErr) throw pErr;
 
-      const formatted = (data || []).map((t: any) => ({
+      const mapRow = (t: any) => ({
         id: t.id,
         rating: t.rating,
         feedback_text: t.rating_comment,
-        created_at: t.resolved_at,
-        tickets: { title: t.title, ticket_number: t.ticket_number },
+        created_at: t.resolved_at || t.updated_at,
+        tickets: { title: t.title, ticket_number: t.ticket_number, status: t.status },
         profiles: t.requester,
-      }));
+      });
 
-      setPendingEvaluations(formatted.filter((e) => !e.rating));
-      setCompletedEvaluations(formatted.filter((e) => e.rating));
+      setCompletedEvaluations((completedData || []).map(mapRow));
+      setPendingEvaluations((pendingData || []).map(mapRow));
     } catch (err: any) {
       console.error("Error fetching evaluations:", err);
       toast.error("Erro ao carregar avaliações: " + (err?.message || "falha"));
