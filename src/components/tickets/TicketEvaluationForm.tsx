@@ -87,7 +87,12 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         if (!authUser) throw new Error("Usuário não encontrado");
       }
 
-      const classification = classifications[rating - 1]?.value || "bom";
+      const classification = ratingToClassification(rating);
+      if (!classification) {
+        toast.error("Nota inválida. Selecione de 1 a 5 estrelas e tente novamente.");
+        setLoading(false);
+        return;
+      }
 
       const userId = user?.id || (await supabase.auth.getUser()).data.user?.id;
       if (!userId) throw new Error("Usuário não identificado");
@@ -103,7 +108,26 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         pending_reason: isResolved === "nao" ? pendingReason : null
       }, { onConflict: 'ticket_id' });
 
-      if (error) throw error;
+      if (error) {
+        // Auditoria da falha
+        supabase.from("system_audit_logs").insert({
+          user_id: userId,
+          action: "ticket_evaluation_save_failed",
+          entity_type: "ticket_evaluation",
+          entity_id: ticketId,
+          details: { rating, classification, error: error.message } as any,
+        }).then(() => {}, () => {});
+        throw error;
+      }
+
+      // Auditoria de sucesso (autor, chamado e nota)
+      supabase.from("system_audit_logs").insert({
+        user_id: userId,
+        action: "ticket_evaluation_saved",
+        entity_type: "ticket_evaluation",
+        entity_id: ticketId,
+        details: { rating, classification, is_resolved: isResolved === "sim" } as any,
+      }).then(() => {}, () => {});
 
       // Se não foi resolvido, reabrir o chamado (não bloqueia o sucesso da avaliação)
       if (isResolved === "nao") {
