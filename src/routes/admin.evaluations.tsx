@@ -255,7 +255,7 @@ export default function EvaluationsDashboard() {
           <CardHeader>
             <CardTitle className="flex justify-between items-center text-primary">
               <span>Pendências de Avaliação</span>
-              <span className="text-xs bg-primary/10 px-2 py-1 rounded-full">{pendingEvaluations.length} chamados</span>
+              <span className="text-xs bg-primary/10 px-2 py-1 rounded-full">{visiblePending.length} chamados</span>
             </CardTitle>
             <CardDescription>
               Chamados resolvidos que aguardam seu feedback.
@@ -263,10 +263,10 @@ export default function EvaluationsDashboard() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {pendingEvaluations.length === 0 ? (
+              {visiblePending.length === 0 ? (
                 <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação pendente.</p>
               ) : (
-                pendingEvaluations.map((ev) => (
+                visiblePending.map((ev) => (
                   <div 
                     key={ev.id} 
                     onClick={() => navigate(`/chamados/${ev.id}`)}
@@ -302,7 +302,7 @@ export default function EvaluationsDashboard() {
           <CardHeader>
             <CardTitle className="flex justify-between items-center">
               <span>Avaliações Realizadas</span>
-              <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{completedEvaluations.length} chamados</span>
+              <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">{visibleCompleted.length} chamados</span>
             </CardTitle>
             <CardDescription>
               Histórico de feedbacks registrados no sistema.
@@ -310,10 +310,10 @@ export default function EvaluationsDashboard() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {completedEvaluations.length === 0 ? (
+              {visibleCompleted.length === 0 ? (
                 <p className="text-muted-foreground italic col-span-full text-center py-8">Nenhuma avaliação realizada ainda.</p>
               ) : (
-                completedEvaluations.map((ev) => {
+                visibleCompleted.map((ev) => {
                   const level = starLevels.find(l => l.rating === ev.rating);
                   return (
                     <div 
