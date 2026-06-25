@@ -133,7 +133,7 @@ export default function EvaluationsDashboard() {
 
   return (
     <div className="space-y-8 p-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-end gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight facom-text-shimmer">
             {canSeeAll ? "Dashboard de Avaliações" : "Minhas Avaliações"}
@@ -144,7 +144,67 @@ export default function EvaluationsDashboard() {
               : "Acompanhe as avaliações que você registrou nos seus chamados"}
           </p>
         </div>
+        {isAdmin && (
+          <Button onClick={handleRecompute} disabled={recomputing} variant="outline" size="sm">
+            <RefreshCw className={`h-4 w-4 mr-2 ${recomputing ? "animate-spin" : ""}`} />
+            Recomputar avaliações
+          </Button>
+        )}
       </div>
+
+      {/* Filtros */}
+      <Card className="glass-card">
+        <CardContent className="flex flex-wrap items-end gap-4 pt-6">
+          <div className="space-y-1">
+            <Label className="text-xs">De</Label>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-40" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Até</Label>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-40" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Status</Label>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas</SelectItem>
+                <SelectItem value="pending">Pendentes</SelectItem>
+                <SelectItem value="completed">Realizadas</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(startDate || endDate || statusFilter !== "all") && (
+            <Button variant="ghost" size="sm" onClick={() => { setStartDate(""); setEndDate(""); setStatusFilter("all"); }}>
+              Limpar filtros
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {canSeeAll && failures.length > 0 && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-destructive text-sm">
+              <AlertCircle className="h-4 w-4" /> Falhas de sincronização ({failures.length})
+            </CardTitle>
+            <CardDescription>Avaliações que não atualizaram o dashboard automaticamente.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1 text-xs">
+            {failures.map((f) => (
+              <div key={f.id} className="flex justify-between border-b border-destructive/10 py-1">
+                <span className="font-mono truncate">{f.ticket_id}</span>
+                <span className="text-destructive/80 truncate ml-2">{f.error}</span>
+                <span className="text-muted-foreground ml-2">{new Date(f.created_at).toLocaleString()}</span>
+              </div>
+            ))}
+            {isAdmin && (
+              <p className="text-muted-foreground italic pt-2">Use "Recomputar avaliações" para repropagar os dados.</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
 
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="glass-card">
