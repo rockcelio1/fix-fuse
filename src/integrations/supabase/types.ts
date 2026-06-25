@@ -5020,6 +5020,16 @@ export type Database = {
         Args: { default_password_hash: string }
         Returns: Json
       }
+      get_evaluation_sync_failures: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          error: string
+          id: string
+          ticket_id: string
+          user_id: string
+        }[]
+      }
       get_mandatory_admin_recipients: {
         Args: never
         Returns: {
@@ -5135,6 +5145,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      recompute_ticket_evaluations: { Args: never; Returns: Json }
       render_notification_template: {
         Args: { p_event_key: string; p_vars: Json }
         Returns: Json
