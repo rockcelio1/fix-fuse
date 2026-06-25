@@ -18,13 +18,24 @@ interface TicketEvaluationFormProps {
   onSuccess: () => void;
 }
 
-const classifications = [
+// IMPORTANTE: estes valores devem permanecer sincronizados com o CHECK
+// constraint `ticket_evaluations_classification_check` no banco de dados.
+export const ALLOWED_CLASSIFICATIONS = ["pessimo", "ruim", "regular", "bom", "otimo"] as const;
+export type EvaluationClassification = (typeof ALLOWED_CLASSIFICATIONS)[number];
+
+export const classifications: ReadonlyArray<{ value: EvaluationClassification; label: string; color: string }> = [
   { value: "pessimo", label: "Péssimo", color: "#ef4444" },
   { value: "ruim", label: "Ruim", color: "#f97316" },
   { value: "regular", label: "Regular", color: "#eab308" },
   { value: "bom", label: "Bom", color: "#86c79a" },
   { value: "otimo", label: "Ótimo", color: "#5fb37a" },
 ];
+
+export function ratingToClassification(rating: number): EvaluationClassification | null {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+  const value = classifications[rating - 1]?.value;
+  return ALLOWED_CLASSIFICATIONS.includes(value as EvaluationClassification) ? value : null;
+}
 
 const SOFT_GREEN = "#7ec495";
 const SOFT_GREEN_DARK = "#5fa97a";
