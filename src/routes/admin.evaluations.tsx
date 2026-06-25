@@ -37,64 +37,87 @@ export default function EvaluationsDashboard() {
   // Admin/coordenador/técnico veem todas as avaliações. Demais usuários só veem as próprias.
   const canSeeAll = role === "administrador" || role === "coordenador" || role === "tecnico";
 
-  useEffect(() => {
-    async function fetchData() {
-      if (!user?.id) return;
-      setLoading(true);
-      try {
-        let query = supabase
-          .from("tickets")
-          .select(`
-            id, 
-            ticket_number, 
-            title, 
-            status, 
-            resolved_at,
-            rating,
-            rating_comment,
-            requester:profiles!tickets_user_id_fkey(full_name)
-          `)
-          .eq("status", "resolvido")
-          .order("resolved_at", { ascending: false })
-          .limit(200);
+  const isAdmin = role === "administrador";
 
-        if (!canSeeAll) {
-          query = query.eq("user_id", user.id);
-        }
+  const fetchData = useCallback(async () => {
+    if (!user?.id) return;
+    setLoading(true);
+    try {
+      let query = supabase
+        .from("tickets")
+        .select(`
+          id, ticket_number, title, status, resolved_at, rating, rating_comment,
+          requester:profiles!tickets_user_id_fkey(full_name)
+        `)
+        .eq("status", "resolvido")
+        .order("resolved_at", { ascending: false })
+        .limit(500);
 
-        const { data, error } = await query;
-        if (error) throw error;
-        
-        const formatted = (data || []).map((t: any) => ({
-          id: t.id,
-          rating: t.rating,
-          feedback_text: t.rating_comment,
-          created_at: t.resolved_at,
-          tickets: { title: t.title, ticket_number: t.ticket_number },
-          profiles: t.requester
-        }));
-        
-        setPendingEvaluations(formatted.filter(e => !e.rating));
-        setCompletedEvaluations(formatted.filter(e => e.rating));
-      } catch (err) {
-        console.error("Error fetching evaluations:", err);
-      } finally {
-        setLoading(false);
-      }
+      if (!canSeeAll) query = query.eq("user_id", user.id);
+      if (startDate) query = query.gte("resolved_at", `${startDate}T00:00:00`);
+      if (endDate) query = query.lte("resolved_at", `${endDate}T23:59:59`);
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      const formatted = (data || []).map((t: any) => ({
+        id: t.id,
+        rating: t.rating,
+        feedback_text: t.rating_comment,
+        created_at: t.resolved_at,
+        tickets: { title: t.title, ticket_number: t.ticket_number },
+        profiles: t.requester,
+      }));
+
+      setPendingEvaluations(formatted.filter((e) => !e.rating));
+      setCompletedEvaluations(formatted.filter((e) => e.rating));
+    } catch (err: any) {
+      console.error("Error fetching evaluations:", err);
+      toast.error("Erro ao carregar avaliações: " + (err?.message || "falha"));
+    } finally {
+      setLoading(false);
     }
-    fetchData();
+  }, [user?.id, canSeeAll, startDate, endDate]);
 
-    // Realtime: atualiza imediatamente quando uma avaliação é criada/alterada
+  const fetchFailures = useCallback(async () => {
+    if (!canSeeAll) return;
+    const { data } = await supabase.rpc("get_evaluation_sync_failures", { _limit: 10 });
+    setFailures(data || []);
+  }, [canSeeAll]);
+
+  useEffect(() => {
+    fetchData();
+    fetchFailures();
     const channel = supabase
       .channel("evaluations-dashboard")
-      .on("postgres_changes", { event: "*", schema: "public", table: "ticket_evaluations" }, fetchData)
+      .on("postgres_changes", { event: "*", schema: "public", table: "ticket_evaluations" }, () => {
+        fetchData();
+        fetchFailures();
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, fetchData)
       .subscribe();
-
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user?.id, canSeeAll]);
+  }, [fetchData, fetchFailures]);
+
+  const handleRecompute = async () => {
+    setRecomputing(true);
+    try {
+      const { data, error } = await supabase.rpc("recompute_ticket_evaluations");
+      if (error) throw error;
+      toast.success(`Avaliações recomputadas: ${(data as any)?.updated ?? 0} chamados atualizados.`);
+      await Promise.all([fetchData(), fetchFailures()]);
+    } catch (err: any) {
+      toast.error("Falha ao recomputar: " + (err?.message || "erro desconhecido"));
+    } finally {
+      setRecomputing(false);
+    }
+  };
+
+  const visiblePending = statusFilter === "completed" ? [] : pendingEvaluations;
+  const visibleCompleted = statusFilter === "pending" ? [] : completedEvaluations;
+
 
   const chartData = starLevels.map(level => ({
     name: level.label,
