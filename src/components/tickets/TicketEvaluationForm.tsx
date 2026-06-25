@@ -18,13 +18,24 @@ interface TicketEvaluationFormProps {
   onSuccess: () => void;
 }
 
-const classifications = [
+// IMPORTANTE: estes valores devem permanecer sincronizados com o CHECK
+// constraint `ticket_evaluations_classification_check` no banco de dados.
+export const ALLOWED_CLASSIFICATIONS = ["pessimo", "ruim", "regular", "bom", "otimo"] as const;
+export type EvaluationClassification = (typeof ALLOWED_CLASSIFICATIONS)[number];
+
+export const classifications: ReadonlyArray<{ value: EvaluationClassification; label: string; color: string }> = [
   { value: "pessimo", label: "Péssimo", color: "#ef4444" },
   { value: "ruim", label: "Ruim", color: "#f97316" },
   { value: "regular", label: "Regular", color: "#eab308" },
   { value: "bom", label: "Bom", color: "#86c79a" },
   { value: "otimo", label: "Ótimo", color: "#5fb37a" },
 ];
+
+export function ratingToClassification(rating: number): EvaluationClassification | null {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+  const value = classifications[rating - 1]?.value;
+  return ALLOWED_CLASSIFICATIONS.includes(value as EvaluationClassification) ? value : null;
+}
 
 const SOFT_GREEN = "#7ec495";
 const SOFT_GREEN_DARK = "#5fa97a";
@@ -76,7 +87,12 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         if (!authUser) throw new Error("Usuário não encontrado");
       }
 
-      const classification = classifications[rating - 1]?.value || "bom";
+      const classification = ratingToClassification(rating);
+      if (!classification) {
+        toast.error("Nota inválida. Selecione de 1 a 5 estrelas e tente novamente.");
+        setLoading(false);
+        return;
+      }
 
       const userId = user?.id || (await supabase.auth.getUser()).data.user?.id;
       if (!userId) throw new Error("Usuário não identificado");
@@ -92,7 +108,26 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         pending_reason: isResolved === "nao" ? pendingReason : null
       }, { onConflict: 'ticket_id' });
 
-      if (error) throw error;
+      if (error) {
+        // Auditoria da falha
+        supabase.from("system_audit_logs").insert({
+          user_id: userId,
+          action: "ticket_evaluation_save_failed",
+          entity_type: "ticket_evaluation",
+          entity_id: ticketId,
+          details: { rating, classification, error: error.message } as any,
+        }).then(() => {}, () => {});
+        throw error;
+      }
+
+      // Auditoria de sucesso (autor, chamado e nota)
+      supabase.from("system_audit_logs").insert({
+        user_id: userId,
+        action: "ticket_evaluation_saved",
+        entity_type: "ticket_evaluation",
+        entity_id: ticketId,
+        details: { rating, classification, is_resolved: isResolved === "sim" } as any,
+      }).then(() => {}, () => {});
 
       // Se não foi resolvido, reabrir o chamado (não bloqueia o sucesso da avaliação)
       if (isResolved === "nao") {
@@ -116,7 +151,11 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         onSuccess();
       }, 500);
     } catch (error: any) {
-      toast.error("Erro ao salvar avaliação: " + error.message);
+      const msg = error?.message || "";
+      const friendly = msg.includes("classification_check")
+        ? "Não foi possível salvar essa nota. Atualize a página e tente novamente."
+        : `Erro ao salvar avaliação: ${msg || "falha desconhecida"}. Verifique sua conexão e tente novamente.`;
+      toast.error(friendly, { description: "Se o problema persistir, contate o suporte." });
     } finally {
       setLoading(false);
     }
