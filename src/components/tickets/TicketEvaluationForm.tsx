@@ -151,7 +151,11 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         onSuccess();
       }, 500);
     } catch (error: any) {
-      toast.error("Erro ao salvar avaliação: " + error.message);
+      const msg = error?.message || "";
+      const friendly = msg.includes("classification_check")
+        ? "Não foi possível salvar essa nota. Atualize a página e tente novamente."
+        : `Erro ao salvar avaliação: ${msg || "falha desconhecida"}. Verifique sua conexão e tente novamente.`;
+      toast.error(friendly, { description: "Se o problema persistir, contate o suporte." });
     } finally {
       setLoading(false);
     }
