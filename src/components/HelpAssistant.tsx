@@ -373,7 +373,7 @@ export function HelpAssistant() {
             />
             {/* Inner core button (3D) */}
             <Button
-              aria-label="Abrir assistente virtual (IA). Arraste para mover."
+              aria-label="Abrir assistente virtual. Arraste para mover."
               className="absolute inset-[6px] rounded-full p-0 flex flex-col items-center justify-center gap-1 border-none text-primary-foreground focus-visible:ring-4 focus-visible:ring-cyan-300"
               style={{
                 background: "radial-gradient(circle at 30% 25%, #5fa9ff 0%, hsl(var(--primary)) 45%, #0a1f3d 100%)",
