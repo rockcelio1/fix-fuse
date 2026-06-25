@@ -306,19 +306,19 @@ export function HelpAssistant() {
   }, [searchQuery]);
 
   const menuItems = [
-    { id: "start", title: "Comece por aqui (Guia IA)", icon: BookOpen, color: "text-blue-500",
+    { id: "start", title: "Comece por aqui", icon: BookOpen, color: "text-blue-500",
       action: () => openGuide("start") },
-    { id: "opening", title: "Como abrir um chamado (Guia IA)", icon: PlayCircle, color: "text-green-500",
+    { id: "opening", title: "Como abrir um chamado", icon: PlayCircle, color: "text-green-500",
       action: () => openGuide("opening") },
     { id: "tracking", title: "Como acompanhar meus chamados", icon: MessageSquare, color: "text-orange-500",
       action: () => openGuide("tracking") },
-    { id: "ia", title: "Como usar o atendimento com IA", icon: Bot, color: "text-purple-500",
+    { id: "ia", title: "Como usar o atendimento virtual", icon: Bot, color: "text-purple-500",
       action: () => openGuide("ia") },
     { id: "kb", title: "Como consultar a base de conhecimento", icon: Search, color: "text-pink-500",
       action: () => openGuide("kb") },
     { id: "tutorial", title: "Tutorial Animado (Tour)", icon: PlayCircle, color: "text-primary",
       action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
-    { id: "manual", title: "Manual Completo (Gerado por IA)", icon: Book, color: "text-indigo-500",
+    { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500",
       action: () => openGuide("manual") },
   ];
 
