@@ -867,6 +867,50 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) { setCloseTarget(null); setCloseJustification(""); } }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Fechar chamado {closeTarget?.number ? `#${closeTarget.number}` : ""}</DialogTitle>
+            <DialogDescription>
+              Informe a justificativa do fechamento (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado será fechado e um e-mail será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">
+              Justificativa <span className="text-red-600">*</span>
+            </label>
+            <Textarea
+              value={closeJustification}
+              onChange={(e) => setCloseJustification(e.target.value)}
+              placeholder="Descreva o motivo do fechamento e a solução aplicada..."
+              rows={5}
+              autoFocus
+            />
+            <p className="text-xs text-muted-foreground">
+              {closeJustification.trim().length}/{MIN_CLOSE_JUSTIFICATION} caracteres mínimos
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setCloseTarget(null); setCloseJustification(""); }}
+              disabled={closeTicketMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                if (!closeTarget) return;
+                closeTicketMutation.mutate({ id: closeTarget.id, justification: closeJustification });
+              }}
+              disabled={closeTicketMutation.isPending || closeJustification.trim().length < MIN_CLOSE_JUSTIFICATION}
+            >
+              {closeTicketMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
