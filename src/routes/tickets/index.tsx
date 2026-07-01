@@ -748,7 +748,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                     variant="ghost" 
                                     size="icon" 
                                     className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50"
-                                    onClick={() => closeTicketMutation.mutate(ticket.id)}
+                                    onClick={() => { setCloseJustification(""); setCloseTarget({ id: ticket.id, number: ticket.ticket_number }); }}
                                     title="Fechar Chamado"
                                   >
                                     <CheckCircle2 className="h-4 w-4" />
