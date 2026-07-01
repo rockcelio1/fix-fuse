@@ -4975,6 +4975,7 @@ export type Database = {
         Returns: boolean
       }
       dismiss_user_alert: { Args: { p_alert_key: string }; Returns: Json }
+      email_queue_dispatch: { Args: never; Returns: undefined }
       enqueue_email:
         | { Args: { message: Json; queue_name?: string }; Returns: Json }
         | { Args: { payload: Json; queue_name: string }; Returns: number }
