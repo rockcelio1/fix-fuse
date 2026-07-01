@@ -803,7 +803,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                   {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
                                     <DropdownMenuItem 
                                       className="text-green-600 focus:text-green-600 focus:bg-green-50"
-                                      onClick={() => closeTicketMutation.mutate(ticket.id)}
+                                      onClick={() => { setCloseJustification(""); setCloseTarget({ id: ticket.id, number: ticket.ticket_number }); }}
                                     >
                                       <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
                                     </DropdownMenuItem>
