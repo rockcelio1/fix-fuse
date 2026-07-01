@@ -352,49 +352,66 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   });
 
   const closeTicketMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, justification }: { id: string; justification: string }) => {
+      const reason = (justification || "").trim();
+      if (reason.length < MIN_CLOSE_JUSTIFICATION) {
+        throw new Error(`Informe a justificativa do fechamento (mínimo ${MIN_CLOSE_JUSTIFICATION} caracteres).`);
+      }
+
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
 
+      const nowIso = new Date().toISOString();
       const { error } = await supabase
         .from("tickets")
         .update({
-          status: "resolvido",
-          resolved_at: new Date().toISOString()
-        })
+          status: "fechado",
+          closed_at: nowIso,
+          closed_by: user?.id,
+          resolved_at: ticket?.resolved_at || nowIso,
+          closure_reason: reason,
+        } as any)
         .eq("id", id);
 
       if (error) throw error;
 
-      // Registrar no histórico
+      // Registrar no histórico (dispara notificações/e-mails para envolvidos via triggers do backend)
       await supabase.from("ticket_history").insert({
         ticket_id: id,
-        action: "resolvido",
-        details: "Chamado marcado como resolvido.",
-        actor_id: user?.id
-      });
+        action: "chamado_fechado",
+        actor_id: user?.id,
+        details: {
+          message: `Chamado ${ticket?.ticket_number || ""} fechado por ${user?.full_name || user?.email || "usuário"}`,
+          closure_reason: reason,
+          closed_by: { id: user?.id, name: user?.full_name, email: user?.email },
+          closed_at: nowIso,
+        },
+      } as any);
 
-      // Notificar o usuário
+      // Notificação in-app para o solicitante (e-mails para envolvidos são enfileirados pelos triggers)
       if (ticket) {
         await supabase.from("notifications").insert({
           user_id: ticket.user_id,
-          title: "Chamado Resolvido",
-          body: `Seu chamado ${ticket.ticket_number} foi resolvido. Por favor, avalie o atendimento.`,
-          link: `/chamados/${ticket.id}`
-        });
+          title: "Chamado Fechado - Avaliação Necessária",
+          body: `Seu chamado ${ticket.ticket_number} foi fechado. Por favor, avalie o atendimento.`,
+          link: `/chamados/${ticket.id}`,
+        } as any);
       }
     },
-    onMutate: async (id: string) => {
+    onMutate: async ({ id }) => {
       if (!perfFlags.optimisticUpdates) return { snapshot: undefined };
       await queryClient.cancelQueries({ queryKey: ["tickets"] });
       const snapshot = snapshotTicket(id);
-      patchTicketInCache(id, { status: "resolvido", resolved_at: new Date().toISOString() });
+      patchTicketInCache(id, { status: "fechado", closed_at: new Date().toISOString() });
       return { snapshot };
     },
     onSuccess: () => {
-      toast.success("Chamado resolvido com sucesso");
+      toast.success("Chamado fechado com sucesso. Os envolvidos serão notificados por e-mail.");
+      setCloseTarget(null);
+      setCloseJustification("");
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
-    onError: (error: any, id, ctx: any) => {
-      if (ctx?.snapshot) patchTicketInCache(id, ctx.snapshot);
+    onError: (error: any, vars, ctx: any) => {
+      if (ctx?.snapshot) patchTicketInCache(vars.id, ctx.snapshot);
       toast.error("Erro ao fechar chamado: " + error.message);
     },
   });
