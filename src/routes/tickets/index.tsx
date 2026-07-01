@@ -90,6 +90,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [page, setPage] = useState(pageParam - 1);
   const pageSize = viewMode === "kanban" ? 100 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
+  const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
+  const [closeJustification, setCloseJustification] = useState("");
 
   // Carrega categorias/subcategorias para os filtros (somente ativas)
   const { data: catData } = useQuery({
