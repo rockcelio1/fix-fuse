@@ -1748,6 +1748,47 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             (ticket as any).requester_phone ?? ticket.requester?.phone ?? null,
         }}
       />
+
+      <Dialog open={isReopenDialogOpen} onOpenChange={(open) => { setIsReopenDialogOpen(open); if (!open) setReopenReason(""); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Reabrir chamado {ticket?.ticket_number ? `#${ticket.ticket_number}` : ""}</DialogTitle>
+            <DialogDescription>
+              Informe o motivo da reabertura (mínimo 10 caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">
+              Motivo da reabertura <span className="text-red-600">*</span>
+            </label>
+            <Textarea
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              placeholder="Descreva por que o chamado precisa ser reaberto..."
+              rows={5}
+              autoFocus
+            />
+            <p className="text-xs text-muted-foreground">
+              {reopenReason.trim().length}/10 caracteres mínimos
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setIsReopenDialogOpen(false); setReopenReason(""); }}
+              disabled={reopenTicketMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => reopenTicketMutation.mutate(reopenReason)}
+              disabled={reopenTicketMutation.isPending || reopenReason.trim().length < 10}
+            >
+              {reopenTicketMutation.isPending ? "Reabrindo..." : "Confirmar reabertura"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
