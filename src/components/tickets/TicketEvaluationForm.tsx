@@ -345,7 +345,7 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
         <Button 
           className={`w-full font-bold h-14 text-lg transition-all duration-500 ${isResolved === "nao" ? "bg-red-600 hover:bg-red-700 text-white shadow-red-500/20" : "btn-3d-ai"}`} 
-          onClick={handleSubmit} 
+          onClick={handleClickSubmit} 
           disabled={loading}
         >
           {loading ? "PROCESSANDO..." : isResolved === "sim" ? (
@@ -355,6 +355,57 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
           )}
         </Button>
       </CardContent>
+
+      {/* Confirmação/justificativa da avaliação */}
+      <Dialog open={confirmOpen} onOpenChange={(v) => !loading && setConfirmOpen(v)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar avaliação</DialogTitle>
+            <DialogDescription>
+              Ao confirmar, sua avaliação será registrada e todos os envolvidos
+              (solicitante, técnico atribuído, comentadores e administradores) serão
+              notificados por e-mail e por notificação na tela.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center justify-between rounded-md border p-3 bg-muted/40">
+              <span className="font-semibold uppercase text-xs text-muted-foreground">Nota</span>
+              <span
+                className="font-black uppercase"
+                style={{ color: rating > 0 ? classifications[rating - 1].color : undefined }}
+              >
+                {rating > 0 ? `${rating}/5 · ${classifications[rating - 1].label}` : "-"}
+              </span>
+            </div>
+            <div className="rounded-md border p-3">
+              <p className="text-xs font-semibold uppercase text-muted-foreground mb-1">
+                Comentário / justificativa
+              </p>
+              <p className="whitespace-pre-wrap">{feedback}</p>
+            </div>
+            {isResolved === "nao" && (
+              <div className="rounded-md border border-red-200 bg-red-50 p-3">
+                <p className="text-xs font-semibold uppercase text-red-600 mb-1">
+                  Motivo — chamado NÃO resolvido
+                </p>
+                <p className="whitespace-pre-wrap">{pendingReason}</p>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+              disabled={loading}
+            >
+              Revisar
+            </Button>
+            <Button onClick={handleSubmit} disabled={loading}>
+              {loading ? "Enviando..." : "Confirmar e notificar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
