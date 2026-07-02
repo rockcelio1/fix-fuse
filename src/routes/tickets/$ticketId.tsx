@@ -83,6 +83,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [editRequesterOpen, setEditRequesterOpen] = useState(false);
+  const [isPublishReplyOpen, setIsPublishReplyOpen] = useState(false);
 
   // Autosave do comentário em rascunho — por usuário, por chamado, TTL 24h.
   const commentAutosaveScope = `ticket_comment::${ticketId ?? "unknown"}`;
@@ -441,8 +442,17 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     const hasText = comment.trim().length > 0;
     const hasAttachments = pendingAttachments.length > 0;
     if (!hasText && !hasAttachments) return;
-    // Permite enviar somente anexos (body recebe um marcador discreto)
+    if (hasText && comment.trim().length < 5) {
+      toast.error("A resposta deve conter pelo menos 5 caracteres.");
+      return;
+    }
+    setIsPublishReplyOpen(true);
+  };
+
+  const confirmPublishReply = () => {
+    const hasText = comment.trim().length > 0;
     const body = hasText ? comment : "[anexos]";
+    setIsPublishReplyOpen(false);
     addCommentMutation.mutate(body);
   };
 
@@ -1785,6 +1795,44 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
               disabled={reopenTicketMutation.isPending || reopenReason.trim().length < 10}
             >
               {reopenTicketMutation.isPending ? "Reabrindo..." : "Confirmar reabertura"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Diálogo de confirmação para publicar resposta no chamado */}
+      <Dialog open={isPublishReplyOpen} onOpenChange={setIsPublishReplyOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Publicar resposta no chamado</DialogTitle>
+            <DialogDescription>
+              Ao confirmar, sua resposta será registrada no chamado e todos os envolvidos
+              (solicitante, técnico atribuído, comentadores e administradores) serão notificados
+              por e-mail e por notificação na tela.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border bg-muted/40 p-3 max-h-[40vh] overflow-auto whitespace-pre-wrap text-sm">
+            {comment.trim() || "[somente anexos]"}
+          </div>
+          {pendingAttachments.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {pendingAttachments.length} anexo(s) serão enviados junto com a resposta.
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsPublishReplyOpen(false)}
+              disabled={addCommentMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={confirmPublishReply}
+              disabled={addCommentMutation.isPending}
+            >
+              <Send className="mr-2 h-4 w-4" />
+              {addCommentMutation.isPending ? "Publicando..." : "Publicar e notificar"}
             </Button>
           </DialogFooter>
         </DialogContent>

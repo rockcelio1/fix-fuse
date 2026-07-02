@@ -1,85 +1,40 @@
 ## Objetivo
+Garantir que toda ação em chamado (abrir, responder, reabrir, avaliar, fechar) notifique solicitante e administrador — na tela e por e-mail — a partir de um único ponto, e adicionar uma seção de histórico no detalhe do chamado, além de diálogos de justificativa para responder e avaliar.
 
-Entregar em 3 etapas (uma por commit), conforme escolhido:
+## 1. Centralização das notificações (backend)
+- Criar função SQL `public.notify_ticket_event(p_ticket_id uuid, p_event text, p_actor uuid, p_payload jsonb)` que:
+  - Resolve destinatários via `get_ticket_notification_recipients` **e sempre inclui solicitante + todos os administradores** (via `user_roles` com role `admin`).
+  - Enfileira e-mail (`auth_emails`/`transactional_emails` conforme padrão atual — mesma via usada hoje por `ticket_updated`, `ticket_comment`, `ticket_reopened`, `ticket_resolved`, `ticket_closed`, `ticket_evaluated`).
+  - Insere `in_app_notifications` para cada destinatário.
+  - Registra linha em `ticket_history` com `action`, `actor_id`, `details` (motivo, campos, nota).
+- Refatorar os triggers existentes (`tr_ticket_after_insert`, `tr_ticket_after_update`, `tr_ticket_comment_notification`, `tr_ticket_delete_notification`, gatilho de `ticket_evaluations`) para chamarem `notify_ticket_event` em vez de duplicarem a lógica de e-mail/in-app.
+- Eventos padronizados: `ticket_opened`, `ticket_comment`, `ticket_reopened`, `ticket_evaluated`, `ticket_resolved`, `ticket_closed`, `ticket_updated`, `ticket_deleted`.
 
-1. Alertas de novos chamados no sino e na central de alertas.
-2. Som + alerta visual persistente para administradores e técnicos (toca ao logar mesmo se o chamado foi aberto offline).
-3. Dashboard com gráficos 3D em rotação automática.
+## 2. Seção “Atividades / Histórico” no detalhe do chamado
+- Em `src/routes/tickets/$ticketId.tsx`, adicionar aba/card **Atividades** que consulta `ticket_history` (ordem desc) unido a `profiles` para exibir:
+  - Ícone por ação, rótulo legível (Abertura, Comentário, Reabertura, Avaliação, Fechamento, Alteração, Exclusão).
+  - Usuário, data/hora (BRT), e — quando existir em `details` — motivo, nota, campos alterados.
+- Como `ticket_comments`, `ticket_evaluations`, reabertura e fechamento já gravam em `ticket_history` (após passo 1 padronizado), a seção fica automaticamente completa.
+- Realtime: `supabase.channel` em `ticket_history` filtrando `ticket_id`, limpando na desmontagem.
 
----
+## 3. Diálogo de resposta (comentário)
+- Substituir o envio direto do comentário por um `Dialog` com `Textarea` obrigatório (mín. 5 caracteres), confirmação “Publicar resposta”.
+- Ao confirmar: insert em `ticket_comments` (dispara `notify_ticket_event('ticket_comment', ...)` via trigger centralizado) → e-mail + in-app para solicitante, técnico, comentadores e administradores.
+- Aplicar em `src/routes/tickets/$ticketId.tsx` (formulário de comentário atual).
 
-## Etapa 1 — Sino + Central de Alertas
+## 4. Diálogo de justificativa na avaliação
+- Em `src/components/tickets/TicketEvaluationForm.tsx`: adicionar campo obrigatório **Motivo/Comentário da avaliação** (mín. 10 caracteres) já dentro do fluxo de submit.
+- Persistir motivo em `ticket_evaluations.comment` (coluna já existe) + nota.
+- Trigger da tabela chama `notify_ticket_event('ticket_evaluated', payload={nota, motivo})` → e-mail e in-app para solicitante, técnico, comentadores e admins.
 
-**Frontend (`src/components/NotificationBell.tsx`, `src/hooks/use-notification-system.ts`)**
-
-- Já existe canal realtime de `in_app_notifications`. Vou:
-  - Garantir que toda criação de ticket gere uma `in_app_notification` do tipo `ticket_created` para cada administrador e técnico (ver backend abaixo).
-  - No sino, exibir badge com contagem de não-lidas filtradas para `ticket_created`.
-  - Na central de alertas (NotificationPortal/lista), ao clicar no item:
-    - Marcar como lida (`read_at = now()`) → remove da central.
-    - Navegar para `/tickets/$ticketId`.
-
-**Backend (migration + trigger)**
-
-- Trigger `AFTER INSERT ON public.tickets`: para cada usuário com role `administrador` ou `tecnico` em `user_roles`, inserir registro em `in_app_notifications` com `type='ticket_created'`, payload `{ ticket_id, title, requester_name }`, `read_at = null`.
-- Garantir RLS já existente cobre leitura/atualização própria.
-
----
-
-## Etapa 2 — Som + alerta visual persistente
-
-**Comportamento**
-
-- Notificações `ticket_created` com `read_at = null` ficam "pendentes" no banco. Quando o admin/técnico loga:
-  - Hook `use-notification-system` busca pendentes no mount.
-  - Para cada pendente "nunca tocada": toca `public/sounds/alert.mp3` (respeitando `user_notification_sound_prefs`) e mostra toast/portal visual.
-  - Marca campo novo `notified_at` (NÃO `read_at`) para não tocar de novo no próximo login. O alerta visual continua até o usuário clicar.
-
-**Migration**
-
-- `ALTER TABLE in_app_notifications ADD COLUMN notified_at timestamptz`.
-
-**Frontend**
-
-- Em `use-notification-system.ts`:
-  - Ao montar, buscar `where read_at is null and notified_at is null and type='ticket_created'`.
-  - Tocar som, exibir toast, então UPDATE `notified_at = now()`.
-  - Manter listener realtime para tocar som em tempo real quando estiver online.
-
----
-
-## Etapa 3 — Dashboard com gráficos 3D rotativos
-
-**Bibliotecas**
-
-- Instalar `echarts` + `echarts-gl` + `echarts-for-react` (3D nativo, rotação automática via `autoRotate: true`).
-
-**Refactor `src/routes/dashboard.tsx`**
-
-- Substituir os gráficos Recharts atuais por componentes `<ReactECharts option={...} />` em 3D:
-  - Bar3D para volume de chamados por status.
-  - Bar3D para chamados por categoria.
-  - Pie/Surface3D para distribuição por prioridade.
-  - Line3D para evolução temporal.
-- Cada gráfico com `globe`/`grid3D` configurado com `viewControl.autoRotate = true` e `autoRotateSpeed = 10`.
-- Manter dados, filtros e cache atuais — só troca a camada de visualização.
-
-**Aviso ao usuário:** gráficos 3D são mais pesados e menos legíveis para análise precisa; manterei tooltips 2D ao passar o mouse para leitura de valores.
-
----
+## 5. Verificação
+- Rodar `bunx vitest run` nos testes tocados (`TicketEvaluationForm`, `admin.evaluations.integration`).
+- Playwright: abrir chamado, comentar, reabrir, avaliar, fechar; conferir Atividades e fila `email_send_log`.
 
 ## Detalhes técnicos
+- Migração: criar `notify_ticket_event` como `SECURITY DEFINER`, `search_path = public`. Ajustar triggers com `CREATE OR REPLACE`.
+- Não alterar `src/integrations/supabase/client.ts`, `types.ts`, `config.toml`.
+- Manter grants existentes; nenhum novo `public` table criado.
+- Sem mudanças em UI fora do detalhe do chamado + `TicketEvaluationForm`.
 
-- Tabelas tocadas: `in_app_notifications` (nova coluna), `tickets` (novo trigger), `user_roles` (somente leitura no trigger).
-- Sem alterações em auth, RLS de tickets, ou edge functions existentes.
-- Sem mudança nos serviços de e-mail.
-- Migration única para etapa 1+2 (trigger + coluna `notified_at`) para reduzir round-trips.
-- Etapa 3 isolada (apenas frontend + dependências).
-
-## Ordem de execução
-
-1. Migration (trigger + coluna).
-2. Ajuste em `use-notification-system.ts` e `NotificationBell.tsx`.
-3. Instalar echarts/echarts-gl e refazer dashboard.
-
-Posso prosseguir?
+Aprove para eu aplicar a migração e as edições de UI.

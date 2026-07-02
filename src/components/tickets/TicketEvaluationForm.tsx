@@ -12,6 +12,14 @@ import { ticketsService } from "@/services/tickets.service";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface TicketEvaluationFormProps {
   ticketId: string;
@@ -53,31 +61,41 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
     return text.trim().split(/\s+/).filter(word => word.length > 0).length;
   };
 
-  const handleSubmit = async () => {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const validateBeforeConfirm = (): boolean => {
     if (rating === 0) {
       toast.error("Por favor, selecione uma nota.");
-      return;
+      return false;
     }
-
     const feedbackWordCount = getWordCount(feedback);
     if (feedbackWordCount < 5) {
       setShowError(true);
       toast.error("O comentário deve conter pelo menos 5 palavras.");
       setTimeout(() => setShowError(false), 3000);
-      return;
+      return false;
     }
-
     if (isResolved === "nao") {
       const pendingWordCount = getWordCount(pendingReason);
       if (pendingWordCount < 10) {
         toast.error("O relato do que ficou pendente deve conter pelo menos 10 palavras.");
-        return;
+        return false;
       }
       if (pendingReason.length > 1000) {
         toast.error("O relato não pode exceder 1000 caracteres.");
-        return;
+        return false;
       }
     }
+    return true;
+  };
+
+  const handleClickSubmit = () => {
+    if (validateBeforeConfirm()) setConfirmOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    setConfirmOpen(false);
+
 
     setLoading(true);
     try {
@@ -327,7 +345,7 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
         <Button 
           className={`w-full font-bold h-14 text-lg transition-all duration-500 ${isResolved === "nao" ? "bg-red-600 hover:bg-red-700 text-white shadow-red-500/20" : "btn-3d-ai"}`} 
-          onClick={handleSubmit} 
+          onClick={handleClickSubmit} 
           disabled={loading}
         >
           {loading ? "PROCESSANDO..." : isResolved === "sim" ? (
@@ -337,6 +355,57 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
           )}
         </Button>
       </CardContent>
+
+      {/* Confirmação/justificativa da avaliação */}
+      <Dialog open={confirmOpen} onOpenChange={(v) => !loading && setConfirmOpen(v)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar avaliação</DialogTitle>
+            <DialogDescription>
+              Ao confirmar, sua avaliação será registrada e todos os envolvidos
+              (solicitante, técnico atribuído, comentadores e administradores) serão
+              notificados por e-mail e por notificação na tela.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center justify-between rounded-md border p-3 bg-muted/40">
+              <span className="font-semibold uppercase text-xs text-muted-foreground">Nota</span>
+              <span
+                className="font-black uppercase"
+                style={{ color: rating > 0 ? classifications[rating - 1].color : undefined }}
+              >
+                {rating > 0 ? `${rating}/5 · ${classifications[rating - 1].label}` : "-"}
+              </span>
+            </div>
+            <div className="rounded-md border p-3">
+              <p className="text-xs font-semibold uppercase text-muted-foreground mb-1">
+                Comentário / justificativa
+              </p>
+              <p className="whitespace-pre-wrap">{feedback}</p>
+            </div>
+            {isResolved === "nao" && (
+              <div className="rounded-md border border-red-200 bg-red-50 p-3">
+                <p className="text-xs font-semibold uppercase text-red-600 mb-1">
+                  Motivo — chamado NÃO resolvido
+                </p>
+                <p className="whitespace-pre-wrap">{pendingReason}</p>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+              disabled={loading}
+            >
+              Revisar
+            </Button>
+            <Button onClick={handleSubmit} disabled={loading}>
+              {loading ? "Enviando..." : "Confirmar e notificar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
