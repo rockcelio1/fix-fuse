@@ -682,39 +682,49 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
 
   const reopenTicketMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (reason: string) => {
+      const trimmed = (reason || "").trim();
+      if (trimmed.length < 10) {
+        throw new Error("Informe o motivo da reabertura (mínimo 10 caracteres).");
+      }
       if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
         throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
       }
 
+      // Publica comentário com o motivo → dispara e-mail ticket_comment para todos os envolvidos
+      await supabase.from("ticket_comments").insert({
+        ticket_id: ticketId!,
+        user_id: user?.id,
+        content: `🔄 Motivo da reabertura: ${trimmed}`,
+      } as any);
+
       const { error } = await supabase
         .from("tickets")
-        .update({ 
+        .update({
           status: ticket?.assigned_to ? "em_atendimento" : "novo",
           resolved_at: null,
-          closed_at: null
+          closed_at: null,
         })
-        .eq("id", ticketId!)
+        .eq("id", ticketId!);
       if (error) throw error;
+
+      await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "chamado_reaberto",
+        actor_id: user?.id,
+        details: {
+          message: `Chamado ${ticket?.ticket_number || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
+          reopen_reason: trimmed,
+          reopened_at: new Date().toISOString(),
+        },
+      } as any);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
-      toast.success("Chamado reaberto com sucesso!");
-      
-      // Notificar navegador
+      toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
+      setIsReopenDialogOpen(false);
+      setReopenReason("");
       browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
-      
-      // O e-mail de reabertura é enviado pelo backend após salvar a alteração.
-
-      // Notificar o técnico se houver um atribuído
-      if (ticket?.assigned_to) {
-        supabase.from("notifications").insert({
-          user_id: ticket.assigned_to,
-          title: "Chamado Reaberto",
-          body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
-          link: `/chamados/${ticket.id}`
-        }).then();
-      }
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);
