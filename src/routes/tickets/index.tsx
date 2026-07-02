@@ -781,7 +781,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                     className={`h-8 w-8 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
                                     onClick={() => {
                                       if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
-                                        reopenTicketMutation.mutate(ticket.id);
+                                        setReopenReason("");
+                                        setReopenTarget({ id: ticket.id, number: ticket.ticket_number });
                                       } else {
                                         toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
                                       }
