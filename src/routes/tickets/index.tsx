@@ -932,6 +932,50 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!reopenTarget} onOpenChange={(open) => { if (!open) { setReopenTarget(null); setReopenReason(""); } }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Reabrir chamado {reopenTarget?.number ? `#${reopenTarget.number}` : ""}</DialogTitle>
+            <DialogDescription>
+              Informe o motivo da reabertura (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">
+              Motivo da reabertura <span className="text-red-600">*</span>
+            </label>
+            <Textarea
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              placeholder="Descreva por que o chamado precisa ser reaberto..."
+              rows={5}
+              autoFocus
+            />
+            <p className="text-xs text-muted-foreground">
+              {reopenReason.trim().length}/{MIN_CLOSE_JUSTIFICATION} caracteres mínimos
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setReopenTarget(null); setReopenReason(""); }}
+              disabled={reopenTicketMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                if (!reopenTarget) return;
+                reopenTicketMutation.mutate({ id: reopenTarget.id, reason: reopenReason });
+              }}
+              disabled={reopenTicketMutation.isPending || reopenReason.trim().length < MIN_CLOSE_JUSTIFICATION}
+            >
+              {reopenTicketMutation.isPending ? "Reabrindo..." : "Confirmar reabertura"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
