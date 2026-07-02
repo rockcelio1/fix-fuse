@@ -92,6 +92,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
   const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
   const [closeJustification, setCloseJustification] = useState("");
+  const [reopenTarget, setReopenTarget] = useState<{ id: string; number?: string } | null>(null);
+  const [reopenReason, setReopenReason] = useState("");
 
   // Carrega categorias/subcategorias para os filtros (somente ativas)
   const { data: catData } = useQuery({
