@@ -83,6 +83,7 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [editRequesterOpen, setEditRequesterOpen] = useState(false);
+  const [isPublishReplyOpen, setIsPublishReplyOpen] = useState(false);
 
   // Autosave do comentário em rascunho — por usuário, por chamado, TTL 24h.
   const commentAutosaveScope = `ticket_comment::${ticketId ?? "unknown"}`;
