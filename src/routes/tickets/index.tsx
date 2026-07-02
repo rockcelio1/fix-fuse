@@ -92,6 +92,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
   const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
   const [closeJustification, setCloseJustification] = useState("");
+  const [reopenTarget, setReopenTarget] = useState<{ id: string; number?: string } | null>(null);
+  const [reopenReason, setReopenReason] = useState("");
 
   // Carrega categorias/subcategorias para os filtros (somente ativas)
   const { data: catData } = useQuery({
@@ -417,39 +419,57 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   });
 
   const reopenTicketMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const trimmed = (reason || "").trim();
+      if (trimmed.length < MIN_CLOSE_JUSTIFICATION) {
+        throw new Error(`Informe o motivo da reabertura (mínimo ${MIN_CLOSE_JUSTIFICATION} caracteres).`);
+      }
+
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
 
       if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
         throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
       }
 
+      // Publica comentário com o motivo → dispara e-mail ticket_comment para todos os envolvidos
+      await supabase.from("ticket_comments").insert({
+        ticket_id: id,
+        user_id: user?.id,
+        content: `🔄 Motivo da reabertura: ${trimmed}`,
+      } as any);
+
       const newStatus = ticket?.assigned_to ? "em_atendimento" : "novo";
 
+      // Update status → dispara trigger ticket_reopened (e-mail + in-app para envolvidos)
       const { error } = await supabase
         .from("tickets")
         .update({
           status: newStatus,
           resolved_at: null,
-          closed_at: null
+          closed_at: null,
         })
         .eq("id", id);
       if (error) throw error;
 
-      // Notificar o técnico se houver um atribuído
-      if (ticket?.assigned_to) {
-        await supabase.from("notifications").insert({
-          user_id: ticket.assigned_to,
-          title: "Chamado Reaberto",
-          body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
-          link: `/chamados/${ticket.id}`
-        });
-      }
+      // Registrar no histórico
+      await supabase.from("ticket_history").insert({
+        ticket_id: id,
+        action: "chamado_reaberto",
+        actor_id: user?.id,
+        details: {
+          message: `Chamado ${ticket?.ticket_number || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
+          reopen_reason: trimmed,
+          reopened_at: new Date().toISOString(),
+        },
+      } as any);
 
       return { newStatus };
     },
     onSuccess: () => {
-      toast.success("Chamado reaberto com sucesso!");
+      toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
+      setReopenTarget(null);
+      setReopenReason("");
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);
@@ -761,7 +781,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                     className={`h-8 w-8 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
                                     onClick={() => {
                                       if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
-                                        reopenTicketMutation.mutate(ticket.id);
+                                        setReopenReason("");
+                                        setReopenTarget({ id: ticket.id, number: ticket.ticket_number });
                                       } else {
                                         toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
                                       }
@@ -811,7 +832,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                   {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
                                     <DropdownMenuItem 
                                       className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
-                                      onClick={() => reopenTicketMutation.mutate(ticket.id)}
+                                      onClick={() => { setReopenReason(""); setReopenTarget({ id: ticket.id, number: ticket.ticket_number }); }}
                                     >
                                       <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
                                     </DropdownMenuItem>
@@ -907,6 +928,50 @@ const priorityMap: Record<string, { label: string; color: string }> = {
               disabled={closeTicketMutation.isPending || closeJustification.trim().length < MIN_CLOSE_JUSTIFICATION}
             >
               {closeTicketMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!reopenTarget} onOpenChange={(open) => { if (!open) { setReopenTarget(null); setReopenReason(""); } }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Reabrir chamado {reopenTarget?.number ? `#${reopenTarget.number}` : ""}</DialogTitle>
+            <DialogDescription>
+              Informe o motivo da reabertura (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">
+              Motivo da reabertura <span className="text-red-600">*</span>
+            </label>
+            <Textarea
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              placeholder="Descreva por que o chamado precisa ser reaberto..."
+              rows={5}
+              autoFocus
+            />
+            <p className="text-xs text-muted-foreground">
+              {reopenReason.trim().length}/{MIN_CLOSE_JUSTIFICATION} caracteres mínimos
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setReopenTarget(null); setReopenReason(""); }}
+              disabled={reopenTicketMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                if (!reopenTarget) return;
+                reopenTicketMutation.mutate({ id: reopenTarget.id, reason: reopenReason });
+              }}
+              disabled={reopenTicketMutation.isPending || reopenReason.trim().length < MIN_CLOSE_JUSTIFICATION}
+            >
+              {reopenTicketMutation.isPending ? "Reabrindo..." : "Confirmar reabertura"}
             </Button>
           </DialogFooter>
         </DialogContent>

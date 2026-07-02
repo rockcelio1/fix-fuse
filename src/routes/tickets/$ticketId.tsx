@@ -682,39 +682,49 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
 
 
   const reopenTicketMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (reason: string) => {
+      const trimmed = (reason || "").trim();
+      if (trimmed.length < 10) {
+        throw new Error("Informe o motivo da reabertura (mínimo 10 caracteres).");
+      }
       if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
         throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
       }
 
+      // Publica comentário com o motivo → dispara e-mail ticket_comment para todos os envolvidos
+      await supabase.from("ticket_comments").insert({
+        ticket_id: ticketId!,
+        user_id: user?.id,
+        content: `🔄 Motivo da reabertura: ${trimmed}`,
+      } as any);
+
       const { error } = await supabase
         .from("tickets")
-        .update({ 
+        .update({
           status: ticket?.assigned_to ? "em_atendimento" : "novo",
           resolved_at: null,
-          closed_at: null
+          closed_at: null,
         })
-        .eq("id", ticketId!)
+        .eq("id", ticketId!);
       if (error) throw error;
+
+      await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "chamado_reaberto",
+        actor_id: user?.id,
+        details: {
+          message: `Chamado ${ticket?.ticket_number || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
+          reopen_reason: trimmed,
+          reopened_at: new Date().toISOString(),
+        },
+      } as any);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
-      toast.success("Chamado reaberto com sucesso!");
-      
-      // Notificar navegador
+      toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
+      setIsReopenDialogOpen(false);
+      setReopenReason("");
       browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
-      
-      // O e-mail de reabertura é enviado pelo backend após salvar a alteração.
-
-      // Notificar o técnico se houver um atribuído
-      if (ticket?.assigned_to) {
-        supabase.from("notifications").insert({
-          user_id: ticket.assigned_to,
-          title: "Chamado Reaberto",
-          body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
-          link: `/chamados/${ticket.id}`
-        }).then();
-      }
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);
@@ -731,6 +741,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [kbCategories, setKbCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
+  const [isReopenDialogOpen, setIsReopenDialogOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
 
   // Quando o usuário chega pelo link "Avaliar Atendimento" do e-mail,
   // valida e abre o diálogo automaticamente, ou exibe um feedback claro.
@@ -929,7 +941,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
                 className={`border-blue-200 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'bg-blue-50 text-blue-600 hover:bg-blue-100' : 'bg-gray-50 text-gray-400 opacity-50 cursor-not-allowed'}`}
                 onClick={() => {
                   if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
-                    reopenTicketMutation.mutate();
+                    setReopenReason("");
+                    setIsReopenDialogOpen(true);
                   } else {
                     toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
                   }
@@ -1735,6 +1748,47 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
             (ticket as any).requester_phone ?? ticket.requester?.phone ?? null,
         }}
       />
+
+      <Dialog open={isReopenDialogOpen} onOpenChange={(open) => { setIsReopenDialogOpen(open); if (!open) setReopenReason(""); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Reabrir chamado {ticket?.ticket_number ? `#${ticket.ticket_number}` : ""}</DialogTitle>
+            <DialogDescription>
+              Informe o motivo da reabertura (mínimo 10 caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">
+              Motivo da reabertura <span className="text-red-600">*</span>
+            </label>
+            <Textarea
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              placeholder="Descreva por que o chamado precisa ser reaberto..."
+              rows={5}
+              autoFocus
+            />
+            <p className="text-xs text-muted-foreground">
+              {reopenReason.trim().length}/10 caracteres mínimos
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => { setIsReopenDialogOpen(false); setReopenReason(""); }}
+              disabled={reopenTicketMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => reopenTicketMutation.mutate(reopenReason)}
+              disabled={reopenTicketMutation.isPending || reopenReason.trim().length < 10}
+            >
+              {reopenTicketMutation.isPending ? "Reabrindo..." : "Confirmar reabertura"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
