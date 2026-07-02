@@ -1799,6 +1799,44 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Diálogo de confirmação para publicar resposta no chamado */}
+      <Dialog open={isPublishReplyOpen} onOpenChange={setIsPublishReplyOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Publicar resposta no chamado</DialogTitle>
+            <DialogDescription>
+              Ao confirmar, sua resposta será registrada no chamado e todos os envolvidos
+              (solicitante, técnico atribuído, comentadores e administradores) serão notificados
+              por e-mail e por notificação na tela.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border bg-muted/40 p-3 max-h-[40vh] overflow-auto whitespace-pre-wrap text-sm">
+            {comment.trim() || "[somente anexos]"}
+          </div>
+          {pendingAttachments.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {pendingAttachments.length} anexo(s) serão enviados junto com a resposta.
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsPublishReplyOpen(false)}
+              disabled={addCommentMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={confirmPublishReply}
+              disabled={addCommentMutation.isPending}
+            >
+              <Send className="mr-2 h-4 w-4" />
+              {addCommentMutation.isPending ? "Publicando..." : "Publicar e notificar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
