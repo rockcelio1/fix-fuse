@@ -61,8 +61,40 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
     return text.trim().split(/\s+/).filter(word => word.length > 0).length;
   };
 
-  const handleSubmit = async () => {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const validateBeforeConfirm = (): boolean => {
     if (rating === 0) {
+      toast.error("Por favor, selecione uma nota.");
+      return false;
+    }
+    const feedbackWordCount = getWordCount(feedback);
+    if (feedbackWordCount < 5) {
+      setShowError(true);
+      toast.error("O comentário deve conter pelo menos 5 palavras.");
+      setTimeout(() => setShowError(false), 3000);
+      return false;
+    }
+    if (isResolved === "nao") {
+      const pendingWordCount = getWordCount(pendingReason);
+      if (pendingWordCount < 10) {
+        toast.error("O relato do que ficou pendente deve conter pelo menos 10 palavras.");
+        return false;
+      }
+      if (pendingReason.length > 1000) {
+        toast.error("O relato não pode exceder 1000 caracteres.");
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleClickSubmit = () => {
+    if (validateBeforeConfirm()) setConfirmOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    setConfirmOpen(false);
       toast.error("Por favor, selecione uma nota.");
       return;
     }
