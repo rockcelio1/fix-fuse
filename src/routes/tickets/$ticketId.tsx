@@ -442,8 +442,17 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
     const hasText = comment.trim().length > 0;
     const hasAttachments = pendingAttachments.length > 0;
     if (!hasText && !hasAttachments) return;
-    // Permite enviar somente anexos (body recebe um marcador discreto)
+    if (hasText && comment.trim().length < 5) {
+      toast.error("A resposta deve conter pelo menos 5 caracteres.");
+      return;
+    }
+    setIsPublishReplyOpen(true);
+  };
+
+  const confirmPublishReply = () => {
+    const hasText = comment.trim().length > 0;
     const body = hasText ? comment : "[anexos]";
+    setIsPublishReplyOpen(false);
     addCommentMutation.mutate(body);
   };
 
