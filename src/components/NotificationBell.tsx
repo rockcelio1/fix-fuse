@@ -101,10 +101,16 @@ export function NotificationBell() {
     if (!shownLoginAlertRef.current && unread.length > 0 && !pausedRef.current) {
       shownLoginAlertRef.current = true;
       const latest = unread[0];
-      setLastNotification({ title: latest.title, content: latest.content });
+      const pendingTitle = unread.length === 1
+        ? latest.title
+        : `${unread.length} NOTIFICAÇÕES PENDENTES`;
+      const pendingContent = unread.length === 1
+        ? latest.content
+        : `Você tem ${unread.length} notificações não lidas acumuladas enquanto esteve offline. Última: "${latest.title}".`;
+      setLastNotification({ title: pendingTitle, content: pendingContent });
       setHasNew(true);
       playNotificationSound(undefined, true);
-      browserNotifications.notify(latest.title, latest.content);
+      browserNotifications.notify(pendingTitle, pendingContent);
     }
   };
 
