@@ -95,29 +95,7 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
 
   const handleSubmit = async () => {
     setConfirmOpen(false);
-      toast.error("Por favor, selecione uma nota.");
-      return;
-    }
 
-    const feedbackWordCount = getWordCount(feedback);
-    if (feedbackWordCount < 5) {
-      setShowError(true);
-      toast.error("O comentário deve conter pelo menos 5 palavras.");
-      setTimeout(() => setShowError(false), 3000);
-      return;
-    }
-
-    if (isResolved === "nao") {
-      const pendingWordCount = getWordCount(pendingReason);
-      if (pendingWordCount < 10) {
-        toast.error("O relato do que ficou pendente deve conter pelo menos 10 palavras.");
-        return;
-      }
-      if (pendingReason.length > 1000) {
-        toast.error("O relato não pode exceder 1000 caracteres.");
-        return;
-      }
-    }
 
     setLoading(true);
     try {
