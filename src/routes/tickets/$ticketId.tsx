@@ -741,6 +741,8 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   const [kbCategories, setKbCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
   const [isEvaluationDialogOpen, setIsEvaluationDialogOpen] = useState(false);
+  const [isReopenDialogOpen, setIsReopenDialogOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
 
   // Quando o usuário chega pelo link "Avaliar Atendimento" do e-mail,
   // valida e abre o diálogo automaticamente, ou exibe um feedback claro.
