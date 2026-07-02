@@ -419,39 +419,57 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   });
 
   const reopenTicketMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const trimmed = (reason || "").trim();
+      if (trimmed.length < MIN_CLOSE_JUSTIFICATION) {
+        throw new Error(`Informe o motivo da reabertura (mínimo ${MIN_CLOSE_JUSTIFICATION} caracteres).`);
+      }
+
       const { data: ticket } = await supabase.from("tickets").select("*").eq("id", id).single();
 
       if (!canReopenTicket(ticket?.resolved_at || ticket?.closed_at)) {
         throw new Error("O prazo máximo de 5 dias úteis para reabertura expirou. Por favor, abra um novo chamado.");
       }
 
+      // Publica comentário com o motivo → dispara e-mail ticket_comment para todos os envolvidos
+      await supabase.from("ticket_comments").insert({
+        ticket_id: id,
+        user_id: user?.id,
+        content: `🔄 Motivo da reabertura: ${trimmed}`,
+      } as any);
+
       const newStatus = ticket?.assigned_to ? "em_atendimento" : "novo";
 
+      // Update status → dispara trigger ticket_reopened (e-mail + in-app para envolvidos)
       const { error } = await supabase
         .from("tickets")
         .update({
           status: newStatus,
           resolved_at: null,
-          closed_at: null
+          closed_at: null,
         })
         .eq("id", id);
       if (error) throw error;
 
-      // Notificar o técnico se houver um atribuído
-      if (ticket?.assigned_to) {
-        await supabase.from("notifications").insert({
-          user_id: ticket.assigned_to,
-          title: "Chamado Reaberto",
-          body: `O usuário reabriu o chamado ${ticket.ticket_number}.`,
-          link: `/chamados/${ticket.id}`
-        });
-      }
+      // Registrar no histórico
+      await supabase.from("ticket_history").insert({
+        ticket_id: id,
+        action: "chamado_reaberto",
+        actor_id: user?.id,
+        details: {
+          message: `Chamado ${ticket?.ticket_number || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
+          reopen_reason: trimmed,
+          reopened_at: new Date().toISOString(),
+        },
+      } as any);
 
       return { newStatus };
     },
     onSuccess: () => {
-      toast.success("Chamado reaberto com sucesso!");
+      toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
+      setReopenTarget(null);
+      setReopenReason("");
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);
