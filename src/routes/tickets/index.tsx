@@ -832,7 +832,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                   {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
                                     <DropdownMenuItem 
                                       className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
-                                      onClick={() => reopenTicketMutation.mutate(ticket.id)}
+                                      onClick={() => { setReopenReason(""); setReopenTarget({ id: ticket.id, number: ticket.ticket_number }); }}
                                     >
                                       <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
                                     </DropdownMenuItem>
