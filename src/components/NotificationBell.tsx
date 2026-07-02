@@ -94,25 +94,15 @@ export function NotificationBell() {
     setUnreadCount(unread.length);
     setLoading(false);
 
-    // Ao logar (primeira carga da sessão): se houver fila de notificações
-    // não lidas, dispara o alerta visual + sonoro CONTÍNUO até o usuário
-    // clicar em OK. Atende: "que o sistema guarde a notificação do usuário
-    // até ele logar; logando apresenta para o usuário".
-    if (!shownLoginAlertRef.current && unread.length > 0 && !pausedRef.current) {
+    // Ao logar (primeira carga da sessão): apenas sincroniza o contador com
+    // o número real de notificações não lidas persistidas no banco. NÃO toca
+    // som nem exibe modal — som/alerta visual só são acionados por INSERT em
+    // tempo real (novas notificações), evitando barulho para itens antigos.
+    if (!shownLoginAlertRef.current) {
       shownLoginAlertRef.current = true;
-      const latest = unread[0];
-      const pendingTitle = unread.length === 1
-        ? latest.title
-        : `${unread.length} NOTIFICAÇÕES PENDENTES`;
-      const pendingContent = unread.length === 1
-        ? latest.content
-        : `Você tem ${unread.length} notificações não lidas acumuladas enquanto esteve offline. Última: "${latest.title}".`;
-      setLastNotification({ title: pendingTitle, content: pendingContent });
-      setHasNew(true);
-      playNotificationSound(undefined, true);
-      browserNotifications.notify(pendingTitle, pendingContent);
     }
   };
+
 
   // Heurística simples para identificar a categoria de uma notificação
   // sem depender de coluna específica no banco de dados.
