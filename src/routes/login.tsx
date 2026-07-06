@@ -42,8 +42,9 @@ export default function LoginComponent() {
     }
   }, [errorParam]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (loading) return;
     setLoading(true);
 
     try {
