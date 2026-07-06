@@ -279,7 +279,7 @@ export default function LoginComponent() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => handleFieldChange(setPassword)(e.target.value)}
                   className="pr-10"
                   required
                 />
