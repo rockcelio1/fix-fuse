@@ -57,6 +57,17 @@ export default function LoginComponent() {
     setAutoCountdown(null);
   };
 
+  // Cancela imediatamente a contagem regressiva quando o usuário
+  // continua digitando (qualquer alteração em e-mail ou senha).
+  const handleFieldChange = (setter: (v: string) => void) => (v: string) => {
+    if (autoCountdown !== null) {
+      cancelledRef.current.add(`${email}::${password}`);
+      setAutoCountdown(null);
+    }
+    setter(v);
+  };
+
+
   useEffect(() => {
     setAutoError(null);
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
