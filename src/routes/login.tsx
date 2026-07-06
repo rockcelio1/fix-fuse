@@ -257,7 +257,7 @@ export default function LoginComponent() {
                 type="email"
                 placeholder="exemplo@facom.local"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => handleFieldChange(setEmail)(e.target.value)}
                 required
               />
             </div>
