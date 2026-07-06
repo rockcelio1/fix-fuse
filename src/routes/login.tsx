@@ -57,6 +57,17 @@ export default function LoginComponent() {
     setAutoCountdown(null);
   };
 
+  // Cancela imediatamente a contagem regressiva quando o usuário
+  // continua digitando (qualquer alteração em e-mail ou senha).
+  const handleFieldChange = (setter: (v: string) => void) => (v: string) => {
+    if (autoCountdown !== null) {
+      cancelledRef.current.add(`${email}::${password}`);
+      setAutoCountdown(null);
+    }
+    setter(v);
+  };
+
+
   useEffect(() => {
     setAutoError(null);
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -213,7 +224,7 @@ export default function LoginComponent() {
                   size="sm"
                   onClick={cancelAutoLogin}
                 >
-                  Cancelar
+                  Continuar digitando
                 </Button>
               </AlertDescription>
             </Alert>
@@ -246,7 +257,7 @@ export default function LoginComponent() {
                 type="email"
                 placeholder="exemplo@facom.local"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => handleFieldChange(setEmail)(e.target.value)}
                 required
               />
             </div>
@@ -268,7 +279,7 @@ export default function LoginComponent() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => handleFieldChange(setPassword)(e.target.value)}
                   className="pr-10"
                   required
                 />
