@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Loader2, Eye, EyeOff, Shield, AlertTriangle } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -42,8 +42,28 @@ export default function LoginComponent() {
     }
   }, [errorParam]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Auto-login: quando o usuário terminar de digitar (ou o navegador
+  // preencher automaticamente) e-mail e senha válidos, envia o formulário
+  // sem exigir clique em "Entrar". Cada combinação só é tentada uma vez
+  // para evitar loop em caso de credenciais incorretas.
+  const attemptedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!emailValid || password.length < 6 || loading) return;
+    const key = `${email}::${password}`;
+    if (attemptedRef.current.has(key)) return;
+    const t = setTimeout(() => {
+      if (attemptedRef.current.has(key)) return;
+      attemptedRef.current.add(key);
+      handleLogin();
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, password, loading]);
+
+  const handleLogin = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (loading) return;
     setLoading(true);
 
     try {
