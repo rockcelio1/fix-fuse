@@ -43,31 +43,71 @@ export default function LoginComponent() {
   }, [errorParam]);
 
   // Auto-login: quando o usuário terminar de digitar (ou o navegador
-  // preencher automaticamente) e-mail e senha válidos, envia o formulário
-  // sem exigir clique em "Entrar". Cada combinação só é tentada uma vez
-  // para evitar loop em caso de credenciais incorretas.
+  // preencher automaticamente) e-mail e senha válidos, dispara uma
+  // contagem regressiva antes de enviar o formulário, permitindo cancelar.
+  const AUTO_LOGIN_SECONDS = 3;
   const attemptedRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    if (!emailValid || password.length < 6 || loading) return;
+  const cancelledRef = useRef<Set<string>>(new Set());
+  const [autoCountdown, setAutoCountdown] = useState<number | null>(null);
+  const [autoError, setAutoError] = useState<string | null>(null);
+
+  const cancelAutoLogin = () => {
     const key = `${email}::${password}`;
-    if (attemptedRef.current.has(key)) return;
-    const t = setTimeout(() => {
-      if (attemptedRef.current.has(key)) return;
+    cancelledRef.current.add(key);
+    setAutoCountdown(null);
+  };
+
+  useEffect(() => {
+    setAutoError(null);
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const key = `${email}::${password}`;
+    if (
+      !emailValid ||
+      password.length < 6 ||
+      loading ||
+      attemptedRef.current.has(key) ||
+      cancelledRef.current.has(key)
+    ) {
+      setAutoCountdown(null);
+      return;
+    }
+
+    setAutoCountdown(AUTO_LOGIN_SECONDS);
+    const tick = setInterval(() => {
+      setAutoCountdown((n) => (n === null ? null : n - 1));
+    }, 1000);
+    const done = setTimeout(() => {
+      clearInterval(tick);
+      if (cancelledRef.current.has(key) || attemptedRef.current.has(key)) return;
       attemptedRef.current.add(key);
-      handleLogin();
-    }, 700);
-    return () => clearTimeout(t);
+      setAutoCountdown(null);
+      handleLogin(undefined, true);
+    }, AUTO_LOGIN_SECONDS * 1000);
+
+    return () => {
+      clearInterval(tick);
+      clearTimeout(done);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email, password, loading]);
 
-  const handleLogin = async (e?: React.FormEvent) => {
+  const handleLogin = async (e?: React.FormEvent, isAuto = false) => {
     e?.preventDefault();
     if (loading) return;
     setLoading(true);
+    setAutoError(null);
+
+    // Audit: tentativa de login (útil para troubleshooting de auto-login).
+    try {
+      await supabase.from("user_audit_logs").insert({
+        user_id: null,
+        action: isAuto ? "auto_login_attempt" : "login_attempt",
+        description: `Tentativa de login (${isAuto ? "automático" : "manual"}) para ${email} em ${new Date().toISOString()}`,
+      });
+    } catch { /* auditoria não deve bloquear login */ }
 
     try {
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("status, email_confirmed, force_password_change")
         .eq("email", email)
@@ -84,16 +124,13 @@ export default function LoginComponent() {
         throw new Error("Seu usuário está bloqueado. Entre em contato com o administrador.");
       }
 
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) {
         if (error.message.includes("Email not confirmed")) {
-           toast.error("Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada.");
-           navigate(`/verify-email?email=${encodeURIComponent(email)}`);
-           return;
+          toast.error("Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada.");
+          navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+          return;
         }
         throw error;
       }
@@ -102,15 +139,15 @@ export default function LoginComponent() {
       if (authUser.user) {
         await supabase.from("user_audit_logs").insert({
           user_id: authUser.user.id,
-          action: "login",
-          description: "Login realizado com sucesso.",
+          action: isAuto ? "auto_login_success" : "login",
+          description: `Login ${isAuto ? "automático" : "manual"} realizado com sucesso em ${new Date().toISOString()}.`,
         });
-        
+
         await supabase.from("profiles").update({
           last_login_at: new Date().toISOString()
         }).eq("id", authUser.user.id);
       }
-      
+
       if (profile?.force_password_change) {
         toast.info("Por favor, altere sua senha inicial.");
         navigate("/reset-password");
@@ -120,11 +157,16 @@ export default function LoginComponent() {
       toast.success("Bem-vindo ao CHAMADOS FACOM!");
       navigate("/dashboard");
     } catch (error: any) {
-      toast.error(error.message || "Verifique suas credenciais.");
+      const friendly = error?.message?.includes("Invalid login")
+        ? "E-mail ou senha inválidos. Verifique e tente novamente."
+        : error?.message || "Não foi possível entrar. Tente novamente em instantes.";
+      setAutoError(friendly);
+      toast.error(friendly);
     } finally {
       setLoading(false);
     }
   };
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
