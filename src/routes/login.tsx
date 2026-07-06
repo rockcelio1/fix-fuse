@@ -199,7 +199,46 @@ export default function LoginComponent() {
              </Alert>
           )}
 
+          {autoCountdown !== null && !loading && (
+            <Alert className="mb-4 border-primary/40">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <AlertTitle>Entrando automaticamente…</AlertTitle>
+              <AlertDescription className="flex items-center justify-between gap-2">
+                <span>
+                  Você será autenticado em <strong>{autoCountdown}s</strong>.
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={cancelAutoLogin}
+                >
+                  Cancelar
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {loading && (
+            <Alert className="mb-4">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <AlertTitle>Autenticando…</AlertTitle>
+              <AlertDescription>
+                Verificando suas credenciais. Aguarde um instante.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {autoError && !loading && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Não foi possível entrar</AlertTitle>
+              <AlertDescription>{autoError}</AlertDescription>
+            </Alert>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-4">
+
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
               <Input
