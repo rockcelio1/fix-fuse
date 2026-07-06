@@ -224,7 +224,7 @@ export default function LoginComponent() {
                   size="sm"
                   onClick={cancelAutoLogin}
                 >
-                  Cancelar
+                  Continuar digitando
                 </Button>
               </AlertDescription>
             </Alert>
