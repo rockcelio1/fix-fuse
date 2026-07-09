@@ -731,7 +731,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       return (
                         <TableRow
                           key={ticket.id}
-                          className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
+                          className={`cursor-pointer hover:bg-muted/50 transition-colors group ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-60 hover:opacity-100' : ''}`}
                           onClick={() => navigate(ticketDetailPath(ticket.id))}
                         >
                           <TableCell className="font-mono text-xs font-bold">
