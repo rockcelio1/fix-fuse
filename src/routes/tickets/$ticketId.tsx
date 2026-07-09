@@ -930,6 +930,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
 
   return (
     <div className="space-y-6">
+      {statusBannerMap[ticket.status] && (
+        <div className={`rounded-md border-l-4 px-4 py-2 text-sm font-semibold ${statusBannerMap[ticket.status].className}`}>
+          {statusBannerMap[ticket.status].label}
+        </div>
+      )}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
           <Button
