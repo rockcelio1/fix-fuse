@@ -1,54 +1,13 @@
 import { useMemo } from "react";
 import { CheckCircle2, XCircle, ExternalLink } from "lucide-react";
-
-// Rotas reais do sistema (sincronizadas com src/App.tsx)
-const KNOWN_ROUTE_PATTERNS: RegExp[] = [
-  /^\/$/,
-  /^\/chamados(\/.*)?$/,
-  /^\/tickets\/[^/]+(\/avaliar)?$/,
-  /^\/notificacoes$/,
-  /^\/knowledge(\/.*)?$/,
-  /^\/settings.*$/,
-  /^\/admin\/.*$/,
-  /^\/auth\/.*$/,
-  /^\/dashboard$/,
-  /^\/assets(\/.*)?$/,
-  /^\/unsubscribe$/,
-];
-
-function classifyHref(href: string): { ok: boolean; reason: string } {
-  if (!href || href === "#") return { ok: false, reason: "vazio" };
-  if (href.startsWith("mailto:") || href.startsWith("tel:")) return { ok: true, reason: "e-mail/telefone" };
-  if (/\{\{[^}]+\}\}/.test(href)) return { ok: false, reason: "variável não substituída" };
-  try {
-    const u = new URL(href, window.location.origin);
-    if (u.origin !== window.location.origin && !u.host.endsWith("facom.com.br")) {
-      return { ok: true, reason: "link externo" };
-    }
-    const path = u.pathname;
-    const match = KNOWN_ROUTE_PATTERNS.some((r) => r.test(path));
-    return match ? { ok: true, reason: "rota válida" } : { ok: false, reason: `rota desconhecida: ${path}` };
-  } catch {
-    return { ok: false, reason: "URL inválida" };
-  }
-}
+import { auditLinks } from "@/lib/notification-link-audit";
 
 /**
  * Painel de auditoria: extrai todos os hrefs do HTML já renderizado do template
  * e testa contra as rotas reais do sistema. Não grava nada — é 100% simulação.
  */
 export function TemplateLinkAudit({ html }: { html: string }) {
-  const links = useMemo(() => {
-    const out: { href: string; label: string; ok: boolean; reason: string }[] = [];
-    const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(html)) !== null) {
-      const href = m[1];
-      const label = m[2].replace(/<[^>]+>/g, "").trim() || "(sem texto)";
-      out.push({ href, label, ...classifyHref(href) });
-    }
-    return out;
-  }, [html]);
+  const links = useMemo(() => auditLinks(html), [html]);
 
   if (!links.length) {
     return <p className="text-sm text-muted-foreground">Nenhum link encontrado neste template.</p>;

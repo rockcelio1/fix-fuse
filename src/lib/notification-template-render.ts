@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { auditLinks, urlFallbackFor } from "@/lib/notification-link-audit";
 
 /**
  * Lista canônica de variáveis aceitas em templates.
@@ -74,10 +75,18 @@ export async function renderTemplateSafe(opts: {
   relatedUserId?: string | null;
 }): Promise<{ subject: string; body: string; missing: string[] }> {
   const missing: string[] = [];
+  const fallbackApplied: string[] = [];
+  const ticketId = opts.values.ticket_id ?? opts.values.ticket_number ?? opts.relatedTicketId ?? null;
   const replace = (input: string) =>
     input.replace(VAR_RE, (_, k) => {
       const v = opts.values[k];
       if (v === undefined || v === null || v === "") {
+        // Fallback automático para variáveis de URL — evita links quebrados em produção.
+        const fb = urlFallbackFor(k, ticketId as any);
+        if (fb) {
+          if (!fallbackApplied.includes(k)) fallbackApplied.push(k);
+          return fb;
+        }
         if (!missing.includes(k)) missing.push(k);
         return "";
       }
@@ -86,7 +95,11 @@ export async function renderTemplateSafe(opts: {
   const subject = replace(opts.subject || "");
   const body = replace(opts.body || "");
 
-  if (missing.length) {
+  // Auditoria de links pós-render — sinaliza rota inválida antes de enviar.
+  const linkAudit = auditLinks(body);
+  const brokenLinks = linkAudit.filter((l) => !l.ok);
+
+  if (missing.length || fallbackApplied.length || brokenLinks.length) {
     try {
       await supabase.from("notification_template_render_warnings" as any).insert({
         template_id: opts.templateId ?? null,
@@ -95,6 +108,11 @@ export async function renderTemplateSafe(opts: {
         context: opts.context ?? null,
         related_ticket_id: opts.relatedTicketId ?? null,
         related_user_id: opts.relatedUserId ?? null,
+        metadata: {
+          fallback_applied: fallbackApplied,
+          links: linkAudit.map((l) => ({ href: l.href, ok: l.ok, reason: l.reason, label: l.label })),
+          broken_links: brokenLinks.length,
+        },
       });
     } catch {
       // Nunca bloqueia o envio por falha de log.

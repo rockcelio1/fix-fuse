@@ -8,12 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Send, AlertTriangle, Sparkles } from "lucide-react";
+import { Loader2, ArrowLeft, Send, AlertTriangle, Sparkles, FlaskConical } from "lucide-react";
 import { renderTemplateSafe, findUnknownVariables, KNOWN_VARIABLES } from "@/lib/notification-template-render";
 import { enqueueNotificationSend } from "@/lib/notification-send-queue";
 import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
 import { scenariosForEvent, type PreviewScenario } from "@/lib/notification-preview-scenarios";
 import { TemplateLinkAudit } from "@/components/admin/TemplateLinkAudit";
+import { BulkTemplateAudit } from "@/components/admin/BulkTemplateAudit";
+import { auditLinks } from "@/lib/notification-link-audit";
 
 interface Template {
   id: string;
@@ -175,7 +177,24 @@ export default function NotificationTemplatePreviewPage() {
       .then(() => {}, () => {});
   };
 
-  /** Aplica um cenário pré-definido nos overrides do preview. */
+  /** Simulação real (sem gravar, sem enviar) — força a abertura de cada link em nova aba. */
+  const runDryRunTest = () => {
+    if (!rendered) return;
+    const links = auditLinks(rendered.body);
+    const broken = links.filter((l) => !l.ok);
+    if (broken.length) {
+      toast.error(`Foram encontrados ${broken.length} link(s) inválidos. Corrija antes de publicar.`);
+    } else {
+      toast.success(`OK: ${links.length} link(s) validados contra as rotas do sistema.`);
+    }
+    // Abre cada link válido em nova aba (o usuário precisa permitir pop-ups uma vez).
+    links
+      .filter((l) => l.ok && !l.href.startsWith("mailto:") && !l.href.startsWith("tel:"))
+      .slice(0, 8) // trava de segurança para não abrir 50 abas
+      .forEach((l) => window.open(l.href, "_blank", "noopener,noreferrer"));
+  };
+
+
   const applyScenario = (s: PreviewScenario) => {
     setActiveScenarioId(s.id);
     setOverrides((prev) => ({ ...prev, ...s.values }));
@@ -205,11 +224,12 @@ export default function NotificationTemplatePreviewPage() {
 
   return (
     <div className="container max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
         <Button variant="ghost" size="sm" onClick={() => navigate("/admin/notification-templates")}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
         </Button>
-        <h1 className="text-xl font-bold">Pré-visualização — {template.display_name}</h1>
+        <h1 className="text-xl font-bold flex-1">Pré-visualização — {template.display_name}</h1>
+        <BulkTemplateAudit sampleValues={sampleValues} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4">
@@ -341,7 +361,15 @@ export default function NotificationTemplatePreviewPage() {
                   <Send className="h-4 w-4 mr-2" />
                   Enviar teste (em fila)
                 </Button>
+                <Button variant="secondary" onClick={runDryRunTest} title="Não envia e-mail nem grava dados — valida rotas e abre cada link em nova aba">
+                  <FlaskConical className="h-4 w-4 mr-2" />
+                  Testar envio (sem gravar)
+                </Button>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                “Testar envio (sem gravar)” valida cada link contra as rotas reais do sistema
+                e abre-os em nova aba — sem enviar e-mail nem gravar dados.
+              </p>
             </CardContent>
           </Card>
 
