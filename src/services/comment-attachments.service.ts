@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { PendingAttachment } from "@/components/tickets/AttachmentComposer";
 import { ALLOWED_EXT, ALLOWED_MIME, MAX_FILE_SIZE, MAX_FILES, MAX_TOTAL_SIZE } from "@/components/tickets/AttachmentComposer";
+import { validateFileBySignature, ATTACHMENT_MIME_PRESETS } from "@/lib/security/magic-bytes";
 
 function extOf(name: string) {
   const m = name.toLowerCase().match(/\.([a-z0-9]+)$/);
