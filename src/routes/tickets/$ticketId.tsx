@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatTicketNumber } from "@/lib/utils";
 import { perfFlags } from "@/lib/perf/flags";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -946,7 +947,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           </Button>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-sm font-mono font-bold text-muted-foreground">{ticket.ticket_number}</span>
+              <span className="text-sm font-mono font-bold text-muted-foreground">{formatTicketNumber(ticket.ticket_number)}</span>
             <div className="flex items-center gap-2">
               <Badge variant={statusMap[ticket.status]?.variant || 'default'} className={statusMap[ticket.status]?.color}>
                 {statusMap[ticket.status]?.label || ticket.status}
@@ -1024,7 +1025,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Finalizar Chamado {ticket.ticket_number}</DialogTitle>
+                  <DialogTitle>Finalizar Chamado {formatTicketNumber(ticket.ticket_number)}</DialogTitle>
                   <DialogDescription>
                     Para concluir este atendimento, detalhe as ações realizadas e a solução aplicada.
                   </DialogDescription>
@@ -1370,7 +1371,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                             </DialogTrigger>
                             <DialogContent className="max-w-lg">
                               <DialogHeader>
-                                <DialogTitle>Fechar chamado {ticket.ticket_number}</DialogTitle>
+                                <DialogTitle>Fechar chamado {formatTicketNumber(ticket.ticket_number)}</DialogTitle>
                                 <DialogDescription>
                                   Informe a justificativa do fechamento. O texto será registrado no histórico, na auditoria e visível ao solicitante.
                                 </DialogDescription>
@@ -1630,7 +1631,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       {ticket.ticket_number && (
                         <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
                           <span className="text-xs font-bold uppercase opacity-60">Chamado #</span>
-                          <span className="text-lg font-black tracking-tighter text-primary">{ticket.ticket_number}</span>
+                          <span className="text-lg font-black tracking-tighter text-primary">{formatTicketNumber(ticket.ticket_number)}</span>
                         </div>
                       )}
                       {ticket.technician && (
@@ -1780,7 +1781,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       <Dialog open={isReopenDialogOpen} onOpenChange={(open) => { setIsReopenDialogOpen(open); if (!open) setReopenReason(""); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Reabrir chamado {ticket?.ticket_number ? `#${ticket.ticket_number}` : ""}</DialogTitle>
+            <DialogTitle>Reabrir chamado {ticket?.ticket_number ? `#${formatTicketNumber(ticket.ticket_number)}` : ""}</DialogTitle>
             <DialogDescription>
               Informe o motivo da reabertura (mínimo 10 caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
