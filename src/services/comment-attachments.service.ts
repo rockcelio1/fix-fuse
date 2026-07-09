@@ -58,6 +58,16 @@ export async function uploadCommentAttachments(
         throw new Error("Formato não permitido.");
       }
 
+      // SEC-009: valida por assinatura binária (magic bytes) além do MIME
+      // declarado. Não bloqueia formatos legítimos textuais fora do preset.
+      const sig = await validateFileBySignature(
+        att.file,
+        [...ATTACHMENT_MIME_PRESETS.ticketAttachment],
+      );
+      if (!sig.ok && sig.reason !== "unrecognized") {
+        throw new Error("Conteúdo do arquivo não corresponde ao tipo declarado.");
+      }
+
       // Tenta OneDrive (se rota configurada). Caso contrário ou em fallback,
       // segue para o upload tradicional no bucket existente.
       let routed: { provider: "system_default" | "onedrive"; fallbackReason?: string } = { provider: "system_default" };
