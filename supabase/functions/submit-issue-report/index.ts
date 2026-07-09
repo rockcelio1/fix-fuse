@@ -15,7 +15,7 @@ serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    if (!token) return json({ success: false, error: "Sessão expirada. Entre novamente." }, 401);
+    if (!token) return json({ success: false, error: "Sessão expirada. Entre novamente." }, 401, corsHeaders);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -24,7 +24,7 @@ serve(async (req) => {
 
     const { data: userData, error: userError } = await supabase.auth.getUser(token);
     const user = userData?.user;
-    if (userError || !user) return json({ success: false, error: "Sessão inválida. Entre novamente." }, 401);
+    if (userError || !user) return json({ success: false, error: "Sessão inválida. Entre novamente." }, 401, corsHeaders);
 
     const body = await req.json().catch(() => ({}));
     const title = cleanText(body.title, 120);
@@ -33,8 +33,8 @@ serve(async (req) => {
     const priority = VALID_PRIORITIES.has(body.priority) ? body.priority : "media";
     const clientRequestId = isUuid(body.client_request_id) ? body.client_request_id : null;
 
-    if (title.length < 5) return json({ success: false, error: "Informe um título com pelo menos 5 caracteres." }, 400);
-    if (wordCount(description) < 10) return json({ success: false, error: "Descreva o problema com pelo menos 10 palavras." }, 400);
+    if (title.length < 5) return json({ success: false, error: "Informe um título com pelo menos 5 caracteres." }, 400, corsHeaders);
+    if (wordCount(description) < 10) return json({ success: false, error: "Descreva o problema com pelo menos 10 palavras." }, 400, corsHeaders);
 
     // Idempotência: se já existe relato com esse client_request_id para este usuário, devolve-o
     if (clientRequestId) {
@@ -45,7 +45,7 @@ serve(async (req) => {
         .eq("client_request_id", clientRequestId)
         .maybeSingle();
       if (existing?.id) {
-        return json({ success: true, reportId: existing.id, deduplicated: true }, 200);
+        return json({ success: true, reportId: existing.id, deduplicated: true }, 200, corsHeaders);
       }
     }
 
@@ -88,7 +88,7 @@ serve(async (req) => {
             .eq("client_request_id", clientRequestId)
             .maybeSingle();
           if (existing?.id) {
-            return json({ success: true, reportId: existing.id, deduplicated: true }, 200);
+            return json({ success: true, reportId: existing.id, deduplicated: true }, 200, corsHeaders);
           }
         }
         throw insertError;
@@ -118,10 +118,10 @@ serve(async (req) => {
       }),
     ]);
 
-    return json({ success: true, reportId: report.id }, 200);
+    return json({ success: true, reportId: report.id }, 200, corsHeaders);
   } catch (error) {
     console.error("submit-issue-report error:", error);
-    return json({ success: false, error: "Não foi possível enviar o relato agora. Tente novamente em instantes." }, 200);
+    return json({ success: false, error: "Não foi possível enviar o relato agora. Tente novamente em instantes." }, 200, corsHeaders);
   }
 });
 
