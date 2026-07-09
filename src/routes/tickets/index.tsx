@@ -63,6 +63,19 @@ const statusMap: Record<string, { label: string; color: string }> = {
   cancelado: { label: "Cancelado", color: "bg-red-500 hover:bg-red-600" },
 };
 
+// Tarja (faixa lateral) por status — sinaliza visualmente abertura, resposta e finalização.
+const stripeMap: Record<string, string> = {
+  novo: "border-l-4 border-l-blue-500",
+  triagem: "border-l-4 border-l-purple-500",
+  atribuido: "border-l-4 border-l-indigo-500",
+  em_atendimento: "border-l-4 border-l-orange-500",
+  aguardando_solicitante: "border-l-4 border-l-yellow-500",
+  aguardando_fornecedor: "border-l-4 border-l-amber-600",
+  resolvido: "border-l-4 border-l-green-500",
+  fechado: "border-l-4 border-l-slate-500",
+  cancelado: "border-l-4 border-l-red-500",
+};
+
 const priorityMap: Record<string, { label: string; color: string }> = {
   baixa: { label: "Baixa", color: "text-blue-600 bg-blue-50" },
   media: { label: "Média", color: "text-yellow-600 bg-yellow-50" },
@@ -644,7 +657,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                           <button
                             key={ticket.id}
                             type="button"
-                            className="w-full text-left rounded-md border bg-background p-3 hover:bg-muted/60 transition-colors"
+                            className={`w-full text-left rounded-md border bg-background p-3 hover:bg-muted/60 transition-colors ${stripeMap[ticket.status] || ''}`}
                             onClick={() => navigate(ticketDetailPath(ticket.id))}
                           >
                             <div className="flex items-center justify-between gap-2 mb-2">
@@ -718,7 +731,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       return (
                         <TableRow
                           key={ticket.id}
-                          className={`cursor-pointer hover:bg-muted/50 transition-colors group ${isClosed ? 'opacity-50 hover:opacity-100' : ''}`}
+                          className={`cursor-pointer hover:bg-muted/50 transition-colors group ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-60 hover:opacity-100' : ''}`}
                           onClick={() => navigate(ticketDetailPath(ticket.id))}
                         >
                           <TableCell className="font-mono text-xs font-bold">
