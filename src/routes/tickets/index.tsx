@@ -662,7 +662,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                             onClick={() => navigate(ticketDetailPath(ticket.id))}
                           >
                             <div className="flex items-center justify-between gap-2 mb-2">
-                              <span className="font-mono text-xs font-bold">{ticket.ticket_number}</span>
+                              <span className="font-mono text-xs font-bold">{formatTicketNumber(ticket.ticket_number)}</span>
                               <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
                                 {priorityMap[ticket.priority]?.label || ticket.priority}
                               </span>
