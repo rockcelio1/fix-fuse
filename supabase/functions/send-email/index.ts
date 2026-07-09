@@ -7,6 +7,7 @@ import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx
 import { getEmailProviderConfig, sendViaSmtp, sendViaApi } from "../_shared/email-helper.ts";
 import { requireAuth } from "../_shared/auth-guard.ts";
 import { enforceRateLimit } from "../_shared/rate-limit.ts";
+import { verifyHmacSignature } from "../_shared/hmac.ts";
 // CORS com allowlist (SEC-006). Inline por compatibilidade de bundler.
 const _ALLOWED_ORIGINS = ["https://chamado.facom.com.br", "https://fix-fuse.lovable.app"];
 const _ALLOWED_PATTERNS = [
