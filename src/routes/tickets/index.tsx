@@ -657,7 +657,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                           <button
                             key={ticket.id}
                             type="button"
-                            className="w-full text-left rounded-md border bg-background p-3 hover:bg-muted/60 transition-colors"
+                            className={`w-full text-left rounded-md border bg-background p-3 hover:bg-muted/60 transition-colors ${stripeMap[ticket.status] || ''}`}
                             onClick={() => navigate(ticketDetailPath(ticket.id))}
                           >
                             <div className="flex items-center justify-between gap-2 mb-2">
