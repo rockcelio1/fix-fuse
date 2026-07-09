@@ -1296,7 +1296,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                     )}
                   </div>
 
-                  {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                  {ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
                     <div className="pt-4 border-t space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <DraftStatusBadge status={commentDraftStatus} />
