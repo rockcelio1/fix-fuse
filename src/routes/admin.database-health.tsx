@@ -18,6 +18,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { notificationUIService } from "@/services/notificationUIService";
