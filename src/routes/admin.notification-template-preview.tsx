@@ -224,11 +224,12 @@ export default function NotificationTemplatePreviewPage() {
 
   return (
     <div className="container max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
         <Button variant="ghost" size="sm" onClick={() => navigate("/admin/notification-templates")}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
         </Button>
-        <h1 className="text-xl font-bold">Pré-visualização — {template.display_name}</h1>
+        <h1 className="text-xl font-bold flex-1">Pré-visualização — {template.display_name}</h1>
+        <BulkTemplateAudit sampleValues={sampleValues} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4">
