@@ -378,6 +378,7 @@ const App = () => (
             <Route path="/configuracoes/sons-notificacao" element={<NotificationSoundPrefsPage />} />
             <Route path="/configuracoes/alertas-sistema" element={<AlertasSistemaPage />} />
             <Route path="/configuracoes/subcategorias" element={<SubcategoriasAdminPage />} />
+            <Route path="/configuracoes/auditoria-seguranca" element={<AuditoriaSegurancaPage />} />
             <Route path="/assets" element={<AssetListPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
