@@ -618,17 +618,25 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <Columns3 className="h-4 w-4" />
                 </Button>
               </div>
-              {isAdmin && viewMode === "list" && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={resetColumnWidths}
-                  title="Restaurar as larguras de coluna padrão do sistema"
-                >
-                  <RefreshCw className="h-4 w-4 mr-1" />
-                  Resetar colunas
-                </Button>
+              {viewMode === "list" && (
+                <>
+                  <Button
+                    type="button" variant="ghost" size="sm"
+                    onClick={resetColumnWidths}
+                    title="Restaurar minhas larguras ao padrão do sistema"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-1" /> Resetar colunas
+                  </Button>
+                  {isAdmin && (
+                    <Button
+                      type="button" variant="outline" size="sm"
+                      onClick={saveAsSystemDefault}
+                      title="Salvar as larguras atuais como padrão do sistema para todos"
+                    >
+                      Salvar como padrão
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           </div>
