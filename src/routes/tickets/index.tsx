@@ -618,6 +618,18 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <Columns3 className="h-4 w-4" />
                 </Button>
               </div>
+              {isAdmin && viewMode === "list" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetColumnWidths}
+                  title="Restaurar as larguras de coluna padrão do sistema"
+                >
+                  <RefreshCw className="h-4 w-4 mr-1" />
+                  Resetar colunas
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
