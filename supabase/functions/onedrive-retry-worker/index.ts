@@ -17,6 +17,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { safeFetch } from "../_shared/http-guard.ts";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_onedrive/v1.0";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -85,7 +86,7 @@ async function processItem(admin: any, item: any) {
 
     const fullPath = item.target_path || item.storage_path;
     const url = `${GATEWAY}/me/drive/root:/${encodeURI(fullPath)}:/content`;
-    const up = await fetch(url, {
+    const up = await safeFetch(url, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,

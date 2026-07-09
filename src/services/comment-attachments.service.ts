@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { PendingAttachment } from "@/components/tickets/AttachmentComposer";
 import { ALLOWED_EXT, ALLOWED_MIME, MAX_FILE_SIZE, MAX_FILES, MAX_TOTAL_SIZE } from "@/components/tickets/AttachmentComposer";
+import { validateFileBySignature, ATTACHMENT_MIME_PRESETS } from "@/lib/security/magic-bytes";
 
 function extOf(name: string) {
   const m = name.toLowerCase().match(/\.([a-z0-9]+)$/);
@@ -55,6 +56,16 @@ export async function uploadCommentAttachments(
       if (att.file.size > MAX_FILE_SIZE) throw new Error("Acima de 10 MB.");
       if (!ALLOWED_EXT.has(ext) && !ALLOWED_MIME.has(att.file.type)) {
         throw new Error("Formato não permitido.");
+      }
+
+      // SEC-009: valida por assinatura binária (magic bytes) além do MIME
+      // declarado. Não bloqueia formatos legítimos textuais fora do preset.
+      const sig = await validateFileBySignature(
+        att.file,
+        [...ATTACHMENT_MIME_PRESETS.ticketAttachment],
+      );
+      if (!sig.ok && sig.reason !== "unrecognized") {
+        throw new Error("Conteúdo do arquivo não corresponde ao tipo declarado.");
       }
 
       // Tenta OneDrive (se rota configurada). Caso contrário ou em fallback,

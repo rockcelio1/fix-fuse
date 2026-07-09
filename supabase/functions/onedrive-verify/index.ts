@@ -11,6 +11,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { safeFetch } from "../_shared/http-guard.ts";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_onedrive/v1.0";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
       return json({ error: "connector_not_configured" }, 500);
     }
 
-    const res = await fetch(`${GATEWAY}/me/drive`, {
+    const res = await safeFetch(`${GATEWAY}/me/drive`, {
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "X-Connection-Api-Key": ONEDRIVE_KEY,

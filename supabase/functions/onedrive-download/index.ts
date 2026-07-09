@@ -8,6 +8,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { safeFetch } from "../_shared/http-guard.ts";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_onedrive/v1.0";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -45,7 +46,7 @@ Deno.serve(async (req) => {
       return json({ error: "not_onedrive_attachment" }, 400);
     }
 
-    const r = await fetch(
+    const r = await safeFetch(
       `${GATEWAY}/me/drive/items/${(att as any).onedrive_item_id}?select=id,name,webUrl,@microsoft.graph.downloadUrl`,
       {
         headers: {

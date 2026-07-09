@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { isValidDDD } from "@/lib/br-ddd";
+import { validateFileBySignature, ATTACHMENT_MIME_PRESETS } from "@/lib/security/magic-bytes";
 import { DDDSelect } from "@/components/forms/DDDSelect";
 import {
   Form,
@@ -971,6 +972,15 @@ export default function NewTicketPage() {
         );
         for (const file of attachments) {
           if (file.size > 5 * 1024 * 1024) continue;
+          // SEC-009: valida magic bytes antes de subir.
+          const sig = await validateFileBySignature(
+            file,
+            [...ATTACHMENT_MIME_PRESETS.ticketAttachment],
+          );
+          if (!sig.ok && sig.reason !== "unrecognized") {
+            console.warn("[attachment] bloqueado por assinatura", file.name, sig.reason);
+            continue;
+          }
           let routed: { provider: "system_default" | "onedrive"; fallbackReason?: string } = { provider: "system_default" };
           try {
             const r = await tryUploadAttachment({
