@@ -23,7 +23,7 @@ export type TicketUpdate = Database["public"]["Tables"]["tickets"]["Update"];
  * Regras de negócio adicionais (ex.: "só técnico muda status") permanecem no
  * banco (RLS/trigger).
  */
-const TICKET_UPDATE_ALLOWED_COLUMNS = new Set<keyof TicketUpdate>([
+const TICKET_UPDATE_ALLOWED_COLUMNS: ReadonlyArray<keyof TicketUpdate> = [
   "title",
   "description",
   "status",
@@ -31,28 +31,22 @@ const TICKET_UPDATE_ALLOWED_COLUMNS = new Set<keyof TicketUpdate>([
   "urgency",
   "category_id",
   "subcategory_id",
-  "subject_id",
   "assigned_to",
-  "assigned_group_id",
-  "internal_group_id",
-  "resolution",
+  "solution",
   "resolved_at",
   "closed_at",
-  "reopened_at",
   "rating",
   "rating_comment",
   "sla_due_at",
-  "attachments_count",
-  "tags",
   "updated_at",
-]);
+];
+
+const TICKET_UPDATE_ALLOWED_SET = new Set<string>(TICKET_UPDATE_ALLOWED_COLUMNS as string[]);
 
 export function guardTicketUpdate(patch: TicketUpdate): TicketUpdate {
   const clean: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(patch)) {
-    if (TICKET_UPDATE_ALLOWED_COLUMNS.has(key as keyof TicketUpdate)) {
-      clean[key] = value;
-    }
+    if (TICKET_UPDATE_ALLOWED_SET.has(key)) clean[key] = value;
   }
   return clean as TicketUpdate;
 }
