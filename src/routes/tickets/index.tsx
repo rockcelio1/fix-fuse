@@ -97,7 +97,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, role } = useCurrentUser();
-  const isAdmin = role === "admin";
+  const isAdmin = role === "administrador";
   const DEFAULT_COLS = { number: 120, title: 260, category: 160, subcategory: 160, priority: 120, status: 140, created: 120, actions: 140 };
   const { widths, setWidth, setWidthLive } = useColumnWidths("tickets_list", DEFAULT_COLS);
 
