@@ -54,7 +54,7 @@ const SAMPLE_DEFAULTS: Record<string, string> = {
   closure_reason: "Resolvido pelo técnico",
   resolution_text: "Cabo substituído.",
   duration: "2h 30min",
-  evaluation_url: "https://chamado.facom.com.br/avaliar/12345",
+  evaluation_url: "https://chamado.facom.com.br/tickets/12345/avaliar",
   rating: "5",
   system_name: "Chamados FACOM",
   support_email: "suporte@facom.com.br",
