@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 
 // 🔒 Gera senha temporária aleatória (12 chars, com maiúscula, minúscula, dígito e símbolo)
 // para evitar senhas padrão hardcoded. Cada usuário criado/redefinido recebe uma senha
