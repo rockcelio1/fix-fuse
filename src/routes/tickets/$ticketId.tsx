@@ -956,6 +956,14 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               <Badge variant={statusMap[ticket.status]?.variant || 'default'} className={statusMap[ticket.status]?.color}>
                 {statusMap[ticket.status]?.label || ticket.status}
               </Badge>
+              {ticket.status === 'fechado' && (ticket as any).solution && (
+                <span
+                  title="Chamado fechado com resolução técnica"
+                  className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200"
+                >
+                  <Gem className="h-3 w-3" />
+                </span>
+              )}
               {ticket.evaluation && (ticket.evaluation as any).is_resolved && (
                 <div className="flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[10px] font-black border border-green-200 animate-in fade-in zoom-in duration-500">
                   <CheckCircle2 className="h-3 w-3" /> VERIFICADO OK
