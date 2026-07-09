@@ -40,6 +40,40 @@ describe("regras de fechamento de chamado", () => {
       expect(canCloseTicket({ role: "administrador", userId: USER, assignedTo: OTHER })).toBe(true);
     });
 
+    describe("regra de fechamento único (status final)", () => {
+      // Cobre os três pontos de entrada do sistema: lista Meus Chamados,
+      // detalhe do chamado e ação rápida.
+      const contexts = [
+        { label: "lista Meus Chamados (admin)", ctx: { role: "administrador", userId: USER, assignedTo: OTHER } },
+        { label: "detalhe do chamado (técnico atribuído)", ctx: { role: "tecnico", userId: USER, assignedTo: USER } },
+        { label: "ação rápida (coordenador)", ctx: { role: "coordenador", userId: USER, assignedTo: OTHER } },
+      ] as const;
+
+      for (const { label, ctx } of contexts) {
+        it(`${label}: bloqueia fechar quando status = 'resolvido'`, () => {
+          expect(canCloseTicket({ ...ctx, status: "resolvido" })).toBe(false);
+          const r = validateTicketClose({ ...ctx, status: "resolvido" }, JUSTIFY_OK);
+          expect(r.ok).toBe(false);
+          expect(r.code).toBe("already_final");
+          expect(r.message).toMatch(/finalizado.*uma.*vez/i);
+        });
+
+        it(`${label}: bloqueia fechar quando status = 'fechado'`, () => {
+          expect(canCloseTicket({ ...ctx, status: "fechado" })).toBe(false);
+        });
+
+        it(`${label}: bloqueia fechar quando status = 'cancelado'`, () => {
+          expect(canCloseTicket({ ...ctx, status: "cancelado" })).toBe(false);
+        });
+
+        it(`${label}: permite fechar quando status é 'em_atendimento'`, () => {
+          expect(canCloseTicket({ ...ctx, status: "em_atendimento" })).toBe(true);
+        });
+      }
+    });
+
+
+
     it("usuário sem id ou role nunca pode fechar", () => {
       expect(canCloseTicket({ role: "administrador", userId: null, assignedTo: USER })).toBe(false);
       expect(canCloseTicket({ role: null, userId: USER, assignedTo: USER })).toBe(false);
@@ -113,6 +147,12 @@ describe("regras de fechamento de chamado", () => {
       expect(
         mapBackendCloseError("error: ticket_close_missing_justification: informe a justificativa"),
       ).toMatch(/justificativa.*10/i);
+    });
+
+    it("traduz erro de fechamento único do trigger SQL", () => {
+      expect(
+        mapBackendCloseError("error: ticket_close_already_final: chamado já resolvido"),
+      ).toMatch(/uma vez/i);
     });
 
     it("devolve mensagem original quando não é erro conhecido", () => {
