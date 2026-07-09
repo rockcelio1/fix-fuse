@@ -668,6 +668,108 @@ export type Database = {
           },
         ]
       }
+      data_processing_records: {
+        Row: {
+          controller: string
+          created_at: string
+          created_by: string | null
+          data_categories: string[]
+          data_subjects: string[]
+          dpo_contact: string | null
+          id: string
+          international_transfer: boolean
+          is_active: boolean
+          legal_basis: string
+          notes: string | null
+          purpose: string
+          retention_period: string
+          security_measures: string | null
+          shared_with: string | null
+          updated_at: string
+        }
+        Insert: {
+          controller?: string
+          created_at?: string
+          created_by?: string | null
+          data_categories?: string[]
+          data_subjects?: string[]
+          dpo_contact?: string | null
+          id?: string
+          international_transfer?: boolean
+          is_active?: boolean
+          legal_basis: string
+          notes?: string | null
+          purpose: string
+          retention_period: string
+          security_measures?: string | null
+          shared_with?: string | null
+          updated_at?: string
+        }
+        Update: {
+          controller?: string
+          created_at?: string
+          created_by?: string | null
+          data_categories?: string[]
+          data_subjects?: string[]
+          dpo_contact?: string | null
+          id?: string
+          international_transfer?: boolean
+          is_active?: boolean
+          legal_basis?: string
+          notes?: string | null
+          purpose?: string
+          retention_period?: string
+          security_measures?: string | null
+          shared_with?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      data_retention_policies: {
+        Row: {
+          auto_purge_enabled: boolean
+          created_at: string
+          created_by: string | null
+          data_type: string
+          id: string
+          is_active: boolean
+          last_purge_at: string | null
+          legal_basis: string
+          notes: string | null
+          retention_days: number
+          table_name: string
+          updated_at: string
+        }
+        Insert: {
+          auto_purge_enabled?: boolean
+          created_at?: string
+          created_by?: string | null
+          data_type: string
+          id?: string
+          is_active?: boolean
+          last_purge_at?: string | null
+          legal_basis: string
+          notes?: string | null
+          retention_days: number
+          table_name: string
+          updated_at?: string
+        }
+        Update: {
+          auto_purge_enabled?: boolean
+          created_at?: string
+          created_by?: string | null
+          data_type?: string
+          id?: string
+          is_active?: boolean
+          last_purge_at?: string | null
+          legal_basis?: string
+          notes?: string | null
+          retention_days?: number
+          table_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       database_index_recommendations: {
         Row: {
           columns: string[]

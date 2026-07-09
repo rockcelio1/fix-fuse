@@ -16,6 +16,41 @@ export type Ticket = Database["public"]["Tables"]["tickets"]["Row"];
 export type TicketInsert = Database["public"]["Tables"]["tickets"]["Insert"];
 export type TicketUpdate = Database["public"]["Tables"]["tickets"]["Update"];
 
+/**
+ * SEC-010 — Allowlist de colunas permitidas em updates de tickets.
+ * Bloqueia mass-assignment de campos sensíveis (user_id, ticket_number, ratings
+ * externos, timestamps de auditoria) mesmo que a RLS não os cubra explicitamente.
+ * Regras de negócio adicionais (ex.: "só técnico muda status") permanecem no
+ * banco (RLS/trigger).
+ */
+const TICKET_UPDATE_ALLOWED_COLUMNS: ReadonlyArray<keyof TicketUpdate> = [
+  "title",
+  "description",
+  "status",
+  "priority",
+  "urgency",
+  "category_id",
+  "subcategory_id",
+  "assigned_to",
+  "solution",
+  "resolved_at",
+  "closed_at",
+  "rating",
+  "rating_comment",
+  "sla_due_at",
+  "updated_at",
+];
+
+const TICKET_UPDATE_ALLOWED_SET = new Set<string>(TICKET_UPDATE_ALLOWED_COLUMNS as string[]);
+
+export function guardTicketUpdate(patch: TicketUpdate): TicketUpdate {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (TICKET_UPDATE_ALLOWED_SET.has(key)) clean[key] = value;
+  }
+  return clean as TicketUpdate;
+}
+
 export interface ListTicketsParams {
   userId?: string;
   assignedTo?: string;
@@ -57,8 +92,9 @@ export const ticketsService = {
   },
 
   async update(id: string, patch: TicketUpdate): Promise<Ticket> {
+    const safePatch = guardTicketUpdate(patch);
     return runOrThrow<Ticket>(
-      supabase.from("tickets").update(patch).eq("id", id).select().single() as any,
+      supabase.from("tickets").update(safePatch).eq("id", id).select().single() as any,
       "tickets.update",
     );
   },
