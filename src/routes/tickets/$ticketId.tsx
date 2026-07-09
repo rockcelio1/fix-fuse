@@ -922,7 +922,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
   const canQuickCloseTicket =
     !!ticket &&
-    !(['fechado', 'cancelado'] as string[]).includes(ticket.status as string) &&
+    !(['fechado', 'resolvido', 'cancelado'] as string[]).includes(ticket.status as string) &&
     (
       role === 'administrador' ||
       role === 'coordenador' ||
