@@ -13,6 +13,7 @@ import { renderTemplateSafe, findUnknownVariables, KNOWN_VARIABLES } from "@/lib
 import { enqueueNotificationSend } from "@/lib/notification-send-queue";
 import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
 import { scenariosForEvent, type PreviewScenario } from "@/lib/notification-preview-scenarios";
+import { TemplateLinkAudit } from "@/components/admin/TemplateLinkAudit";
 
 interface Template {
   id: string;
