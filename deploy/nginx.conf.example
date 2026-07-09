@@ -1,15 +1,39 @@
+# SEC-011 / SEC-020 — Configuração nginx com headers de segurança
 server {
-    listen 80;
-    server_name localhost;
+    listen 8080;
+    server_name _;
 
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # ---- Security headers ----
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header X-DNS-Prefetch-Control "off" always;
+
+    # ---- Cache ----
+    location ~* \.(?:js|css|woff2?|ttf|otf|png|jpg|jpeg|gif|svg|webp|avif|ico)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # ---- SPA fallback ----
     location / {
-        root /usr/share/nginx/html;
-        index index.html index.htm;
         try_files $uri $uri/ /index.html;
+    }
+
+    # Bloqueia acesso a arquivos ocultos
+    location ~ /\.(?!well-known) {
+        deny all;
     }
 
     error_page 500 502 503 504 /50x.html;
     location = /50x.html {
-        root /usr/share/nginx/html;
+        internal;
     }
 }

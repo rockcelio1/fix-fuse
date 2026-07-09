@@ -1,0 +1,25 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1" # segunda-feira 06:00 UTC
+
+jobs:
+  npm-audit:
+    name: SCA (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Audit (high)
+        run: bun audit --audit-level=high || true
+      - name: Audit (fail em critical)
+        run: bun audit --audit-level=critical
