@@ -18,6 +18,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { notificationUIService } from "@/services/notificationUIService";
@@ -623,7 +624,7 @@ export default function DatabaseHealthPage() {
     const header = Object.keys(rows[0] ?? { data: "" });
     const csv = [
       header.join(";"),
-      ...rows.map((r) => header.map((h) => `"${String((r as any)[h]).replace(/"/g, '""')}"`).join(";")),
+      ...rows.map((r) => header.map((h) => escapeCsvCell((r as any)[h])).join(";")),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

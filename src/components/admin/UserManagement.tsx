@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 
 // 🔒 Gera senha temporária aleatória (12 chars, com maiúscula, minúscula, dígito e símbolo)
 // para evitar senhas padrão hardcoded. Cada usuário criado/redefinido recebe uma senha
@@ -1740,10 +1741,9 @@ export function UserManagement() {
                 return;
               }
               const headers = ["Data/Hora", "Ação", "Resultado", "Usuário", "Administrador", "E-mail do Admin", "Descrição"];
-              const escape = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
               const csv = [
-                headers.join(";"),
-                ...exportRows.map(r => [r.data, r.acao, r.resultado, r.usuario, r.admin, r.admin_email, r.descricao].map(escape).join(";")),
+                headers.map((h) => escapeCsvCell(h)).join(";"),
+                ...exportRows.map(r => [r.data, r.acao, r.resultado, r.usuario, r.admin, r.admin_email, r.descricao].map(escapeCsvCell).join(";")),
               ].join("\n");
               const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
               const url = URL.createObjectURL(blob);

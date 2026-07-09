@@ -33,6 +33,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { invalidateStorageRouteCache } from "@/services/fileStorageService";
 import { NewBadge } from "@/components/ui/new-badge";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 
 interface FeatureRoute {
   id: string;
@@ -269,7 +270,7 @@ export default function StorageOneDrivePage() {
         a.folder_path ?? "", (a.message ?? "").replace(/[\r\n]+/g, " "),
       ]),
     ];
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows.map((r) => r.map((c) => escapeCsvCell(c)).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
