@@ -765,9 +765,19 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                             </span>
                           </TableCell>
                           <TableCell>
-                            <Badge className={statusMap[ticket.status]?.color}>
-                              {statusMap[ticket.status]?.label || ticket.status}
-                            </Badge>
+                            <div className="flex items-center gap-1">
+                              <Badge className={statusMap[ticket.status]?.color}>
+                                {statusMap[ticket.status]?.label || ticket.status}
+                              </Badge>
+                              {ticket.status === 'fechado' && (ticket as any).solution && (
+                                <span
+                                  title="Chamado fechado com resolução técnica"
+                                  className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100 text-emerald-700"
+                                >
+                                  <Gem className="h-3 w-3" />
+                                </span>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className="text-muted-foreground text-sm">
                             {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
