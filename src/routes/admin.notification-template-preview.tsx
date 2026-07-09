@@ -295,7 +295,7 @@ export default function NotificationTemplatePreviewPage() {
               <CardDescription>Renderização com os valores selecionados ao lado.</CardDescription>
             </CardHeader>
             <CardContent>
-              <iframe sandbox="" srcDoc={previewHtml}
+              <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={previewHtml}
                 className="w-full min-h-[420px] border rounded-md bg-white" title="Preview" />
             </CardContent>
           </Card>
