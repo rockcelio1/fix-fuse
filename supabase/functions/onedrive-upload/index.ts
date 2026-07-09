@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
     const uploadUrl = `${GATEWAY}/me/drive/root:/${encodeURI(fullPath)}:/content`;
     const buf = await file.arrayBuffer();
 
-    const up = await fetch(uploadUrl, {
+    const up = await safeFetch(uploadUrl, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
