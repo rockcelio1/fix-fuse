@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
+import { enforceRateLimit } from "../_shared/rate-limit.ts";
 
 export type GuardResult =
   | { ok: true; userId: string; isAdmin: boolean; isStaff: boolean }
@@ -65,6 +66,17 @@ serve(async (req) => {
       });
     }
     const userId = guard.userId;
+
+    // SEC-007: rate limit — 20 mensagens/min por usuário.
+    const rl = await enforceRateLimit(req, {
+      bucket: "chat-with-ai",
+      userId,
+      limit: 20,
+      windowSeconds: 60,
+      corsHeaders,
+    });
+    if (!rl.ok) return rl.response;
+
 
     const { message, history, image_url, systemPrompt: bodySystemPrompt } = await req.json();
 

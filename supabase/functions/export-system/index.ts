@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
 import JSZip from "https://esm.sh/jszip@3.10.1"
+import { enforceRateLimit } from "../_shared/rate-limit.ts"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -114,6 +115,21 @@ serve(async (req) => {
         status: guard.status, headers: respHeaders
       });
     }
+
+    // SEC-007: rate limit — export é operação cara. 5/min por admin.
+    const rl = await enforceRateLimit(req, {
+      bucket: "export-system",
+      userId: guard.userId,
+      limit: 5,
+      windowSeconds: 60,
+      supabase: auditClient,
+      corsHeaders: respHeaders,
+    });
+    if (!rl.ok) {
+      log('warn', 'rate_limited', { userId: guard.userId })
+      return rl.response;
+    }
+
 
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',

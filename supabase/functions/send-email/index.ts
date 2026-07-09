@@ -6,6 +6,7 @@ import { notifyUser } from "../_shared/notification-helper.ts";
 import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
 import { getEmailProviderConfig, sendViaSmtp, sendViaApi } from "../_shared/email-helper.ts";
 import { requireAuth } from "../_shared/auth-guard.ts";
+import { enforceRateLimit } from "../_shared/rate-limit.ts";
 // CORS com allowlist (SEC-006). Inline por compatibilidade de bundler.
 const _ALLOWED_ORIGINS = ["https://chamado.facom.com.br", "https://fix-fuse.lovable.app"];
 const _ALLOWED_PATTERNS = [
@@ -44,6 +45,7 @@ serve(async (req) => {
     // Internal service-role callers (other edge functions) bypass this check.
     const authHeader = req.headers.get("Authorization") ?? "";
     const isServiceRole = authHeader.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "___none___");
+    let rateLimitUserId: string | null = null;
     if (!isServiceRole) {
       const guard = await requireAuth(req, { requireStaff: true });
       if (!guard.ok) {
@@ -52,6 +54,18 @@ serve(async (req) => {
           status: guard.status,
         });
       }
+      rateLimitUserId = guard.userId;
+
+      // SEC-007: rate limit — 30 envios/min por usuário autenticado.
+      const rl = await enforceRateLimit(req, {
+        bucket: "send-email",
+        userId: rateLimitUserId,
+        limit: 30,
+        windowSeconds: 60,
+        supabase,
+        corsHeaders,
+      });
+      if (!rl.ok) return rl.response;
     }
 
     options = await req.json();

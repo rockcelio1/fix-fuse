@@ -2748,6 +2748,30 @@ export type Database = {
           },
         ]
       }
+      rate_limits: {
+        Row: {
+          bucket: string
+          hits: number
+          key: string
+          updated_at: string
+          window_start: number
+        }
+        Insert: {
+          bucket: string
+          hits?: number
+          key: string
+          updated_at?: string
+          window_start: number
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          key?: string
+          updated_at?: string
+          window_start?: number
+        }
+        Relationships: []
+      }
       report_exports: {
         Row: {
           created_at: string
@@ -5346,6 +5370,10 @@ export type Database = {
       normalize_category_name: { Args: { p_name: string }; Returns: string }
       pending_evaluations_count: {
         Args: { p_user_id: string }
+        Returns: number
+      }
+      rate_limit_hit: {
+        Args: { _bucket: string; _key: string; _window_seconds: number }
         Returns: number
       }
       read_email_batch: {
