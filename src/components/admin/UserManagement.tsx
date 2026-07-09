@@ -1740,10 +1740,9 @@ export function UserManagement() {
                 return;
               }
               const headers = ["Data/Hora", "Ação", "Resultado", "Usuário", "Administrador", "E-mail do Admin", "Descrição"];
-              const escape = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
               const csv = [
-                headers.join(";"),
-                ...exportRows.map(r => [r.data, r.acao, r.resultado, r.usuario, r.admin, r.admin_email, r.descricao].map(escape).join(";")),
+                headers.map((h) => escapeCsvCell(h)).join(";"),
+                ...exportRows.map(r => [r.data, r.acao, r.resultado, r.usuario, r.admin, r.admin_email, r.descricao].map(escapeCsvCell).join(";")),
               ].join("\n");
               const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
               const url = URL.createObjectURL(blob);
