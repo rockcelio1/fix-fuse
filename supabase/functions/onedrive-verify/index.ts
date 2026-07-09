@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       return json({ error: "connector_not_configured" }, 500);
     }
 
-    const res = await fetch(`${GATEWAY}/me/drive`, {
+    const res = await safeFetch(`${GATEWAY}/me/drive`, {
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "X-Connection-Api-Key": ONEDRIVE_KEY,
