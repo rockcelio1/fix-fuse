@@ -1025,7 +1025,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Finalizar Chamado {ticket.ticket_number}</DialogTitle>
+                  <DialogTitle>Finalizar Chamado {formatTicketNumber(ticket.ticket_number)}</DialogTitle>
                   <DialogDescription>
                     Para concluir este atendimento, detalhe as ações realizadas e a solução aplicada.
                   </DialogDescription>
