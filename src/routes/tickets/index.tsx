@@ -99,7 +99,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const { user, role } = useCurrentUser();
   const isAdmin = role === "administrador";
   const DEFAULT_COLS = { number: 120, title: 260, category: 160, subcategory: 160, priority: 120, status: 140, created: 120, actions: 140 };
-  const { widths, setWidth, setWidthLive, reset: resetColumnWidths } = useColumnWidths("tickets_list", DEFAULT_COLS);
+  const { widths, setWidth, setWidthLive, reset: resetColumnWidths, saveAsSystemDefault } = useColumnWidths("tickets_list", DEFAULT_COLS);
 
   const [searchTerm, setSearchTerm] = useState(searchParam || "");
   const [sortField, setSortField] = useState<string>(sortFieldParam || "created_at");
