@@ -116,6 +116,21 @@ serve(async (req) => {
       });
     }
 
+    // SEC-007: rate limit — export é operação cara. 5/min por admin.
+    const rl = await enforceRateLimit(req, {
+      bucket: "export-system",
+      userId: guard.userId,
+      limit: 5,
+      windowSeconds: 60,
+      supabase: auditClient,
+      corsHeaders: respHeaders,
+    });
+    if (!rl.ok) {
+      log('warn', 'rate_limited', { userId: guard.userId })
+      return rl.response;
+    }
+
+
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
