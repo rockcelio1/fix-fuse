@@ -6,17 +6,12 @@ import { notifyUser } from "../_shared/notification-helper.ts";
 import { TransactionalEmail } from "../_shared/email-templates/transactional.tsx";
 import { getEmailProviderConfig, sendViaSmtp, sendViaApi } from "../_shared/email-helper.ts";
 import { requireAuth } from "../_shared/auth-guard.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders, status: 200 });
-  }
+  const corsHeaders = buildCorsHeaders(req);
+  const pre = handlePreflight(req);
+  if (pre) return pre;
 
   let options: Record<string, any> = {};
   let supabase: ReturnType<typeof createClient> | null = null;
