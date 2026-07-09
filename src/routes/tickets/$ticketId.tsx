@@ -1631,7 +1631,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       {ticket.ticket_number && (
                         <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
                           <span className="text-xs font-bold uppercase opacity-60">Chamado #</span>
-                          <span className="text-lg font-black tracking-tighter text-primary">{ticket.ticket_number}</span>
+                          <span className="text-lg font-black tracking-tighter text-primary">{formatTicketNumber(ticket.ticket_number)}</span>
                         </div>
                       )}
                       {ticket.technician && (
