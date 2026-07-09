@@ -730,7 +730,6 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                             {formatTicketNumber(ticket.ticket_number)}
                           </TableCell>
                           <TableCell>
-                          <TableCell>
                             <div className="font-medium truncate">{ticket.title}</div>
                           </TableCell>
                           <TableCell>
