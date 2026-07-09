@@ -46,6 +46,23 @@ serve(async (req) => {
     // Internal service-role callers (other edge functions) bypass this check.
     const authHeader = req.headers.get("Authorization") ?? "";
     const isServiceRole = authHeader.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "___none___");
+
+    // Lê o corpo bruto uma única vez para permitir verificação HMAC (SEC-005).
+    const rawBody = await req.text();
+
+    // SEC-005: HMAC opcional. Só ativa se EDGE_HMAC_SECRET estiver configurado
+    // (fail-safe: não quebra callers legítimos até o secret ser provisionado).
+    // Chamadas com service-role bypassam (invocação interna entre functions).
+    if (!isServiceRole) {
+      const hmac = await verifyHmacSignature(req, rawBody);
+      if (!hmac.ok) {
+        return new Response(JSON.stringify({ success: false, error: hmac.error }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: hmac.status,
+        });
+      }
+    }
+
     let rateLimitUserId: string | null = null;
     if (!isServiceRole) {
       const guard = await requireAuth(req, { requireStaff: true });
@@ -69,7 +86,14 @@ serve(async (req) => {
       if (!rl.ok) return rl.response;
     }
 
-    options = await req.json();
+    try {
+      options = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      return new Response(JSON.stringify({ success: false, error: "Corpo inválido." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400,
+      });
+    }
     const { to, type, subject: customSubject, related_user_id, code } = options;
 
     if (!to) {
