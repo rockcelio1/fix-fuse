@@ -382,6 +382,9 @@ const App = () => (
             <Route path="/configuracoes/alertas-sistema" element={<AlertasSistemaPage />} />
             <Route path="/configuracoes/subcategorias" element={<SubcategoriasAdminPage />} />
             <Route path="/configuracoes/auditoria-seguranca" element={<AuditoriaSegurancaPage />} />
+            <Route path="/admin/lgpd/registros" element={<AdminLgpdRecordsPage />} />
+            <Route path="/admin/lgpd/retencao" element={<AdminLgpdRetentionPage />} />
+            <Route path="/admin/lgpd/relatorio" element={<LgpdReportPage />} />
             <Route path="/assets" element={<AssetListPage />} />
             <Route path="/assets/new" element={<NewAssetPage />} />
             <Route path="/assets/:assetId" element={<AssetDetailPage />} />
