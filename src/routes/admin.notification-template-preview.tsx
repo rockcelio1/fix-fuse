@@ -54,7 +54,7 @@ const SAMPLE_DEFAULTS: Record<string, string> = {
   closure_reason: "Resolvido pelo técnico",
   resolution_text: "Cabo substituído.",
   duration: "2h 30min",
-  evaluation_url: "https://chamado.facom.com.br/avaliar/12345",
+  evaluation_url: "https://chamado.facom.com.br/tickets/12345/avaliar",
   rating: "5",
   system_name: "Chamados FACOM",
   support_email: "suporte@facom.com.br",
@@ -177,10 +177,13 @@ export default function NotificationTemplatePreviewPage() {
   if (loading) return <div className="flex items-center justify-center h-96"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   if (!template) return <div className="p-8">Template não encontrado.</div>;
 
-  const previewHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
+  const previewHtml = `<!doctype html><html><head><meta charset="utf-8">
+    <base target="_blank">
+    <style>
     body{font-family:Inter,Arial,sans-serif;color:#111827;margin:0;background:#f3f4f6}
     .shell{max-width:640px;margin:16px auto;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
     .subject{padding:12px 16px;border-bottom:1px solid #e5e7eb;background:#f9fafb;font-size:13px;color:#374151}
+    a{cursor:pointer}
   </style></head><body>
     <div class="shell">
       <div class="subject"><b>Assunto:</b> ${rendered?.subject || "(sem assunto)"}</div>
@@ -292,7 +295,7 @@ export default function NotificationTemplatePreviewPage() {
               <CardDescription>Renderização com os valores selecionados ao lado.</CardDescription>
             </CardHeader>
             <CardContent>
-              <iframe sandbox="" srcDoc={previewHtml}
+              <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={previewHtml}
                 className="w-full min-h-[420px] border rounded-md bg-white" title="Preview" />
             </CardContent>
           </Card>

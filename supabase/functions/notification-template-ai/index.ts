@@ -72,7 +72,7 @@ const SYSTEM_LINKS = {
   meus_chamados: `${SYSTEM_BASE_URL}/tickets`,
   abrir_chamado: `${SYSTEM_BASE_URL}/tickets/new`,
   ticket_detalhe: `${SYSTEM_BASE_URL}/tickets/{{ticket_id}}`,
-  avaliar: `${SYSTEM_BASE_URL}/tickets/{{ticket_id}}/evaluate`,
+  avaliar: `${SYSTEM_BASE_URL}/tickets/{{ticket_id}}/avaliar`,
   base_conhecimento: `${SYSTEM_BASE_URL}/knowledge-base`,
   perfil: `${SYSTEM_BASE_URL}/profile`,
   notificacoes: `${SYSTEM_BASE_URL}/notifications`,
