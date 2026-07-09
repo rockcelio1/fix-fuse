@@ -45,6 +45,7 @@ serve(async (req) => {
     // Internal service-role callers (other edge functions) bypass this check.
     const authHeader = req.headers.get("Authorization") ?? "";
     const isServiceRole = authHeader.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "___none___");
+    let rateLimitUserId: string | null = null;
     if (!isServiceRole) {
       const guard = await requireAuth(req, { requireStaff: true });
       if (!guard.ok) {
@@ -53,6 +54,18 @@ serve(async (req) => {
           status: guard.status,
         });
       }
+      rateLimitUserId = guard.userId;
+
+      // SEC-007: rate limit — 30 envios/min por usuário autenticado.
+      const rl = await enforceRateLimit(req, {
+        bucket: "send-email",
+        userId: rateLimitUserId,
+        limit: 30,
+        windowSeconds: 60,
+        supabase,
+        corsHeaders,
+      });
+      if (!rl.ok) return rl.response;
     }
 
     options = await req.json();
