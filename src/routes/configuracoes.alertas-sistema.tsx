@@ -33,6 +33,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 
 interface SystemAlert {
   id: string;
