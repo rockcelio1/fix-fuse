@@ -71,7 +71,8 @@ describe("regras de fechamento de chamado", () => {
         });
       }
     });
-    });
+
+
 
     it("usuário sem id ou role nunca pode fechar", () => {
       expect(canCloseTicket({ role: "administrador", userId: null, assignedTo: USER })).toBe(false);
