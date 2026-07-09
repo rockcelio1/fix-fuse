@@ -2835,6 +2835,216 @@ export type Database = {
         }
         Relationships: []
       }
+      security_audit_findings: {
+        Row: {
+          audit_run_id: string | null
+          category: string
+          created_at: string
+          due_date: string | null
+          evidence: string | null
+          finding_code: string
+          id: string
+          owner: string | null
+          priority: string
+          recommendation: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audit_run_id?: string | null
+          category: string
+          created_at?: string
+          due_date?: string | null
+          evidence?: string | null
+          finding_code: string
+          id?: string
+          owner?: string | null
+          priority: string
+          recommendation?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audit_run_id?: string | null
+          category?: string
+          created_at?: string
+          due_date?: string | null
+          evidence?: string | null
+          finding_code?: string
+          id?: string
+          owner?: string | null
+          priority?: string
+          recommendation?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_audit_findings_audit_run_id_fkey"
+            columns: ["audit_run_id"]
+            isOneToOne: false
+            referencedRelation: "security_audit_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_audit_remediation_logs: {
+        Row: {
+          action: string
+          executed_at: string
+          executed_by: string | null
+          files_changed: string[] | null
+          finding_id: string
+          id: string
+          new_status: string | null
+          notes: string | null
+          old_status: string | null
+        }
+        Insert: {
+          action: string
+          executed_at?: string
+          executed_by?: string | null
+          files_changed?: string[] | null
+          finding_id: string
+          id?: string
+          new_status?: string | null
+          notes?: string | null
+          old_status?: string | null
+        }
+        Update: {
+          action?: string
+          executed_at?: string
+          executed_by?: string | null
+          files_changed?: string[] | null
+          finding_id?: string
+          id?: string
+          new_status?: string | null
+          notes?: string | null
+          old_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_audit_remediation_logs_finding_id_fkey"
+            columns: ["finding_id"]
+            isOneToOne: false
+            referencedRelation: "security_audit_findings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_audit_runs: {
+        Row: {
+          created_at: string
+          finished_at: string | null
+          id: string
+          mode: string
+          p0_count: number
+          p1_count: number
+          p2_count: number
+          p3_count: number
+          report_url: string | null
+          schedule_id: string | null
+          started_at: string
+          status: string
+          summary: string | null
+          total_findings: number
+          triggered_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          mode?: string
+          p0_count?: number
+          p1_count?: number
+          p2_count?: number
+          p3_count?: number
+          report_url?: string | null
+          schedule_id?: string | null
+          started_at?: string
+          status?: string
+          summary?: string | null
+          total_findings?: number
+          triggered_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          mode?: string
+          p0_count?: number
+          p1_count?: number
+          p2_count?: number
+          p3_count?: number
+          report_url?: string | null
+          schedule_id?: string | null
+          started_at?: string
+          status?: string
+          summary?: string | null
+          total_findings?: number
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_audit_runs_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "security_audit_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_audit_schedules: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          day_rule: string
+          frequency: string
+          id: string
+          name: string
+          notify_admins: boolean
+          require_admin_approval: boolean
+          scope: Json
+          time_of_day: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          day_rule?: string
+          frequency?: string
+          id?: string
+          name: string
+          notify_admins?: boolean
+          require_admin_approval?: boolean
+          scope?: Json
+          time_of_day?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          day_rule?: string
+          frequency?: string
+          id?: string
+          name?: string
+          notify_admins?: boolean
+          require_admin_approval?: boolean
+          scope?: Json
+          time_of_day?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sla_audit_logs: {
         Row: {
           admin_user_id: string | null
