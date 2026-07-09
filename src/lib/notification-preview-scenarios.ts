@@ -118,7 +118,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       resolution_text: "Fonte substituída. Computador testado e ligando normalmente.",
       duration: "1d 4h",
       ticket_url: "https://chamado.facom.com.br/tickets/20451",
-      evaluation_url: "https://chamado.facom.com.br/avaliar/20451",
+      evaluation_url: "https://chamado.facom.com.br/tickets/20451/avaliar",
     },
   },
   {
