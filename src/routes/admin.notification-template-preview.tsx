@@ -177,7 +177,24 @@ export default function NotificationTemplatePreviewPage() {
       .then(() => {}, () => {});
   };
 
-  /** Aplica um cenário pré-definido nos overrides do preview. */
+  /** Simulação real (sem gravar, sem enviar) — força a abertura de cada link em nova aba. */
+  const runDryRunTest = () => {
+    if (!rendered) return;
+    const links = auditLinks(rendered.body);
+    const broken = links.filter((l) => !l.ok);
+    if (broken.length) {
+      toast.error(`Foram encontrados ${broken.length} link(s) inválidos. Corrija antes de publicar.`);
+    } else {
+      toast.success(`OK: ${links.length} link(s) validados contra as rotas do sistema.`);
+    }
+    // Abre cada link válido em nova aba (o usuário precisa permitir pop-ups uma vez).
+    links
+      .filter((l) => l.ok && !l.href.startsWith("mailto:") && !l.href.startsWith("tel:"))
+      .slice(0, 8) // trava de segurança para não abrir 50 abas
+      .forEach((l) => window.open(l.href, "_blank", "noopener,noreferrer"));
+  };
+
+
   const applyScenario = (s: PreviewScenario) => {
     setActiveScenarioId(s.id);
     setOverrides((prev) => ({ ...prev, ...s.values }));
