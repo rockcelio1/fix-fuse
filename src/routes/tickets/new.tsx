@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { isValidDDD } from "@/lib/br-ddd";
+import { validateFileBySignature, ATTACHMENT_MIME_PRESETS } from "@/lib/security/magic-bytes";
 import { DDDSelect } from "@/components/forms/DDDSelect";
 import {
   Form,
