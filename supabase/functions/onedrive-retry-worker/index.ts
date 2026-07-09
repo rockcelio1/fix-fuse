@@ -86,7 +86,7 @@ async function processItem(admin: any, item: any) {
 
     const fullPath = item.target_path || item.storage_path;
     const url = `${GATEWAY}/me/drive/root:/${encodeURI(fullPath)}:/content`;
-    const up = await fetch(url, {
+    const up = await safeFetch(url, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
