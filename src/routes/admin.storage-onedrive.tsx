@@ -33,6 +33,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { invalidateStorageRouteCache } from "@/services/fileStorageService";
 import { NewBadge } from "@/components/ui/new-badge";
+import { escapeCsvCell } from "@/lib/security/sanitize";
 
 interface FeatureRoute {
   id: string;
