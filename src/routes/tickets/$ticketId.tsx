@@ -947,7 +947,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           </Button>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-sm font-mono font-bold text-muted-foreground">{ticket.ticket_number}</span>
+              <span className="text-sm font-mono font-bold text-muted-foreground">{formatTicketNumber(ticket.ticket_number)}</span>
             <div className="flex items-center gap-2">
               <Badge variant={statusMap[ticket.status]?.variant || 'default'} className={statusMap[ticket.status]?.color}>
                 {statusMap[ticket.status]?.label || ticket.status}
