@@ -1,10 +1,25 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+// CORS com allowlist (SEC-006). Inline para respeitar import_map desta função.
+const ALLOWED_ORIGINS = ["https://chamado.facom.com.br", "https://fix-fuse.lovable.app"];
+const ALLOWED_PATTERNS = [
+  /^https:\/\/[a-z0-9-]+--70461f36-ead0-4243-9c7b-236d49c91ca4\.lovable\.app$/i,
+  /^https:\/\/id-preview--70461f36-ead0-4243-9c7b-236d49c91ca4\.lovable\.app$/i,
+];
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin");
+  const allowed = !!origin && (ALLOWED_ORIGINS.includes(origin) || ALLOWED_PATTERNS.some((r) => r.test(origin)));
+  return {
+    "Access-Control-Allow-Origin": allowed ? (origin as string) : ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function handlePreflight(req: Request): Response | null {
+  return req.method === "OPTIONS" ? new Response("ok", { headers: buildCorsHeaders(req) }) : null;
+}
 
 const SIGNUP_EMAIL_FALLBACK_MESSAGE =
   "Sua conta foi criada, mas não conseguimos enviar o e-mail de confirmação agora.";
@@ -77,9 +92,9 @@ async function logAuthAuditEvent(
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsHeaders = buildCorsHeaders(req);
+  const pre = handlePreflight(req);
+  if (pre) return pre;
 
   try {
     const supabaseClient = createClient(

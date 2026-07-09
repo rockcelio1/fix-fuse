@@ -1,24 +1,39 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// CORS com allowlist (SEC-006). Inline por compatibilidade de bundler.
+const _ALLOWED_ORIGINS = ["https://chamado.facom.com.br", "https://fix-fuse.lovable.app"];
+const _ALLOWED_PATTERNS = [
+  /^https:\/\/[a-z0-9-]+--70461f36-ead0-4243-9c7b-236d49c91ca4\.lovable\.app$/i,
+  /^https:\/\/id-preview--70461f36-ead0-4243-9c7b-236d49c91ca4\.lovable\.app$/i,
+];
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin");
+  const allowed = !!origin && (_ALLOWED_ORIGINS.includes(origin) || _ALLOWED_PATTERNS.some((r) => r.test(origin)));
+  return {
+    "Access-Control-Allow-Origin": allowed ? (origin as string) : _ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function handlePreflight(req: Request): Response | null {
+  return req.method === "OPTIONS" ? new Response("ok", { headers: buildCorsHeaders(req) }) : null;
+}
 
 const VALID_PRIORITIES = new Set(["baixa", "media", "alta", "critica"]);
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const corsHeaders = buildCorsHeaders(req);
+  const pre = handlePreflight(req);
+  if (pre) return pre;
   if (req.method !== "POST") {
-    return json({ success: false, error: "Método não permitido." }, 405);
+    return json({ success: false, error: "Método não permitido." }, 405, corsHeaders);
   }
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    if (!token) return json({ success: false, error: "Sessão expirada. Entre novamente." }, 401);
+    if (!token) return json({ success: false, error: "Sessão expirada. Entre novamente." }, 401, corsHeaders);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -27,7 +42,7 @@ serve(async (req) => {
 
     const { data: userData, error: userError } = await supabase.auth.getUser(token);
     const user = userData?.user;
-    if (userError || !user) return json({ success: false, error: "Sessão inválida. Entre novamente." }, 401);
+    if (userError || !user) return json({ success: false, error: "Sessão inválida. Entre novamente." }, 401, corsHeaders);
 
     const body = await req.json().catch(() => ({}));
     const title = cleanText(body.title, 120);
@@ -36,8 +51,8 @@ serve(async (req) => {
     const priority = VALID_PRIORITIES.has(body.priority) ? body.priority : "media";
     const clientRequestId = isUuid(body.client_request_id) ? body.client_request_id : null;
 
-    if (title.length < 5) return json({ success: false, error: "Informe um título com pelo menos 5 caracteres." }, 400);
-    if (wordCount(description) < 10) return json({ success: false, error: "Descreva o problema com pelo menos 10 palavras." }, 400);
+    if (title.length < 5) return json({ success: false, error: "Informe um título com pelo menos 5 caracteres." }, 400, corsHeaders);
+    if (wordCount(description) < 10) return json({ success: false, error: "Descreva o problema com pelo menos 10 palavras." }, 400, corsHeaders);
 
     // Idempotência: se já existe relato com esse client_request_id para este usuário, devolve-o
     if (clientRequestId) {
@@ -48,7 +63,7 @@ serve(async (req) => {
         .eq("client_request_id", clientRequestId)
         .maybeSingle();
       if (existing?.id) {
-        return json({ success: true, reportId: existing.id, deduplicated: true }, 200);
+        return json({ success: true, reportId: existing.id, deduplicated: true }, 200, corsHeaders);
       }
     }
 
@@ -91,7 +106,7 @@ serve(async (req) => {
             .eq("client_request_id", clientRequestId)
             .maybeSingle();
           if (existing?.id) {
-            return json({ success: true, reportId: existing.id, deduplicated: true }, 200);
+            return json({ success: true, reportId: existing.id, deduplicated: true }, 200, corsHeaders);
           }
         }
         throw insertError;
@@ -121,14 +136,14 @@ serve(async (req) => {
       }),
     ]);
 
-    return json({ success: true, reportId: report.id }, 200);
+    return json({ success: true, reportId: report.id }, 200, corsHeaders);
   } catch (error) {
     console.error("submit-issue-report error:", error);
-    return json({ success: false, error: "Não foi possível enviar o relato agora. Tente novamente em instantes." }, 200);
+    return json({ success: false, error: "Não foi possível enviar o relato agora. Tente novamente em instantes." }, 200, corsHeaders);
   }
 });
 
-function json(payload: Record<string, unknown>, status = 200) {
+function json(payload: Record<string, unknown>, status = 200, corsHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
