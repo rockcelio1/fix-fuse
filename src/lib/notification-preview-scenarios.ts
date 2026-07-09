@@ -136,7 +136,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       ticket_closed_at: new Date().toLocaleString("pt-BR"),
       duration: "1d 6h",
       ticket_url: "https://chamado.facom.com.br/tickets/20451",
-      evaluation_url: "https://chamado.facom.com.br/avaliar/20451",
+      evaluation_url: "https://chamado.facom.com.br/tickets/20451/avaliar",
     },
   },
   {
