@@ -13,6 +13,7 @@ import { renderTemplateSafe, findUnknownVariables, KNOWN_VARIABLES } from "@/lib
 import { enqueueNotificationSend } from "@/lib/notification-send-queue";
 import { NotificationSendQueuePanel } from "@/components/admin/NotificationSendQueuePanel";
 import { scenariosForEvent, type PreviewScenario } from "@/lib/notification-preview-scenarios";
+import { TemplateLinkAudit } from "@/components/admin/TemplateLinkAudit";
 
 interface Template {
   id: string;
@@ -309,6 +310,16 @@ export default function NotificationTemplatePreviewPage() {
             <CardContent>
               <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={previewHtml}
                 className="w-full min-h-[420px] border rounded-md bg-white" title="Preview" />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Auditoria de links (simulação, sem gravar)</CardTitle>
+              <CardDescription>Extrai todos os links do template já renderizado com os dados atuais e verifica se apontam para rotas reais do sistema. Clique para abrir cada um em nova aba.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TemplateLinkAudit html={rendered?.body || ""} />
             </CardContent>
           </Card>
 
