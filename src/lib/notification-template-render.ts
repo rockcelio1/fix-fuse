@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { auditLinks, urlFallbackFor } from "@/lib/notification-link-audit";
 
 /**
  * Lista canônica de variáveis aceitas em templates.
