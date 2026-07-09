@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       return json({ error: "not_onedrive_attachment" }, 400);
     }
 
-    const r = await fetch(
+    const r = await safeFetch(
       `${GATEWAY}/me/drive/items/${(att as any).onedrive_item_id}?select=id,name,webUrl,@microsoft.graph.downloadUrl`,
       {
         headers: {
