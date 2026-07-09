@@ -1371,7 +1371,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                             </DialogTrigger>
                             <DialogContent className="max-w-lg">
                               <DialogHeader>
-                                <DialogTitle>Fechar chamado {ticket.ticket_number}</DialogTitle>
+                                <DialogTitle>Fechar chamado {formatTicketNumber(ticket.ticket_number)}</DialogTitle>
                                 <DialogDescription>
                                   Informe a justificativa do fechamento. O texto será registrado no histórico, na auditoria e visível ao solicitante.
                                 </DialogDescription>
