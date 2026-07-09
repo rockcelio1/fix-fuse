@@ -15,11 +15,20 @@ export interface PreviewScenario {
   values: Record<string, string>;
 }
 
+const ORIGIN = typeof window !== "undefined" ? window.location.origin : "https://chamado.facom.com.br";
+const T = "20451"; // ticket_id/ticket_number usado nos cenários
+const ticketUrl = `${ORIGIN}/tickets/${T}`;
+const evalUrl = `${ORIGIN}/tickets/${T}/avaliar`;
+
 const baseUser = {
   user_name: "João da Silva",
   user_email: "joao@facom.com.br",
   user_department: "Administrativo",
   user_location: "Sala 12 / Bloco A",
+  system_name: "Chamados FACOM",
+  support_email: "suporte@facom.com.br",
+  current_date: new Date().toLocaleDateString("pt-BR"),
+  ticket_id: T,
 };
 
 export const PREVIEW_SCENARIOS: PreviewScenario[] = [
@@ -41,7 +50,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       ticket_subcategory: "Estação de trabalho",
       ticket_description: "Ao pressionar o botão de energia, nada acontece.",
       ticket_created_at: new Date().toLocaleString("pt-BR"),
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
+      ticket_url: `${ticketUrl}`,
       sla_due_at: "21/06/2026 09:00",
       sla_status: "Dentro do prazo",
     },
@@ -63,7 +72,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       technician_name: "Maria Técnica",
       tech_name: "Maria Técnica",
       technician_email: "maria@facom.com.br",
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
+      ticket_url: `${ticketUrl}`,
       sla_due_at: "21/06/2026 09:00",
       sla_status: "Dentro do prazo",
     },
@@ -81,7 +90,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       ticket_status: "Em andamento",
       author: "Maria Técnica",
       comment_text: "Identifiquei problema na fonte. Aguardando peça de reposição.",
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
+      ticket_url: `${ticketUrl}`,
     },
   },
   {
@@ -99,7 +108,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       ticket_urgency: "Alta",
       sla_due_at: "18/06/2026 09:00",
       sla_status: "Estourado há 1 dia",
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
+      ticket_url: `${ticketUrl}`,
     },
   },
   {
@@ -117,8 +126,8 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       tech_name: "Maria Técnica",
       resolution_text: "Fonte substituída. Computador testado e ligando normalmente.",
       duration: "1d 4h",
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
-      evaluation_url: "https://chamado.facom.com.br/tickets/20451/avaliar",
+      ticket_url: `${ticketUrl}`,
+      evaluation_url: `${evalUrl}`,
     },
   },
   {
@@ -135,8 +144,8 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       closure_reason: "Resolvido pelo técnico — confirmado pelo solicitante",
       ticket_closed_at: new Date().toLocaleString("pt-BR"),
       duration: "1d 6h",
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
-      evaluation_url: "https://chamado.facom.com.br/tickets/20451/avaliar",
+      ticket_url: `${ticketUrl}`,
+      evaluation_url: `${evalUrl}`,
     },
   },
   {
@@ -151,7 +160,7 @@ export const PREVIEW_SCENARIOS: PreviewScenario[] = [
       ticket_title: "Computador não liga",
       ticket_status: "Cancelado",
       closure_reason: "Chamado duplicado — ver #20440",
-      ticket_url: "https://chamado.facom.com.br/tickets/20451",
+      ticket_url: `${ticketUrl}`,
     },
   },
   {

@@ -25,21 +25,33 @@ interface Template {
 
 interface ProfileLite { id: string; email: string; full_name: string | null; }
 
+const ORIGIN = typeof window !== "undefined" ? window.location.origin : "https://chamado.facom.com.br";
+const SAMPLE_TICKET_ID = "12345";
+const NOW_PT = new Date().toLocaleString("pt-BR");
+const TODAY_PT = new Date().toLocaleDateString("pt-BR");
+
+/**
+ * Valores de amostra para renderização. Cobre TODAS as variáveis conhecidas
+ * do sistema (KNOWN_VARIABLES) para que qualquer template listado em
+ * "Configuração de Notificações" seja pré-visualizado sem campos em branco.
+ * Links usam a origem atual e o mesmo identificador de chamado, garantindo
+ * que os botões de "Abrir chamado" e "Avaliar" funcionem na simulação.
+ */
 const SAMPLE_DEFAULTS: Record<string, string> = {
-  ticket_id: "00000000-0000-0000-0000-000000000000",
-  ticket_number: "12345",
+  ticket_id: SAMPLE_TICKET_ID,
+  ticket_number: SAMPLE_TICKET_ID,
   ticket_title: "Exemplo de chamado",
   title: "Exemplo de chamado",
-  ticket_url: "https://chamado.facom.com.br/tickets/12345",
+  ticket_url: `${ORIGIN}/tickets/${SAMPLE_TICKET_ID}`,
   ticket_status: "Em andamento",
   ticket_priority: "Alta",
   ticket_urgency: "Média",
   ticket_category: "Suporte TI",
   ticket_subcategory: "Acesso",
   ticket_description: "Não consigo acessar o sistema.",
-  ticket_created_at: new Date().toLocaleString("pt-BR"),
-  ticket_updated_at: new Date().toLocaleString("pt-BR"),
-  ticket_closed_at: "",
+  ticket_created_at: NOW_PT,
+  ticket_updated_at: NOW_PT,
+  ticket_closed_at: NOW_PT,
   sla_due_at: "20/06/2026 09:00",
   sla_status: "Dentro do prazo",
   user_name: "João da Silva",
@@ -50,15 +62,15 @@ const SAMPLE_DEFAULTS: Record<string, string> = {
   tech_name: "Maria Técnica",
   technician_email: "maria@facom.com.br",
   author: "Carlos Atendente",
-  comment_text: "Atualização: aguardando peça.",
+  comment_text: "Atualização: aguardando peça de reposição.",
   closure_reason: "Resolvido pelo técnico",
-  resolution_text: "Cabo substituído.",
+  resolution_text: "Cabo de rede substituído e conexão testada.",
   duration: "2h 30min",
-  evaluation_url: "https://chamado.facom.com.br/tickets/12345/avaliar",
+  evaluation_url: `${ORIGIN}/tickets/${SAMPLE_TICKET_ID}/avaliar`,
   rating: "5",
   system_name: "Chamados FACOM",
   support_email: "suporte@facom.com.br",
-  current_date: new Date().toLocaleDateString("pt-BR"),
+  current_date: TODAY_PT,
 };
 
 export default function NotificationTemplatePreviewPage() {
