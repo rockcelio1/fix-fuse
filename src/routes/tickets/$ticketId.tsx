@@ -601,15 +601,19 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         throw new Error("ticket_close_missing_justification: informe a justificativa do fechamento (mínimo 10 caracteres)");
       }
 
+      const nowIso = new Date().toISOString();
       const { error } = await supabase
         .from("tickets")
         .update({
-          status: "resolvido",
+          // Regra do sistema: encerrar sempre marca como "fechado" (com resolução).
+          status: "fechado",
           solution: resolution,
           tech_opinion: techOpinion,
           published_to_kb: publishToKb,
           kb_article_id: kbArticleId,
-          resolved_at: new Date().toISOString(),
+          resolved_at: nowIso,
+          closed_at: nowIso,
+          closed_by: user.id,
           closure_reason: closureReason,
           closure_notes: closureNotes,
         } as any)
