@@ -65,7 +65,7 @@ const AVAILABLE_VARIABLES: { key: string; description: string; sample: string }[
   { key: "closure_reason", description: "Motivo do fechamento", sample: "Resolvido pelo técnico" },
   { key: "resolution_text", description: "Descrição da resolução", sample: "Cabo substituído." },
   { key: "duration", description: "Tempo total até fechamento", sample: "2h 30min" },
-  { key: "evaluation_url", description: "Link para avaliar o atendimento", sample: "https://chamado.facom.com.br/avaliar/12345" },
+  { key: "evaluation_url", description: "Link para avaliar o atendimento", sample: "https://chamado.facom.com.br/tickets/12345/avaliar" },
   { key: "rating", description: "Nota recebida", sample: "5" },
   { key: "system_name", description: "Nome do sistema", sample: "Chamados FACOM" },
   { key: "support_email", description: "E-mail de suporte", sample: "suporte@facom.com.br" },
