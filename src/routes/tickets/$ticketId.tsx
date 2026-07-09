@@ -1781,7 +1781,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       <Dialog open={isReopenDialogOpen} onOpenChange={(open) => { setIsReopenDialogOpen(open); if (!open) setReopenReason(""); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Reabrir chamado {ticket?.ticket_number ? `#${ticket.ticket_number}` : ""}</DialogTitle>
+            <DialogTitle>Reabrir chamado {ticket?.ticket_number ? `#${formatTicketNumber(ticket.ticket_number)}` : ""}</DialogTitle>
             <DialogDescription>
               Informe o motivo da reabertura (mínimo 10 caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
