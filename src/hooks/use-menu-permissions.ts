@@ -30,6 +30,7 @@ export const SYSTEM_MENUS: MenuItemDefinition[] = [
   { key: "templates_notif", label: "Templates de Notificação", adminOnly: true },
   { key: "ativos", label: "Ativos" },
   { key: "conhecimento", label: "Conhecimento" },
+  { key: "auditoria_seguranca", label: "Auditoria de Segurança", adminOnly: true },
   { key: "configuracoes", label: "Configurações" },
 ];
 
