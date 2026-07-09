@@ -62,3 +62,26 @@ export function isSafeUrl(url: string): boolean {
   if (trimmed.startsWith("vbscript:")) return false;
   return true;
 }
+
+/**
+ * Escape a value for safe inclusion in a CSV cell.
+ *
+ * Mitiga CSV Injection (OWASP): células iniciadas por `=`, `+`, `-`, `@`, TAB
+ * ou CR são interpretadas como fórmula pelo Excel/LibreOffice/Sheets. Prefixamos
+ * com apóstrofo (`'`) para forçar interpretação como texto. Também escapa aspas
+ * duplas e envolve o valor em aspas para preservar separadores.
+ *
+ * Uso único e obrigatório em TODA exportação CSV do sistema.
+ */
+export function escapeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return '""';
+  let s = String(value);
+  // Neutraliza gatilhos de fórmula
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = "'" + s;
+  }
+  // Escapa aspas duplas
+  s = s.replace(/"/g, '""');
+  return `"${s}"`;
+}
+
