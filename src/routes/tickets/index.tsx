@@ -736,7 +736,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                           onClick={() => navigate(ticketDetailPath(ticket.id))}
                         >
                           <TableCell className="font-mono text-xs font-bold">
-                            {ticket.ticket_number}
+                            {formatTicketNumber(ticket.ticket_number)}
                           </TableCell>
                           <TableCell>
                             <div className="font-medium truncate max-w-[200px] lg:max-w-md">
