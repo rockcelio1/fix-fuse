@@ -844,7 +844,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                                       <Edit className="mr-2 h-4 w-4" /> Alterar
                                     </DropdownMenuItem>
                                   )}
-                                  {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                  {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
                                     <DropdownMenuItem 
                                       className="text-green-600 focus:text-green-600 focus:bg-green-50"
                                       onClick={() => { setCloseJustification(""); setCloseTarget({ id: ticket.id, number: ticket.ticket_number }); }}
