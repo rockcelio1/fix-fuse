@@ -15,11 +15,20 @@ export interface PreviewScenario {
   values: Record<string, string>;
 }
 
+const ORIGIN = typeof window !== "undefined" ? window.location.origin : "https://chamado.facom.com.br";
+const T = "20451"; // ticket_id/ticket_number usado nos cenários
+const ticketUrl = `${ORIGIN}/tickets/${T}`;
+const evalUrl = `${ORIGIN}/tickets/${T}/avaliar`;
+
 const baseUser = {
   user_name: "João da Silva",
   user_email: "joao@facom.com.br",
   user_department: "Administrativo",
   user_location: "Sala 12 / Bloco A",
+  system_name: "Chamados FACOM",
+  support_email: "suporte@facom.com.br",
+  current_date: new Date().toLocaleDateString("pt-BR"),
+  ticket_id: T,
 };
 
 export const PREVIEW_SCENARIOS: PreviewScenario[] = [
