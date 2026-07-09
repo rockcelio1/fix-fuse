@@ -149,6 +149,12 @@ describe("regras de fechamento de chamado", () => {
       ).toMatch(/justificativa.*10/i);
     });
 
+    it("traduz erro de fechamento único do trigger SQL", () => {
+      expect(
+        mapBackendCloseError("error: ticket_close_already_final: chamado já resolvido"),
+      ).toMatch(/uma vez/i);
+    });
+
     it("devolve mensagem original quando não é erro conhecido", () => {
       expect(mapBackendCloseError("network down")).toBe("network down");
     });
