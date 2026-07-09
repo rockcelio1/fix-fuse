@@ -47,7 +47,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star, UserPlus } from "lucide-react";
+import { RefreshCw, Star, UserPlus, Gem } from "lucide-react";
 import { canReopenTicket } from "@/utils/businessDays";
 import { AttachmentComposer, type PendingAttachment, extractClipboardFiles, appendPendingAttachments } from "@/components/tickets/AttachmentComposer";
 import { uploadCommentAttachments } from "@/services/comment-attachments.service";
@@ -601,15 +601,19 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         throw new Error("ticket_close_missing_justification: informe a justificativa do fechamento (mínimo 10 caracteres)");
       }
 
+      const nowIso = new Date().toISOString();
       const { error } = await supabase
         .from("tickets")
         .update({
-          status: "resolvido",
+          // Regra do sistema: encerrar sempre marca como "fechado" (com resolução).
+          status: "fechado",
           solution: resolution,
           tech_opinion: techOpinion,
           published_to_kb: publishToKb,
           kb_article_id: kbArticleId,
-          resolved_at: new Date().toISOString(),
+          resolved_at: nowIso,
+          closed_at: nowIso,
+          closed_by: user.id,
           closure_reason: closureReason,
           closure_notes: closureNotes,
         } as any)
@@ -952,6 +956,14 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               <Badge variant={statusMap[ticket.status]?.variant || 'default'} className={statusMap[ticket.status]?.color}>
                 {statusMap[ticket.status]?.label || ticket.status}
               </Badge>
+              {ticket.status === 'fechado' && (ticket as any).solution && (
+                <span
+                  title="Chamado fechado com resolução técnica"
+                  className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200"
+                >
+                  <Gem className="h-3 w-3" />
+                </span>
+              )}
               {ticket.evaluation && (ticket.evaluation as any).is_resolved && (
                 <div className="flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[10px] font-black border border-green-200 animate-in fade-in zoom-in duration-500">
                   <CheckCircle2 className="h-3 w-3" /> VERIFICADO OK
