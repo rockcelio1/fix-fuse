@@ -72,6 +72,19 @@ const statusMap: Record<string, { label: string; color: string; variant: "defaul
   cancelado: { label: "Cancelado", color: "bg-red-500", variant: "destructive" },
 };
 
+// Tarja visual (faixa) indicando o estado atual do chamado.
+const statusBannerMap: Record<string, { label: string; className: string }> = {
+  novo: { label: "Chamado aberto — aguardando triagem.", className: "border-blue-300 bg-blue-50 text-blue-800" },
+  triagem: { label: "Em triagem pela equipe técnica.", className: "border-purple-300 bg-purple-50 text-purple-800" },
+  atribuido: { label: "Chamado atribuído a um técnico.", className: "border-indigo-300 bg-indigo-50 text-indigo-800" },
+  em_atendimento: { label: "Em atendimento — respondido pelo técnico.", className: "border-orange-300 bg-orange-50 text-orange-800" },
+  aguardando_solicitante: { label: "Aguardando retorno do solicitante.", className: "border-yellow-300 bg-yellow-50 text-yellow-800" },
+  aguardando_fornecedor: { label: "Aguardando retorno do fornecedor.", className: "border-amber-300 bg-amber-50 text-amber-800" },
+  resolvido: { label: "Atendimento concluído — aguardando avaliação.", className: "border-green-300 bg-green-50 text-green-800" },
+  fechado: { label: "Chamado finalizado. Somente é possível interagir após reabertura.", className: "border-slate-300 bg-slate-100 text-slate-800" },
+  cancelado: { label: "Chamado cancelado.", className: "border-red-300 bg-red-50 text-red-800" },
+};
+
   const { ticketId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") || "comments";
