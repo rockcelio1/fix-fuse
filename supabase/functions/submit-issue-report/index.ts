@@ -1,6 +1,24 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
-import { buildCorsHeaders, handlePreflight } from "../_shared/cors.ts";
+// CORS com allowlist (SEC-006). Inline por compatibilidade de bundler.
+const _ALLOWED_ORIGINS = ["https://chamado.facom.com.br", "https://fix-fuse.lovable.app"];
+const _ALLOWED_PATTERNS = [
+  /^https:\/\/[a-z0-9-]+--70461f36-ead0-4243-9c7b-236d49c91ca4\.lovable\.app$/i,
+  /^https:\/\/id-preview--70461f36-ead0-4243-9c7b-236d49c91ca4\.lovable\.app$/i,
+];
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin");
+  const allowed = !!origin && (_ALLOWED_ORIGINS.includes(origin) || _ALLOWED_PATTERNS.some((r) => r.test(origin)));
+  return {
+    "Access-Control-Allow-Origin": allowed ? (origin as string) : _ALLOWED_ORIGINS[0],
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function handlePreflight(req: Request): Response | null {
+  return req.method === "OPTIONS" ? new Response("ok", { headers: buildCorsHeaders(req) }) : null;
+}
 
 const VALID_PRIORITIES = new Set(["baixa", "media", "alta", "critica"]);
 
