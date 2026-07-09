@@ -63,6 +63,19 @@ const statusMap: Record<string, { label: string; color: string }> = {
   cancelado: { label: "Cancelado", color: "bg-red-500 hover:bg-red-600" },
 };
 
+// Tarja (faixa lateral) por status — sinaliza visualmente abertura, resposta e finalização.
+const stripeMap: Record<string, string> = {
+  novo: "border-l-4 border-l-blue-500",
+  triagem: "border-l-4 border-l-purple-500",
+  atribuido: "border-l-4 border-l-indigo-500",
+  em_atendimento: "border-l-4 border-l-orange-500",
+  aguardando_solicitante: "border-l-4 border-l-yellow-500",
+  aguardando_fornecedor: "border-l-4 border-l-amber-600",
+  resolvido: "border-l-4 border-l-green-500",
+  fechado: "border-l-4 border-l-slate-500",
+  cancelado: "border-l-4 border-l-red-500",
+};
+
 const priorityMap: Record<string, { label: string; color: string }> = {
   baixa: { label: "Baixa", color: "text-blue-600 bg-blue-50" },
   media: { label: "Média", color: "text-yellow-600 bg-yellow-50" },
