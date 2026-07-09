@@ -5258,6 +5258,7 @@ export type Database = {
       }
     }
     Functions: {
+      apply_retention_policy: { Args: { _policy_id: string }; Returns: Json }
       can_close_ticket: {
         Args: { _ticket_id: string; _user_id: string }
         Returns: boolean
@@ -5497,6 +5498,7 @@ export type Database = {
         Returns: Json
       }
       resolve_email_provider: { Args: { p_context: string }; Returns: string }
+      run_all_auto_retention_policies: { Args: never; Returns: Json }
       send_welcome_email: { Args: { p_user_id: string }; Returns: undefined }
       should_play_notification_sound: {
         Args: { p_event_key: string; p_user_id: string }
