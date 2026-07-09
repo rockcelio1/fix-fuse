@@ -315,6 +315,16 @@ export default function NotificationTemplatePreviewPage() {
 
           <Card>
             <CardHeader>
+              <CardTitle className="text-base">Auditoria de links (simulação, sem gravar)</CardTitle>
+              <CardDescription>Extrai todos os links do template já renderizado com os dados atuais e verifica se apontam para rotas reais do sistema. Clique para abrir cada um em nova aba.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TemplateLinkAudit html={rendered?.body || ""} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle className="text-base">Enviar notificação de teste</CardTitle>
               <CardDescription>O envio é enfileirado e processado em segundo plano. Acompanhe o status na fila abaixo.</CardDescription>
             </CardHeader>
