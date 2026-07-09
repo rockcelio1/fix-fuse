@@ -361,7 +361,15 @@ export default function NotificationTemplatePreviewPage() {
                   <Send className="h-4 w-4 mr-2" />
                   Enviar teste (em fila)
                 </Button>
+                <Button variant="secondary" onClick={runDryRunTest} title="Não envia e-mail nem grava dados — valida rotas e abre cada link em nova aba">
+                  <FlaskConical className="h-4 w-4 mr-2" />
+                  Testar envio (sem gravar)
+                </Button>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                “Testar envio (sem gravar)” valida cada link contra as rotas reais do sistema
+                e abre-os em nova aba — sem enviar e-mail nem gravar dados.
+              </p>
             </CardContent>
           </Card>
 
