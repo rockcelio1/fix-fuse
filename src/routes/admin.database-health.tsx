@@ -623,7 +623,7 @@ export default function DatabaseHealthPage() {
     const header = Object.keys(rows[0] ?? { data: "" });
     const csv = [
       header.join(";"),
-      ...rows.map((r) => header.map((h) => `"${String((r as any)[h]).replace(/"/g, '""')}"`).join(";")),
+      ...rows.map((r) => header.map((h) => escapeCsvCell((r as any)[h])).join(";")),
     ].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
