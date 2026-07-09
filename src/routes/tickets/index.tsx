@@ -26,6 +26,7 @@ import {
   Trash2,
   Edit,
   RefreshCw,
+  Gem,
   History,
   Columns3,
   List
