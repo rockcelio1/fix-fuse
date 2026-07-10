@@ -639,24 +639,47 @@ export function Chart3D({
           }
         }}
       >
-        <DialogContent className="max-w-md" aria-describedby={detailDescId}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {detail?.color && (
-                <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} aria-hidden />
-              )}
-              {detailLoading ? "Carregando…" : detail?.name}
-            </DialogTitle>
-            <DialogDescription id={detailDescId}>
-              Detalhes do dado selecionado. Pressione Esc ou clique em Voltar para retornar ao gráfico ampliado.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl"
+          aria-describedby={detailDescId}
+        >
+          {/* Cabeçalho colorido */}
+          <div
+            className="relative px-5 sm:px-6 pt-6 pb-8 text-white"
+            style={{
+              background: detail?.color
+                ? `linear-gradient(135deg, ${detail.color} 0%, ${detail.color}cc 60%, ${detail.color}88 100%)`
+                : "linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.7))",
+            }}
+          >
+            <div className="absolute inset-0 opacity-20 pointer-events-none" style={{
+              background: "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.5), transparent 60%)",
+            }} />
+            <DialogHeader className="relative text-left">
+              <p className="text-[10px] uppercase tracking-widest font-bold opacity-80">Detalhe do item</p>
+              <DialogTitle className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-sm">
+                {detailLoading ? "Carregando…" : detail?.name}
+              </DialogTitle>
+              <DialogDescription id={detailDescId} className="text-white/90">
+                Pressione Esc ou clique em Voltar para retornar ao gráfico.
+              </DialogDescription>
+            </DialogHeader>
 
-          <div className="space-y-2 text-sm" aria-busy={detailLoading}>
+            {!detailLoading && detail && (
+              <div className="relative mt-4 flex items-end gap-3">
+                <span className="text-5xl sm:text-6xl font-black leading-none drop-shadow">{detail.value}</span>
+                <span className="pb-1 text-sm font-bold opacity-90">
+                  {detail.percent?.toFixed(1)}% do total
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="px-5 sm:px-6 py-5" aria-busy={detailLoading}>
             {detailLoading ? (
-              <div className="flex flex-col items-center justify-center py-8 gap-3">
+              <div className="flex flex-col items-center justify-center py-4 gap-3">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
-                <span className="text-muted-foreground">Buscando detalhes…</span>
+                <span className="text-muted-foreground text-sm">Buscando detalhes…</span>
                 <div className="w-full space-y-2 pt-2">
                   <Skeleton className="h-5 w-full" />
                   <Skeleton className="h-5 w-full" />
@@ -664,25 +687,40 @@ export function Chart3D({
                 </div>
               </div>
             ) : (
-              <>
-                <div className="flex justify-between border-b py-2">
-                  <span className="text-muted-foreground">Valor</span>
-                  <span className="font-bold">{detail?.value}</span>
+              <div className="space-y-3">
+                {/* Barra de participação */}
+                <div>
+                  <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                    <span>Participação</span>
+                    <span className="tabular-nums">{detail?.percent?.toFixed(2)}%</span>
+                  </div>
+                  <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${detail?.percent ?? 0}%`,
+                        backgroundColor: detail?.color ?? "hsl(var(--primary))",
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="flex justify-between border-b py-2">
-                  <span className="text-muted-foreground">Participação</span>
-                  <span className="font-bold">{detail?.percent?.toFixed(2)}%</span>
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div className="rounded-xl border bg-card px-3 py-2.5">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Valor</p>
+                    <p className="text-xl font-black">{detail?.value}</p>
+                  </div>
+                  <div className="rounded-xl border bg-card px-3 py-2.5">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Total do gráfico</p>
+                    <p className="text-xl font-black">{total}</p>
+                  </div>
                 </div>
-                <div className="flex justify-between border-b py-2">
-                  <span className="text-muted-foreground">Total do gráfico</span>
-                  <span className="font-bold">{total}</span>
-                </div>
-              </>
+              </div>
             )}
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={goBack}>
+          <DialogFooter className="px-5 sm:px-6 py-4 border-t bg-muted/30">
+            <Button variant="outline" onClick={goBack} className="w-full sm:w-auto">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
