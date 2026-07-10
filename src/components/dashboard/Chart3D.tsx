@@ -277,6 +277,19 @@ export function Chart3D({
     if (holdTimer.current) window.clearTimeout(holdTimer.current);
   }, []);
 
+  // Anuncia mudança de seleção dentro da lista do pop-up ampliado
+  const firstAnnounce = useRef(true);
+  useEffect(() => {
+    if (!openBig) { firstAnnounce.current = true; return; }
+    if (firstAnnounce.current) { firstAnnounce.current = false; return; }
+    const item = data[focusedRow];
+    if (!item) return;
+    const pct = total > 0 ? (item.value / total) * 100 : 0;
+    announce(`Selecionado ${item.name}. Valor ${item.value}. ${pct.toFixed(1)} por cento do total.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedRow, openBig]);
+
+
   const clearHold = () => {
     if (holdTimer.current) {
       window.clearTimeout(holdTimer.current);
@@ -509,7 +522,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
-          className="max-w-[98vw] w-[98vw] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] h-[95vh] max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col"
+          className="w-screen h-screen max-w-none rounded-none sm:w-[95vw] sm:h-[95vh] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] sm:max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-90 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-bottom-8 data-[state=open]:duration-500 data-[state=closed]:duration-200"
           aria-describedby={bigDescId}
         >
           <div className="relative">
@@ -551,10 +564,12 @@ export function Chart3D({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
+          <div className="grid grid-cols-1 lg:grid-cols-7 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
             <div
-              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[45vh] lg:min-h-0 lg:h-full"
+              className="lg:col-span-5 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[50vh] lg:min-h-0 lg:h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-busy={bigLoading}
+              tabIndex={0}
+              aria-label={`Gráfico ${title}. Use Tab para acessar a lista de itens.`}
             >
               {bigLoading && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/70 backdrop-blur-sm">
@@ -575,6 +590,7 @@ export function Chart3D({
             </div>
 
             <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col min-h-0 lg:h-full">
+
               <div className="px-4 py-3 border-b bg-muted/50 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -737,7 +753,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
-          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl"
+          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-top-4 data-[state=open]:duration-400"
           aria-describedby={detailDescId}
         >
           {/* Cabeçalho colorido */}
