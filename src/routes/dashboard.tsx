@@ -742,6 +742,7 @@ const item = {
                 <Chart3D
                   kind="bar3d"
                   height="100%"
+                  title="Suas avaliações"
                   data={evaluationData.map((e) => ({ name: e.name, value: e.value, color: e.color }))}
                 />
 
