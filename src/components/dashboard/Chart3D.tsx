@@ -10,7 +10,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowLeft, Loader2 } from "lucide-react";
 
 type ChartKind = "bar3d" | "pie3d" | "line3d";
 
@@ -27,7 +28,13 @@ interface Chart3DProps {
   zoomUnlockHoldMs?: number;
   /** Título exibido na tela de detalhes (pop-up). */
   title?: string;
+  /**
+   * Se preenchido, abre diretamente o segundo pop-up (detalhe) com o item
+   * cujo `name` coincida. O botão Voltar continuará empilhando o histórico.
+   */
+  initialDetailName?: string;
 }
+
 
 const DEFAULT_COLORS = [
   "#3b82f6",
