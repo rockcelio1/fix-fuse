@@ -16,9 +16,14 @@ interface Props {
   requester_name?: string;
   last_message?: string;
   solution?: string;
-  type?: 'teste_envio' | 'novo_chamado_aberto' | 'chamado_atribuido' | 'nova_resposta_chamado' | 'chamado_resolvido' | 'confirmacao_cadastro' | 'boas_vindas' | 'recuperacao_senha';
+  type?: 'teste_envio' | 'novo_chamado_aberto' | 'chamado_atribuido' | 'nova_resposta_chamado' | 'chamado_resolvido' | 'confirmacao_cadastro' | 'boas_vindas' | 'recuperacao_senha' | 'relato_problema';
   code?: string;
+  report_title?: string;
+  report_description?: string;
+  report_route?: string;
+  report_id?: string;
 }
+
 
 export const TransactionalEmail = ({ 
   name = 'usuário', 
