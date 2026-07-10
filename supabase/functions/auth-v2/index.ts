@@ -860,13 +860,14 @@ serve(async (req) => {
           : (Array.isArray(body.userIds) ? body.userIds : []);
         const newPassword: string = (body.newPassword && String(body.newPassword).length >= 6)
           ? String(body.newPassword)
-          : "@@@123a";
+          : generateTemporaryPassword();
         const forceChange = body.forcePasswordChange !== false;
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
 
         const results: any[] = [];
         for (const uid of ids) {
           try {
+            if (!isUuid(uid)) throw new Error("Usuário ainda não exportado para acesso ao sistema.");
             const { error } = await supabaseClient.auth.admin.updateUserById(uid, { password: newPassword });
             if (error) throw error;
             await supabaseClient.from("profiles").update({ force_password_change: forceChange }).eq("id", uid);
@@ -911,17 +912,9 @@ serve(async (req) => {
         const results: any[] = [];
         for (const uid of ids) {
           try {
-            // Busca o perfil para obter e-mail/nome (necessário caso seja participante sem conta)
-            const { data: profile } = await supabaseClient
-              .from("profiles")
-              .select("id,email,full_name,phone,role")
-              .eq("id", uid)
-              .maybeSingle();
-
-            const profileEmail = (profile?.email || "").trim().toLowerCase();
-            let authUser = authUsersById.get(uid)
-              || (profileEmail ? authUsersByEmail.get(profileEmail) : null);
-            let finalUserId = authUser?.id || uid;
+            const target = await resolveUserTarget(supabaseClient, uid, authUsersById, authUsersByEmail);
+            let authUser = target.authUser;
+            let finalUserId = authUser?.id || (target.profile?.id && isUuid(target.profile.id) ? target.profile.id : uid);
 
             if (authUser) {
               // Usuário já existe no auth: apenas marca como confirmado
@@ -929,38 +922,37 @@ serve(async (req) => {
               if (error) throw error;
             } else {
               // Não existe no auth: cria conta confirmada com senha padrão (sem envio de e-mail)
-              if (!profileEmail) {
-                throw new Error("Perfil sem e-mail cadastrado.");
+              if (!target.email) {
+                throw new Error("Usuário sem e-mail cadastrado em perfil, participante ou autenticação.");
               }
               const { data: created, error: cErr } = await supabaseClient.auth.admin.createUser({
-                email: profileEmail,
-                password: "@@@123a",
+                email: target.email,
+                password: generateTemporaryPassword(),
                 email_confirm: true,
                 user_metadata: {
-                  full_name: profile?.full_name,
-                  phone: profile?.phone,
+                  full_name: target.fullName,
+                  phone: target.phone,
                 },
               });
               if (cErr) throw cErr;
               finalUserId = created.user!.id;
+              authUser = created.user;
 
               // Garante papel coerente em user_roles
-              const desiredRole = (profile?.role || "solicitante") as any;
+              const desiredRole = (target.role || "solicitante") as any;
               await supabaseClient.from("user_roles").delete().eq("user_id", finalUserId);
               await supabaseClient.from("user_roles").insert({ user_id: finalUserId, role: desiredRole });
-
-              // Se o id do perfil é diferente do novo id do auth, migra o perfil
-              if (finalUserId !== uid) {
-                await supabaseClient.from("profiles").delete().eq("id", finalUserId).neq("id", uid);
-                await supabaseClient.from("profiles").update({ id: finalUserId }).eq("id", uid);
-              }
             }
 
             await supabaseClient.from("profiles").update({
+              email: target.email || authUser?.email,
+              full_name: target.fullName || authUser?.email || "Usuário",
+              phone: target.phone || null,
+              role: target.role || "solicitante",
               email_confirmed: true,
               email_confirmed_at: new Date().toISOString(),
               status: "active",
-              force_password_change: authUser ? undefined : true,
+              force_password_change: target.hadAuth ? undefined : true,
             }).eq("id", finalUserId);
 
             await supabaseClient.from("user_audit_logs").insert({
@@ -970,7 +962,7 @@ serve(async (req) => {
                 ? "E-mail confirmado pelo administrador (sem envio de e-mail)."
                 : "Conta criada e e-mail confirmado pelo administrador (sem envio de e-mail).",
             });
-            results.push({ userId: finalUserId, ok: true });
+            results.push({ userId: finalUserId, originalUserId: uid, email: target.email || authUser?.email, ok: true });
           } catch (e: any) {
             console.error(`[auth-v2][BULK-CONFIRM] rid=${requestId} falha uid=${uid} err=${e?.message || e}`, e);
             results.push({ userId: uid, ok: false, error: e?.message || String(e) });
@@ -982,9 +974,23 @@ serve(async (req) => {
       }
 
       if (action === "export-participants") {
-        const { data: participants } = await supabaseClient.from("participants").select("*");
-        const { data: list } = await supabaseClient.auth.admin.listUsers();
-        const existingEmails = new Set((list?.users || []).map((u: any) => u.email?.toLowerCase()).filter(Boolean));
+        const onlyEmail = String(body.email || "").trim().toLowerCase();
+        const participantId = String(body.participantId || "").trim();
+        let participantsQuery = supabaseClient.from("participants").select("*");
+        if (participantId && isUuid(participantId)) participantsQuery = participantsQuery.eq("id", participantId);
+        if (onlyEmail) participantsQuery = participantsQuery.ilike("email", onlyEmail);
+        const { data: participants } = await participantsQuery;
+        const existingEmails = new Set<string>();
+        try {
+          let page = 1;
+          while (true) {
+            const { data: list } = await supabaseClient.auth.admin.listUsers({ page, perPage: 1000 });
+            const usersPage = list?.users || [];
+            usersPage.forEach((u: any) => { if (u.email) existingEmails.add(u.email.toLowerCase()); });
+            if (usersPage.length < 1000) break;
+            page++;
+          }
+        } catch (_) { /* segue; createUser validará duplicidade */ }
         let imported = 0, skipped = 0;
         const errors: any[] = [];
         for (const p of participants || []) {
@@ -992,7 +998,7 @@ serve(async (req) => {
           if (!em || existingEmails.has(em)) { skipped++; continue; }
           try {
             const { data: created, error } = await supabaseClient.auth.admin.createUser({
-              email: em, password: "@@@123a", email_confirm: true,
+              email: em, password: generateTemporaryPassword(), email_confirm: true,
               user_metadata: { full_name: p.full_name, phone: p.phone },
             });
             if (error) throw error;
@@ -1003,6 +1009,7 @@ serve(async (req) => {
               force_password_change: true, role: p.internal_role || "solicitante",
             }).eq("id", uid);
             await supabaseClient.from("user_roles").insert({ user_id: uid, role: (p.internal_role || "solicitante") as any });
+            existingEmails.add(em);
             imported++;
           } catch (e: any) {
             errors.push({ email: em, error: e.message });
