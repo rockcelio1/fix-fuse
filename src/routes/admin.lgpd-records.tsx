@@ -193,7 +193,7 @@ export default function AdminLgpdRecordsPage() {
               <TableBody>
                 {filtered.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">{rows.length === 0 ? 'Sem registros. Clique em "Novo registro" para começar.' : "Nenhum registro corresponde aos filtros aplicados."}</TableCell></TableRow>}
 
-                {rows.map((r) => (
+                {filtered.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">{r.purpose}</TableCell>
                     <TableCell className="text-xs">{r.legal_basis}</TableCell>
