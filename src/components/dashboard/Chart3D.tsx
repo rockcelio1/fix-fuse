@@ -359,6 +359,61 @@ export function Chart3D({
 
   const total = useMemo(() => data.reduce((s, d) => s + (Number(d.value) || 0), 0), [data]);
 
+  const filteredData = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const min = minValue.trim() === "" ? null : Number(minValue);
+    return data.filter((d) => {
+      const okName = q === "" || d.name.toLowerCase().includes(q);
+      const okMin = min === null || Number.isNaN(min) || Number(d.value) >= min;
+      return okName && okMin;
+    });
+  }, [data, search, minValue]);
+
+  const slugify = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "grafico";
+
+  const downloadBlob = (content: string, filename: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const buildRows = (items: Chart3DProps["data"]) =>
+    items.map((d, i) => ({
+      name: d.name,
+      value: d.value,
+      percent: total > 0 ? +(d.value / total * 100).toFixed(2) : 0,
+      color: d.color || colors[i % colors.length],
+    }));
+
+  const exportCSV = (items: Chart3DProps["data"], suffix = "") => {
+    const rows = buildRows(items);
+    const header = "Nome;Valor;Percentual (%);Cor";
+    const body = rows
+      .map((r) => `"${r.name.replace(/"/g, '""')}";${r.value};${r.percent};${r.color}`)
+      .join("\n");
+    const csv = "\ufeff" + header + "\n" + body;
+    downloadBlob(csv, `${slugify(title)}${suffix}.csv`, "text/csv;charset=utf-8");
+    announce("Arquivo CSV exportado.");
+  };
+
+  const exportJSON = (items: Chart3DProps["data"], suffix = "") => {
+    const payload = { title, total, generatedAt: new Date().toISOString(), items: buildRows(items) };
+    downloadBlob(JSON.stringify(payload, null, 2), `${slugify(title)}${suffix}.json`, "application/json");
+    announce("Arquivo JSON exportado.");
+  };
+
   const detailFromItem = (item: { name: string; value: number; color?: string }, idx: number) => ({
     name: item.name,
     value: item.value,
