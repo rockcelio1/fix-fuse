@@ -467,6 +467,8 @@ export function Chart3D({
 
       <div
         ref={openerRef}
+        data-testid="chart3d-trigger"
+        data-chart-title={title}
         role="button"
         tabIndex={0}
         aria-label={`${title}. Atalhos: Enter ou Espaço abrem o gráfico ampliado. No pop-up: setas ↑/↓ navegam entre itens, Enter abre detalhes e Esc fecha. Segure o botão do mouse por 10 segundos para liberar o zoom.`}
