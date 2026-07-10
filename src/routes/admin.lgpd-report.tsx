@@ -114,6 +114,40 @@ export default function LgpdReportPage() {
         </div>
       </div>
 
+      <Card className="print:hidden">
+        <CardHeader>
+          <CardTitle>Filtros do relatório</CardTitle>
+          <CardDescription>Selecione o período e o tipo para consolidar o relatório.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+          <div className="space-y-1">
+            <Label className="text-xs">Data inicial</Label>
+            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Data final</Label>
+            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Tipo de registro</Label>
+            <Select value={reportType} onValueChange={(v) => setReportType(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos (Tratamento + Retenção)</SelectItem>
+                <SelectItem value="processing">Somente Tratamento (Art. 37)</SelectItem>
+                <SelectItem value="retention">Somente Retenção e Expurgo</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(dateFrom || dateTo || reportType !== "all") && (
+            <Button variant="ghost" onClick={() => { setDateFrom(""); setDateTo(""); setReportType("all"); }}>
+              <X className="h-4 w-4 mr-1" /> Limpar filtros
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+
       <Card>
         <CardHeader>
           <CardTitle>Resumo</CardTitle>
