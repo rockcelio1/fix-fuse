@@ -283,10 +283,10 @@ const Layout = memo(function Layout() {
             </main>
           </div>
           <GlobalProcessingEffects />
-          <HelpAssistant />
           <ScrollHints />
         </SidebarProvider>
       </div>
+
   );
 });
 
