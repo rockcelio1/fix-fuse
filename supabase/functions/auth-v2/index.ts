@@ -965,6 +965,9 @@ serve(async (req) => {
               updated_at: new Date().toISOString(),
             }, { onConflict: "id" });
 
+            await supabaseClient.from("user_roles").delete().eq("user_id", finalUserId);
+            await supabaseClient.from("user_roles").insert({ user_id: finalUserId, role: (target.role || "solicitante") as any });
+
             await supabaseClient.from("user_audit_logs").insert({
               user_id: finalUserId,
               action: "email_confirmed_admin",
