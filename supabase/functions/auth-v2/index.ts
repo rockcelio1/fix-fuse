@@ -887,7 +887,7 @@ serve(async (req) => {
         const ids: string[] = action === "confirm-user-email"
           ? [body.userId].filter(Boolean)
           : (Array.isArray(body.userIds) ? body.userIds : []);
-        console.log(`[auth-v2][BULK-CONFIRM] action=${action} ids=${ids.length}`);
+        console.log(`[auth-v2][BULK-CONFIRM] rid=${requestId} action=${action} ids=${ids.length}`);
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
 
 
@@ -972,7 +972,7 @@ serve(async (req) => {
             });
             results.push({ userId: finalUserId, ok: true });
           } catch (e: any) {
-            console.error(`[auth-v2][BULK-CONFIRM] falha uid=${uid} err=${e?.message || e}`, e);
+            console.error(`[auth-v2][BULK-CONFIRM] rid=${requestId} falha uid=${uid} err=${e?.message || e}`, e);
             results.push({ userId: uid, ok: false, error: e?.message || String(e) });
           }
         }
