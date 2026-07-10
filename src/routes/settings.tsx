@@ -22,6 +22,7 @@ import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SystemMessageAdmin } from "@/components/admin/SystemMessageAdmin";
+import { SettingsAdminSubnav } from "@/components/admin/SettingsAdminSubnav";
 
 
 export default function SettingsPage() {
