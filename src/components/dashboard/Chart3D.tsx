@@ -562,7 +562,7 @@ export function Chart3D({
                         <li
                           key={`${d.name}-${i}`}
                           id={`chart3d-row-${i}`}
-                          ref={(el) => { rowRefs.current[i] = el as unknown as HTMLTableRowElement | null; }}
+                          ref={(el) => { rowRefs.current[i] = el; }}
                           tabIndex={selected ? 0 : -1}
                           role="option"
                           aria-selected={selected}
