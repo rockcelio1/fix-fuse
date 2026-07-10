@@ -414,7 +414,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         await supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Chamado Fechado - Avaliação Necessária",
-          body: `Seu chamado ${ticket.ticket_number} foi fechado. Por favor, avalie o atendimento.`,
+          body: `Seu chamado ${formatTicketNumber(ticket.ticket_number)} foi fechado. Por favor, avalie o atendimento.`,
           link: `/chamados/${ticket.id}`,
         } as any);
       }
