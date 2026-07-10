@@ -1,5 +1,6 @@
-import { NavLink } from "react-router-dom";
-import { Activity, Database, ShieldAlert, Inbox, Mail, Bell } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { Activity, Database, ShieldAlert, Inbox, Mail, Bell, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
