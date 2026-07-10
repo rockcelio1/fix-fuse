@@ -130,6 +130,38 @@ function AppSidebarComponent({ onLogout }: Props) {
             const isActive = currentPath === item.to || currentPath.startsWith(`${item.to}/`);
             const isIssueReports = item.key === "relatorios_erro";
             const shouldPulse = isIssueReports && unviewedCount > 0;
+            const children = ((item as any).children as typeof MENU_ITEMS[number][] | undefined)?.filter((c) =>
+              canSee({ key: c.key, label: c.label, adminOnly: (c as any).adminOnly }),
+            );
+            const hasChildren = !!children && children.length > 0;
+            const childActive = hasChildren && children!.some((c) => currentPath === c.to || currentPath.startsWith(`${c.to}/`));
+
+            const buttonInner = (
+              <SidebarMenuButton
+                asChild
+                tooltip={item.label}
+                isActive={isActive}
+                data-menu-path={item.to}
+                className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
+              >
+                <Link
+                  to={item.to}
+                  onMouseEnter={handlePrefetch(item.to)}
+                  onFocus={handlePrefetch(item.to)}
+                  onTouchStart={handlePrefetch(item.to)}
+                  onClick={isIssueReports ? markAllViewed : undefined}
+                >
+                  <item.icon />
+                  <span className="font-bold flex-1">{item.label}</span>
+                  {isIssueReports && unviewedCount > 0 ? (
+                    <span className="ml-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-destructive px-2 py-0.5 text-[10px] font-black text-destructive-foreground shadow-md group-data-[collapsible=icon]:hidden">
+                      {unviewedCount}
+                    </span>
+                  ) : null}
+                </Link>
+              </SidebarMenuButton>
+            );
+
             return (
               <SidebarMenuItem key={item.to} className={shouldPulse ? "alert-ring-pulse" : undefined}>
                 <HelpTooltip
@@ -139,29 +171,43 @@ function AppSidebarComponent({ onLogout }: Props) {
                     description: `Acessar a tela de ${item.label.toLowerCase()} do sistema.`,
                   }}
                 >
-                  <SidebarMenuButton
-                    asChild
-                    tooltip={item.label}
-                    isActive={isActive}
-                    data-menu-path={item.to}
-                    className="h-12 rounded-xl transition-all duration-300 hover:bg-primary/10 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-lg data-[active=true]:shadow-primary/20"
-                  >
-                    <Link
-                      to={item.to}
-                      onMouseEnter={handlePrefetch(item.to)}
-                      onFocus={handlePrefetch(item.to)}
-                      onTouchStart={handlePrefetch(item.to)}
-                      onClick={isIssueReports ? markAllViewed : undefined}
-                    >
-                      <item.icon />
-                      <span className="font-bold flex-1">{item.label}</span>
-                      {isIssueReports && unviewedCount > 0 ? (
-                        <span className="ml-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-destructive px-2 py-0.5 text-[10px] font-black text-destructive-foreground shadow-md group-data-[collapsible=icon]:hidden">
-                          {unviewedCount}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </SidebarMenuButton>
+                  {hasChildren ? (
+                    <Collapsible defaultOpen={isActive || childActive} className="group/collapsible">
+                      <div className="relative">
+                        {buttonInner}
+                        <CollapsibleTrigger
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-primary/10 group-data-[collapsible=icon]:hidden"
+                          aria-label="Expandir submenu"
+                        >
+                          <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                        </CollapsibleTrigger>
+                      </div>
+                      <CollapsibleContent>
+                        <SidebarMenuSub>
+                          {children!.map((child) => {
+                            const childIsActive = currentPath === child.to || currentPath.startsWith(`${child.to}/`);
+                            return (
+                              <SidebarMenuSubItem key={child.to}>
+                                <SidebarMenuSubButton asChild isActive={childIsActive}>
+                                  <Link
+                                    to={child.to}
+                                    onMouseEnter={handlePrefetch(child.to)}
+                                    onFocus={handlePrefetch(child.to)}
+                                  >
+                                    <child.icon className="h-4 w-4" />
+                                    <span className="font-semibold">{child.label}</span>
+                                  </Link>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            );
+                          })}
+                        </SidebarMenuSub>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  ) : (
+                    buttonInner
+                  )}
                 </HelpTooltip>
               </SidebarMenuItem>
             );
