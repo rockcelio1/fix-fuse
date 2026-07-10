@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ShieldAlert, Plus, Pencil, Trash2, Loader2, CalendarClock, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
+import { LgpdSubnav } from "@/components/admin/LgpdSubnav";
 
 interface Policy {
   id: string;
@@ -109,6 +110,7 @@ export default function AdminLgpdRetentionPage() {
 
   return (
     <div className="p-4 md:p-8 space-y-6">
+      <LgpdSubnav />
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">

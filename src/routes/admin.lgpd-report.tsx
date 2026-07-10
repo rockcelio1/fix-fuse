@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ShieldAlert, Loader2, Download, FileCheck2, Printer, X } from "lucide-react";
+import { LgpdSubnav } from "@/components/admin/LgpdSubnav";
 
 
 interface DPR {
@@ -99,6 +100,7 @@ export default function LgpdReportPage() {
 
   return (
     <div className="p-4 md:p-8 space-y-6 print:p-0">
+      <div className="print:hidden"><LgpdSubnav /></div>
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
