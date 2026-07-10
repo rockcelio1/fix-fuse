@@ -148,6 +148,7 @@ export default function AdminLgpdRecordsPage() {
 
   return (
     <div className="p-4 md:p-8 space-y-6">
+      <LgpdSubnav />
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
