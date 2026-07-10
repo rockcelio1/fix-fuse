@@ -8,8 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Copy, Check, Link as LinkIcon } from "lucide-react";
+import { Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,22 +20,14 @@ import { formatTicketNumber } from "@/lib/utils";
  * Página dedicada de avaliação exibida como pop-up (modal).
  * URL: /chamados/:ticketId/avaliar
  * - Solicitante avalia o chamado em modal focado.
- * - Administradores / técnicos podem copiar a URL para compartilhar.
  * - Ao fechar/enviar, retorna para a página do chamado.
  */
 export default function EvaluationPopupPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user, role } = useCurrentUser();
+  const { user } = useCurrentUser();
   const [open, setOpen] = useState(true);
-  const [copied, setCopied] = useState(false);
-
-  const isStaff = role === "administrador" || role === "coordenador" || role === "tecnico";
-  const shareUrl =
-    typeof window !== "undefined" && ticketId
-      ? `${window.location.origin}/chamados/${ticketId}/avaliar`
-      : "";
 
   const { data: ticket, isLoading, error } = useQuery({
     queryKey: ["ticket-evaluation-popup", ticketId],
@@ -68,17 +59,6 @@ export default function EvaluationPopupPage() {
     }
   }, [ticket, isLoading, error, navigate]);
 
-  const copyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      toast.success("URL copiada!");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Não foi possível copiar a URL.");
-    }
-  };
-
   const alreadyEvaluated = !!ticket?.rating;
   const canEvaluate =
     !!ticket && !alreadyEvaluated && user?.id === ticket.user_id;
@@ -89,27 +69,13 @@ export default function EvaluationPopupPage() {
         <div className="bg-background rounded-2xl border shadow-2xl overflow-hidden">
           <DialogHeader className="px-5 pt-5 pb-2">
             <DialogTitle className="flex items-center gap-2 text-base">
-              <LinkIcon className="h-4 w-4 text-primary" />
+              <Star className="h-4 w-4 text-primary" />
               Avaliação {ticket?.ticket_number ? formatTicketNumber(ticket.ticket_number) : ""}
             </DialogTitle>
             <DialogDescription className="text-xs">
               {ticket?.title || "Carregando chamado..."}
             </DialogDescription>
           </DialogHeader>
-
-          {isStaff && (
-            <div className="px-5 pb-3">
-              <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                URL desta avaliação
-              </label>
-              <div className="flex gap-2 mt-1">
-                <Input readOnly value={shareUrl} className="text-xs font-mono h-9" />
-                <Button size="sm" variant="outline" onClick={copyUrl} className="h-9">
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                </Button>
-              </div>
-            </div>
-          )}
 
           <div className="p-4">
             {isLoading ? (
@@ -146,3 +112,4 @@ export default function EvaluationPopupPage() {
     </Dialog>
   );
 }
+
