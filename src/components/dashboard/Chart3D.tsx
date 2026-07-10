@@ -464,7 +464,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
-          className="max-w-6xl w-[96vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5"
+          className="max-w-[98vw] w-[98vw] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] h-[95vh] max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col"
           aria-describedby={bigDescId}
         >
           <div className="relative">
