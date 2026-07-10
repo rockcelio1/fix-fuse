@@ -73,6 +73,8 @@ export function useNotificationSystem() {
   }, [effectiveSettings]);
 
   const playNotificationSound = (customSound?: string, continuous: boolean = false) => {
+    // Bloqueio absoluto para usuários finais: sem som, só notificação visual.
+    if (!isStaff) return;
     if (!effectiveSettings.enabled && !customSound) return;
 
     const soundTypeToPlay = (customSound || effectiveSettings.soundType) as SoundType;
@@ -85,6 +87,7 @@ export function useNotificationSystem() {
       console.error("Erro ao emitir som:", err);
     }
   };
+
 
   const stopAllSounds = () => {
     console.log("Sistema: Parando todos os alertas sonoros");
