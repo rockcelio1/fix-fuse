@@ -491,7 +491,7 @@ const item = {
           { title: "SLA Crítico", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Fora do prazo esperado", path: "/chamados" },
           { title: "Minhas Avaliações", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" },
           ...(isStaff
-            ? [{ title: "Relatos de Problema", val: issueReports.openCount, icon: AlertCircle, color: "text-destructive", desc: "Abertos — clique para tratar", path: "/admin/issue-reports", highlight: issueReports.unviewedCount > 0 }]
+            ? [{ title: "Relatos de Problema", val: issueReports.openCount, icon: AlertCircle, color: "text-destructive", desc: "Abertos — clique para tratar", path: "/admin/issue-reports", highlight: issueReports.unviewedCount > 0, statusCounts: issueReports.statusCounts }]
             : []),
         ].map((s: any, i) => (
           <motion.div
