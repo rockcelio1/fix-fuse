@@ -21,7 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import { HelpTutorial } from "./HelpTutorial";
 import { HelpAIGuide, type GuideTopic } from "./HelpAIGuide";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
@@ -183,7 +183,7 @@ export function HelpAssistant() {
 
   // Contexto: usuário logado + rota atual → o boneco fala sobre o que você está fazendo.
   const { user } = useCurrentUser();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useLocation().pathname;
 
   const firstName = (user?.full_name || user?.email || "").split(/[\s@]/)[0] || "";
   const greetPrefix = (() => {
@@ -812,7 +812,7 @@ export function HelpAssistant() {
                           key={article.id}
                           variant="ghost" 
                           className="w-full justify-start h-auto py-3 rounded-xl hover:bg-primary/5 px-3 flex flex-col items-start"
-                          onClick={() => navigate({ to: "/knowledge" })}
+                          onClick={() => navigate("/knowledge")}
                         >
                           <span className="text-xs font-bold text-left">{article.title}</span>
                           <span className="text-[10px] opacity-50 text-left line-clamp-1">{article.category}</span>
