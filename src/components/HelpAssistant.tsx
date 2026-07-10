@@ -156,6 +156,24 @@ export function HelpAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mouseFar, idleIndex]);
 
+  // Expressão sincronizada com o conteúdo da dica exibida no balão.
+  // Analisa emojis/palavras para escolher a cara adequada ao que "fala".
+  const detectExpression = (text: string): Expression => {
+    const t = text.toLowerCase();
+    if (/(👋|olá|oi[,! ]|bom dia|boa tarde|boa noite|que bom)/.test(text)) return "happy";
+    if (/(😊|🤗|adoro|amo|❤|♥|😍)/.test(text)) return "love";
+    if (/(💡|dica|sabia|✨|🪄)/.test(text)) return "excited";
+    if (/(🧭|🧠|🎯|📚|📝|📈|📊|🔎|🔍)/.test(text)) return "thinking";
+    if (/(⭐|🏆|🎉|🥳|👏)/.test(text)) return "excited";
+    if (/(🔔|🔧|⚙️|📎|📸|💾|✅)/.test(text)) return "suspicious";
+    if (/(😅|😴|zzz|sleepy)/.test(text)) return "sleepy";
+    if (/(🙋|💬)/.test(text)) return "kiss";
+    if (/(perdido|erro|falha|problema|😢|😞|😔)/.test(text)) return "sad";
+    if (/\?/.test(text)) return "surprised";
+    return "happy";
+  };
+
+
 
   // Piscar involuntário (como humano): intervalo aleatório de 2.5–6s,
   // ocasionalmente uma piscada dupla rápida para parecer natural.
@@ -294,6 +312,19 @@ export function HelpAssistant() {
     }, 45000);
     return () => clearInterval(interval);
   }, [tips.length]);
+
+  // Sincroniza expressão com o texto da dica atual enquanto o balão aparece.
+  useEffect(() => {
+    if (!showTip) return;
+    const expr = detectExpression(tips[tipIndex] || "");
+    setExpression(expr);
+    setMouseFar(false); // impede o ciclo idle de sobrescrever
+    const t = setTimeout(() => setMouseFar(true), 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTip, tipIndex]);
+
+
 
 
   const openGuide = (t: GuideTopic) => {
@@ -575,63 +606,91 @@ export function HelpAssistant() {
                     )}
                   </motion.div>
                 </div>
-                {/* Mouth — maior e mais expressiva */}
+                {/* Mouth — grande, expressiva e com dentes visíveis */}
                 <motion.svg
-                  width="44"
-                  height="24"
-                  viewBox="0 0 44 24"
-                  className="mt-1"
+                  width="56"
+                  height="32"
+                  viewBox="0 0 56 32"
+                  className="mt-1 overflow-visible"
                   aria-hidden
                 >
+                  {/* Boca (lábios) */}
                   <motion.path
                     fill={
                       expression === "kiss" ||
                       expression === "surprised" ||
                       expression === "excited" ||
                       expression === "happy" ||
-                      expression === "love"
-                        ? "#f87171"
+                      expression === "love" ||
+                      expression === "wink"
+                        ? "#ef4444"
                         : "none"
                     }
                     stroke="#ffffff"
-                    strokeWidth="2.6"
+                    strokeWidth="2.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     animate={{
                       d: (() => {
                         switch (expression) {
-                          case "surprised":  return "M15 6 Q22 22 29 6 Q22 22 15 6 Z";
-                          case "down":       return "M6 16 Q22 4 38 16";
-                          case "sad":        return "M6 18 Q22 6 38 18";
-                          case "crosseyed":  return "M6 10 Q13 18 20 10 T34 10";
-                          case "wink":       return "M8 8 Q22 20 36 8 Q22 22 8 8 Z";
-                          case "excited":    return "M4 6 Q22 24 40 6 Q22 22 4 6 Z";
-                          case "happy":      return "M5 8 Q22 22 39 8 Q22 20 5 8 Z";
-                          case "love":       return "M5 8 Q22 22 39 8 Q22 20 5 8 Z";
-                          case "mischief":   return "M5 10 Q16 20 24 12 T39 8";
-                          case "thinking":   return "M12 12 L32 12";
-                          case "suspicious": return "M12 12 Q22 9 32 12";
-                          case "angry":      return "M7 16 Q22 8 37 16";
-                          case "sleepy":     return "M14 12 Q22 15 30 12";
-                          case "dizzy":      return "M6 12 Q11 8 16 12 T26 12 T36 12";
-                          case "kiss":       return "M16 8 Q22 14 28 8 Q22 18 16 8 Z";
-                          default:           return "M10 12 L34 12";
+                          case "surprised":  return "M18 8 Q28 28 38 8 Q28 26 18 8 Z";
+                          case "down":       return "M8 20 Q28 6 48 20";
+                          case "sad":        return "M8 22 Q28 8 48 22";
+                          case "crosseyed":  return "M8 14 Q16 22 24 14 T42 14";
+                          case "wink":       return "M10 10 Q28 26 46 10 Q28 28 10 10 Z";
+                          case "excited":    return "M4 6 Q28 32 52 6 Q28 28 4 6 Z";
+                          case "happy":      return "M6 10 Q28 28 50 10 Q28 26 6 10 Z";
+                          case "love":       return "M6 10 Q28 28 50 10 Q28 26 6 10 Z";
+                          case "mischief":   return "M6 14 Q20 26 30 16 T50 10";
+                          case "thinking":   return "M16 16 L40 16";
+                          case "suspicious": return "M16 16 Q28 12 40 16";
+                          case "angry":      return "M9 20 Q28 10 47 20";
+                          case "sleepy":     return "M18 16 Q28 20 38 16";
+                          case "dizzy":      return "M6 16 Q13 10 20 16 T34 16 T48 16";
+                          case "kiss":       return "M20 10 Q28 18 36 10 Q28 22 20 10 Z";
+                          default:           return "M12 16 L44 16";
                         }
                       })(),
                     }}
                     transition={{ type: "spring", stiffness: 220, damping: 18 }}
                   />
-                  {/* Dentes/língua sutis quando "excited"/"happy"/"love" */}
-                  {(expression === "excited" || expression === "happy" || expression === "love") && (
-                    <motion.rect
-                      x="16"
-                      y="10"
-                      width="12"
-                      height="3"
-                      rx="1.2"
-                      fill="#ffffff"
-                      opacity={0.9}
-                    />
+                  {/* Dentes superiores — visíveis em expressões de sorriso aberto */}
+                  {(expression === "excited" ||
+                    expression === "happy" ||
+                    expression === "love" ||
+                    expression === "wink" ||
+                    expression === "surprised") && (
+                    <g>
+                      <motion.rect
+                        x="16"
+                        y="12"
+                        width="24"
+                        height="5"
+                        rx="1.5"
+                        fill="#ffffff"
+                        stroke="#e2e8f0"
+                        strokeWidth="0.6"
+                        initial={{ opacity: 0, scaleY: 0.6 }}
+                        animate={{ opacity: 1, scaleY: 1 }}
+                        style={{ transformOrigin: "center top" }}
+                      />
+                      {/* linhas divisórias dos dentes */}
+                      <line x1="22" y1="12" x2="22" y2="17" stroke="#cbd5e1" strokeWidth="0.6" />
+                      <line x1="28" y1="12" x2="28" y2="17" stroke="#cbd5e1" strokeWidth="0.6" />
+                      <line x1="34" y1="12" x2="34" y2="17" stroke="#cbd5e1" strokeWidth="0.6" />
+                      {/* língua (só em excited/love) */}
+                      {(expression === "excited" || expression === "love") && (
+                        <motion.ellipse
+                          cx="28"
+                          cy="22"
+                          rx="7"
+                          ry="3"
+                          fill="#fb7185"
+                          animate={{ ry: [3, 3.6, 3] }}
+                          transition={{ duration: 1.4, repeat: Infinity }}
+                        />
+                      )}
+                    </g>
                   )}
                 </motion.svg>
 
@@ -654,6 +713,7 @@ export function HelpAssistant() {
                     style={{ boxShadow: "0 0 6px rgba(125,211,252,0.9)" }}
                   />
                 )}
+
               </motion.div>
               <span
                 className="text-[10px] font-black uppercase tracking-widest mt-0.5"
