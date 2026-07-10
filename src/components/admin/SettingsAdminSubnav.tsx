@@ -1,5 +1,6 @@
-import { NavLink } from "react-router-dom";
-import { Activity, Database, ShieldAlert, Inbox, Mail, Bell } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { Activity, Database, ShieldAlert, Inbox, Mail, Bell, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,8 +17,19 @@ const ITEMS = [
 ];
 
 export function SettingsAdminSubnav() {
+  const navigate = useNavigate();
   return (
-    <nav className="flex flex-wrap gap-2 border-b pb-3">
+    <nav className="flex flex-wrap items-center gap-2 border-b pb-3">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/configuracoes"))}
+        className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Voltar
+      </Button>
       {ITEMS.map((item) => (
         <NavLink
           key={item.to}
