@@ -486,13 +486,6 @@ const item = {
 
       <SLAIndicators tickets={filteredTickets} />
 
-      <ResizableSection
-        id="stats-grid"
-        enabled={dashLayout.isDesktop}
-        size={dashLayout.layout["stats-grid"]}
-        onResize={dashLayout.setSize}
-        minHeight={180}
-      >
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-6">
         {[
           { title: "Meus Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Total de solicitações", path: "/chamados" },
