@@ -597,6 +597,16 @@ const item = {
       </div>
       </ResizableSection>
 
+      {isStaff && issueReports.rows.length > 0 && (
+        <IssueReportsListCard
+          rows={issueReports.rows}
+          statusCounts={issueReports.statusCounts}
+          onOpen={issueReports.markAllViewed}
+        />
+      )}
+
+
+
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
         <motion.div 
