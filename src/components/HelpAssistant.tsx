@@ -706,7 +706,10 @@ export function HelpAssistant() {
       action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
     { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500",
       action: () => openGuide("manual") },
+    { id: "reset-pos", title: "Redefinir posição do assistente", icon: LocateFixed, color: "text-teal-500",
+      action: () => { resetPosition(); setIsOpen(false); } },
   ];
+
 
   if (shouldHide) return null;
 
