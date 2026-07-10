@@ -334,7 +334,24 @@ export function HelpAssistant() {
       window.removeEventListener("touchstart", bump);
     };
   }, []);
-  const isBusy = () => Date.now() - lastActivityRef.current < 3500;
+  // Cooldown mais generoso: só fala quando o usuário está realmente ocioso.
+  const isBusy = () => Date.now() - lastActivityRef.current < 8000;
+  // Registra rotas em que já falamos, para não repetir a saudação a cada volta.
+  const spokenRoutesRef = useRef<Set<string>>(new Set());
+  // Timestamp da última fala mostrada (limita frequência global).
+  const lastSpokeAtRef = useRef<number>(0);
+  const MIN_GAP_MS = 20000;
+
+  // Rótulo humano do papel para uso nas falas.
+  const roleLabel = (() => {
+    switch (role) {
+      case "tecnico": return "técnico";
+      case "coordenador": return "coordenador";
+      case "administrador": return "administrador";
+      case "solicitante": return "solicitante";
+      default: return "";
+    }
+  })();
 
   // Detecta melhor a expressão a partir do conteúdo da fala (ajuda/confirmação/aviso/erro).
   const detectByContent = useCallback((text: string): Expression => {
@@ -350,18 +367,47 @@ export function HelpAssistant() {
   // Texto visível: prioriza a dica da IA quando existir.
   const currentTip = aiTip ?? fallbackTips[tipIndex] ?? "";
 
-  // Fallback coerente com o tom + evento recente (usado quando a IA falha).
+  // Fallback coerente com o tom, o evento recente e o PAPEL do usuário.
   const buildFallback = useCallback((): { tip: string; expression: Expression } => {
     const ev = lastEventRef.current;
     const nome = firstName ? `, ${firstName}` : "";
     if (ev?.tone === "success") return { tip: `Feito${nome}! Precisa fazer mais alguma coisa?`, expression: "happy" };
-    if (ev?.tone === "error")   return { tip: `Deu ruim aqui${nome}. Quer que eu te ajude a entender?`, expression: "sad" };
+    if (ev?.tone === "error")   return { tip: `Algo travou por aqui${nome}. Quer que eu te ajude a entender?`, expression: "sad" };
     if (ev?.tone === "warning") return { tip: `Vale revisar antes de seguir${nome}. Quer conferir comigo?`, expression: "suspicious" };
-    // Sem evento: pega dica contextual não repetida
-    const pool = fallbackTips.filter((f) => !recentTipsRef.current.some((r) => r.toLowerCase() === f.toLowerCase()));
-    const pick = (pool.length ? pool : fallbackTips)[Math.floor(Math.random() * (pool.length || fallbackTips.length))];
+
+    // Sem evento: mensagem personalizada por PAPEL + ROTA.
+    const roleLines: string[] = (() => {
+      if (role === "tecnico") {
+        if (pathname.startsWith("/chamados") || pathname.startsWith("/tickets"))
+          return [`Priorize os chamados com SLA mais apertado${nome}.`, `Precisa assumir algum chamado agora${nome}?`];
+        if (pathname.startsWith("/dashboard"))
+          return [`Confira sua fila antes de começar${nome}.`, `Quer que eu resuma o que está pendente${nome}?`];
+        return [`Tudo em ordem por aqui${nome}? Se precisar de atalhos, me chame.`];
+      }
+      if (role === "coordenador") {
+        if (pathname.startsWith("/admin/reports") || pathname.startsWith("/admin/sla"))
+          return [`Olho nos indicadores${nome}: SLA e distribuição.`, `Quer comparar o desempenho por técnico${nome}?`];
+        if (pathname.startsWith("/admin"))
+          return [`Área de gestão${nome}: revise filas e regras com calma.`];
+        return [`Bom acompanhar a operação de perto${nome}.`];
+      }
+      if (role === "administrador") {
+        if (pathname.startsWith("/admin"))
+          return [`Área sensível${nome}: valide o impacto antes de salvar.`, `Quer que eu explique alguma configuração${nome}?`];
+        return [`Se precisar auditar algo${nome}, é só me pedir.`];
+      }
+      // solicitante (padrão)
+      if (pathname.startsWith("/chamados/novo") || pathname.startsWith("/tickets/new"))
+        return [`Descreva o problema com contexto${nome} — isso agiliza o atendimento.`];
+      if (pathname.startsWith("/chamados") || pathname.startsWith("/tickets"))
+        return [`Acompanhe o andamento por aqui${nome}. Precisa abrir um novo?`];
+      return [`${greetPrefix}${nome}! Se travar em algo, é só me chamar.`];
+    })();
+
+    const pool = roleLines.filter((f) => !recentTipsRef.current.some((r) => r.toLowerCase() === f.toLowerCase()));
+    const pick = (pool.length ? pool : roleLines)[Math.floor(Math.random() * (pool.length || roleLines.length))];
     return { tip: pick, expression: detectByContent(pick) };
-  }, [fallbackTips, firstName, detectByContent]);
+  }, [firstName, detectByContent, role, pathname, greetPrefix]);
 
   // Busca uma nova dica inteligente na Edge Function.
   const fetchingRef = useRef(false);
@@ -410,33 +456,30 @@ export function HelpAssistant() {
     }
   }, [pathname, firstName, greetPrefix, role, buildFallback, detectByContent, pushHistory]);
 
-  // Ao entrar/mudar de rota: mostra dica com um pequeno atraso (respeita cooldown).
+  // Ao entrar em uma rota NOVA: mostra dica uma única vez, respeitando o cooldown
+  // global e o estado de "usuário ocupado". Se já falamos nessa rota, ficamos quietos.
   useEffect(() => {
     setTipIndex(0);
     setAiTip(null);
     setAiExpression(null);
+    if (spokenRoutesRef.current.has(pathname)) return;
+    const now = Date.now();
+    if (now - lastSpokeAtRef.current < MIN_GAP_MS) return;
     const timer = setTimeout(() => {
       if (isBusy()) return; // não interrompe o usuário
+      spokenRoutesRef.current.add(pathname);
+      lastSpokeAtRef.current = Date.now();
       setShowTip(true);
       fetchSmartTip();
-    }, 900);
+    }, 1500);
     const hide = setTimeout(() => setShowTip(false), 9000);
     return () => { clearTimeout(timer); clearTimeout(hide); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Ciclo periódico: só fala se o usuário estiver ocioso há mais de 3.5s.
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (isBusy()) return;
-      setTipIndex((i) => (i + 1) % fallbackTips.length);
-      fetchSmartTip();
-      setShowTip(true);
-      setTimeout(() => setShowTip(false), 7000);
-    }, 45000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fallbackTips.length]);
+  // Sem ciclo periódico automático: o assistente só fala em eventos reais
+  // (toasts/ações do usuário) ou na primeira visita a uma rota. Isso evita
+  // falas em excesso e mantém a interação relevante.
 
   // Sincroniza expressão com o texto da dica atual enquanto o balão aparece.
   useEffect(() => {
@@ -466,17 +509,24 @@ export function HelpAssistant() {
     import("@/lib/assistant-bus").then(({ assistantBus }) => {
       const off = assistantBus.subscribe((ev) => {
         lastEventRef.current = { tone: ev.tone, message: ev.message };
+        // Eventos de baixa relevância (info/tip) são silenciados quando o usuário
+        // está interagindo — só falamos quando é realmente útil (success/error/warning).
+        const highValue = ev.tone === "success" || ev.tone === "error" || ev.tone === "warning";
+        if (!highValue && isBusy()) return;
         const line = ev.followUp ? `${ev.message} ${ev.followUp}` : ev.message;
         setAiTip(line);
         setAiExpression(pickExpr(ev.tone));
         setShowTip(true);
+        lastSpokeAtRef.current = Date.now();
         clearTimeout(hideTimer);
         hideTimer = setTimeout(() => setShowTip(false), 9000);
         pushHistory(line);
-        // Após 6s, se o usuário estiver ocioso, pede à IA um follow-up contextual.
-        setTimeout(() => {
-          if (!isBusy()) fetchSmartTip();
-        }, 6500);
+        // Follow-up contextual só para eventos de alto valor e se o usuário estiver ocioso.
+        if (highValue) {
+          setTimeout(() => {
+            if (!isBusy()) fetchSmartTip();
+          }, 7000);
+        }
       });
       (window as any).__assistantBusOff = off;
     });
