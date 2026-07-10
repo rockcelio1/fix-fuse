@@ -430,7 +430,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       try {
         browserNotifications.notify(
           "Nova Interação",
-          `Um novo comentário foi adicionado ao chamado ${ticket?.ticket_number || ''}.`
+          `Um novo comentário foi adicionado ao chamado ${formatTicketNumber(ticket?.ticket_number) || ''}.`
         );
       } catch (e) {
         // Notificação desktop é opcional; não deve afetar o fluxo.
@@ -496,7 +496,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       toast.success("Atendimento iniciado!");
       
       // Notificar navegador
-      browserNotifications.notify("Em Atendimento", `O chamado ${ticket?.ticket_number || ''} começou a ser atendido.`);
+      browserNotifications.notify("Em Atendimento", `O chamado ${formatTicketNumber(ticket?.ticket_number) || ''} começou a ser atendido.`);
       
       // E-mails de atualização são enfileirados pelo backend após a alteração do chamado.
 
@@ -505,7 +505,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Seu chamado está em atendimento",
-          body: `O técnico ${user?.full_name} começou a atender o chamado ${ticket.ticket_number}.`,
+          body: `O técnico ${user?.full_name} começou a atender o chamado ${formatTicketNumber(ticket.ticket_number)}.`,
           link: `/chamados/${ticket.id}`
 
         }).then();
@@ -558,7 +558,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         const articleContent = [
           `# ${kbTitle || ticket?.title || "Solução"}`,
           "",
-          `**Origem:** Chamado ${ticket?.ticket_number || ""}`,
+          `**Origem:** Chamado ${formatTicketNumber(ticket?.ticket_number) || ""}`,
           ticket?.category?.name ? `**Categoria:** ${ticket.category.name}` : "",
           "",
           "## Problema relatado",
@@ -579,7 +579,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         const { data: kb, error: kbErr } = await supabase
           .from("knowledge_articles")
           .insert({
-            title: kbTitle || ticket?.title || `Solução do chamado ${ticket?.ticket_number || ""}`,
+            title: kbTitle || ticket?.title || `Solução do chamado ${formatTicketNumber(ticket?.ticket_number) || ""}`,
             content: articleContent,
             category_id: kbCategoryId || null,
             tags: Array.from(new Set(tagList)),
@@ -649,14 +649,14 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           : "Chamado fechado com sucesso!",
       );
 
-      browserNotifications.notify("Chamado Resolvido", `O chamado ${ticket?.ticket_number || ''} foi marcado como resolvido.`);
+      browserNotifications.notify("Chamado Resolvido", `O chamado ${formatTicketNumber(ticket?.ticket_number) || ''} foi marcado como resolvido.`);
 
       if (ticket) {
         // Notificar via banco de dados
         supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Chamado Resolvido - Avaliação Necessária",
-          body: `Seu chamado ${ticket.ticket_number} foi resolvido. Verifique a solução e realize a avaliação obrigatória.`,
+          body: `Seu chamado ${formatTicketNumber(ticket.ticket_number)} foi resolvido. Verifique a solução e realize a avaliação obrigatória.`,
           link: `/chamados/${ticket.id}`
         }).then();
 
@@ -741,7 +741,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         action: "chamado_reaberto",
         actor_id: user?.id,
         details: {
-          message: `Chamado ${ticket?.ticket_number || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
+          message: `Chamado ${formatTicketNumber(ticket?.ticket_number) || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
           reopen_reason: trimmed,
           reopened_at: new Date().toISOString(),
         },
@@ -752,7 +752,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
       setIsReopenDialogOpen(false);
       setReopenReason("");
-      browserNotifications.notify("Chamado Reaberto", `O chamado ${ticket?.ticket_number || ''} foi reaberto.`);
+      browserNotifications.notify("Chamado Reaberto", `O chamado ${formatTicketNumber(ticket?.ticket_number) || ''} foi reaberto.`);
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);

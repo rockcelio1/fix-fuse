@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useIssueReportAlerts } from "@/hooks/use-issue-report-alerts";
+import { formatTicketNumber } from "@/lib/utils";
+
 
 import { useSystemSettings } from "@/hooks/use-system-settings";
 import { DashboardFilters, getPeriodRange, type DashboardPeriod } from "@/components/dashboard/DashboardFilters";
@@ -779,7 +781,7 @@ const item = {
                   >
                     <div className="flex items-center gap-4">
                       <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold">
-                        #{ticket.ticket_number}
+                        #{formatTicketNumber(ticket.ticket_number)}
                       </div>
                       <div>
                         <p className="font-bold text-sm group-hover:text-primary transition-colors">{ticket.title}</p>

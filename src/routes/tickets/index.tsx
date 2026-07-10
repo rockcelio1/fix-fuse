@@ -414,7 +414,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         await supabase.from("notifications").insert({
           user_id: ticket.user_id,
           title: "Chamado Fechado - Avaliação Necessária",
-          body: `Seu chamado ${ticket.ticket_number} foi fechado. Por favor, avalie o atendimento.`,
+          body: `Seu chamado ${formatTicketNumber(ticket.ticket_number)} foi fechado. Por favor, avalie o atendimento.`,
           link: `/chamados/${ticket.id}`,
         } as any);
       }
@@ -926,7 +926,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) { setCloseTarget(null); setCloseJustification(""); } }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Fechar chamado {closeTarget?.number ? `#${closeTarget.number}` : ""}</DialogTitle>
+            <DialogTitle>Fechar chamado {closeTarget?.number ? `#${formatTicketNumber(closeTarget.number)}` : ""}</DialogTitle>
             <DialogDescription>
               Informe a justificativa do fechamento (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado será fechado e um e-mail será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
@@ -970,7 +970,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       <Dialog open={!!reopenTarget} onOpenChange={(open) => { if (!open) { setReopenTarget(null); setReopenReason(""); } }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Reabrir chamado {reopenTarget?.number ? `#${reopenTarget.number}` : ""}</DialogTitle>
+            <DialogTitle>Reabrir chamado {reopenTarget?.number ? `#${formatTicketNumber(reopenTarget.number)}` : ""}</DialogTitle>
             <DialogDescription>
               Informe o motivo da reabertura (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>

@@ -8,6 +8,8 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationsService } from "@/services/notifications.service";
 import { handleError } from "@/lib/errors";
+import { formatTicketNumber } from "@/lib/utils";
+
 import { browserNotifications } from "@/utils/browserNotifications";
 import { 
   Popover, 
@@ -208,7 +210,7 @@ export function NotificationBell() {
             setHasNew(true);
             setLastNotification({ 
               title: "NOVO CHAMADO ABERTO", 
-              content: `Chamado #${(payload.new as any).ticket_number}: ${(payload.new as any).title}` 
+              content: `Chamado #${formatTicketNumber((payload.new as any).ticket_number)}: ${(payload.new as any).title}` 
             });
             playNotificationSound(undefined, true);
           }

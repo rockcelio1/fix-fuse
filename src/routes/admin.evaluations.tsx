@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { formatTicketNumber } from "@/lib/utils";
+
 
 const starLevels = [
   { rating: 1, label: "Péssimo", color: "#ef4444" },
@@ -313,7 +315,7 @@ export default function EvaluationsDashboard() {
                     </div>
                     <div className="mt-4 pt-4 border-t border-border/30">
                       <p className="text-[10px] font-bold uppercase text-primary flex justify-between">
-                        <span>{ev.tickets?.ticket_number}</span>
+                        <span>{formatTicketNumber(ev.tickets?.ticket_number)}</span>
                         <span className="text-muted-foreground lowercase truncate ml-2">{ev.tickets?.title}</span>
                       </p>
                     </div>
@@ -369,7 +371,7 @@ export default function EvaluationsDashboard() {
                       </div>
                       <div className="mt-4 pt-4 border-t border-border/30">
                         <p className="text-[10px] font-bold uppercase text-muted-foreground flex justify-between">
-                          <span>{ev.tickets?.ticket_number}</span>
+                          <span>{formatTicketNumber(ev.tickets?.ticket_number)}</span>
                           <span className="text-muted-foreground/60 lowercase truncate ml-2">{ev.tickets?.title}</span>
                         </p>
                       </div>

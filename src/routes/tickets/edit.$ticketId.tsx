@@ -2,6 +2,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { formatTicketNumber } from "@/lib/utils";
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -206,7 +208,7 @@ export default function EditTicketPage() {
         </Button>
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Alterar Chamado</h1>
-          <p className="text-muted-foreground">{ticket?.ticket_number}</p>
+          <p className="text-muted-foreground">{formatTicketNumber(ticket?.ticket_number)}</p>
         </div>
       </div>
 
