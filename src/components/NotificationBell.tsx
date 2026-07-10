@@ -210,7 +210,7 @@ export function NotificationBell() {
             setHasNew(true);
             setLastNotification({ 
               title: "NOVO CHAMADO ABERTO", 
-              content: `Chamado #${(payload.new as any).ticket_number}: ${(payload.new as any).title}` 
+              content: `Chamado #${formatTicketNumber((payload.new as any).ticket_number)}: ${(payload.new as any).title}` 
             });
             playNotificationSound(undefined, true);
           }
