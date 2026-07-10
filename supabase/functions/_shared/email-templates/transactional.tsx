@@ -36,8 +36,13 @@ export const TransactionalEmail = ({
   last_message,
   solution,
   type = 'teste_envio',
-  code
+  code,
+  report_title,
+  report_description,
+  report_route,
+  report_id,
 }: Props) => {
+
   let previewText = "Notificação - Sistema de chamados FACOM";
   let content = null;
 
