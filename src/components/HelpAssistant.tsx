@@ -574,18 +574,36 @@ export function HelpAssistant() {
   };
 
   // Drag state
+  const buttonSize = 96;
+  const clampPos = (p: { x: number; y: number }) => {
+    if (typeof window === "undefined") return p;
+    const maxX = Math.max(0, window.innerWidth - buttonSize);
+    const maxY = Math.max(0, window.innerHeight - buttonSize);
+    return {
+      x: Math.min(Math.max(0, p.x), maxX),
+      y: Math.min(Math.max(0, p.y), maxY),
+    };
+  };
   const [position, setPosition] = useState<{ x: number; y: number }>(() => {
     if (typeof window === "undefined") return { x: 32, y: 32 };
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) return clampPos(JSON.parse(saved));
     } catch {}
     return { x: window.innerWidth - 128, y: window.innerHeight - 128 };
   });
   const dragRef = useRef<{ dragging: boolean; offX: number; offY: number; moved: boolean }>({
     dragging: false, offX: 0, offY: 0, moved: false,
   });
-  const buttonSize = 96;
+
+  // Ao redimensionar a janela, reposiciona o assistente para dentro da tela.
+  useEffect(() => {
+    const onResize = () => setPosition((p) => clampPos(p));
+    window.addEventListener("resize", onResize);
+    onResize();
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
 
   useEffect(() => {
     const onMove = (e: MouseEvent | TouchEvent) => {
