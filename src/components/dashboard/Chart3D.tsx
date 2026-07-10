@@ -275,12 +275,42 @@ export function Chart3D({
     setZoomUnlocked(false);
   };
 
+  const openBigPopup = () => {
+    setBigLoading(true);
+    setOpenBig(true);
+    setNavStack((s) => [...s, "big"]);
+    // fallback caso o onFinished do ECharts não dispare
+    window.setTimeout(() => setBigLoading(false), 900);
+  };
+
+  const openDetailPopup = (item: { name: string; value: number; color?: string; percent?: number }) => {
+    setDetailLoading(true);
+    setDetail(item);
+    setNavStack((s) => [...s, "detail"]);
+    // simula pequena busca dos detalhes para dar feedback visual
+    window.setTimeout(() => setDetailLoading(false), 350);
+  };
+
+  const goBack = () => {
+    setNavStack((s) => {
+      const next = s.slice(0, -1);
+      const top = next[next.length - 1];
+      if (top === "big") {
+        setDetail(null);
+      } else if (!top) {
+        setDetail(null);
+        setOpenBig(false);
+      }
+      return next;
+    });
+  };
+
   const handleClick = (e: React.MouseEvent) => {
     // impede que Cards com onClick de navegação sejam disparados por engano.
     e.stopPropagation();
     const held = Date.now() - pressStart.current;
     if (suppressClick.current || held >= zoomUnlockHoldMs || zoomUnlocked) return;
-    setOpenBig(true);
+    openBigPopup();
   };
 
   const option = useMemo(
@@ -295,23 +325,36 @@ export function Chart3D({
 
   const total = useMemo(() => data.reduce((s, d) => s + (Number(d.value) || 0), 0), [data]);
 
+  const detailFromItem = (item: { name: string; value: number; color?: string }, idx: number) => ({
+    name: item.name,
+    value: item.value,
+    color: item.color || colors[idx % colors.length],
+    percent: total > 0 ? (item.value / total) * 100 : 0,
+  });
+
+  // Abertura direta do 2º pop-up quando `initialDetailName` é informado.
+  useEffect(() => {
+    if (!initialDetailName) return;
+    const idx = data.findIndex((d) => d.name === initialDetailName);
+    if (idx < 0) return;
+    openBigPopup();
+    openDetailPopup(detailFromItem(data[idx], idx));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDetailName]);
+
   const onBigChartEvents = useMemo(
     () => ({
       click: (params: any) => {
         const idx = Array.isArray(params?.value) ? params.value[0] : params?.dataIndex;
         const item = data[idx] ?? data.find((d) => d.name === params?.name);
         if (!item) return;
-        const percent = total > 0 ? (item.value / total) * 100 : 0;
-        setDetail({
-          name: item.name,
-          value: item.value,
-          color: item.color || colors[(idx ?? 0) % colors.length],
-          percent,
-        });
+        openDetailPopup(detailFromItem(item, idx ?? 0));
       },
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, colors, total],
   );
+
 
   return (
     <>
