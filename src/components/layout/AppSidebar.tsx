@@ -37,6 +37,9 @@ import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions } from "@/hooks/use-menu-permissions";
 import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
 import { prefetchRoute } from "@/lib/route-preload";
+import { useIssueReportAlerts } from "@/hooks/use-issue-report-alerts";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
 
 const handlePrefetch = (path: string) => () => prefetchRoute(path);
 
