@@ -376,9 +376,40 @@ export function HelpAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showTip, currentTip, aiExpression]);
 
-
-
-
+  // Reage a ações reais no sistema (toasts, eventos publicados no bus).
+  // Escolhe uma expressão coerente com o tom, com pequena variação natural.
+  useEffect(() => {
+    let hideTimer: ReturnType<typeof setTimeout>;
+    const pickExpr = (tone: string): Expression => {
+      const pools: Record<string, Expression[]> = {
+        success:  ["excited", "happy", "love", "wink"],
+        error:    ["sad", "dizzy", "surprised"],
+        warning:  ["suspicious", "thinking", "surprised"],
+        info:     ["thinking", "happy", "wink"],
+        tip:      ["happy", "mischief", "excited"],
+      };
+      const p = pools[tone] || pools.tip;
+      return p[Math.floor(Math.random() * p.length)];
+    };
+    // Import dinâmico para evitar ciclo.
+    import("@/lib/assistant-bus").then(({ assistantBus }) => {
+      const off = assistantBus.subscribe((ev) => {
+        const line = ev.followUp ? `${ev.message} ${ev.followUp}` : ev.message;
+        setAiTip(line);
+        setAiExpression(pickExpr(ev.tone));
+        setShowTip(true);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => setShowTip(false), 8000);
+        recentTipsRef.current = [...recentTipsRef.current, line].slice(-10);
+      });
+      (window as any).__assistantBusOff = off;
+    });
+    return () => {
+      clearTimeout(hideTimer);
+      const off = (window as any).__assistantBusOff;
+      if (typeof off === "function") off();
+    };
+  }, []);
 
 
   const openGuide = (t: GuideTopic) => {
