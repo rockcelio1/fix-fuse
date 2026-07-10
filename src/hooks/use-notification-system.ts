@@ -19,6 +19,9 @@ const ENFORCED_DEFAULTS: NotificationSettings = {
 
 export function useNotificationSystem() {
   const { user, role } = useCurrentUser();
+  // Apenas técnicos e administradores recebem alerta sonoro.
+  // Usuários comuns mantêm apenas a notificação visual (toast/sino).
+  const isStaff = role === 'administrador' || role === 'tecnico';
   // Apenas administradores podem alterar tipo de som e volume mínimo do alerta crítico.
   const locked = role !== 'administrador';
   // Preferência individual: qualquer usuário pode silenciar a sirene do próprio sino pelo perfil.
@@ -48,8 +51,12 @@ export function useNotificationSystem() {
   });
 
   // Garante que usuários não-admin sempre operem com alerta crítico forçado,
-  // mas respeita a preferência individual de som (notification_sound_enabled).
+  // mas respeita a preferência individual de som (notification_sound_enabled)
+  // e bloqueia totalmente o som para usuários finais (somente staff).
   const effectiveSettings = useMemo<NotificationSettings>(() => {
+    if (!isStaff) {
+      return { soundType: 'none', volume: 0, enabled: false };
+    }
     if (locked) {
       return {
         soundType: 'police',
@@ -58,7 +65,8 @@ export function useNotificationSystem() {
       };
     }
     return { ...settings, enabled: settings.enabled && userSoundEnabled };
-  }, [locked, settings, userSoundEnabled]);
+  }, [isStaff, locked, settings, userSoundEnabled]);
+
 
   useEffect(() => {
     localStorage.setItem('notification-settings', JSON.stringify(effectiveSettings));
