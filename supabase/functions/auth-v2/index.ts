@@ -1391,21 +1391,21 @@ async function sendEmail(
 
 async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown>, errorMessage: string) {
   try {
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) throw new Error("Serviço de e-mail não configurado.");
-
-    const { sendLovableEmail } = await import("npm:@lovable.dev/email-js");
     const senderDomain = "notify.chamado.facom.com.br";
     const html = buildAuthEmailHtml(body);
     const text = buildAuthEmailText(body);
     const unsubscribeToken = crypto.randomUUID();
+    const label = String(body.context || body.type || "auth_email");
+    const messageId = `${label}-${crypto.randomUUID()}`;
+    const idempotencyKey = `${String(body.type || "auth_email")}:${String(body.to)}:${String(body.code)}`;
 
     await supabaseClient.from("email_unsubscribe_tokens").insert({
       token: unsubscribeToken,
       email: String(body.to),
     });
 
-    await sendLovableEmail({
+    const payload = {
+      message_id: messageId,
       to: String(body.to),
       from: `Sistema de chamados FACOM <noreply@${senderDomain}>`,
       sender_domain: senderDomain,
@@ -1413,15 +1413,31 @@ async function invokeSendEmail(supabaseClient: any, body: Record<string, unknown
       html,
       text,
       purpose: "transactional",
-      label: String(body.context || body.type || "auth_email"),
-      idempotency_key: `${String(body.type || "auth_email")}:${String(body.to)}:${String(body.code)}`,
+      label,
+      idempotency_key: idempotencyKey,
       unsubscribe_token: unsubscribeToken,
-    }, { apiKey });
+      queued_at: new Date().toISOString(),
+    };
+
+    // Enqueue into auth_emails queue; process-email-queue handles delivery with retries.
+    const { error: enqueueError } = await supabaseClient.rpc("enqueue_email", {
+      message: payload,
+      queue_name: "auth_emails",
+    });
+
+    if (enqueueError) throw enqueueError;
+
+    // Trigger the queue processor immediately so the user doesn't wait for the next cron tick.
+    try {
+      await supabaseClient.functions.invoke("process-email-queue", { body: {} });
+    } catch (invokeErr) {
+      console.warn("process-email-queue immediate invoke failed (will run on cron):", invokeErr);
+    }
 
     await logEmailDeliverySuccess(supabaseClient, body);
     return { success: true };
   } catch (error) {
-    console.error("auth email delivery error:", error);
+    console.error("auth email enqueue error:", error);
     await logEmailDeliveryFailure(supabaseClient, body, errorMessage, error);
     return { success: false, error: errorMessage };
   }
