@@ -328,7 +328,13 @@ export default function IssueReportsAdminPage() {
                   </thead>
                   <tbody>
                     {filtered.map(r => (
-                      <tr key={r.id} className="border-b hover:bg-muted/30">
+                      <tr
+                        key={r.id}
+                        onClick={() => openDetails(r)}
+                        className="border-b cursor-pointer hover:bg-muted/40 focus:outline-none focus:bg-muted/40"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); openDetails(r); } }}
+                      >
                         <td className="p-2 whitespace-nowrap text-xs">
                           {new Date(r.created_at).toLocaleString("pt-BR")}
                           <UserNewBadge createdAt={r.created_at} className="ml-1" />
@@ -342,8 +348,12 @@ export default function IssueReportsAdminPage() {
                         <td className="p-2">
                           <Badge className={`${PRIORITY_COLOR[r.priority]} text-white`}>{PRIORITY_LABELS[r.priority]}</Badge>
                         </td>
-                        <td className="p-2"><Badge variant="outline">{STATUS_LABELS[r.status]}</Badge></td>
-                        <td className="p-2 text-right">
+                        <td className="p-2">
+                          <Badge className={STATUS_COLOR[r.status] || "bg-slate-500 text-white border-transparent"}>
+                            {STATUS_LABELS[r.status]}
+                          </Badge>
+                        </td>
+                        <td className="p-2 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-1 justify-end">
                             <Button size="icon" variant="ghost" onClick={() => openDetails(r)} title="Ver detalhes"><Eye className="h-4 w-4" /></Button>
                             {tab === "active" ? (
