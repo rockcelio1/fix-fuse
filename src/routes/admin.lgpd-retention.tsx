@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ShieldAlert, Plus, Pencil, Trash2, Loader2, CalendarClock, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
+import { LgpdSubnav } from "@/components/admin/LgpdSubnav";
 
 interface Policy {
   id: string;
