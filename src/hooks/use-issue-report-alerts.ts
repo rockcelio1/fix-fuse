@@ -5,22 +5,28 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 interface IssueReportRow {
   id: string;
   created_at: string;
+  status: string;
 }
 
 /**
- * Hook consolidado para o badge/pulso do menu "Relatórios de Erro".
+ * Hook consolidado para o badge/pulso do menu "Relatórios de Erro"
+ * e para o card do dashboard com a distribuição por status.
  *
- * - `openCount`: total de relatos com status ainda pendente ("novo" | "em_analise"),
- *   utilizado no card clicável do dashboard.
- * - `unviewedCount`: total de relatos ainda não vistos pelo admin/técnico atual
- *   (comparação por timestamp local `ir-viewed:<userId>` → localStorage).
+ * - `openCount`: total de relatos ainda pendentes ("novo" | "em_analise" | "aguardando_informacao").
+ * - `unviewedCount`: total de relatos ainda não vistos pelo admin/técnico atual.
+ * - `statusCounts`: contagem por status (não excluídos) para exibição no dashboard.
  * - `markAllViewed`: chamado ao entrar no menu, encerra o pulso.
- *
- * Realtime: escuta INSERT/UPDATE em `system_issue_reports` para refletir novos
- * relatos em tempo real sem re-fetch manual.
  */
-const OPEN_STATUSES: Array<"novo" | "em_analise"> = ["novo", "em_analise"];
+const OPEN_STATUSES = new Set(["novo", "em_analise", "aguardando_informacao"]);
 const storageKey = (uid: string) => `ir-viewed:${uid}`;
+
+export type IssueReportStatus =
+  | "novo"
+  | "em_analise"
+  | "aguardando_informacao"
+  | "corrigido"
+  | "rejeitado"
+  | "arquivado";
 
 export function useIssueReportAlerts(enabled: boolean) {
   const { user } = useCurrentUser();
@@ -35,11 +41,15 @@ export function useIssueReportAlerts(enabled: boolean) {
     if (!enabled || !userId) return;
     const { data } = await supabase
       .from("system_issue_reports")
-      .select("id, created_at")
-      .in("status", OPEN_STATUSES)
+      .select("id, created_at, status, deleted_at")
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(200);
-    setRows((data ?? []) as IssueReportRow[]);
+      .limit(500);
+    setRows(((data ?? []) as any[]).map((r) => ({
+      id: r.id,
+      created_at: r.created_at,
+      status: r.status,
+    })));
   }, [enabled, userId]);
 
   useEffect(() => {
@@ -68,12 +78,29 @@ export function useIssueReportAlerts(enabled: boolean) {
     setLastViewedAt(now);
   }, [userId]);
 
-  const { openCount, unviewedCount } = useMemo(() => {
-    const openCount = rows.length;
+  const { openCount, unviewedCount, statusCounts } = useMemo(() => {
+    const openRows = rows.filter((r) => OPEN_STATUSES.has(r.status));
+    const openCount = openRows.length;
     const cutoff = lastViewedAt ? new Date(lastViewedAt).getTime() : 0;
-    const unviewedCount = rows.filter((r) => new Date(r.created_at).getTime() > cutoff).length;
-    return { openCount, unviewedCount };
+    const unviewedCount = openRows.filter(
+      (r) => new Date(r.created_at).getTime() > cutoff,
+    ).length;
+    const statusCounts: Record<IssueReportStatus, number> = {
+      novo: 0,
+      em_analise: 0,
+      aguardando_informacao: 0,
+      corrigido: 0,
+      rejeitado: 0,
+      arquivado: 0,
+    };
+    for (const r of rows) {
+      if (r.status in statusCounts) {
+        statusCounts[r.status as IssueReportStatus] += 1;
+      }
+    }
+    return { openCount, unviewedCount, statusCounts };
   }, [rows, lastViewedAt]);
 
-  return { openCount, unviewedCount, markAllViewed, refetch };
+  return { openCount, unviewedCount, statusCounts, markAllViewed, refetch };
 }
+

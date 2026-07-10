@@ -491,7 +491,7 @@ const item = {
           { title: "SLA Crítico", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Fora do prazo esperado", path: "/chamados" },
           { title: "Minhas Avaliações", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" },
           ...(isStaff
-            ? [{ title: "Relatos de Problema", val: issueReports.openCount, icon: AlertCircle, color: "text-destructive", desc: "Abertos — clique para tratar", path: "/admin/issue-reports", highlight: issueReports.unviewedCount > 0 }]
+            ? [{ title: "Relatos de Problema", val: issueReports.openCount, icon: AlertCircle, color: "text-destructive", desc: "Abertos — clique para tratar", path: "/admin/issue-reports", highlight: issueReports.unviewedCount > 0, statusCounts: issueReports.statusCounts }]
             : []),
         ].map((s: any, i) => (
           <motion.div
@@ -522,6 +522,28 @@ const item = {
                   )}
                 </div>
                 <p className="text-[10px] font-bold mt-1 uppercase tracking-tighter opacity-50">{s.desc}</p>
+                {s.statusCounts && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {([
+                      { key: "novo", label: "Novo", cls: "bg-blue-600" },
+                      { key: "em_analise", label: "Em análise", cls: "bg-amber-500" },
+                      { key: "aguardando_informacao", label: "Aguard. info", cls: "bg-orange-500" },
+                      { key: "corrigido", label: "Corrigido", cls: "bg-green-600" },
+                      { key: "rejeitado", label: "Rejeitado", cls: "bg-red-600" },
+                      { key: "arquivado", label: "Arquivado", cls: "bg-slate-500" },
+                    ] as const)
+                      .filter((b) => (s.statusCounts[b.key] || 0) > 0)
+                      .map((b) => (
+                        <span
+                          key={b.key}
+                          className={`${b.cls} text-white text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full leading-none`}
+                          title={`${b.label}: ${s.statusCounts[b.key]}`}
+                        >
+                          {b.label} {s.statusCounts[b.key]}
+                        </span>
+                      ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </motion.div>
