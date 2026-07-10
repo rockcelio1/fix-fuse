@@ -38,6 +38,10 @@ import { JarvisIcon } from "@/components/JarvisIcon";
 import { BrasiliaClock } from "@/components/BrasiliaClock";
 import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
 import { SpamWarningModal } from "@/components/SpamWarningModal";
+import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
+import { ResizableSection } from "@/components/dashboard/ResizableSection";
+import { Save, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 
 
 export default function DashboardComponent() {
@@ -67,6 +71,7 @@ const item = {
   const { user, role } = useCurrentUser();
   const isStaff = role === "administrador" || role === "tecnico";
   const issueReports = useIssueReportAlerts(isStaff);
+  const dashLayout = useDashboardLayout();
 
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [allTickets, setAllTickets] = useState<any[]>([]);
@@ -397,6 +402,40 @@ const item = {
     >
       <SpamWarningModal />
 
+      {dashLayout.isDesktop && (dashLayout.isDirty || dashLayout.hasSaved) && (
+        <div className="sticky top-2 z-40 flex justify-end">
+          <div className="flex items-center gap-2 rounded-full border bg-background/95 backdrop-blur px-3 py-1.5 shadow-lg">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Layout personalizado
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!dashLayout.isDirty}
+              onClick={() => {
+                dashLayout.save();
+                toast.success("Layout salvo. Será aplicado nas próximas aberturas.");
+              }}
+              className="h-8"
+            >
+              <Save className="h-3.5 w-3.5 mr-1.5" /> Salvar
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!dashLayout.hasSaved && !dashLayout.isDirty}
+              onClick={() => {
+                dashLayout.reset();
+                toast.success("Layout restaurado ao padrão.");
+              }}
+              className="h-8"
+            >
+              <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Padrão
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight facom-text-shimmer">Painel do Solicitante</h1>
@@ -483,6 +522,13 @@ const item = {
 
       <SLAIndicators tickets={filteredTickets} />
 
+      <ResizableSection
+        id="stats-grid"
+        enabled={dashLayout.isDesktop}
+        size={dashLayout.layout["stats-grid"]}
+        onResize={dashLayout.setSize}
+        minHeight={180}
+      >
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-6">
         {[
           { title: "Meus Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Total de solicitações", path: "/chamados" },
@@ -549,6 +595,7 @@ const item = {
           </motion.div>
         ))}
       </div>
+      </ResizableSection>
 
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
@@ -556,6 +603,14 @@ const item = {
           variants={item} 
           className="lg:col-span-8"
         >
+          <ResizableSection
+            id="activity-card"
+            enabled={dashLayout.isDesktop}
+            size={dashLayout.layout["activity-card"]}
+            onResize={dashLayout.setSize}
+            minHeight={300}
+            className="h-full"
+          >
           <Card 
             className={`glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full cursor-pointer transition-all duration-700 relative ${showFlash ? 'ring-2 ring-primary/40 shadow-[0_0_40px_rgba(59,130,246,0.4)]' : 'hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)]'}`}
             onClick={() => navigate("/chamados")}
@@ -653,12 +708,21 @@ const item = {
               </div>
             </CardContent>
           </Card>
+          </ResizableSection>
         </motion.div>
 
         <motion.div 
           variants={item} 
           className="lg:col-span-4"
         >
+          <ResizableSection
+            id="categories-card"
+            enabled={dashLayout.isDesktop}
+            size={dashLayout.layout["categories-card"]}
+            onResize={dashLayout.setSize}
+            minHeight={300}
+            className="h-full"
+          >
           <Card 
             className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(232,93,58,0.15)] transition-all duration-500"
             onClick={() => navigate("/chamados")}
@@ -699,6 +763,7 @@ const item = {
               </div>
             </CardContent>
           </Card>
+          </ResizableSection>
         </motion.div>
 
         <motion.div 
