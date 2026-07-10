@@ -442,14 +442,17 @@ export function Chart3D({
             setDetail(null);
             setNavStack([]);
             setBigLoading(false);
+            announce("Gráfico ampliado fechado.");
+            // Restaura o foco para o elemento que abriu o pop-up
+            window.setTimeout(() => openerRef.current?.focus(), 0);
           }
         }}
       >
-        <DialogContent className="max-w-5xl w-[95vw]">
+        <DialogContent className="max-w-5xl w-[95vw]" aria-describedby={bigDescId}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>
-              Clique em qualquer ponto do gráfico para ver detalhes. Pressione Esc, clique fora ou em "Voltar" para fechar.
+            <DialogDescription id={bigDescId}>
+              Atalhos: setas ↑/↓ movem entre itens, Enter ou Espaço abre o detalhe, Esc fecha, Tab move entre controles.
             </DialogDescription>
           </DialogHeader>
 
@@ -480,7 +483,12 @@ export function Chart3D({
                 ))}
               </div>
             ) : (
-              <table className="w-full text-sm">
+              <table
+                className="w-full text-sm"
+                role="listbox"
+                aria-label={`Itens de ${title}`}
+                aria-activedescendant={`chart3d-row-${focusedRow}`}
+              >
                 <thead className="bg-muted sticky top-0">
                   <tr>
                     <th className="text-left px-3 py-2 font-bold">Item</th>
@@ -493,23 +501,45 @@ export function Chart3D({
                     const pct = total > 0 ? (d.value / total) * 100 : 0;
                     const color = d.color || colors[i % colors.length];
                     const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
+                    const focusRow = (idx: number) => {
+                      const clamped = Math.max(0, Math.min(data.length - 1, idx));
+                      setFocusedRow(clamped);
+                      rowRefs.current[clamped]?.focus();
+                    };
                     return (
                       <tr
                         key={`${d.name}-${i}`}
-                        tabIndex={0}
-                        role="button"
-                        aria-label={`Ver detalhes de ${d.name}: ${d.value} (${pct.toFixed(1)}%)`}
-                        className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                        id={`chart3d-row-${i}`}
+                        ref={(el) => { rowRefs.current[i] = el; }}
+                        tabIndex={i === focusedRow ? 0 : -1}
+                        role="option"
+                        aria-selected={i === focusedRow}
+                        aria-label={`${d.name}: ${d.value}, ${pct.toFixed(1)} por cento. Enter para abrir detalhes.`}
+                        aria-describedby={bigDescId}
+                        className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 aria-selected:bg-accent/30"
+                        onFocus={() => setFocusedRow(i)}
                         onClick={open}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             open();
+                          } else if (e.key === "ArrowDown") {
+                            e.preventDefault();
+                            focusRow(i + 1);
+                          } else if (e.key === "ArrowUp") {
+                            e.preventDefault();
+                            focusRow(i - 1);
+                          } else if (e.key === "Home") {
+                            e.preventDefault();
+                            focusRow(0);
+                          } else if (e.key === "End") {
+                            e.preventDefault();
+                            focusRow(data.length - 1);
                           }
                         }}
                       >
                         <td className="px-3 py-2 flex items-center gap-2">
-                          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
+                          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} aria-hidden />
                           {d.name}
                         </td>
                         <td className="px-3 py-2 text-right font-semibold">{d.value}</td>
