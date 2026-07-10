@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Loader2, Search, Trash2, RotateCcw, Eye, Archive, CheckCircle2, Copy, Download } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { UserNewBadge } from "@/components/UserNewBadge";
+import { appEmailService } from "@/services/appEmailService";
 
 type ReportRow = any;
 
