@@ -506,10 +506,9 @@ export function Chart3D({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
             <div
-              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden"
-              style={{ height: "min(60vh, 480px)" }}
+              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[45vh] lg:min-h-0 lg:h-full"
               aria-busy={bigLoading}
             >
               {bigLoading && (
