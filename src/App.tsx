@@ -31,6 +31,7 @@ const TicketListPage = safeLazy(() => import("./routes/tickets/index"));
 const TicketDetailsPage = safeLazy(() => import("./routes/tickets/$ticketId"));
 const NewTicketPage = safeLazy(() => import("./routes/tickets/new"));
 const EditTicketPage = safeLazy(() => import("./routes/tickets/edit.$ticketId"));
+const EvaluationPopupPage = safeLazy(() => import("./routes/tickets/avaliar.$ticketId"));
 const SettingsPage = safeLazy(() => import("./routes/settings"));
 const StatusPage = safeLazy(() => import("./pages/Status"));
 
@@ -354,9 +355,10 @@ const App = () => (
             <Route path="/chamados/:ticketId" element={<TicketDetailsPage />} />
             <Route path="/chamados/novo" element={<NewTicketPage />} />
             <Route path="/chamados/editar/:ticketId" element={<EditTicketPage />} />
+            <Route path="/chamados/:ticketId/avaliar" element={<EvaluationPopupPage />} />
             {/* Aliases para links externos (e-mails de notificação) */}
             <Route path="/tickets/:ticketId" element={<TicketDetailsPage />} />
-            <Route path="/tickets/:ticketId/avaliar" element={<TicketDetailsPage />} />
+            <Route path="/tickets/:ticketId/avaliar" element={<EvaluationPopupPage />} />
             <Route path="/configuracoes" element={<SettingsPage />} />
             <Route path="/status" element={<StatusPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />

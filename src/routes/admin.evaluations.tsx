@@ -298,7 +298,7 @@ export default function EvaluationsDashboard() {
                 visiblePending.map((ev) => (
                   <div 
                     key={ev.id} 
-                    onClick={() => navigate(`/chamados/${ev.id}`)}
+                    onClick={() => navigate(`/chamados/${ev.id}/avaliar`)}
                     className="p-4 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-all group relative cursor-pointer shadow-[0_0_20px_rgba(var(--primary),0.05)]"
                   >
                     <div className="absolute -top-2 -right-2 bg-primary text-primary-foreground text-[10px] font-black px-2 py-0.5 rounded-full animate-bounce shadow-lg uppercase">
