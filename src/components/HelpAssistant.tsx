@@ -313,6 +313,19 @@ export function HelpAssistant() {
     return () => clearInterval(interval);
   }, [tips.length]);
 
+  // Sincroniza expressão com o texto da dica atual enquanto o balão aparece.
+  useEffect(() => {
+    if (!showTip) return;
+    const expr = detectExpression(tips[tipIndex] || "");
+    setExpression(expr);
+    setMouseFar(false); // impede o ciclo idle de sobrescrever
+    const t = setTimeout(() => setMouseFar(true), 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showTip, tipIndex]);
+
+
+
 
   const openGuide = (t: GuideTopic) => {
     setGuideTopic(t);
