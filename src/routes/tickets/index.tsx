@@ -970,7 +970,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       <Dialog open={!!reopenTarget} onOpenChange={(open) => { if (!open) { setReopenTarget(null); setReopenReason(""); } }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Reabrir chamado {reopenTarget?.number ? `#${reopenTarget.number}` : ""}</DialogTitle>
+            <DialogTitle>Reabrir chamado {reopenTarget?.number ? `#${formatTicketNumber(reopenTarget.number)}` : ""}</DialogTitle></DialogTitle>
             <DialogDescription>
               Informe o motivo da reabertura (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
