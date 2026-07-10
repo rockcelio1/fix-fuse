@@ -1069,7 +1069,7 @@ export default function NewTicketPage() {
         toast.error("Avaliação obrigatória pendente", {
           description: "Avalie o chamado anterior antes de abrir um novo.",
           action: pendingId
-            ? { label: "Avaliar agora", onClick: () => navigate(`/chamados/${pendingId}?avaliar=1`) }
+            ? { label: "Avaliar agora", onClick: () => navigate(`/chamados/${pendingId}/avaliar`) }
             : undefined,
         });
         return;
