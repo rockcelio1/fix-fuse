@@ -71,10 +71,10 @@ export default function LgpdReportPage() {
   const exportCsv = () => {
     const header = ["Tipo", "Chave", "Detalhe1", "Detalhe2", "Detalhe3"];
     const rows: string[][] = [];
-    dpr.forEach((r) => rows.push([
+    filteredDpr.forEach((r: any) => rows.push([
       "Tratamento", r.purpose, r.legal_basis, r.data_subjects.join("|"), r.retention_period,
     ]));
-    drp.forEach((r) => rows.push([
+    filteredDrp.forEach((r) => rows.push([
       "Retenção", `${r.table_name}/${r.data_type}`, `${r.retention_days} dias`, r.legal_basis,
       r.last_purge_at ? new Date(r.last_purge_at).toISOString() : "nunca",
     ]));
