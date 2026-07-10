@@ -1043,6 +1043,102 @@ function jsonResp(payload: Record<string, unknown>, status = 200) {
   });
 }
 
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function normalizeEmail(value: unknown): string {
+  const email = String(value || "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+}
+
+function normalizeRole(value: unknown): string {
+  const role = String(value || "").trim();
+  return ["solicitante", "tecnico", "coordenador", "administrador"].includes(role) ? role : "solicitante";
+}
+
+function generateTemporaryPassword(length = 14): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*?";
+  const all = upper + lower + digits + symbols;
+  const bytes = new Uint32Array(length);
+  crypto.getRandomValues(bytes);
+  const required = [upper, lower, digits, symbols].map((set, index) => set[bytes[index] % set.length]);
+  const rest = Array.from({ length: Math.max(0, length - required.length) }, (_, index) => all[bytes[index + required.length] % all.length]);
+  return [...required, ...rest].sort(() => crypto.getRandomValues(new Uint32Array(1))[0] - 2147483648).join("");
+}
+
+async function resolveUserTarget(
+  supabaseClient: any,
+  rawId: string,
+  authUsersById: Map<string, any>,
+  authUsersByEmail: Map<string, any>,
+) {
+  const originalId = String(rawId || "").trim();
+  const participantId = originalId.startsWith("participant-") ? originalId.replace(/^participant-/, "") : "";
+  let profile: any = null;
+  let participant: any = null;
+
+  if (isUuid(originalId)) {
+    const { data } = await supabaseClient
+      .from("profiles")
+      .select("id,email,full_name,phone,role")
+      .eq("id", originalId)
+      .maybeSingle();
+    profile = data || null;
+  }
+
+  if (isUuid(participantId)) {
+    const { data } = await supabaseClient
+      .from("participants")
+      .select("id,email,full_name,phone,internal_role")
+      .eq("id", participantId)
+      .maybeSingle();
+    participant = data || null;
+  } else if (!profile && isUuid(originalId)) {
+    const { data } = await supabaseClient
+      .from("participants")
+      .select("id,email,full_name,phone,internal_role")
+      .eq("id", originalId)
+      .maybeSingle();
+    participant = data || null;
+  }
+
+  const profileEmail = normalizeEmail(profile?.email);
+  const participantEmail = normalizeEmail(participant?.email);
+  let authUser = (isUuid(originalId) ? authUsersById.get(originalId) : null)
+    || (profileEmail ? authUsersByEmail.get(profileEmail) : null)
+    || (participantEmail ? authUsersByEmail.get(participantEmail) : null)
+    || null;
+
+  if (!profile && authUser?.id) {
+    const { data } = await supabaseClient
+      .from("profiles")
+      .select("id,email,full_name,phone,role")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    profile = data || null;
+  }
+
+  const email = profileEmail || participantEmail || normalizeEmail(authUser?.email);
+  const fullName = profile?.full_name || participant?.full_name || authUser?.user_metadata?.full_name || email || "Usuário";
+  const phone = profile?.phone || participant?.phone || authUser?.user_metadata?.phone || null;
+  const role = normalizeRole(profile?.role || participant?.internal_role || authUser?.user_metadata?.role);
+
+  return {
+    profile,
+    participant,
+    authUser,
+    hadAuth: Boolean(authUser),
+    email,
+    fullName,
+    phone,
+    role,
+  };
+}
+
 function chunks<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
