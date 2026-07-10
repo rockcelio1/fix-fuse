@@ -26,3 +26,7 @@ verify_jwt = false
 
 [functions.chat-with-ai]
 verify_jwt = true
+
+[functions.assistant-tip]
+verify_jwt = false
+

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { 
   Popover, 
   PopoverContent, 
@@ -290,39 +290,93 @@ export function HelpAssistant() {
     return [];
   })();
 
-  // Alterna entre dicas contextuais e gerais para o boneco parecer "vivo"
-  const tips = contextTips.length ? [...contextTips, ...generalTips] : generalTips;
+  // Alterna entre dicas contextuais e gerais como fallback (offline / IA indisponível)
+  const fallbackTips = contextTips.length ? [...contextTips, ...generalTips] : generalTips;
   const [tipIndex, setTipIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
+  const [aiTip, setAiTip] = useState<string | null>(null);
+  const [aiExpression, setAiExpression] = useState<Expression | null>(null);
+  const recentTipsRef = useRef<string[]>([]);
+  const fetchingRef = useRef(false);
 
-  // Ao entrar/mudar de rota: mostra saudação/dica contextual imediatamente.
+  // Texto visível: prioriza a dica da IA quando existir.
+  const currentTip = aiTip ?? fallbackTips[tipIndex] ?? "";
+
+  // Busca uma nova dica inteligente na Edge Function.
+  const fetchSmartTip = useCallback(async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
+    try {
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/assistant-tip`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ""}`,
+        },
+        body: JSON.stringify({
+          route: pathname,
+          firstName,
+          greeting: greetPrefix,
+          recentTips: recentTipsRef.current,
+        }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      if (typeof data?.tip === "string" && data.tip.trim()) {
+        setAiTip(data.tip.trim());
+        setAiExpression((data.expression as Expression) || null);
+        recentTipsRef.current = [...recentTipsRef.current, data.tip.trim()].slice(-10);
+      } else {
+        setAiTip(null);
+        setAiExpression(null);
+      }
+    } catch {
+      setAiTip(null);
+      setAiExpression(null);
+    } finally {
+      fetchingRef.current = false;
+    }
+  }, [pathname, firstName, greetPrefix]);
+
+
+  // Ao entrar/mudar de rota: mostra dica imediatamente e busca uma nova pela IA.
   useEffect(() => {
     setTipIndex(0);
+    setAiTip(null);
+    setAiExpression(null);
     setShowTip(true);
-    const hide = setTimeout(() => setShowTip(false), 7000);
+    fetchSmartTip();
+    const hide = setTimeout(() => setShowTip(false), 8000);
     return () => clearTimeout(hide);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Ciclo de dicas: uma nova a cada ~45s, visível por ~6s.
+  // Ciclo de dicas: gera uma nova a cada ~35s, visível por ~7s.
   useEffect(() => {
     const interval = setInterval(() => {
-      setTipIndex((i) => (i + 1) % tips.length);
+      setTipIndex((i) => (i + 1) % fallbackTips.length);
+      fetchSmartTip();
       setShowTip(true);
-      setTimeout(() => setShowTip(false), 6000);
-    }, 45000);
+      setTimeout(() => setShowTip(false), 7000);
+    }, 35000);
     return () => clearInterval(interval);
-  }, [tips.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fallbackTips.length]);
 
   // Sincroniza expressão com o texto da dica atual enquanto o balão aparece.
   useEffect(() => {
     if (!showTip) return;
-    const expr = detectExpression(tips[tipIndex] || "");
+    const expr = aiExpression ?? detectExpression(currentTip);
     setExpression(expr);
-    setMouseFar(false); // impede o ciclo idle de sobrescrever
-    const t = setTimeout(() => setMouseFar(true), 6000);
+    setMouseFar(false);
+    const t = setTimeout(() => setMouseFar(true), 7000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showTip, tipIndex]);
+  }, [showTip, currentTip, aiExpression]);
+
+
 
 
 
@@ -726,7 +780,7 @@ export function HelpAssistant() {
             <AnimatePresence>
               {showTip && !isOpen && (
                 <motion.div
-                  key={tipIndex}
+                  key={currentTip}
                   initial={{ opacity: 0, y: 10, scale: 0.85 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.85 }}
@@ -762,7 +816,7 @@ export function HelpAssistant() {
                       transition={{ duration: 2.4, repeat: Infinity }}
                       className="block"
                     >
-                      {tips[tipIndex]}
+                      {currentTip}
                     </motion.span>
                   </motion.div>
 
