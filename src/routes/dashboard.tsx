@@ -40,6 +40,7 @@ import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
 import { SpamWarningModal } from "@/components/SpamWarningModal";
 import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
 import { ResizableSection } from "@/components/dashboard/ResizableSection";
+import { IssueReportsListCard } from "@/components/dashboard/IssueReportsListCard";
 import { Save, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -596,6 +597,16 @@ const item = {
         ))}
       </div>
       </ResizableSection>
+
+      {isStaff && issueReports.rows.length > 0 && (
+        <IssueReportsListCard
+          rows={issueReports.rows}
+          statusCounts={issueReports.statusCounts}
+          onOpen={issueReports.markAllViewed}
+        />
+      )}
+
+
 
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
