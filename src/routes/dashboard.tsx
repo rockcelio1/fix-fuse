@@ -459,7 +459,7 @@ const item = {
                 className="rounded-xl"
               >
                 <Button
-                  onClick={() => navigate(`/chamados/${pendingEvalTicketId}?avaliar=1`)}
+                  onClick={() => navigate(`/chamados/${pendingEvalTicketId}/avaliar`)}
                   className="h-12 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wide shadow-lg"
                   title="Avalie o chamado anterior para liberar a abertura de novos chamados"
                 >

@@ -63,6 +63,7 @@ serve(async (req) => {
         'new-ticket', 'ticket-updated', 'ticket-resolved', 'ticket-closed',
         'ticket-assigned', 'ticket-reopened', 'ticket-comment',
         'ticket-comment-to-admin', 'ticket-comment-to-user', 'ticket-evaluation',
+        'issue-report-status',
       ])
       const isTicketTemplate = ticketTemplates.has(peekBody?.templateName)
 
@@ -132,30 +133,30 @@ serve(async (req) => {
     } else if (templateName === 'ticket-updated') {
        const statusStr = String(payload.status || '').toLowerCase();
        const needsEval = statusStr === 'fechado' || statusStr === 'resolvido';
-       const evalLink = `${payload.link}${String(payload.link || '').includes('?') ? '&' : '?'}avaliar=1`;
+       const cleanLink = String(payload.link || '').replace(/[?#].*$/, '').replace(/\/$/, '');
+       const evalLink = `${cleanLink}/avaliar`;
        const actionsBlock = needsEval ? `
           <div style="background:#fff8e1; border:3px solid #f5a623; border-radius:10px; padding:18px; margin:20px 0; text-align:center;">
             <p style="font-size:20px; font-weight:900; color:#b8860b; margin:0 0 6px; line-height:1.2;">⚠️ AVALIAÇÃO OBRIGATÓRIA ⚠️</p>
             <p style="font-size:18px; font-weight:800; color:#b8860b; margin:0; line-height:1.3;">Você só poderá abrir novo chamado APÓS avaliar este chamado!</p>
           </div>
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 16px auto;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 16px auto;">
             <tr>
-              <td align="center" style="padding-right:12px;">
-                <a href="${payload.link}" style="display:inline-block; padding:12px 20px; background-color:#004a8d; color:#ffffff; text-decoration:none; border-radius:5px; font-weight:bold;">Abrir chamado</a>
+              <td align="center" style="padding:6px;">
+                <a href="${payload.link}" style="display:inline-block; padding:12px 22px; background-color:#004a8d; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold; font-family:Arial,sans-serif;">Abrir chamado</a>
               </td>
-              <td align="center" style="padding-right:8px;">
-                <a href="${evalLink}" style="display:inline-block; padding:12px 20px; background-color:#e53935; color:#ffffff; text-decoration:none; border-radius:5px; font-weight:900; box-shadow:0 4px 12px rgba(229,57,53,0.45);">⭐ AVALIAR CHAMADO</a>
-              </td>
-              <td align="left" valign="middle">
-                <span style="font-size:34px; color:#e53935; font-weight:900; line-height:1; display:inline-block;">⬅</span>
-                <span style="font-size:13px; color:#e53935; font-weight:800; display:block; line-height:1;">AVALIE AQUI</span>
+              <td align="center" style="padding:6px;">
+                <a href="${evalLink}" style="display:inline-block; padding:12px 22px; background-color:#e53935; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:900; font-family:Arial,sans-serif;">⭐ AVALIAR CHAMADO</a>
               </td>
             </tr>
           </table>` : `
-          <p><a href="${payload.link}" style="display: inline-block; padding: 10px 20px; background-color: #004a8d; color: white; text-decoration: none; border-radius: 5px;">Abrir chamado</a></p>`;
+          <p style="text-align:center;"><a href="${payload.link}" style="display: inline-block; padding: 12px 22px; background-color: #004a8d; color: #ffffff; text-decoration: none; border-radius: 6px; font-family:Arial,sans-serif; font-weight:bold;">Abrir chamado</a></p>`;
        htmlContent = `
-        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px;">
-          <h2 style="color: #004a8d;">Atualização no Chamado: #${payload.ticketNumber}</h2>
+        <div style="font-family: Arial, Helvetica, sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px; max-width: 680px; margin: 0 auto;">
+          <div style="text-align:center; padding: 8px 0 16px;">
+            <img src="https://chamado.facom.com.br/__l5e/assets-v1/86c7681c-de7e-4348-acd5-a541933f58cb/logo-chamados-facom.png" alt="CHAMADOS FACOM" width="180" style="display:inline-block; border:0; width:180px; height:auto;" />
+          </div>
+          <h2 style="color: #004a8d; margin:0 0 8px;">Atualização no Chamado: #${payload.ticketNumber}</h2>
           <p>Olá,</p>
           <p>Houve uma nova movimentação no seu chamado <strong>"${payload.title}"</strong>:</p>
           <div style="background-color: #f9f9f9; padding: 15px; border-left: 4px solid #004a8d; margin: 20px 0;">
@@ -164,7 +165,7 @@ serve(async (req) => {
           </div>
           ${actionsBlock}
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Sistema de Chamados</p>
+          <p style="font-size: 12px; color: #666; text-align:center;">Sistema de chamados FACOM</p>
         </div>
       `
     } else if (templateName === 'ticket-resolved' || templateName === 'ticket-closed') {
@@ -182,9 +183,13 @@ serve(async (req) => {
              <p style="white-space: pre-wrap;">${payload.solution}</p>
            </div>`
         : '';
-      const evalLink = `${payload.link}${String(payload.link || '').includes('?') ? '&' : '?'}avaliar=1`;
+      const cleanLink = String(payload.link || '').replace(/[?#].*$/, '').replace(/\/$/, '');
+      const evalLink = `${cleanLink}/avaliar`;
       htmlContent = `
-        <div style="font-family: Arial, Helvetica, sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px; max-width: 680px;">
+        <div style="font-family: Arial, Helvetica, sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px; max-width: 680px; margin: 0 auto;">
+          <div style="text-align:center; padding: 8px 0 16px;">
+            <img src="https://chamado.facom.com.br/__l5e/assets-v1/86c7681c-de7e-4348-acd5-a541933f58cb/logo-chamados-facom.png" alt="CHAMADOS FACOM" width="180" style="display:inline-block; border:0; width:180px; height:auto;" />
+          </div>
           <h2 style="color: ${headerColor}; margin:0 0 8px;">${headerTitle}</h2>
           <p>Olá,</p>
           <p>${intro}</p>
@@ -195,33 +200,29 @@ serve(async (req) => {
             <p style="font-size:22px; font-weight:900; color:#b8860b; margin:0 0 8px; line-height:1.2;">
               ⚠️ AVALIAÇÃO OBRIGATÓRIA ⚠️
             </p>
-            <p style="font-size:20px; font-weight:800; color:#b8860b; margin:0; line-height:1.3;">
+            <p style="font-size:18px; font-weight:800; color:#b8860b; margin:0; line-height:1.3;">
               Você só pode abrir o próximo chamado APÓS avaliar este chamado!
             </p>
           </div>
 
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 16px auto;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 16px auto;">
             <tr>
-              <td align="center" style="padding-right:14px;">
-                <a href="${payload.link}" style="display:inline-block; padding:14px 22px; background-color:#004a8d; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px;">
+              <td align="center" style="padding:6px;">
+                <a href="${payload.link}" style="display:inline-block; padding:14px 22px; background-color:#004a8d; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold; font-size:15px; font-family:Arial,sans-serif;">
                   Abrir Chamado
                 </a>
               </td>
-              <td align="center" style="padding-right:8px;">
-                <a href="${evalLink}" style="display:inline-block; padding:14px 22px; background-color:#e53935; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:900; font-size:16px; box-shadow:0 4px 12px rgba(229,57,53,0.45);">
+              <td align="center" style="padding:6px;">
+                <a href="${evalLink}" style="display:inline-block; padding:14px 22px; background-color:#e53935; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:900; font-size:16px; font-family:Arial,sans-serif;">
                   ⭐ AVALIAR CHAMADO
                 </a>
-              </td>
-              <td align="left" valign="middle">
-                <span style="font-size:38px; color:#e53935; font-weight:900; line-height:1; display:inline-block; transform: translateX(-6px);">⬅</span>
-                <span style="font-size:14px; color:#e53935; font-weight:800; display:block; line-height:1;">AVALIE AQUI</span>
               </td>
             </tr>
           </table>
 
-          <p style="font-size:13px; color:#444;">Sua avaliação é fundamental para a melhoria contínua do atendimento.</p>
+          <p style="font-size:13px; color:#444; text-align:center;">Sua avaliação é fundamental para a melhoria contínua do atendimento.</p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #666;">Sistema de chamados FACOM - Por favor, não responda a este e-mail.</p>
+          <p style="font-size: 12px; color: #666; text-align:center;">Sistema de chamados FACOM - Por favor, não responda a este e-mail.</p>
         </div>
       `
     } else if (templateName === 'ticket-comment' || templateName === 'ticket-comment-to-admin' || templateName === 'ticket-comment-to-user') {
@@ -276,6 +277,55 @@ serve(async (req) => {
           <p><a href="${esc(payload.link)}" style="display:inline-block;padding:10px 20px;background:#004a8d;color:#fff;text-decoration:none;border-radius:5px;">Abrir chamado</a></p>
           <hr style="border:none;border-top:1px solid #eee;margin:20px 0;"/>
           <p style="font-size:12px;color:#666;">Mensagem automática do Sistema de chamados FACOM.</p>
+        </div>`
+    } else if (templateName === 'issue-report-status') {
+      const esc = (s: any) => (s ?? '').toString().replace(/[&<>"']/g, (c: string) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] as string));
+      const statusKey = String(payload.status || '').toLowerCase();
+      const statusColors: Record<string, string> = {
+        novo: '#2563eb',
+        em_analise: '#d97706',
+        aguardando_informacao: '#ea580c',
+        corrigido: '#16a34a',
+        rejeitado: '#dc2626',
+        arquivado: '#64748b',
+      };
+      const statusLabels: Record<string, string> = {
+        novo: 'Novo',
+        em_analise: 'Em análise',
+        aguardando_informacao: 'Aguardando informação',
+        corrigido: 'Corrigido',
+        rejeitado: 'Rejeitado',
+        arquivado: 'Arquivado',
+      };
+      const color = statusColors[statusKey] || '#004a8d';
+      const label = statusLabels[statusKey] || esc(payload.status || '');
+      const isResolved = statusKey === 'corrigido';
+      const intro = isResolved
+        ? `Seu relatório de erro <strong>"${esc(payload.title)}"</strong> foi <strong>resolvido</strong> pela equipe técnica.`
+        : `Seu relatório de erro <strong>"${esc(payload.title)}"</strong> teve o status atualizado.`;
+      const notesBlock = payload.notes
+        ? `<div style="background-color:#f9f9f9; padding:15px; border-left:4px solid ${color}; margin:20px 0;">
+             <p style="margin:0 0 6px;"><strong>Observações da equipe:</strong></p>
+             <p style="white-space:pre-wrap; margin:0;">${esc(payload.notes)}</p>
+           </div>`
+        : '';
+      htmlContent = `
+        <div style="font-family: Arial, Helvetica, sans-serif; padding:20px; border:1px solid #eee; border-radius:8px; max-width:680px; margin:0 auto;">
+          <div style="text-align:center; padding:8px 0 16px;">
+            <img src="https://chamado.facom.com.br/__l5e/assets-v1/86c7681c-de7e-4348-acd5-a541933f58cb/logo-chamados-facom.png" alt="CHAMADOS FACOM" width="180" style="display:inline-block; border:0; width:180px; height:auto;" />
+          </div>
+          <h2 style="color:${color}; margin:0 0 8px;">Relatório de Erro — ${label}</h2>
+          <p>Olá, ${esc(payload.reporterName || '')}.</p>
+          <p>${intro}</p>
+          <p style="margin:12px 0;">
+            <span style="display:inline-block; background:${color}; color:#fff; padding:6px 14px; border-radius:999px; font-weight:800; font-size:13px; letter-spacing:0.5px;">${label}</span>
+          </p>
+          ${notesBlock}
+          <p style="text-align:center; margin:24px 0;">
+            <a href="${esc(payload.link)}" style="display:inline-block; padding:12px 22px; background-color:${color}; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold; font-family:Arial,sans-serif;">Abrir relatório</a>
+          </p>
+          <hr style="border:none; border-top:1px solid #eee; margin:20px 0;" />
+          <p style="font-size:12px; color:#666; text-align:center;">Sistema de chamados FACOM — Por favor, não responda a este e-mail.</p>
         </div>`
     }
 

@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Loader2, Search, Trash2, RotateCcw, Eye, Archive, CheckCircle2, Copy, Download } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import { UserNewBadge } from "@/components/UserNewBadge";
+import { appEmailService } from "@/services/appEmailService";
 
 type ReportRow = any;
 
@@ -32,6 +33,15 @@ const PRIORITY_LABELS: Record<string, string> = {
 
 const PRIORITY_COLOR: Record<string, string> = {
   baixa: "bg-slate-500", media: "bg-blue-500", alta: "bg-orange-500", critica: "bg-red-600",
+};
+
+const STATUS_COLOR: Record<string, string> = {
+  novo: "bg-blue-600 text-white border-transparent",
+  em_analise: "bg-amber-500 text-white border-transparent",
+  aguardando_informacao: "bg-orange-500 text-white border-transparent",
+  corrigido: "bg-green-600 text-white border-transparent",
+  rejeitado: "bg-red-600 text-white border-transparent",
+  arquivado: "bg-slate-500 text-white border-transparent",
 };
 
 export default function IssueReportsAdminPage() {
@@ -118,6 +128,26 @@ export default function IssueReportsAdminPage() {
     const ok = await updateReport(r.id, patch, `Status alterado para "${STATUS_LABELS[status]}"`);
     if (ok) {
       toast.success("Status atualizado.");
+      // Notifica por e-mail o autor do relatório sobre a mudança de status.
+      if (r.reporter_email) {
+        try {
+          await appEmailService.send({
+            to: r.reporter_email,
+            subject: `Relatório de erro — ${STATUS_LABELS[status] || status}: ${r.title}`,
+            templateName: "issue-report-status",
+            payload: {
+              title: r.title,
+              status,
+              reporterName: r.reporter_name || "usuário",
+              notes: resolutionNotes || r.resolution_notes || "",
+              link: `${window.location.origin}/admin/issue-reports`,
+            },
+            idempotencyKey: `issue-report-${r.id}-${status}-${Date.now()}`,
+          });
+        } catch (e) {
+          console.error("[issue-reports] Falha ao enviar e-mail de status:", e);
+        }
+      }
       load();
       setSelected(null);
     }
@@ -298,7 +328,13 @@ export default function IssueReportsAdminPage() {
                   </thead>
                   <tbody>
                     {filtered.map(r => (
-                      <tr key={r.id} className="border-b hover:bg-muted/30">
+                      <tr
+                        key={r.id}
+                        onClick={() => openDetails(r)}
+                        className="border-b cursor-pointer hover:bg-muted/40 focus:outline-none focus:bg-muted/40"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); openDetails(r); } }}
+                      >
                         <td className="p-2 whitespace-nowrap text-xs">
                           {new Date(r.created_at).toLocaleString("pt-BR")}
                           <UserNewBadge createdAt={r.created_at} className="ml-1" />
@@ -312,8 +348,12 @@ export default function IssueReportsAdminPage() {
                         <td className="p-2">
                           <Badge className={`${PRIORITY_COLOR[r.priority]} text-white`}>{PRIORITY_LABELS[r.priority]}</Badge>
                         </td>
-                        <td className="p-2"><Badge variant="outline">{STATUS_LABELS[r.status]}</Badge></td>
-                        <td className="p-2 text-right">
+                        <td className="p-2">
+                          <Badge className={STATUS_COLOR[r.status] || "bg-slate-500 text-white border-transparent"}>
+                            {STATUS_LABELS[r.status]}
+                          </Badge>
+                        </td>
+                        <td className="p-2 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-1 justify-end">
                             <Button size="icon" variant="ghost" onClick={() => openDetails(r)} title="Ver detalhes"><Eye className="h-4 w-4" /></Button>
                             {tab === "active" ? (
