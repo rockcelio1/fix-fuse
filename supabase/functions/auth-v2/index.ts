@@ -962,14 +962,10 @@ serve(async (req) => {
               updated_at: new Date().toISOString(),
             }, { onConflict: "id" });
 
-            if (target.participant?.id) {
-              await supabaseClient.from("participants").delete().eq("id", target.participant.id).then(() => {}, () => {});
-            }
-
             await supabaseClient.from("user_audit_logs").insert({
               user_id: finalUserId,
               action: "email_confirmed_admin",
-              description: authUser
+              description: target.hadAuth
                 ? "E-mail confirmado pelo administrador (sem envio de e-mail)."
                 : "Conta criada e e-mail confirmado pelo administrador (sem envio de e-mail).",
             });
