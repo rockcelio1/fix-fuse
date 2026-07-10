@@ -303,10 +303,20 @@ export function Chart3D({
   return (
     <>
       <div
+        role="button"
+        tabIndex={0}
+        aria-label={`${title}. Pressione Enter para ampliar o gráfico.`}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpenBig(true);
+          }
+        }}
+        className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         style={{ width: "100%", height: "100%", position: "relative", cursor: "pointer", userSelect: "none" }}
         title={
           zoomUnlocked
@@ -377,11 +387,22 @@ export function Chart3D({
                 {data.map((d, i) => {
                   const pct = total > 0 ? (d.value / total) * 100 : 0;
                   const color = d.color || colors[i % colors.length];
+                  const openDetail = () =>
+                    setDetail({ name: d.name, value: d.value, color, percent: pct });
                   return (
                     <tr
                       key={`${d.name}-${i}`}
-                      className="border-t hover:bg-accent/40 cursor-pointer"
-                      onClick={() => setDetail({ name: d.name, value: d.value, color, percent: pct })}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`Ver detalhes de ${d.name}: ${d.value} (${pct.toFixed(1)}%)`}
+                      className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                      onClick={openDetail}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openDetail();
+                        }
+                      }}
                     >
                       <td className="px-3 py-2 flex items-center gap-2">
                         <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
