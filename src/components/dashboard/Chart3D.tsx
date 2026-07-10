@@ -350,7 +350,7 @@ export function Chart3D({
   );
 
   const bigOption = useMemo(
-    () => buildOption(kind, data, colors, true),
+    () => buildOption(kind, data, colors, true, true),
     [kind, data, colors],
   );
 
