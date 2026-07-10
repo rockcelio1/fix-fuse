@@ -334,7 +334,24 @@ export function HelpAssistant() {
       window.removeEventListener("touchstart", bump);
     };
   }, []);
-  const isBusy = () => Date.now() - lastActivityRef.current < 3500;
+  // Cooldown mais generoso: só fala quando o usuário está realmente ocioso.
+  const isBusy = () => Date.now() - lastActivityRef.current < 8000;
+  // Registra rotas em que já falamos, para não repetir a saudação a cada volta.
+  const spokenRoutesRef = useRef<Set<string>>(new Set());
+  // Timestamp da última fala mostrada (limita frequência global).
+  const lastSpokeAtRef = useRef<number>(0);
+  const MIN_GAP_MS = 20000;
+
+  // Rótulo humano do papel para uso nas falas.
+  const roleLabel = (() => {
+    switch (role) {
+      case "tecnico": return "técnico";
+      case "coordenador": return "coordenador";
+      case "administrador": return "administrador";
+      case "solicitante": return "solicitante";
+      default: return "";
+    }
+  })();
 
   // Detecta melhor a expressão a partir do conteúdo da fala (ajuda/confirmação/aviso/erro).
   const detectByContent = useCallback((text: string): Expression => {
