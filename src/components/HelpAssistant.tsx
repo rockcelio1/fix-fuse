@@ -14,7 +14,9 @@ import {
   MessageSquare, 
   ChevronRight,
   Book,
+  LocateFixed,
   X
+
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
