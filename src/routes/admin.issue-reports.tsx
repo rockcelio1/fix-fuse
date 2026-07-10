@@ -67,7 +67,7 @@ export default function IssueReportsAdminPage() {
     if (!isAdmin) return;
     load();
     const ch = supabase
-      .channel("system_issue_reports:admin")
+      .channel(`system_issue_reports:admin:${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_issue_reports" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -211,17 +211,26 @@ export default function IssueReportsAdminPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
         {[
-          { label: "Novos", value: counts.novos, color: "text-blue-600" },
-          { label: "Em análise", value: counts.em_analise, color: "text-amber-600" },
-          { label: "Aguardando info", value: counts.aguardando, color: "text-orange-600" },
-          { label: "Corrigidos", value: counts.corrigidos, color: "text-green-600" },
-          { label: "Críticos", value: counts.criticos, color: "text-red-600" },
-          { label: "Total", value: counts.total, color: "" },
+          { label: "Novos", value: counts.novos, color: "text-blue-600", apply: () => { setTab("active"); setStatusFilter("novo"); setPriorityFilter("all"); } },
+          { label: "Em análise", value: counts.em_analise, color: "text-amber-600", apply: () => { setTab("active"); setStatusFilter("em_analise"); setPriorityFilter("all"); } },
+          { label: "Aguardando info", value: counts.aguardando, color: "text-orange-600", apply: () => { setTab("active"); setStatusFilter("aguardando_informacao"); setPriorityFilter("all"); } },
+          { label: "Corrigidos", value: counts.corrigidos, color: "text-green-600", apply: () => { setTab("active"); setStatusFilter("corrigido"); setPriorityFilter("all"); } },
+          { label: "Críticos", value: counts.criticos, color: "text-red-600", apply: () => { setTab("active"); setStatusFilter("all"); setPriorityFilter("critica"); } },
+          { label: "Total", value: counts.total, color: "", apply: () => { setTab("active"); setStatusFilter("all"); setPriorityFilter("all"); setTypeFilter("all"); setSearch(""); } },
         ].map((c) => (
-          <Card key={c.label}><CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">{c.label}</p>
-            <p className={`text-2xl font-black ${c.color}`}>{c.value}</p>
-          </CardContent></Card>
+          <Card
+            key={c.label}
+            role="button"
+            tabIndex={0}
+            onClick={c.apply}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.apply(); } }}
+            className="cursor-pointer transition-all hover:border-primary hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground">{c.label}</p>
+              <p className={`text-2xl font-black ${c.color}`}>{c.value}</p>
+            </CardContent>
+          </Card>
         ))}
       </div>
 

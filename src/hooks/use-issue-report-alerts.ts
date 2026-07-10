@@ -45,8 +45,11 @@ export function useIssueReportAlerts(enabled: boolean) {
   useEffect(() => {
     if (!enabled || !userId) return;
     void refetch();
+    // Sufixo único por montagem evita "cannot add postgres_changes callbacks after subscribe()"
+    // quando o StrictMode remonta antes do removeChannel assíncrono concluir.
+    const channelName = `issue-report-alerts:${userId}:${crypto.randomUUID()}`;
     const channel = supabase
-      .channel(`issue-report-alerts:${userId}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "system_issue_reports" },
