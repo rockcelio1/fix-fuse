@@ -96,6 +96,10 @@ serve(async (req) => {
   const requestId = req.headers.get("x-request-id") || `req_${crypto.randomUUID()}`;
   // Injeta o request-id em todas as respostas para correlação com o front.
   (corsHeaders as Record<string, string>)["x-request-id"] = requestId;
+  const jsonResp = (payload: Record<string, unknown>, status = 200) => new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 
   const pre = handlePreflight(req);
   if (pre) {
