@@ -289,8 +289,11 @@ export function Chart3D({
   const openBigPopup = () => {
     setBigLoading(true);
     setOpenBig(true);
+    setFocusedRow(0);
     setNavStack((s) => [...s, "big"]);
-    // fallback caso o onFinished do ECharts não dispare
+    announce(
+      `Gráfico ${title} ampliado. Use as setas para cima e para baixo para navegar entre os itens e Enter para ver detalhes. Pressione Esc para fechar.`,
+    );
     window.setTimeout(() => setBigLoading(false), 900);
   };
 
@@ -298,7 +301,9 @@ export function Chart3D({
     setDetailLoading(true);
     setDetail(item);
     setNavStack((s) => [...s, "detail"]);
-    // simula pequena busca dos detalhes para dar feedback visual
+    announce(
+      `Detalhes de ${item.name}. Valor ${item.value}. Participação ${item.percent?.toFixed(1) ?? "0"} por cento. Pressione Esc ou Voltar para retornar.`,
+    );
     window.setTimeout(() => setDetailLoading(false), 350);
   };
 
