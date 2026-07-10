@@ -303,10 +303,20 @@ export function Chart3D({
   return (
     <>
       <div
+        role="button"
+        tabIndex={0}
+        aria-label={`${title}. Pressione Enter para ampliar o gráfico.`}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setOpenBig(true);
+          }
+        }}
+        className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         style={{ width: "100%", height: "100%", position: "relative", cursor: "pointer", userSelect: "none" }}
         title={
           zoomUnlocked
