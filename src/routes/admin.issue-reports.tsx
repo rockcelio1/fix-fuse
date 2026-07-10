@@ -34,6 +34,15 @@ const PRIORITY_COLOR: Record<string, string> = {
   baixa: "bg-slate-500", media: "bg-blue-500", alta: "bg-orange-500", critica: "bg-red-600",
 };
 
+const STATUS_COLOR: Record<string, string> = {
+  novo: "bg-blue-600 text-white border-transparent",
+  em_analise: "bg-amber-500 text-white border-transparent",
+  aguardando_informacao: "bg-orange-500 text-white border-transparent",
+  corrigido: "bg-green-600 text-white border-transparent",
+  rejeitado: "bg-red-600 text-white border-transparent",
+  arquivado: "bg-slate-500 text-white border-transparent",
+};
+
 export default function IssueReportsAdminPage() {
   const { role, loading: userLoading } = useCurrentUser();
   const [reports, setReports] = useState<ReportRow[]>([]);
