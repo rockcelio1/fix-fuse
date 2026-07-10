@@ -22,6 +22,7 @@ import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { PrefilledProfileCard } from "@/components/profile/PrefilledProfileCard";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SystemMessageAdmin } from "@/components/admin/SystemMessageAdmin";
+import { SettingsAdminSubnav } from "@/components/admin/SettingsAdminSubnav";
 
 
 export default function SettingsPage() {
@@ -183,6 +184,8 @@ export default function SettingsPage() {
           Gerencie as preferências da sua conta e do sistema.
         </p>
       </div>
+
+      {isAdministrator && <SettingsAdminSubnav />}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
