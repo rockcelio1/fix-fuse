@@ -30,7 +30,31 @@ export default function LgpdReportPage() {
   const [dpr, setDpr] = useState<DPR[]>([]);
   const [drp, setDrp] = useState<DRP[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
+  const [reportType, setReportType] = useState<"all" | "processing" | "retention">("all");
   const generatedAt = useMemo(() => new Date().toLocaleString("pt-BR"), [dpr, drp]);
+
+  const inRange = (iso: string | null | undefined) => {
+    if (!dateFrom && !dateTo) return true;
+    if (!iso) return false;
+    const t = new Date(iso).getTime();
+    if (dateFrom && t < new Date(dateFrom + "T00:00:00").getTime()) return false;
+    if (dateTo && t > new Date(dateTo + "T23:59:59").getTime()) return false;
+    return true;
+  };
+
+  const filteredDpr = useMemo(
+    () => reportType === "retention" ? [] : dpr.filter((r: any) => inRange(r.updated_at)),
+    [dpr, dateFrom, dateTo, reportType],
+  );
+  const filteredDrp = useMemo(
+    () => reportType === "processing" ? [] : drp.filter((r) => (!dateFrom && !dateTo) || inRange(r.last_purge_at)),
+    [drp, dateFrom, dateTo, reportType],
+  );
+  const showProcessing = reportType !== "retention";
+  const showRetention = reportType !== "processing";
+
 
   const load = async () => {
     setLoading(true);
