@@ -11,6 +11,8 @@ import { ptBR } from "date-fns/locale";
 import { Loader2, RefreshCw, UserPlus, AlertTriangle, Inbox } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { formatTicketNumber } from "@/lib/utils";
+
 
 type Ticket = {
   id: string;
