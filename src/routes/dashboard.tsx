@@ -71,6 +71,7 @@ const item = {
   const { user, role } = useCurrentUser();
   const isStaff = role === "administrador" || role === "tecnico";
   const issueReports = useIssueReportAlerts(isStaff);
+  const dashLayout = useDashboardLayout();
 
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [allTickets, setAllTickets] = useState<any[]>([]);
