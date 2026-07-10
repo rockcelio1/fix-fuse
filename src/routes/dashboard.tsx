@@ -672,9 +672,8 @@ const item = {
           variants={item} 
           className="lg:col-span-4"
         >
-          <Card 
-            className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] h-full cursor-pointer hover:shadow-[0_30px_60px_rgba(232,93,58,0.15)] transition-all duration-500"
-            onClick={() => navigate("/chamados")}
+          <Card
+            className="glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] h-full hover:shadow-[0_30px_60px_rgba(232,93,58,0.15)] transition-all duration-500"
           >
             <CardHeader>
               <CardTitle className="text-lg font-bold flex items-center gap-2">
