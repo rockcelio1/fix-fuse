@@ -128,6 +128,26 @@ export default function IssueReportsAdminPage() {
     const ok = await updateReport(r.id, patch, `Status alterado para "${STATUS_LABELS[status]}"`);
     if (ok) {
       toast.success("Status atualizado.");
+      // Notifica por e-mail o autor do relatório sobre a mudança de status.
+      if (r.reporter_email) {
+        try {
+          await appEmailService.send({
+            to: r.reporter_email,
+            subject: `Relatório de erro — ${STATUS_LABELS[status] || status}: ${r.title}`,
+            templateName: "issue-report-status",
+            payload: {
+              title: r.title,
+              status,
+              reporterName: r.reporter_name || "usuário",
+              notes: resolutionNotes || r.resolution_notes || "",
+              link: `${window.location.origin}/admin/issue-reports`,
+            },
+            idempotencyKey: `issue-report-${r.id}-${status}-${Date.now()}`,
+          });
+        } catch (e) {
+          console.error("[issue-reports] Falha ao enviar e-mail de status:", e);
+        }
+      }
       load();
       setSelected(null);
     }
