@@ -816,7 +816,7 @@ export function HelpAssistant() {
                       transition={{ duration: 2.4, repeat: Infinity }}
                       className="block"
                     >
-                      {tips[tipIndex]}
+                      {currentTip}
                     </motion.span>
                   </motion.div>
 
