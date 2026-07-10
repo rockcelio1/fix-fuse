@@ -616,6 +616,8 @@ export function HelpAssistant() {
       action: () => openGuide("manual") },
   ];
 
+  if (shouldHide) return null;
+
   return (
     <div
       className="fixed z-[50] select-none"
