@@ -5,6 +5,7 @@ import { memo, Suspense, useCallback, useLayoutEffect } from "react";
 import { safeLazy } from "./lib/safe-lazy";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { ScrollRestoration } from "@/components/layout/ScrollRestoration";
+import { ScrollHints } from "@/components/layout/ScrollHints";
 
 
 import { Toaster } from "@/components/ui/sonner";
