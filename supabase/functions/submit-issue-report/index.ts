@@ -134,7 +134,17 @@ serve(async (req) => {
         user_email: reportPayload.reporter_email,
         payload: { report_id: report.id, type: reportType, priority, route: reportPayload.current_route },
       }),
+      fanOutIssueReportNotifications(supabase, {
+        reportId: report.id,
+        title,
+        description,
+        priority,
+        reporterName: reportPayload.reporter_name,
+        reporterEmail: reportPayload.reporter_email,
+        route: reportPayload.current_route,
+      }),
     ]);
+
 
     return json({ success: true, reportId: report.id }, 200, corsHeaders);
   } catch (error) {
