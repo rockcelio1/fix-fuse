@@ -404,6 +404,7 @@ export function UserManagement() {
       if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
       const ok = Number(data.updated || 0);
       const total = Number(data.total || ids.length);
+      setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
       setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Confirmando e-mails internamente..." });
       const failMsg = (data as any)?.firstError ? ` Motivo: ${(data as any).firstError}` : "";
       if (ok === 0 && total > 0) {
@@ -792,12 +793,16 @@ export function UserManagement() {
     setIsExporting(true);
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
-        body: { action: "export-participants" },
+        body: { action: "export-participants", email },
       });
 
       if (error || !data.success) throw new Error(data?.error || "Erro ao exportar participante.");
+      const imported = Number(data.summary?.imported || 0);
+      const skipped = Number(data.summary?.skipped || 0);
+      const firstError = data.summary?.errors?.[0]?.error;
+      if (imported === 0 && firstError) throw new Error(firstError);
 
-      toast.success("Participante exportado com sucesso.");
+      toast.success(imported > 0 ? "Participante exportado com sucesso." : `Nenhum participante exportado${skipped ? " — já existia como usuário." : "."}`);
       refetch();
     } catch (error: any) {
       toast.error(error.message);
