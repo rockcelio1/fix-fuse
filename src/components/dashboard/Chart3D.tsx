@@ -68,6 +68,7 @@ function buildOption(
   data: Chart3DProps["data"],
   colors: string[],
   zoomUnlocked: boolean,
+  detailed: boolean = false,
 ) {
   const viewControl = {
     autoRotate: false,
@@ -90,12 +91,20 @@ function buildOption(
           `<div>Participação: <b>${p.percent}%</b></div>`,
         ...TOOLTIP_STYLE,
       },
-      legend: { show: false },
+      legend: detailed
+        ? {
+            show: true,
+            bottom: 0,
+            type: "scroll",
+            icon: "circle",
+            textStyle: { fontSize: 12, fontWeight: 700 },
+          }
+        : { show: false },
       series: [
         {
           type: "pie",
-          radius: ["38%", "72%"],
-          center: ["50%", "50%"],
+          radius: detailed ? ["40%", "70%"] : ["38%", "72%"],
+          center: ["50%", detailed ? "46%" : "50%"],
           avoidLabelOverlap: true,
           itemStyle: {
             borderRadius: 8,
@@ -104,13 +113,20 @@ function buildOption(
             shadowBlur: 18,
             shadowColor: "rgba(0,0,0,0.3)",
           },
-          label: { show: false },
-          labelLine: { show: false },
+          label: detailed
+            ? {
+                show: true,
+                formatter: "{b}\n{c} ({d}%)",
+                fontWeight: 800,
+                fontSize: 12,
+              }
+            : { show: false },
+          labelLine: { show: detailed, length: 12, length2: 10 },
           emphasis: {
             focus: "self",
             scale: true,
             scaleSize: 10,
-            label: { show: false },
+            label: detailed ? { show: true, fontSize: 14, fontWeight: 900 } : { show: false },
             itemStyle: { shadowBlur: 30, shadowColor: "rgba(0,0,0,0.5)" },
           },
           data: data.map((d, i) => ({
@@ -130,9 +146,11 @@ function buildOption(
   }));
 
   const commonAxis = {
-    axisLabel: { show: false },
+    axisLabel: detailed
+      ? { show: true, fontSize: 12, fontWeight: 700 }
+      : { show: false },
     nameTextStyle: { fontWeight: 800 },
-    axisTick: { show: false },
+    axisTick: { show: detailed },
   };
 
   const commonTooltip = {
@@ -146,6 +164,17 @@ function buildOption(
     ...TOOLTIP_STYLE,
   };
 
+  const barLabel = detailed
+    ? {
+        show: true,
+        formatter: (p: any) => `${p.value[2]}`,
+        fontWeight: 800,
+        fontSize: 13,
+        textBorderColor: "#fff",
+        textBorderWidth: 2,
+      }
+    : { show: false };
+
   if (kind === "line3d") {
     return {
       tooltip: commonTooltip,
@@ -153,33 +182,18 @@ function buildOption(
         boxWidth: 220,
         boxDepth: 60,
         viewControl,
-        light: {
-          main: { intensity: 1.2, shadow: true },
-          ambient: { intensity: 0.5 },
-        },
+        light: { main: { intensity: 1.2, shadow: true }, ambient: { intensity: 0.5 } },
       },
       xAxis3D: { type: "category", data: categories, ...commonAxis },
       yAxis3D: { type: "category", data: ["série"], ...commonAxis },
       zAxis3D: { type: "value", ...commonAxis },
       series: [
-        {
-          type: "line3D",
-          data: data.map((d, i) => [i, 0, d.value]),
-          lineStyle: { width: 6, color: colors[0] },
-        },
-        {
-          type: "bar3D",
-          data: values,
-          bevelSize: 0.3,
-          shading: "realistic",
-          itemStyle: { opacity: 0.85 },
-          label: { show: false },
-        },
+        { type: "line3D", data: data.map((d, i) => [i, 0, d.value]), lineStyle: { width: 6, color: colors[0] } },
+        { type: "bar3D", data: values, bevelSize: 0.3, shading: "realistic", itemStyle: { opacity: 0.85 }, label: barLabel },
       ],
     };
   }
 
-  // bar3d (default)
   return {
     tooltip: commonTooltip,
     grid3D: {
@@ -202,15 +216,16 @@ function buildOption(
         bevelSize: 0.3,
         bevelSmoothness: 4,
         itemStyle: { opacity: 0.95 },
-        label: { show: false },
+        label: barLabel,
         emphasis: {
-          label: { show: false },
+          label: detailed ? { show: true, fontWeight: 900, fontSize: 15 } : { show: false },
           itemStyle: { color: "#facc15" },
         },
       },
     ],
   };
 }
+
 
 /**
  * Gráfico 3D reutilizável.
