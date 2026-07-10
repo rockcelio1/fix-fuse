@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ShieldAlert, Plus, Pencil, Trash2, Loader2, FileText, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { LgpdSubnav } from "@/components/admin/LgpdSubnav";
 
 
 interface Record {
