@@ -575,49 +575,66 @@ export function HelpAssistant() {
                     )}
                   </motion.div>
                 </div>
-                {/* Mouth */}
+                {/* Mouth — maior e mais expressiva */}
                 <motion.svg
-                  width="30"
-                  height="16"
-                  viewBox="0 0 30 16"
+                  width="44"
+                  height="24"
+                  viewBox="0 0 44 24"
                   className="mt-1"
                   aria-hidden
                 >
                   <motion.path
                     fill={
-                      expression === "kiss" || expression === "surprised"
+                      expression === "kiss" ||
+                      expression === "surprised" ||
+                      expression === "excited" ||
+                      expression === "happy" ||
+                      expression === "love"
                         ? "#f87171"
                         : "none"
                     }
                     stroke="#ffffff"
-                    strokeWidth="2.4"
+                    strokeWidth="2.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     animate={{
                       d: (() => {
                         switch (expression) {
-                          case "surprised":  return "M11 5 Q15 14 19 5 Q15 14 11 5 Z";
-                          case "down":       return "M6 11 Q15 4 24 11";
-                          case "sad":        return "M6 12 Q15 5 24 12";
-                          case "crosseyed":  return "M6 8 Q10 12 14 8 T22 8";
-                          case "wink":       return "M8 6 Q15 13 22 6";
-                          case "excited":    return "M5 5 Q15 16 25 5 L5 5 Z";
-                          case "happy":      return "M5 6 Q15 15 25 6";
-                          case "love":       return "M5 6 Q15 15 25 6";
-                          case "mischief":   return "M5 7 Q12 13 18 8 T25 6";
-                          case "thinking":   return "M9 9 L21 9";
-                          case "suspicious": return "M9 9 Q15 7 21 9";
-                          case "angry":      return "M7 11 Q15 6 23 11";
-                          case "sleepy":     return "M10 9 Q15 11 20 9";
-                          case "dizzy":      return "M6 9 Q9 6 12 9 T18 9 T24 9";
-                          case "kiss":       return "M12 6 Q15 10 18 6 Q15 12 12 6 Z";
-                          default:           return "M8 8 L22 8";
+                          case "surprised":  return "M15 6 Q22 22 29 6 Q22 22 15 6 Z";
+                          case "down":       return "M6 16 Q22 4 38 16";
+                          case "sad":        return "M6 18 Q22 6 38 18";
+                          case "crosseyed":  return "M6 10 Q13 18 20 10 T34 10";
+                          case "wink":       return "M8 8 Q22 20 36 8 Q22 22 8 8 Z";
+                          case "excited":    return "M4 6 Q22 24 40 6 Q22 22 4 6 Z";
+                          case "happy":      return "M5 8 Q22 22 39 8 Q22 20 5 8 Z";
+                          case "love":       return "M5 8 Q22 22 39 8 Q22 20 5 8 Z";
+                          case "mischief":   return "M5 10 Q16 20 24 12 T39 8";
+                          case "thinking":   return "M12 12 L32 12";
+                          case "suspicious": return "M12 12 Q22 9 32 12";
+                          case "angry":      return "M7 16 Q22 8 37 16";
+                          case "sleepy":     return "M14 12 Q22 15 30 12";
+                          case "dizzy":      return "M6 12 Q11 8 16 12 T26 12 T36 12";
+                          case "kiss":       return "M16 8 Q22 14 28 8 Q22 18 16 8 Z";
+                          default:           return "M10 12 L34 12";
                         }
                       })(),
                     }}
                     transition={{ type: "spring", stiffness: 220, damping: 18 }}
                   />
+                  {/* Dentes/língua sutis quando "excited"/"happy"/"love" */}
+                  {(expression === "excited" || expression === "happy" || expression === "love") && (
+                    <motion.rect
+                      x="16"
+                      y="10"
+                      width="12"
+                      height="3"
+                      rx="1.2"
+                      fill="#ffffff"
+                      opacity={0.9}
+                    />
+                  )}
                 </motion.svg>
+
                 {/* Bochechas (aparecem em algumas expressões) */}
                 {(expression === "love" ||
                   expression === "happy" ||
