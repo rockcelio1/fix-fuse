@@ -620,6 +620,7 @@ const item = {
                     <Chart3D
                       kind="bar3d"
                       height="100%"
+                      title="Atividade semanal"
                       data={data.map((d) => ({ name: d.name, value: d.chamados }))}
                     />
 
