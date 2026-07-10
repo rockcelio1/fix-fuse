@@ -166,15 +166,7 @@ function buildOption(
           bevelSize: 0.3,
           shading: "realistic",
           itemStyle: { opacity: 0.85 },
-          label: {
-            show: true,
-            formatter: (p: any) => `${p.value[2]}`,
-            fontWeight: 800,
-            fontSize: 12,
-            color: "#0f172a",
-            textBorderColor: "#fff",
-            textBorderWidth: 2,
-          },
+          label: { show: false },
         },
       ],
     };
