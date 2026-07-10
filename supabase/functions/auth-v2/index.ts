@@ -93,10 +93,14 @@ async function logAuthAuditEvent(
 
 serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req);
+  const requestId = req.headers.get("x-request-id") || `req_${crypto.randomUUID()}`;
+  // Injeta o request-id em todas as respostas para correlação com o front.
+  (corsHeaders as Record<string, string>)["x-request-id"] = requestId;
+
   const pre = handlePreflight(req);
   if (pre) {
-    console.log(`[auth-v2][CORS] preflight OPTIONS origin=${req.headers.get("Origin") ?? "-"}`);
-    return pre;
+    console.log(`[auth-v2][CORS] rid=${requestId} preflight OPTIONS origin=${req.headers.get("Origin") ?? "-"}`);
+    return new Response("ok", { headers: corsHeaders });
   }
 
   try {
@@ -107,7 +111,9 @@ serve(async (req) => {
 
     const body = await req.json();
     const { action, email, password, fullName, phone, code, role } = body;
-    console.log(`[auth-v2][ROUTE] action=${action ?? "-"} origin=${req.headers.get("Origin") ?? "-"} cors_origin=${corsHeaders["Access-Control-Allow-Origin"]}`);
+    console.log(`[auth-v2][ROUTE] rid=${requestId} action=${action ?? "-"} origin=${req.headers.get("Origin") ?? "-"} cors_origin=${corsHeaders["Access-Control-Allow-Origin"]}`);
+
+
 
 
 
@@ -881,7 +887,7 @@ serve(async (req) => {
         const ids: string[] = action === "confirm-user-email"
           ? [body.userId].filter(Boolean)
           : (Array.isArray(body.userIds) ? body.userIds : []);
-        console.log(`[auth-v2][BULK-CONFIRM] action=${action} ids=${ids.length}`);
+        console.log(`[auth-v2][BULK-CONFIRM] rid=${requestId} action=${action} ids=${ids.length}`);
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
 
 
@@ -966,7 +972,7 @@ serve(async (req) => {
             });
             results.push({ userId: finalUserId, ok: true });
           } catch (e: any) {
-            console.error(`[auth-v2][BULK-CONFIRM] falha uid=${uid} err=${e?.message || e}`, e);
+            console.error(`[auth-v2][BULK-CONFIRM] rid=${requestId} falha uid=${uid} err=${e?.message || e}`, e);
             results.push({ userId: uid, ok: false, error: e?.message || String(e) });
           }
         }
