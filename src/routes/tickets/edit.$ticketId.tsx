@@ -208,7 +208,7 @@ export default function EditTicketPage() {
         </Button>
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Alterar Chamado</h1>
-          <p className="text-muted-foreground">{ticket?.ticket_number}</p>
+          <p className="text-muted-foreground">{formatTicketNumber(ticket?.ticket_number)}</p>
         </div>
       </div>
 
