@@ -1691,13 +1691,13 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                         </div>
                       )}
                     </div>
-                    <TicketEvaluationForm 
-                      ticketId={ticketId!} 
-                      onSuccess={() => {
-                        queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
-                        toast.success("Avaliação enviada com sucesso!");
-                      }} 
-                    />
+                    <Button
+                      className="w-full h-14 text-base font-black uppercase tracking-tight btn-3d-ai"
+                      onClick={() => navigate(`/chamados/${ticketId}/avaliar`)}
+                    >
+                      <Star className="mr-2 h-5 w-5" />
+                      Avaliar Atendimento
+                    </Button>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
