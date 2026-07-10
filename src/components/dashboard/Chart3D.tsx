@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactECharts from "echarts-for-react";
 import "echarts-gl";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 type ChartKind = "bar3d" | "pie3d" | "line3d";
 
@@ -11,10 +21,12 @@ interface Chart3DProps {
   height?: number | string;
   autoRotateSpeed?: number;
   /**
-   * Tempo (ms) que o mouse precisa permanecer sobre o gráfico para liberar o zoom.
-   * Padrão: 5000 (5s). O gráfico permanece fixo até esse tempo.
+   * Tempo (ms) que o usuário precisa manter o botão do mouse pressionado
+   * sobre o gráfico para liberar zoom e rotação. Padrão: 10000 (10s).
    */
-  zoomUnlockDelayMs?: number;
+  zoomUnlockHoldMs?: number;
+  /** Título exibido na tela de detalhes (pop-up). */
+  title?: string;
 }
 
 const DEFAULT_COLORS = [
@@ -41,168 +53,104 @@ const TOOLTIP_STYLE = {
 };
 
 /**
- * Componente reutilizável de gráficos 3D com legendas visíveis, tooltip nítido
- * e zoom bloqueado por padrão. O usuário precisa manter o mouse sobre o gráfico
- * por `zoomUnlockDelayMs` (padrão 5s) para liberar zoom e rotação.
+ * Constrói a option do ECharts. `zoomUnlocked` habilita rotação/zoom do 3D.
+ * `interactive` habilita cursor pointer nas séries (para clique na tela de detalhes).
  */
-export function Chart3D({
-  kind,
-  data,
-  colors = DEFAULT_COLORS,
-  height = 320,
-  autoRotateSpeed: _autoRotateSpeed = 0,
-  zoomUnlockDelayMs = 5000,
-}: Chart3DProps) {
-  const [zoomUnlocked, setZoomUnlocked] = useState(false);
-  const hoverTimer = useRef<number | null>(null);
-
-  useEffect(() => () => {
-    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
-  }, []);
-
-  const handleMouseEnter = () => {
-    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
-    hoverTimer.current = window.setTimeout(() => setZoomUnlocked(true), zoomUnlockDelayMs);
+function buildOption(
+  kind: ChartKind,
+  data: Chart3DProps["data"],
+  colors: string[],
+  zoomUnlocked: boolean,
+) {
+  const viewControl = {
+    autoRotate: false,
+    distance: 210,
+    alpha: 25,
+    beta: 25,
+    rotateSensitivity: zoomUnlocked ? 1 : 0,
+    zoomSensitivity: zoomUnlocked ? 1 : 0,
+    panSensitivity: 0,
   };
 
-  const handleMouseLeave = () => {
-    if (hoverTimer.current) window.clearTimeout(hoverTimer.current);
-    hoverTimer.current = null;
-    setZoomUnlocked(false);
-  };
-
-  const option = useMemo(() => {
-    // viewControl bloqueado: sem rotação nem zoom até liberar.
-    const viewControl = {
-      autoRotate: false,
-      distance: 210,
-      alpha: 25,
-      beta: 25,
-      rotateSensitivity: zoomUnlocked ? 1 : 0,
-      zoomSensitivity: zoomUnlocked ? 1 : 0,
-      panSensitivity: 0,
-    };
-
-    if (kind === "pie3d") {
-      return {
-        tooltip: {
-          trigger: "item",
-          confine: true,
-          formatter: (p: any) =>
-            `<div style="font-weight:800">${p.name}</div>` +
-            `<div>Quantidade: <b>${p.value}</b></div>` +
-            `<div>Participação: <b>${p.percent}%</b></div>`,
-          ...TOOLTIP_STYLE,
-        },
-        legend: {
-          show: true,
-          bottom: 0,
-          type: "scroll",
-          icon: "circle",
-          textStyle: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
-        },
-        series: [
-          {
-            type: "pie",
-            radius: ["38%", "72%"],
-            center: ["50%", "46%"],
-            avoidLabelOverlap: true,
-            itemStyle: {
-              borderRadius: 8,
-              borderColor: "rgba(255,255,255,0.85)",
-              borderWidth: 2,
-              shadowBlur: 18,
-              shadowColor: "rgba(0,0,0,0.3)",
-            },
-            label: {
-              show: true,
-              formatter: "{b}\n{c} ({d}%)",
-              fontWeight: 800,
-              fontSize: 12,
-              color: "#0f172a",
-            },
-            labelLine: { show: true, length: 12, length2: 10 },
-            emphasis: {
-              focus: "self",
-              scale: true,
-              scaleSize: 10,
-              label: { show: true, fontSize: 14, fontWeight: 900 },
-              itemStyle: { shadowBlur: 30, shadowColor: "rgba(0,0,0,0.5)" },
-            },
-            data: data.map((d, i) => ({
-              name: d.name,
-              value: d.value,
-              itemStyle: { color: d.color || colors[i % colors.length] },
-            })),
-          },
-        ],
-      };
-    }
-
-    const categories = data.map((d) => d.name);
-    const values = data.map((d, i) => ({
-      value: [i, 0, d.value],
-      itemStyle: { color: d.color || colors[i % colors.length] },
-    }));
-
-    const commonAxis = {
-      axisLabel: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
-      nameTextStyle: { fontWeight: 800 },
-    };
-
-    const commonTooltip = {
-      confine: true,
-      formatter: (p: any) => {
-        const idx = Array.isArray(p.value) ? p.value[0] : p.dataIndex;
-        const v = Array.isArray(p.value) ? p.value[2] : p.value;
-        const name = categories[idx] ?? p.name;
-        return `<div style="font-weight:800">${name}</div><div>Valor: <b>${v}</b></div>`;
+  if (kind === "pie3d") {
+    return {
+      tooltip: {
+        trigger: "item",
+        confine: true,
+        formatter: (p: any) =>
+          `<div style="font-weight:800">${p.name}</div>` +
+          `<div>Quantidade: <b>${p.value}</b></div>` +
+          `<div>Participação: <b>${p.percent}%</b></div>`,
+        ...TOOLTIP_STYLE,
       },
-      ...TOOLTIP_STYLE,
-    };
-
-    if (kind === "line3d") {
-      return {
-        tooltip: commonTooltip,
-        grid3D: {
-          boxWidth: 220,
-          boxDepth: 60,
-          viewControl,
-          light: {
-            main: { intensity: 1.2, shadow: true },
-            ambient: { intensity: 0.5 },
+      legend: {
+        show: true,
+        bottom: 0,
+        type: "scroll",
+        icon: "circle",
+        textStyle: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
+      },
+      series: [
+        {
+          type: "pie",
+          radius: ["38%", "72%"],
+          center: ["50%", "46%"],
+          avoidLabelOverlap: true,
+          itemStyle: {
+            borderRadius: 8,
+            borderColor: "rgba(255,255,255,0.85)",
+            borderWidth: 2,
+            shadowBlur: 18,
+            shadowColor: "rgba(0,0,0,0.3)",
           },
+          label: {
+            show: true,
+            formatter: "{b}\n{c} ({d}%)",
+            fontWeight: 800,
+            fontSize: 12,
+            color: "#0f172a",
+          },
+          labelLine: { show: true, length: 12, length2: 10 },
+          emphasis: {
+            focus: "self",
+            scale: true,
+            scaleSize: 10,
+            label: { show: true, fontSize: 14, fontWeight: 900 },
+            itemStyle: { shadowBlur: 30, shadowColor: "rgba(0,0,0,0.5)" },
+          },
+          data: data.map((d, i) => ({
+            name: d.name,
+            value: d.value,
+            itemStyle: { color: d.color || colors[i % colors.length] },
+          })),
         },
-        xAxis3D: { type: "category", data: categories, ...commonAxis },
-        yAxis3D: { type: "category", data: ["série"], ...commonAxis },
-        zAxis3D: { type: "value", ...commonAxis },
-        series: [
-          {
-            type: "line3D",
-            data: data.map((d, i) => [i, 0, d.value]),
-            lineStyle: { width: 6, color: colors[0] },
-          },
-          {
-            type: "bar3D",
-            data: values,
-            bevelSize: 0.3,
-            shading: "realistic",
-            itemStyle: { opacity: 0.85 },
-            label: {
-              show: true,
-              formatter: (p: any) => `${p.value[2]}`,
-              fontWeight: 800,
-              fontSize: 12,
-              color: "#0f172a",
-              textBorderColor: "#fff",
-              textBorderWidth: 2,
-            },
-          },
-        ],
-      };
-    }
+      ],
+    };
+  }
 
-    // bar3d (default)
+  const categories = data.map((d) => d.name);
+  const values = data.map((d, i) => ({
+    value: [i, 0, d.value],
+    itemStyle: { color: d.color || colors[i % colors.length] },
+  }));
+
+  const commonAxis = {
+    axisLabel: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
+    nameTextStyle: { fontWeight: 800 },
+  };
+
+  const commonTooltip = {
+    confine: true,
+    formatter: (p: any) => {
+      const idx = Array.isArray(p.value) ? p.value[0] : p.dataIndex;
+      const v = Array.isArray(p.value) ? p.value[2] : p.value;
+      const name = categories[idx] ?? p.name;
+      return `<div style="font-weight:800">${name}</div><div>Valor: <b>${v}</b></div>`;
+    },
+    ...TOOLTIP_STYLE,
+  };
+
+  if (kind === "line3d") {
     return {
       tooltip: commonTooltip,
       grid3D: {
@@ -210,7 +158,7 @@ export function Chart3D({
         boxDepth: 60,
         viewControl,
         light: {
-          main: { intensity: 1.2, shadow: true, shadowQuality: "medium" },
+          main: { intensity: 1.2, shadow: true },
           ambient: { intensity: 0.5 },
         },
       },
@@ -219,68 +167,307 @@ export function Chart3D({
       zAxis3D: { type: "value", ...commonAxis },
       series: [
         {
+          type: "line3D",
+          data: data.map((d, i) => [i, 0, d.value]),
+          lineStyle: { width: 6, color: colors[0] },
+        },
+        {
           type: "bar3D",
           data: values,
-          shading: "realistic",
           bevelSize: 0.3,
-          bevelSmoothness: 4,
-          itemStyle: { opacity: 0.95 },
+          shading: "realistic",
+          itemStyle: { opacity: 0.85 },
           label: {
             show: true,
             formatter: (p: any) => `${p.value[2]}`,
             fontWeight: 800,
-            fontSize: 13,
+            fontSize: 12,
             color: "#0f172a",
             textBorderColor: "#fff",
             textBorderWidth: 2,
           },
-          emphasis: {
-            label: { show: true, fontWeight: 900, fontSize: 15 },
-            itemStyle: { color: "#facc15" },
-          },
         },
       ],
     };
-  }, [kind, data, colors, zoomUnlocked]);
+  }
+
+  // bar3d (default)
+  return {
+    tooltip: commonTooltip,
+    grid3D: {
+      boxWidth: 220,
+      boxDepth: 60,
+      viewControl,
+      light: {
+        main: { intensity: 1.2, shadow: true, shadowQuality: "medium" },
+        ambient: { intensity: 0.5 },
+      },
+    },
+    xAxis3D: { type: "category", data: categories, ...commonAxis },
+    yAxis3D: { type: "category", data: ["série"], ...commonAxis },
+    zAxis3D: { type: "value", ...commonAxis },
+    series: [
+      {
+        type: "bar3D",
+        data: values,
+        shading: "realistic",
+        bevelSize: 0.3,
+        bevelSmoothness: 4,
+        itemStyle: { opacity: 0.95 },
+        label: {
+          show: true,
+          formatter: (p: any) => `${p.value[2]}`,
+          fontWeight: 800,
+          fontSize: 13,
+          color: "#0f172a",
+          textBorderColor: "#fff",
+          textBorderWidth: 2,
+        },
+        emphasis: {
+          label: { show: true, fontWeight: 900, fontSize: 15 },
+          itemStyle: { color: "#facc15" },
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Gráfico 3D reutilizável.
+ *
+ * Interações:
+ * - Clique curto no gráfico: abre pop-up ampliado com todos os dados.
+ * - Segurar o botão do mouse por `zoomUnlockHoldMs` (padrão 10s): libera zoom/rotação in-place.
+ * - No pop-up ampliado, clicar em um ponto/barra/fatia abre um segundo pop-up com detalhes do dado.
+ * - Botão "Voltar" ou clique fora fecha os pop-ups.
+ */
+export function Chart3D({
+  kind,
+  data,
+  colors = DEFAULT_COLORS,
+  height = 320,
+  autoRotateSpeed: _autoRotateSpeed = 0,
+  zoomUnlockHoldMs = 10000,
+  title = "Detalhes do gráfico",
+}: Chart3DProps) {
+  const [zoomUnlocked, setZoomUnlocked] = useState(false);
+  const [openBig, setOpenBig] = useState(false);
+  const [detail, setDetail] = useState<{ name: string; value: number; color?: string; percent?: number } | null>(null);
+
+  const holdTimer = useRef<number | null>(null);
+  const pressStart = useRef<number>(0);
+  const suppressClick = useRef<boolean>(false);
+
+  useEffect(() => () => {
+    if (holdTimer.current) window.clearTimeout(holdTimer.current);
+  }, []);
+
+  const clearHold = () => {
+    if (holdTimer.current) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    pressStart.current = Date.now();
+    suppressClick.current = false;
+    clearHold();
+    holdTimer.current = window.setTimeout(() => {
+      setZoomUnlocked(true);
+      suppressClick.current = true; // não abrir pop-up após hold completo
+    }, zoomUnlockHoldMs);
+  };
+
+  const handleMouseUp = () => {
+    clearHold();
+  };
+
+  const handleMouseLeave = () => {
+    clearHold();
+    setZoomUnlocked(false);
+  };
+
+  const handleClick = (e: React.MouseEvent) => {
+    // impede que Cards com onClick de navegação sejam disparados por engano.
+    e.stopPropagation();
+    const held = Date.now() - pressStart.current;
+    if (suppressClick.current || held >= zoomUnlockHoldMs || zoomUnlocked) return;
+    setOpenBig(true);
+  };
+
+  const option = useMemo(
+    () => buildOption(kind, data, colors, zoomUnlocked),
+    [kind, data, colors, zoomUnlocked],
+  );
+
+  const bigOption = useMemo(
+    () => buildOption(kind, data, colors, true),
+    [kind, data, colors],
+  );
+
+  const total = useMemo(() => data.reduce((s, d) => s + (Number(d.value) || 0), 0), [data]);
+
+  const onBigChartEvents = useMemo(
+    () => ({
+      click: (params: any) => {
+        const idx = Array.isArray(params?.value) ? params.value[0] : params?.dataIndex;
+        const item = data[idx] ?? data.find((d) => d.name === params?.name);
+        if (!item) return;
+        const percent = total > 0 ? (item.value / total) * 100 : 0;
+        setDetail({
+          name: item.name,
+          value: item.value,
+          color: item.color || colors[(idx ?? 0) % colors.length],
+          percent,
+        });
+      },
+    }),
+    [data, colors, total],
+  );
 
   return (
-    <div
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      style={{ width: "100%", height: "100%", position: "relative" }}
-      title={
-        zoomUnlocked
-          ? "Zoom liberado — use a roda do mouse"
-          : "Mantenha o mouse sobre o gráfico por 5s para liberar o zoom"
-      }
-    >
-      <ReactECharts
-        option={option}
-        style={{ height, width: "100%" }}
-        notMerge
-        lazyUpdate
-        opts={{ renderer: "canvas" }}
-      />
-      {!zoomUnlocked && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: 6,
-            right: 10,
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: 0.5,
-            textTransform: "uppercase",
-            color: "rgba(15,23,42,0.55)",
-            background: "rgba(255,255,255,0.7)",
-            padding: "2px 8px",
-            borderRadius: 999,
-            pointerEvents: "none",
-          }}
-        >
-          Segure o mouse 5s para dar zoom
-        </div>
-      )}
-    </div>
+    <>
+      <div
+        onMouseDown={handleMouseDown}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleClick}
+        style={{ width: "100%", height: "100%", position: "relative", cursor: "pointer", userSelect: "none" }}
+        title={
+          zoomUnlocked
+            ? "Zoom liberado — use a roda do mouse"
+            : "Clique para ampliar • segure o mouse por 10s para liberar o zoom"
+        }
+      >
+        <ReactECharts
+          option={option}
+          style={{ height, width: "100%" }}
+          notMerge
+          lazyUpdate
+          opts={{ renderer: "canvas" }}
+        />
+        {!zoomUnlocked && (
+          <div
+            style={{
+              position: "absolute",
+              bottom: 6,
+              right: 10,
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: 0.5,
+              textTransform: "uppercase",
+              color: "rgba(15,23,42,0.55)",
+              background: "rgba(255,255,255,0.7)",
+              padding: "2px 8px",
+              borderRadius: 999,
+              pointerEvents: "none",
+            }}
+          >
+            Clique p/ ampliar • segure 10s p/ zoom
+          </div>
+        )}
+      </div>
+
+      {/* Pop-up ampliado com todos os dados */}
+      <Dialog open={openBig} onOpenChange={(o) => { setOpenBig(o); if (!o) setDetail(null); }}>
+        <DialogContent className="max-w-5xl w-[95vw]">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>
+              Clique em qualquer ponto do gráfico para ver detalhes. Clique fora ou em "Voltar" para fechar.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div style={{ width: "100%", height: 480 }}>
+            <ReactECharts
+              option={bigOption}
+              style={{ height: "100%", width: "100%" }}
+              notMerge
+              lazyUpdate
+              opts={{ renderer: "canvas" }}
+              onEvents={onBigChartEvents}
+            />
+          </div>
+
+          <div className="max-h-56 overflow-auto rounded-md border">
+            <table className="w-full text-sm">
+              <thead className="bg-muted sticky top-0">
+                <tr>
+                  <th className="text-left px-3 py-2 font-bold">Item</th>
+                  <th className="text-right px-3 py-2 font-bold">Valor</th>
+                  <th className="text-right px-3 py-2 font-bold">%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((d, i) => {
+                  const pct = total > 0 ? (d.value / total) * 100 : 0;
+                  const color = d.color || colors[i % colors.length];
+                  return (
+                    <tr
+                      key={`${d.name}-${i}`}
+                      className="border-t hover:bg-accent/40 cursor-pointer"
+                      onClick={() => setDetail({ name: d.name, value: d.value, color, percent: pct })}
+                    >
+                      <td className="px-3 py-2 flex items-center gap-2">
+                        <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
+                        {d.name}
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold">{d.value}</td>
+                      <td className="px-3 py-2 text-right">{pct.toFixed(1)}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenBig(false)}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pop-up de detalhe do item clicado */}
+      <Dialog open={!!detail} onOpenChange={(o) => { if (!o) setDetail(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {detail?.color && (
+                <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} />
+              )}
+              {detail?.name}
+            </DialogTitle>
+            <DialogDescription>Detalhes do dado selecionado.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between border-b py-2">
+              <span className="text-muted-foreground">Valor</span>
+              <span className="font-bold">{detail?.value}</span>
+            </div>
+            <div className="flex justify-between border-b py-2">
+              <span className="text-muted-foreground">Participação</span>
+              <span className="font-bold">{detail?.percent?.toFixed(2)}%</span>
+            </div>
+            <div className="flex justify-between border-b py-2">
+              <span className="text-muted-foreground">Total do gráfico</span>
+              <span className="font-bold">{total}</span>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDetail(null)}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

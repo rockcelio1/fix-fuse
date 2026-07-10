@@ -620,6 +620,7 @@ const item = {
                     <Chart3D
                       kind="bar3d"
                       height="100%"
+                      title="Atividade semanal"
                       data={data.map((d) => ({ name: d.name, value: d.chamados }))}
                     />
 
@@ -689,6 +690,7 @@ const item = {
                   <Chart3D
                     kind="pie3d"
                     height="100%"
+                    title="Suas categorias"
                     data={pieData.map((p, i) => ({ name: p.name, value: p.value, color: COLORS[i % COLORS.length] }))}
                   />
 
@@ -740,6 +742,7 @@ const item = {
                 <Chart3D
                   kind="bar3d"
                   height="100%"
+                  title="Suas avaliações"
                   data={evaluationData.map((e) => ({ name: e.name, value: e.value, color: e.color }))}
                 />
 
