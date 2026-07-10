@@ -120,7 +120,7 @@ export default function DistributionQueuePage() {
         .update({ assigned_to: techId, status: "em_atendimento" })
         .eq("id", ticket.id);
       if (error) throw error;
-      toast.success(`Chamado ${ticket.ticket_number} atribuído`);
+      toast.success(`Chamado ${formatTicketNumber(ticket.ticket_number)} atribuído`);
       setTickets((prev) => prev.filter((t) => t.id !== ticket.id));
     } catch (e: any) {
       toast.error("Falha ao atribuir", { description: e.message });
@@ -139,7 +139,7 @@ export default function DistributionQueuePage() {
         .update({ assigned_to: u.user.id, status: "em_atendimento" })
         .eq("id", ticket.id);
       if (error) throw error;
-      toast.success(`Você assumiu ${ticket.ticket_number}`);
+      toast.success(`Você assumiu ${formatTicketNumber(ticket.ticket_number)}`);
       setTickets((prev) => prev.filter((t) => t.id !== ticket.id));
     } catch (e: any) {
       toast.error("Falha ao assumir", { description: e.message });
@@ -206,7 +206,7 @@ export default function DistributionQueuePage() {
                     <TableRow key={t.id}>
                       <TableCell>
                         <Button variant="link" className="p-0 h-auto" onClick={() => navigate(`/chamados/${t.id}`)}>
-                          {t.ticket_number}
+                          {formatTicketNumber(t.ticket_number)}
                         </Button>
                       </TableCell>
                       <TableCell className="max-w-[300px] truncate">{t.title}</TableCell>
