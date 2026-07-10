@@ -508,35 +508,57 @@ export function Chart3D({
       </Dialog>
 
       {/* Pop-up de detalhe do item clicado */}
-      <Dialog open={!!detail} onOpenChange={(o) => { if (!o) setDetail(null); }}>
+      <Dialog
+        open={!!detail}
+        onOpenChange={(o) => {
+          if (!o) {
+            setDetail(null);
+            setNavStack((s) => (s[s.length - 1] === "detail" ? s.slice(0, -1) : s));
+          }
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {detail?.color && (
                 <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} />
               )}
-              {detail?.name}
+              {detailLoading ? "Carregando…" : detail?.name}
             </DialogTitle>
             <DialogDescription>Detalhes do dado selecionado.</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between border-b py-2">
-              <span className="text-muted-foreground">Valor</span>
-              <span className="font-bold">{detail?.value}</span>
-            </div>
-            <div className="flex justify-between border-b py-2">
-              <span className="text-muted-foreground">Participação</span>
-              <span className="font-bold">{detail?.percent?.toFixed(2)}%</span>
-            </div>
-            <div className="flex justify-between border-b py-2">
-              <span className="text-muted-foreground">Total do gráfico</span>
-              <span className="font-bold">{total}</span>
-            </div>
+          <div className="space-y-2 text-sm" aria-busy={detailLoading}>
+            {detailLoading ? (
+              <div className="flex flex-col items-center justify-center py-8 gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+                <span className="text-muted-foreground">Buscando detalhes…</span>
+                <div className="w-full space-y-2 pt-2">
+                  <Skeleton className="h-5 w-full" />
+                  <Skeleton className="h-5 w-full" />
+                  <Skeleton className="h-5 w-2/3" />
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between border-b py-2">
+                  <span className="text-muted-foreground">Valor</span>
+                  <span className="font-bold">{detail?.value}</span>
+                </div>
+                <div className="flex justify-between border-b py-2">
+                  <span className="text-muted-foreground">Participação</span>
+                  <span className="font-bold">{detail?.percent?.toFixed(2)}%</span>
+                </div>
+                <div className="flex justify-between border-b py-2">
+                  <span className="text-muted-foreground">Total do gráfico</span>
+                  <span className="font-bold">{total}</span>
+                </div>
+              </>
+            )}
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDetail(null)}>
+            <Button variant="outline" onClick={goBack}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
