@@ -156,6 +156,24 @@ export function HelpAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mouseFar, idleIndex]);
 
+  // Expressão sincronizada com o conteúdo da dica exibida no balão.
+  // Analisa emojis/palavras para escolher a cara adequada ao que "fala".
+  const detectExpression = (text: string): Expression => {
+    const t = text.toLowerCase();
+    if (/(👋|olá|oi[,! ]|bom dia|boa tarde|boa noite|que bom)/.test(text)) return "happy";
+    if (/(😊|🤗|adoro|amo|❤|♥|😍)/.test(text)) return "love";
+    if (/(💡|dica|sabia|✨|🪄)/.test(text)) return "excited";
+    if (/(🧭|🧠|🎯|📚|📝|📈|📊|🔎|🔍)/.test(text)) return "thinking";
+    if (/(⭐|🏆|🎉|🥳|👏)/.test(text)) return "excited";
+    if (/(🔔|🔧|⚙️|📎|📸|💾|✅)/.test(text)) return "suspicious";
+    if (/(😅|😴|zzz|sleepy)/.test(text)) return "sleepy";
+    if (/(🙋|💬)/.test(text)) return "kiss";
+    if (/(perdido|erro|falha|problema|😢|😞|😔)/.test(text)) return "sad";
+    if (/\?/.test(text)) return "surprised";
+    return "happy";
+  };
+
+
 
   // Piscar involuntário (como humano): intervalo aleatório de 2.5–6s,
   // ocasionalmente uma piscada dupla rápida para parecer natural.
