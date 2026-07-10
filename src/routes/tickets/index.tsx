@@ -926,7 +926,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       <Dialog open={!!closeTarget} onOpenChange={(open) => { if (!open) { setCloseTarget(null); setCloseJustification(""); } }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Fechar chamado {closeTarget?.number ? `#${closeTarget.number}` : ""}</DialogTitle>
+            <DialogTitle>Fechar chamado {closeTarget?.number ? `#${formatTicketNumber(closeTarget.number)}` : ""}</DialogTitle>
             <DialogDescription>
               Informe a justificativa do fechamento (mínimo {MIN_CLOSE_JUSTIFICATION} caracteres). Ao confirmar, o chamado será fechado e um e-mail será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
