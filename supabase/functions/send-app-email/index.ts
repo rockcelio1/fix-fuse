@@ -63,6 +63,7 @@ serve(async (req) => {
         'new-ticket', 'ticket-updated', 'ticket-resolved', 'ticket-closed',
         'ticket-assigned', 'ticket-reopened', 'ticket-comment',
         'ticket-comment-to-admin', 'ticket-comment-to-user', 'ticket-evaluation',
+        'issue-report-status',
       ])
       const isTicketTemplate = ticketTemplates.has(peekBody?.templateName)
 
