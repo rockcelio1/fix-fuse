@@ -1,22 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { toast } from "sonner";
 
-interface IssueReportRow {
+export interface IssueReportRow {
   id: string;
   created_at: string;
   status: string;
+  title: string | null;
+  reporter_name: string | null;
+  reporter_email: string | null;
 }
 
-/**
- * Hook consolidado para o badge/pulso do menu "Relatórios de Erro"
- * e para o card do dashboard com a distribuição por status.
- *
- * - `openCount`: total de relatos ainda pendentes ("novo" | "em_analise" | "aguardando_informacao").
- * - `unviewedCount`: total de relatos ainda não vistos pelo admin/técnico atual.
- * - `statusCounts`: contagem por status (não excluídos) para exibição no dashboard.
- * - `markAllViewed`: chamado ao entrar no menu, encerra o pulso.
- */
 const OPEN_STATUSES = new Set(["novo", "em_analise", "aguardando_informacao"]);
 const storageKey = (uid: string) => `ir-viewed:${uid}`;
 
@@ -28,10 +23,24 @@ export type IssueReportStatus =
   | "rejeitado"
   | "arquivado";
 
+export const ISSUE_REPORT_STATUS_META: Record<
+  IssueReportStatus,
+  { label: string; cls: string; hex: string }
+> = {
+  novo: { label: "Novo", cls: "bg-blue-600", hex: "#2563eb" },
+  em_analise: { label: "Em análise", cls: "bg-amber-500", hex: "#f59e0b" },
+  aguardando_informacao: { label: "Aguard. info", cls: "bg-orange-500", hex: "#f97316" },
+  corrigido: { label: "Corrigido", cls: "bg-green-600", hex: "#16a34a" },
+  rejeitado: { label: "Rejeitado", cls: "bg-red-600", hex: "#dc2626" },
+  arquivado: { label: "Arquivado", cls: "bg-slate-500", hex: "#64748b" },
+};
+
 export function useIssueReportAlerts(enabled: boolean) {
   const { user } = useCurrentUser();
   const userId = user?.id ?? null;
   const [rows, setRows] = useState<IssueReportRow[]>([]);
+  const statusMapRef = useRef<Map<string, string>>(new Map());
+  const initializedRef = useRef(false);
   const [lastViewedAt, setLastViewedAt] = useState<string | null>(() => {
     if (typeof window === "undefined" || !userId) return null;
     return window.localStorage.getItem(storageKey(userId));
@@ -41,22 +50,41 @@ export function useIssueReportAlerts(enabled: boolean) {
     if (!enabled || !userId) return;
     const { data } = await supabase
       .from("system_issue_reports")
-      .select("id, created_at, status, deleted_at")
+      .select("id, created_at, status, title, reporter_name, reporter_email, deleted_at")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(500);
-    setRows(((data ?? []) as any[]).map((r) => ({
+    const next = ((data ?? []) as any[]).map((r) => ({
       id: r.id,
       created_at: r.created_at,
       status: r.status,
-    })));
+      title: r.title ?? null,
+      reporter_name: r.reporter_name ?? null,
+      reporter_email: r.reporter_email ?? null,
+    }));
+
+    // Toast sempre que o status de um relato existente mudar (após primeira carga).
+    if (initializedRef.current) {
+      for (const r of next) {
+        const prev = statusMapRef.current.get(r.id);
+        if (prev && prev !== r.status) {
+          const meta = ISSUE_REPORT_STATUS_META[r.status as IssueReportStatus];
+          toast(`Relato atualizado: ${meta?.label ?? r.status}`, {
+            description: r.title ?? "Relatório de erro",
+            style: meta ? { borderLeft: `4px solid ${meta.hex}` } : undefined,
+          });
+        }
+      }
+    }
+    statusMapRef.current = new Map(next.map((r) => [r.id, r.status]));
+    initializedRef.current = true;
+
+    setRows(next);
   }, [enabled, userId]);
 
   useEffect(() => {
     if (!enabled || !userId) return;
     void refetch();
-    // Sufixo único por montagem evita "cannot add postgres_changes callbacks after subscribe()"
-    // quando o StrictMode remonta antes do removeChannel assíncrono concluir.
     const channelName = `issue-report-alerts:${userId}:${crypto.randomUUID()}`;
     const channel = supabase
       .channel(channelName)
@@ -101,6 +129,5 @@ export function useIssueReportAlerts(enabled: boolean) {
     return { openCount, unviewedCount, statusCounts };
   }, [rows, lastViewedAt]);
 
-  return { openCount, unviewedCount, statusCounts, markAllViewed, refetch };
+  return { rows, openCount, unviewedCount, statusCounts, markAllViewed, refetch };
 }
-
