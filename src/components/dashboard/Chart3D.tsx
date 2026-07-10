@@ -123,8 +123,9 @@ function buildOption(
   }));
 
   const commonAxis = {
-    axisLabel: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
+    axisLabel: { show: false },
     nameTextStyle: { fontWeight: 800 },
+    axisTick: { show: false },
   };
 
   const commonTooltip = {
