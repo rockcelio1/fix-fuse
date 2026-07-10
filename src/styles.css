@@ -192,6 +192,21 @@
   100% { background-position: 0% 50%; }
 }
 
+/* Pulso de alerta usado para relatos de problema não visualizados no menu lateral. */
+@keyframes alert-ring-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 hsl(var(--destructive) / 0.75), 0 0 0 3px hsl(var(--destructive));
+  }
+  50% {
+    box-shadow: 0 0 0 8px hsl(var(--destructive) / 0), 0 0 0 3px hsl(var(--destructive));
+  }
+}
+.alert-ring-pulse {
+  border-radius: 0.75rem;
+  animation: alert-ring-pulse 1.6s ease-in-out infinite;
+}
+
+
 .facom-glow-border {
   position: relative;
   background-clip: padding-box;
