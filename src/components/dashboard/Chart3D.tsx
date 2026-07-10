@@ -525,7 +525,7 @@ export function Chart3D({
       >
         <DialogContent
           data-testid="chart3d-big-dialog"
-          className="w-screen h-screen max-w-none rounded-none sm:w-[95vw] sm:h-[95vh] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] sm:max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-90 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-bottom-8 data-[state=open]:duration-500 data-[state=closed]:duration-200"
+          className="w-screen h-screen max-w-none rounded-none sm:w-[95vw] sm:h-[95vh] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] sm:max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:duration-300 data-[state=closed]:duration-200 will-change-[opacity]"
           aria-describedby={bigDescId}
         >
           <div className="relative">
