@@ -486,20 +486,7 @@ export function Chart3D({
         />
         {!zoomUnlocked && (
           <div
-            style={{
-              position: "absolute",
-              bottom: 6,
-              right: 10,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: 0.5,
-              textTransform: "uppercase",
-              color: "rgba(15,23,42,0.55)",
-              background: "rgba(255,255,255,0.7)",
-              padding: "2px 8px",
-              borderRadius: 999,
-              pointerEvents: "none",
-            }}
+            className="absolute bottom-1.5 right-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-background/70 backdrop-blur px-2 py-0.5 rounded-full pointer-events-none border"
           >
             Clique p/ ampliar • segure 10s p/ zoom
           </div>
