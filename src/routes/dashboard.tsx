@@ -399,39 +399,6 @@ const item = {
     >
       <SpamWarningModal />
 
-      {dashLayout.isDesktop && (dashLayout.isDirty || dashLayout.hasSaved) && (
-        <div className="sticky top-2 z-40 flex justify-end">
-          <div className="flex items-center gap-2 rounded-full border bg-background/95 backdrop-blur px-3 py-1.5 shadow-lg">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Layout personalizado
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!dashLayout.isDirty}
-              onClick={() => {
-                dashLayout.save();
-                toast.success("Layout salvo. Será aplicado nas próximas aberturas.");
-              }}
-              className="h-8"
-            >
-              <Save className="h-3.5 w-3.5 mr-1.5" /> Salvar
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!dashLayout.hasSaved && !dashLayout.isDirty}
-              onClick={() => {
-                dashLayout.reset();
-                toast.success("Layout restaurado ao padrão.");
-              }}
-              className="h-8"
-            >
-              <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Padrão
-            </Button>
-          </div>
-        </div>
-      )}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
