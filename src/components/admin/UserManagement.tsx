@@ -294,7 +294,11 @@ export function UserManagement() {
   };
 
   const buildBulkResultDetails = (ids: string[], results: any[] = []): BulkItemResult[] => {
-    const byId = new Map(results.map((r: any) => [String(r.userId), r]));
+    const byId = new Map<string, any>();
+    results.forEach((r: any) => {
+      if (r?.userId) byId.set(String(r.userId), r);
+      if (r?.originalUserId) byId.set(String(r.originalUserId), r);
+    });
     return ids.map((id) => {
       const u = (users || []).find((x: any) => x.id === id);
       const result = byId.get(id);
@@ -306,6 +310,17 @@ export function UserManagement() {
         error: result?.error,
       };
     });
+  };
+
+  const getSelectedExportedUserIds = () => Array.from(selectedIds).filter((id) => {
+    const user = (users || []).find((x: any) => x.id === id);
+    return user && !user.is_participant_only;
+  });
+
+  const ensureHasExportedUsers = (ids: string[], actionLabel: string) => {
+    if (ids.length > 0) return true;
+    toast.error(`Nenhum usuário exportado selecionado para ${actionLabel}. Exporte o participante antes de executar esta ação.`);
+    return false;
   };
 
   const updateUsersCacheForRole = (ids: string[], role: string) => {
@@ -366,7 +381,8 @@ export function UserManagement() {
       toast.error("A senha deve ter ao menos 6 caracteres.");
       return;
     }
-    const ids = Array.from(selectedIds);
+    const ids = getSelectedExportedUserIds();
+    if (!ensureHasExportedUsers(ids, "resetar senha")) return;
     setIsBulkProcessing(true);
     setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Redefinindo senhas em massa..." });
     try {
@@ -427,7 +443,7 @@ export function UserManagement() {
   const handleBulkBlock = async () => {
     if (selectedIds.size === 0) return;
     // Não bloquear o admin raiz
-    const ids = Array.from(selectedIds).filter((id) => {
+    const ids = getSelectedExportedUserIds().filter((id) => {
       const u = (users || []).find((x: any) => x.id === id);
       return (u?.email || "").toLowerCase() !== LOCKED_ADMIN_EMAIL;
     });
@@ -449,7 +465,7 @@ export function UserManagement() {
 
   const handleBulkInactivate = async () => {
     if (selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds).filter((id) => {
+    const ids = getSelectedExportedUserIds().filter((id) => {
       const u = (users || []).find((x: any) => x.id === id);
       return (u?.email || "").toLowerCase() !== LOCKED_ADMIN_EMAIL;
     });
@@ -471,7 +487,8 @@ export function UserManagement() {
 
   const handleBulkForcePasswordChange = async () => {
     if (selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds);
+    const ids = getSelectedExportedUserIds();
+    if (!ensureHasExportedUsers(ids, "forçar troca de senha")) return;
     const { ok, fail } = await runBulk(ids, "Forçando troca de senha...", async (uid) => {
       const { error } = await supabase.from("profiles").update({ force_password_change: true }).eq("id", uid);
       if (error) throw error;
@@ -494,7 +511,8 @@ export function UserManagement() {
       toast.error("Selecione ao menos um campo para aplicar.");
       return;
     }
-    const ids = Array.from(selectedIds);
+    const ids = getSelectedExportedUserIds();
+    if (!ensureHasExportedUsers(ids, "editar em massa")) return;
     const { ok, fail } = await runBulk(ids, "Editando usuários...", async (uid) => {
       const isLocked = ((users || []).find((u: any) => u.id === uid)?.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL;
       const finalUpdates = { ...updates };
@@ -516,7 +534,8 @@ export function UserManagement() {
 
   const handleBulkActivate = async () => {
     if (selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds).filter((id) => !(users || []).find((u: any) => u.id === id)?.is_participant_only);
+    const ids = getSelectedExportedUserIds();
+    if (!ensureHasExportedUsers(ids, "ativar")) return;
     const { ok, fail } = await runBulk(ids, "Ativando usuários...", async (uid) => {
       const { error } = await supabase.from("profiles").update({ status: "active", is_active: true }).eq("id", uid);
       if (error) throw error;
@@ -529,12 +548,13 @@ export function UserManagement() {
 
   const handleBulkDeactivate = async () => {
     if (selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds).filter((id) => {
+    const ids = getSelectedExportedUserIds().filter((id) => {
       const u = (users || []).find((x: any) => x.id === id);
-      if (!u || u.is_participant_only) return false;
+      if (!u) return false;
       if ((u.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) return false;
       return true;
     });
+    if (!ensureHasExportedUsers(ids, "desativar")) return;
     const { ok, fail } = await runBulk(ids, "Desativando usuários...", async (uid) => {
       const { error } = await supabase.from("profiles").update({ status: "inactive", is_active: false }).eq("id", uid);
       if (error) throw error;
@@ -548,12 +568,13 @@ export function UserManagement() {
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds).filter((id) => {
+    const ids = getSelectedExportedUserIds().filter((id) => {
       const u = (users || []).find((x: any) => x.id === id);
-      if (!u || u.is_participant_only) return false;
+      if (!u) return false;
       if ((u.email || "").toLowerCase() === LOCKED_ADMIN_EMAIL) return false;
       return true;
     });
+    if (!ensureHasExportedUsers(ids, "excluir")) return;
     const { ok, fail } = await runBulk(ids, "Excluindo usuários...", async (uid) => {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "delete-user", userId: uid },
