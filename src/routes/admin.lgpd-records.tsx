@@ -146,7 +146,42 @@ export default function AdminLgpdRecordsPage() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Registros ({rows.length})</CardTitle></CardHeader>
+        <CardHeader className="gap-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <CardTitle>Registros ({filtered.length} de {rows.length})</CardTitle>
+            {(search || filterBase !== "all" || filterStatus !== "all") && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setFilterBase("all"); setFilterStatus("all"); }}>
+                <X className="h-4 w-4 mr-1" /> Limpar filtros
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por finalidade, categoria, titular…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={filterBase} onValueChange={setFilterBase}>
+              <SelectTrigger><SelectValue placeholder="Base legal" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as bases legais</SelectItem>
+                {LEGAL_BASES.map((b) => <SelectItem key={b} value={b}>{b.replace(/_/g, " ")}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os status</SelectItem>
+                <SelectItem value="active">Ativos</SelectItem>
+                <SelectItem value="inactive">Inativos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
         <CardContent className="overflow-x-auto">
           {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
             <Table>
@@ -156,7 +191,8 @@ export default function AdminLgpdRecordsPage() {
                 <TableHead>Status</TableHead><TableHead className="text-right">Ações</TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">Sem registros. Clique em "Novo registro" para começar.</TableCell></TableRow>}
+                {filtered.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">{rows.length === 0 ? 'Sem registros. Clique em "Novo registro" para começar.' : "Nenhum registro corresponde aos filtros aplicados."}</TableCell></TableRow>}
+
                 {rows.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">{r.purpose}</TableCell>
