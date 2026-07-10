@@ -704,14 +704,6 @@ const item = {
                     style={{ skewX: -30 }}
                   />
                 </div>
-              <div className="mt-6 grid grid-cols-1 gap-2">
-                {pieData.map((entry, index) => (
-                  <div key={entry.name} className="flex items-center gap-3 bg-background/40 p-2 rounded-xl border border-border/20 shadow-sm">
-                    <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                    <span className="text-[10px] font-bold opacity-70 truncate uppercase tracking-tighter">{entry.name}: {entry.value}</span>
-                  </div>
-                ))}
-              </div>
             </CardContent>
           </Card>
           

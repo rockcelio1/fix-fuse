@@ -83,18 +83,12 @@ function buildOption(
           `<div>Participação: <b>${p.percent}%</b></div>`,
         ...TOOLTIP_STYLE,
       },
-      legend: {
-        show: true,
-        bottom: 0,
-        type: "scroll",
-        icon: "circle",
-        textStyle: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
-      },
+      legend: { show: false },
       series: [
         {
           type: "pie",
           radius: ["38%", "72%"],
-          center: ["50%", "46%"],
+          center: ["50%", "50%"],
           avoidLabelOverlap: true,
           itemStyle: {
             borderRadius: 8,
@@ -103,19 +97,13 @@ function buildOption(
             shadowBlur: 18,
             shadowColor: "rgba(0,0,0,0.3)",
           },
-          label: {
-            show: true,
-            formatter: "{b}\n{c} ({d}%)",
-            fontWeight: 800,
-            fontSize: 12,
-            color: "#0f172a",
-          },
-          labelLine: { show: true, length: 12, length2: 10 },
+          label: { show: false },
+          labelLine: { show: false },
           emphasis: {
             focus: "self",
             scale: true,
             scaleSize: 10,
-            label: { show: true, fontSize: 14, fontWeight: 900 },
+            label: { show: false },
             itemStyle: { shadowBlur: 30, shadowColor: "rgba(0,0,0,0.5)" },
           },
           data: data.map((d, i) => ({
@@ -135,8 +123,9 @@ function buildOption(
   }));
 
   const commonAxis = {
-    axisLabel: { fontSize: 12, fontWeight: 700, color: "#0f172a" },
+    axisLabel: { show: false },
     nameTextStyle: { fontWeight: 800 },
+    axisTick: { show: false },
   };
 
   const commonTooltip = {
@@ -177,15 +166,7 @@ function buildOption(
           bevelSize: 0.3,
           shading: "realistic",
           itemStyle: { opacity: 0.85 },
-          label: {
-            show: true,
-            formatter: (p: any) => `${p.value[2]}`,
-            fontWeight: 800,
-            fontSize: 12,
-            color: "#0f172a",
-            textBorderColor: "#fff",
-            textBorderWidth: 2,
-          },
+          label: { show: false },
         },
       ],
     };
@@ -214,17 +195,9 @@ function buildOption(
         bevelSize: 0.3,
         bevelSmoothness: 4,
         itemStyle: { opacity: 0.95 },
-        label: {
-          show: true,
-          formatter: (p: any) => `${p.value[2]}`,
-          fontWeight: 800,
-          fontSize: 13,
-          color: "#0f172a",
-          textBorderColor: "#fff",
-          textBorderWidth: 2,
-        },
+        label: { show: false },
         emphasis: {
-          label: { show: true, fontWeight: 900, fontSize: 15 },
+          label: { show: false },
           itemStyle: { color: "#facc15" },
         },
       },
