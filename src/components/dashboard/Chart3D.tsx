@@ -398,7 +398,7 @@ export function Chart3D({
         ref={openerRef}
         role="button"
         tabIndex={0}
-        aria-label={`${title}. Enter ou Espaço para ampliar. Segure o botão do mouse por 10 segundos para liberar zoom.`}
+        aria-label={`${title}. Atalhos: Enter ou Espaço abrem o gráfico ampliado. No pop-up: setas ↑/↓ navegam entre itens, Enter abre detalhes e Esc fecha. Segure o botão do mouse por 10 segundos para liberar o zoom.`}
         aria-haspopup="dialog"
         aria-expanded={openBig}
         onMouseDown={handleMouseDown}
@@ -464,7 +464,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
-          className="max-w-6xl w-[96vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5"
+          className="max-w-[98vw] w-[98vw] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] h-[95vh] max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col"
           aria-describedby={bigDescId}
         >
           <div className="relative">
@@ -506,10 +506,9 @@ export function Chart3D({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
             <div
-              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden"
-              style={{ height: "min(60vh, 480px)" }}
+              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[45vh] lg:min-h-0 lg:h-full"
               aria-busy={bigLoading}
             >
               {bigLoading && (
@@ -530,7 +529,7 @@ export function Chart3D({
               />
             </div>
 
-            <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col" style={{ maxHeight: "min(60vh, 480px)" }}>
+            <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col min-h-0 lg:h-full">
               <div className="px-4 py-3 border-b bg-muted/50">
                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Distribuição completa</p>
               </div>
