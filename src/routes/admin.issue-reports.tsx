@@ -67,7 +67,7 @@ export default function IssueReportsAdminPage() {
     if (!isAdmin) return;
     load();
     const ch = supabase
-      .channel("system_issue_reports:admin")
+      .channel(`system_issue_reports:admin:${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_issue_reports" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
