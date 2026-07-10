@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ShieldAlert, Loader2, Download, FileCheck2, Printer, X } from "lucide-react";
+import { LgpdSubnav } from "@/components/admin/LgpdSubnav";
 
 
 interface DPR {
