@@ -277,6 +277,19 @@ export function Chart3D({
     if (holdTimer.current) window.clearTimeout(holdTimer.current);
   }, []);
 
+  // Anuncia mudança de seleção dentro da lista do pop-up ampliado
+  const firstAnnounce = useRef(true);
+  useEffect(() => {
+    if (!openBig) { firstAnnounce.current = true; return; }
+    if (firstAnnounce.current) { firstAnnounce.current = false; return; }
+    const item = data[focusedRow];
+    if (!item) return;
+    const pct = total > 0 ? (item.value / total) * 100 : 0;
+    announce(`Selecionado ${item.name}. Valor ${item.value}. ${pct.toFixed(1)} por cento do total.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedRow, openBig]);
+
+
   const clearHold = () => {
     if (holdTimer.current) {
       window.clearTimeout(holdTimer.current);
