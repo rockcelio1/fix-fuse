@@ -595,6 +595,7 @@ const item = {
           </motion.div>
         ))}
       </div>
+      </ResizableSection>
 
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
