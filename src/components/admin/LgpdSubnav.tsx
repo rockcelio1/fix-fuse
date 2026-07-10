@@ -1,5 +1,6 @@
-import { NavLink } from "react-router-dom";
-import { ShieldAlert, FileText, Database, FileBarChart2 } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { ShieldAlert, FileText, Database, FileBarChart2, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
