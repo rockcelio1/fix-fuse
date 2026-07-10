@@ -569,9 +569,8 @@ const item = {
           variants={item} 
           className="lg:col-span-8"
         >
-          <Card 
-            className={`glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full cursor-pointer transition-all duration-700 relative ${showFlash ? 'ring-2 ring-primary/40 shadow-[0_0_40px_rgba(59,130,246,0.4)]' : 'hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)]'}`}
-            onClick={() => navigate("/chamados")}
+          <Card
+            className={`glass-card border-none shadow-[0_30px_60px_rgba(0,0,0,0.12)] overflow-hidden h-full transition-all duration-700 relative ${showFlash ? 'ring-2 ring-primary/40 shadow-[0_0_40px_rgba(59,130,246,0.4)]' : 'hover:shadow-[0_30px_60px_rgba(59,130,246,0.15)]'}`}
           >
             <CardHeader className="flex flex-row items-center justify-between relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 animate-pulse" />
