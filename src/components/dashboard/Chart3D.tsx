@@ -236,12 +236,23 @@ export function Chart3D({
   const [detail, setDetail] = useState<{ name: string; value: number; color?: string; percent?: number } | null>(null);
   const [bigLoading, setBigLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  // Pilha de navegação para o botão Voltar: 'big' | 'detail'
   const [navStack, setNavStack] = useState<Array<"big" | "detail">>([]);
+  const [announcement, setAnnouncement] = useState("");
+  const [focusedRow, setFocusedRow] = useState(0);
 
   const holdTimer = useRef<number | null>(null);
   const pressStart = useRef<number>(0);
   const suppressClick = useRef<boolean>(false);
+  const openerRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
+  const bigDescId = useId();
+  const detailDescId = useId();
+
+  const announce = (msg: string) => {
+    // limpa antes para forçar re-anúncio de mensagens iguais
+    setAnnouncement("");
+    window.setTimeout(() => setAnnouncement(msg), 30);
+  };
 
 
   useEffect(() => () => {
