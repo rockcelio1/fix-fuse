@@ -812,7 +812,7 @@ export function HelpAssistant() {
                           key={article.id}
                           variant="ghost" 
                           className="w-full justify-start h-auto py-3 rounded-xl hover:bg-primary/5 px-3 flex flex-col items-start"
-                          onClick={() => navigate({ to: "/knowledge" })}
+                          onClick={() => navigate("/knowledge")}
                         >
                           <span className="text-xs font-bold text-left">{article.title}</span>
                           <span className="text-[10px] opacity-50 text-left line-clamp-1">{article.category}</span>
