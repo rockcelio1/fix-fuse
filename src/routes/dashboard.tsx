@@ -781,7 +781,7 @@ const item = {
                   >
                     <div className="flex items-center gap-4">
                       <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold">
-                        #{ticket.ticket_number}
+                        #{formatTicketNumber(ticket.ticket_number)}
                       </div>
                       <div>
                         <p className="font-bold text-sm group-hover:text-primary transition-colors">{ticket.title}</p>
