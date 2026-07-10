@@ -467,6 +467,8 @@ export function Chart3D({
 
       <div
         ref={openerRef}
+        data-testid="chart3d-trigger"
+        data-chart-title={title}
         role="button"
         tabIndex={0}
         aria-label={`${title}. Atalhos: Enter ou Espaço abrem o gráfico ampliado. No pop-up: setas ↑/↓ navegam entre itens, Enter abre detalhes e Esc fecha. Segure o botão do mouse por 10 segundos para liberar o zoom.`}
@@ -522,6 +524,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
+          data-testid="chart3d-big-dialog"
           className="w-screen h-screen max-w-none rounded-none sm:w-[95vw] sm:h-[95vh] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] sm:max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-90 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-bottom-8 data-[state=open]:duration-500 data-[state=closed]:duration-200"
           aria-describedby={bigDescId}
         >
@@ -753,6 +756,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
+          data-testid="chart3d-detail-dialog"
           className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-top-4 data-[state=open]:duration-400"
           aria-describedby={detailDescId}
         >
