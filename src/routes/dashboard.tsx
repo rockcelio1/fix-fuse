@@ -38,6 +38,10 @@ import { JarvisIcon } from "@/components/JarvisIcon";
 import { BrasiliaClock } from "@/components/BrasiliaClock";
 import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
 import { SpamWarningModal } from "@/components/SpamWarningModal";
+import { useDashboardLayout } from "@/hooks/use-dashboard-layout";
+import { ResizableSection } from "@/components/dashboard/ResizableSection";
+import { Save, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 
 
 export default function DashboardComponent() {
