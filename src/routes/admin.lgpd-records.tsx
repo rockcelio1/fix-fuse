@@ -64,6 +64,22 @@ export default function AdminLgpdRecordsPage() {
   const [filterBase, setFilterBase] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (filterBase !== "all" && r.legal_basis !== filterBase) return false;
+      if (filterStatus === "active" && !r.is_active) return false;
+      if (filterStatus === "inactive" && r.is_active) return false;
+      if (!q) return true;
+      const hay = [
+        r.purpose, r.legal_basis, r.controller ?? "", r.retention_period,
+        (r.data_categories ?? []).join(" "), (r.data_subjects ?? []).join(" "),
+        r.shared_with ?? "", r.notes ?? "",
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rows, search, filterBase, filterStatus]);
+
 
   const load = async () => {
     setLoading(true);
