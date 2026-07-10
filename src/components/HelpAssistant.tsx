@@ -14,7 +14,9 @@ import {
   MessageSquare, 
   ChevronRight,
   Book,
+  LocateFixed,
   X
+
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -573,12 +575,20 @@ export function HelpAssistant() {
     setIsOpen(false);
   };
 
-  // Drag state
   const buttonSize = 96;
+  const getDefaultPos = () => {
+    if (typeof window === "undefined") return { x: 32, y: 32 };
+    return {
+      x: Math.max(0, window.innerWidth - buttonSize - 32),
+      y: Math.max(0, window.innerHeight - buttonSize - 32),
+    };
+  };
   const clampPos = (p: { x: number; y: number }) => {
     if (typeof window === "undefined") return p;
     const maxX = Math.max(0, window.innerWidth - buttonSize);
     const maxY = Math.max(0, window.innerHeight - buttonSize);
+    // Se estiver fora da tela (ex.: viewport encolheu), volta ao canto padrão.
+    if (p.x < 0 || p.y < 0 || p.x > maxX || p.y > maxY) return getDefaultPos();
     return {
       x: Math.min(Math.max(0, p.x), maxX),
       y: Math.min(Math.max(0, p.y), maxY),
@@ -590,19 +600,33 @@ export function HelpAssistant() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) return clampPos(JSON.parse(saved));
     } catch {}
-    return { x: window.innerWidth - 128, y: window.innerHeight - 128 };
+    return getDefaultPos();
   });
+  const resetPosition = useCallback(() => {
+    const pos = getDefaultPos();
+    setPosition(pos);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pos)); } catch {}
+  }, []);
   const dragRef = useRef<{ dragging: boolean; offX: number; offY: number; moved: boolean }>({
     dragging: false, offX: 0, offY: 0, moved: false,
   });
 
-  // Ao redimensionar a janela, reposiciona o assistente para dentro da tela.
+  // Recalcula a posição do assistente ao redimensionar a janela ou mudar
+  // a orientação do dispositivo (celular/tablet), garantindo que ele sempre
+  // permaneça dentro da área visível.
   useEffect(() => {
     const onResize = () => setPosition((p) => clampPos(p));
     window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
     onResize();
-    return () => window.removeEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+    };
   }, []);
+
 
 
   useEffect(() => {
@@ -682,7 +706,10 @@ export function HelpAssistant() {
       action: () => { setIsTutorialOpen(true); setIsOpen(false); } },
     { id: "manual", title: "Manual Completo", icon: Book, color: "text-indigo-500",
       action: () => openGuide("manual") },
+    { id: "reset-pos", title: "Redefinir posição do assistente", icon: LocateFixed, color: "text-teal-500",
+      action: () => { resetPosition(); setIsOpen(false); } },
   ];
+
 
   if (shouldHide) return null;
 

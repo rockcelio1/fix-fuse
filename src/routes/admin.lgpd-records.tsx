@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,8 +10,10 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ShieldAlert, Plus, Pencil, Trash2, Loader2, FileText } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ShieldAlert, Plus, Pencil, Trash2, Loader2, FileText, Search, X } from "lucide-react";
 import { toast } from "sonner";
+
 
 interface Record {
   id: string;
@@ -58,6 +60,26 @@ export default function AdminLgpdRecordsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<Record> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filterBase, setFilterBase] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (filterBase !== "all" && r.legal_basis !== filterBase) return false;
+      if (filterStatus === "active" && !r.is_active) return false;
+      if (filterStatus === "inactive" && r.is_active) return false;
+      if (!q) return true;
+      const hay = [
+        r.purpose, r.legal_basis, r.controller ?? "", r.retention_period,
+        (r.data_categories ?? []).join(" "), (r.data_subjects ?? []).join(" "),
+        r.shared_with ?? "", r.notes ?? "",
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rows, search, filterBase, filterStatus]);
+
 
   const load = async () => {
     setLoading(true);
@@ -140,7 +162,42 @@ export default function AdminLgpdRecordsPage() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Registros ({rows.length})</CardTitle></CardHeader>
+        <CardHeader className="gap-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <CardTitle>Registros ({filtered.length} de {rows.length})</CardTitle>
+            {(search || filterBase !== "all" || filterStatus !== "all") && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearch(""); setFilterBase("all"); setFilterStatus("all"); }}>
+                <X className="h-4 w-4 mr-1" /> Limpar filtros
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por finalidade, categoria, titular…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Select value={filterBase} onValueChange={setFilterBase}>
+              <SelectTrigger><SelectValue placeholder="Base legal" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as bases legais</SelectItem>
+                {LEGAL_BASES.map((b) => <SelectItem key={b} value={b}>{b.replace(/_/g, " ")}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os status</SelectItem>
+                <SelectItem value="active">Ativos</SelectItem>
+                <SelectItem value="inactive">Inativos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
         <CardContent className="overflow-x-auto">
           {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
             <Table>
@@ -150,8 +207,9 @@ export default function AdminLgpdRecordsPage() {
                 <TableHead>Status</TableHead><TableHead className="text-right">Ações</TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">Sem registros. Clique em "Novo registro" para começar.</TableCell></TableRow>}
-                {rows.map((r) => (
+                {filtered.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">{rows.length === 0 ? 'Sem registros. Clique em "Novo registro" para começar.' : "Nenhum registro corresponde aos filtros aplicados."}</TableCell></TableRow>}
+
+                {filtered.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">{r.purpose}</TableCell>
                     <TableCell className="text-xs">{r.legal_basis}</TableCell>
