@@ -340,7 +340,9 @@ const App = () => (
       <NotificationPortal />
       <BrowserRouter>
         <CurrentUserProvider>
+        <HelpAssistant />
         <Routes>
+
           <Route path="/login" element={<PublicRoute><LoginComponent /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><RegisterComponent /></PublicRoute>} />
           <Route path="/verify-email" element={<PublicRoute><VerifyEmailComponent /></PublicRoute>} />
