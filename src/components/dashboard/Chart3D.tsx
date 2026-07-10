@@ -369,7 +369,7 @@ export function Chart3D({
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            setOpenBig(true);
+            openBigPopup();
           }
         }}
         className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
