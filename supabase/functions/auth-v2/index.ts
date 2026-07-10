@@ -948,7 +948,8 @@ serve(async (req) => {
               await supabaseClient.from("user_roles").insert({ user_id: finalUserId, role: desiredRole });
             }
 
-            await supabaseClient.from("profiles").update({
+            await supabaseClient.from("profiles").upsert({
+              id: finalUserId,
               email: target.email || authUser?.email,
               full_name: target.fullName || authUser?.email || "Usuário",
               phone: target.phone || null,
@@ -956,8 +957,14 @@ serve(async (req) => {
               email_confirmed: true,
               email_confirmed_at: new Date().toISOString(),
               status: "active",
+              is_active: true,
               force_password_change: target.hadAuth ? undefined : true,
-            }).eq("id", finalUserId);
+              updated_at: new Date().toISOString(),
+            }, { onConflict: "id" });
+
+            if (target.participant?.id) {
+              await supabaseClient.from("participants").delete().eq("id", target.participant.id).then(() => {}, () => {});
+            }
 
             await supabaseClient.from("user_audit_logs").insert({
               user_id: finalUserId,
@@ -1034,18 +1041,6 @@ serve(async (req) => {
     });
   }
 });
-
-function jsonResp(payload: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Content-Type": "application/json",
-    },
-  });
-}
 
 function isUuid(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
