@@ -18,6 +18,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { toast } from "sonner";
+import { LgpdSubnav } from "@/components/admin/LgpdSubnav";
 
 type Priority = "P0" | "P1" | "P2" | "P3";
 type Status =
