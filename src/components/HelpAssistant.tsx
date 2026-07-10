@@ -488,6 +488,31 @@ export function HelpAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Despedida: quando o usuário faz logout, o boneco acena e fala "tchau".
+  useEffect(() => {
+    const onGoodbye = () => {
+      const nome = firstName ? `, ${firstName}` : "";
+      setAiTip(`Tchau${nome}! Até logo, foi ótimo te ajudar 👋`);
+      setAiExpression("happy");
+      setShowTip(true);
+    };
+    window.addEventListener("assistant:goodbye", onGoodbye);
+    return () => window.removeEventListener("assistant:goodbye", onGoodbye);
+  }, [firstName]);
+
+  // Não exibir o assistente em telas públicas (login, cadastro, recuperação etc.)
+  // nem quando não há usuário autenticado — exceto durante a despedida do logout.
+  const isAuthRoute =
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/register") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/verify-email") ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/unsubscribe");
+  if (!user || isAuthRoute) return null;
+
 
 
 
