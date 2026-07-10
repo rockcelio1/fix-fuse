@@ -690,6 +690,7 @@ const item = {
                   <Chart3D
                     kind="pie3d"
                     height="100%"
+                    title="Suas categorias"
                     data={pieData.map((p, i) => ({ name: p.name, value: p.value, color: COLORS[i % COLORS.length] }))}
                   />
 
