@@ -398,7 +398,7 @@ export function Chart3D({
         ref={openerRef}
         role="button"
         tabIndex={0}
-        aria-label={`${title}. Enter ou Espaço para ampliar. Segure o botão do mouse por 10 segundos para liberar zoom.`}
+        aria-label={`${title}. Atalhos: Enter ou Espaço abrem o gráfico ampliado. No pop-up: setas ↑/↓ navegam entre itens, Enter abre detalhes e Esc fecha. Segure o botão do mouse por 10 segundos para liberar o zoom.`}
         aria-haspopup="dialog"
         aria-expanded={openBig}
         onMouseDown={handleMouseDown}
