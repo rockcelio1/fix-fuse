@@ -54,7 +54,7 @@ import { uploadCommentAttachments } from "@/services/comment-attachments.service
 import { CommentAttachments } from "@/components/tickets/CommentAttachments";
 import { EditRequesterDialog } from "@/components/tickets/EditRequesterDialog";
 import { TicketAttachmentsList } from "@/components/tickets/TicketAttachmentsList";
-import { Pencil } from "lucide-react";
+import { Pencil, Phone } from "lucide-react";
 
 
 
@@ -1565,9 +1565,22 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       )}
                     </div>
                     <p className="text-[10px] text-muted-foreground uppercase">{ticket.requester?.email}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {(ticket as any).requester_phone || ticket.requester?.phone}
-                    </p>
+                    {(() => {
+                      const phone = (ticket as any).requester_phone || ticket.requester?.phone;
+                      if (!phone) return null;
+                      const digits = String(phone).replace(/\D/g, "");
+                      return (
+                        <a
+                          href={`tel:+55${digits}`}
+                          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                          aria-label={`Ligar para o solicitante ${phone}`}
+                          title="Clique para ligar"
+                        >
+                          <Phone className="h-3 w-3" />
+                          {phone}
+                        </a>
+                      );
+                    })()}
                   </div>
                 </div>
 
