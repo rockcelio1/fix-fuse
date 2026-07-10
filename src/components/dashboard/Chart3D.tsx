@@ -627,7 +627,7 @@ export function Chart3D({
                       const color = d.color || colors[i % colors.length];
                       const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
                       const focusRow = (idx: number) => {
-                        const clamped = Math.max(0, Math.min(data.length - 1, idx));
+                        const clamped = Math.max(0, Math.min(filteredData.length - 1, idx));
                         setFocusedRow(clamped);
                         rowRefs.current[clamped]?.focus();
                       };
