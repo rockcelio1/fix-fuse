@@ -555,6 +555,8 @@ export function Chart3D({
             <div
               className="lg:col-span-5 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[50vh] lg:min-h-0 lg:h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-busy={bigLoading}
+              tabIndex={0}
+              aria-label={`Gráfico ${title}. Use Tab para acessar a lista de itens.`}
             >
               {bigLoading && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/70 backdrop-blur-sm">
