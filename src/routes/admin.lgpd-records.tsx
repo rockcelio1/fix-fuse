@@ -60,6 +60,10 @@ export default function AdminLgpdRecordsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<Record> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filterBase, setFilterBase] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+
 
   const load = async () => {
     setLoading(true);
