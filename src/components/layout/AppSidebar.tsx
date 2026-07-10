@@ -65,18 +65,7 @@ const MENU_ITEMS = [
   { key: "alertas_sistema", label: "Alertas do Sistema", icon: Bell, to: "/configuracoes/alertas-sistema", adminOnly: true },
   { key: "templates_notif", label: "Templates de Notificação", icon: FileCode2, to: "/admin/notification-templates", adminOnly: true },
   { key: "subcategorias", label: "Subcategorias", icon: FolderTree, to: "/configuracoes/subcategorias", adminOnly: true },
-  {
-    key: "auditoria_seguranca",
-    label: "Auditoria de Segurança",
-    icon: ShieldAlert,
-    to: "/configuracoes/auditoria-seguranca",
-    adminOnly: true,
-    children: [
-      { key: "lgpd_registros", label: "LGPD · Registros", icon: FileText, to: "/admin/lgpd/registros", adminOnly: true },
-      { key: "lgpd_retencao", label: "LGPD · Retenção", icon: Database, to: "/admin/lgpd/retencao", adminOnly: true },
-      { key: "lgpd_relatorio", label: "LGPD · Relatório", icon: FileBarChart2, to: "/admin/lgpd/relatorio", adminOnly: true },
-    ],
-  },
+  { key: "auditoria_seguranca", label: "Auditoria de Segurança", icon: ShieldAlert, to: "/configuracoes/auditoria-seguranca", adminOnly: true },
   { key: "ativos", label: "Ativos", icon: Monitor, to: "/assets" },
   { key: "conhecimento", label: "Conhecimento", icon: FileText, to: "/conhecimento" },
 ] as const;
