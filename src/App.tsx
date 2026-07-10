@@ -257,6 +257,9 @@ const Layout = memo(function Layout() {
   const navigate = useNavigate();
 
   const handleLogout = useCallback(async () => {
+    // Avisa o assistente para se despedir do usuário antes de encerrar a sessão.
+    window.dispatchEvent(new CustomEvent("assistant:goodbye"));
+    await new Promise((resolve) => setTimeout(resolve, 1800));
     await supabase.auth.signOut();
     navigate("/login");
   }, [navigate]);
