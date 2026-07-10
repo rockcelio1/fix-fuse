@@ -37,6 +37,9 @@ import { useFeatureRelease } from "@/hooks/use-feature-releases";
 import { useCurrentUserMenuPermissions } from "@/hooks/use-menu-permissions";
 import { IssueReportButton } from "@/components/issue-reports/IssueReportButton";
 import { prefetchRoute } from "@/lib/route-preload";
+import { useIssueReportAlerts } from "@/hooks/use-issue-report-alerts";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
 
 const handlePrefetch = (path: string) => () => prefetchRoute(path);
 
@@ -80,8 +83,12 @@ interface Props {
  */
 function AppSidebarComponent({ onLogout }: Props) {
   const { canSee } = useCurrentUserMenuPermissions();
+  const { role } = useCurrentUser();
+  const isStaff = role === "administrador" || role === "tecnico";
+  const { unviewedCount, markAllViewed } = useIssueReportAlerts(isStaff);
   const settingsRelease = useFeatureRelease("settings.users");
   const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
+
 
   const items = useMemo(
     () => MENU_ITEMS.filter((item) => canSee({ key: item.key, label: item.label, adminOnly: (item as any).adminOnly })),
@@ -108,8 +115,10 @@ function AppSidebarComponent({ onLogout }: Props) {
         <SidebarMenu className="gap-2">
           {items.map((item) => {
             const isActive = currentPath === item.to || currentPath.startsWith(`${item.to}/`);
+            const isIssueReports = item.key === "relatorios_erro";
+            const shouldPulse = isIssueReports && unviewedCount > 0;
             return (
-              <SidebarMenuItem key={item.to}>
+              <SidebarMenuItem key={item.to} className={shouldPulse ? "alert-ring-pulse" : undefined}>
                 <HelpTooltip
                   elementKey={`menu-${item.key}`}
                   overrideData={{
@@ -129,15 +138,22 @@ function AppSidebarComponent({ onLogout }: Props) {
                       onMouseEnter={handlePrefetch(item.to)}
                       onFocus={handlePrefetch(item.to)}
                       onTouchStart={handlePrefetch(item.to)}
+                      onClick={isIssueReports ? markAllViewed : undefined}
                     >
                       <item.icon />
                       <span className="font-bold flex-1">{item.label}</span>
+                      {isIssueReports && unviewedCount > 0 ? (
+                        <span className="ml-auto inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-destructive px-2 py-0.5 text-[10px] font-black text-destructive-foreground shadow-md group-data-[collapsible=icon]:hidden">
+                          {unviewedCount}
+                        </span>
+                      ) : null}
                     </Link>
                   </SidebarMenuButton>
                 </HelpTooltip>
               </SidebarMenuItem>
             );
           })}
+
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="p-4 border-t border-primary/5">

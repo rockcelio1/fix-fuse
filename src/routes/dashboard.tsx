@@ -5,6 +5,8 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useIssueReportAlerts } from "@/hooks/use-issue-report-alerts";
+
 import { useSystemSettings } from "@/hooks/use-system-settings";
 import { DashboardFilters, getPeriodRange, type DashboardPeriod } from "@/components/dashboard/DashboardFilters";
 import { SLAIndicators } from "@/components/dashboard/SLAIndicators";
@@ -61,6 +63,9 @@ const item = {
 
   const navigate = useNavigate();
   const { user, role } = useCurrentUser();
+  const isStaff = role === "administrador" || role === "tecnico";
+  const issueReports = useIssueReportAlerts(isStaff);
+
   const [recentTickets, setRecentTickets] = useState<any[]>([]);
   const [allTickets, setAllTickets] = useState<any[]>([]);
   const [evaluations, setEvaluations] = useState<any[]>([]);
@@ -476,23 +481,29 @@ const item = {
 
       <SLAIndicators tickets={filteredTickets} />
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-6">
         {[
-          { title: "Meus Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Total de solicitações", path: "/tickets" },
-          { title: "Em Aberto", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando solução", path: "/tickets" },
-          { title: "Resolvidos", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Finalizados com sucesso", path: "/tickets" },
-          { title: "SLA Crítico", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Fora do prazo esperado", path: "/tickets" },
-          { title: "Minhas Avaliações", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" }
-        ].map((s, i) => (
-          <motion.div 
-            key={i} 
-            variants={item} 
+          { title: "Meus Chamados", val: stats.total, icon: Ticket, color: "text-primary", desc: "Total de solicitações", path: "/chamados" },
+          { title: "Em Aberto", val: stats.open, icon: Clock, color: "text-facom-orange", desc: "Aguardando solução", path: "/chamados" },
+          { title: "Resolvidos", val: stats.closed, icon: CheckCircle2, color: "text-green-500", desc: "Finalizados com sucesso", path: "/chamados" },
+          { title: "SLA Crítico", val: stats.late, icon: AlertCircle, color: "text-destructive", desc: "Fora do prazo esperado", path: "/chamados" },
+          { title: "Minhas Avaliações", val: stats.evaluations, icon: Star, color: "text-facom-yellow", desc: `Média: ${stats.averageRating}`, path: "/admin/evaluations" },
+          ...(isStaff
+            ? [{ title: "Relatos de Problema", val: issueReports.openCount, icon: AlertCircle, color: "text-destructive", desc: "Abertos — clique para tratar", path: "/admin/issue-reports", highlight: issueReports.unviewedCount > 0 }]
+            : []),
+        ].map((s: any, i) => (
+          <motion.div
+            key={i}
+            variants={item}
             whileHover={{ scale: 1.05, rotateY: 10 }}
             whileTap={{ scale: 0.95 }}
             className="cursor-pointer"
-            onClick={() => navigate(s.path.replace("/tickets", "/chamados"))}
+            onClick={() => {
+              if (s.path === "/admin/issue-reports") issueReports.markAllViewed();
+              navigate(s.path);
+            }}
           >
-            <Card className="glass-card border-none shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_50px_rgba(232,93,58,0.2)] transition-all duration-500 relative overflow-hidden group">
+            <Card className={`glass-card border-none shadow-[0_20px_50px_rgba(0,0,0,0.1)] hover:shadow-[0_20px_50px_rgba(232,93,58,0.2)] transition-all duration-500 relative overflow-hidden group ${s.highlight ? "alert-ring-pulse" : ""}`}>
               <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-[10px] font-bold uppercase tracking-wider opacity-60">{s.title}</CardTitle>
@@ -514,6 +525,7 @@ const item = {
           </motion.div>
         ))}
       </div>
+
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
         <motion.div 

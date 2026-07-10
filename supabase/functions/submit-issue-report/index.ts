@@ -134,7 +134,17 @@ serve(async (req) => {
         user_email: reportPayload.reporter_email,
         payload: { report_id: report.id, type: reportType, priority, route: reportPayload.current_route },
       }),
+      fanOutIssueReportNotifications(supabase, {
+        reportId: report.id,
+        title,
+        description,
+        priority,
+        reporterName: reportPayload.reporter_name,
+        reporterEmail: reportPayload.reporter_email,
+        route: reportPayload.current_route,
+      }),
     ]);
+
 
     return json({ success: true, reportId: report.id }, 200, corsHeaders);
   } catch (error) {
@@ -171,3 +181,93 @@ function isUuid(value: unknown): value is string {
   return typeof value === "string"
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
+
+/**
+ * Fan-out do relato para administradores e técnicos:
+ *  - cria notificação in-app (in_app_notifications) para cada destinatário;
+ *  - dispara e-mail via send-email (service-role bypassa HMAC/rate-limit);
+ *  - registra falhas em system_logs sem bloquear o envio do relato.
+ */
+async function fanOutIssueReportNotifications(
+  supabase: ReturnType<typeof createClient>,
+  input: {
+    reportId: string;
+    title: string;
+    description: string;
+    priority: string;
+    reporterName: string | null;
+    reporterEmail: string | null;
+    route: string | null;
+  },
+) {
+  try {
+    const { data: roleRows, error: rolesError } = await supabase
+      .from("user_roles")
+      .select("user_id")
+      .in("role", ["administrador", "tecnico"]);
+    if (rolesError) throw rolesError;
+
+    const userIds = Array.from(new Set((roleRows ?? []).map((r: any) => r.user_id).filter(Boolean)));
+    if (userIds.length === 0) return;
+
+    const { data: profileRows, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, email, full_name, is_active")
+      .in("id", userIds);
+    if (profilesError) throw profilesError;
+
+    const unique = new Map<string, { id: string; email: string | null; name: string | null }>();
+    for (const p of profileRows ?? []) {
+      if ((p as any).is_active === false) continue;
+      unique.set((p as any).id, { id: (p as any).id, email: (p as any).email ?? null, name: (p as any).full_name ?? null });
+    }
+
+
+    const subject = `Novo relato de problema — ${input.title}`;
+    const inAppRows = [...unique.values()].map((r) => ({
+      user_id: r.id,
+      title: "Novo relato de problema",
+      content: `${input.reporterName ?? "Usuário"}: ${input.title} (prioridade ${input.priority})`,
+      type_id: "issue_report",
+      related_id: input.reportId,
+    }));
+    if (inAppRows.length > 0) {
+      await supabase.from("in_app_notifications").insert(inAppRows);
+    }
+
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    await Promise.allSettled(
+      [...unique.values()]
+        .filter((r) => !!r.email)
+        .map((r) =>
+          supabase.functions.invoke("send-email", {
+            body: {
+              to: r.email,
+              type: "relato_problema",
+              subject,
+              name: r.name ?? "equipe",
+              requester_name: input.reporterName ?? undefined,
+              priority: input.priority,
+              report_title: input.title,
+              report_description: input.description,
+              report_route: input.route ?? undefined,
+              report_id: input.reportId,
+              related_user_id: r.id,
+            },
+            headers: { Authorization: `Bearer ${serviceKey}` },
+          }),
+        ),
+    );
+  } catch (err) {
+    console.error("[submit-issue-report] fan-out failed:", err);
+    await supabase.from("system_logs").insert({
+      module: "issue_reports",
+      event_type: "issue_report_fanout_failed",
+      severity: "warning",
+      status: "failed",
+      description: (err as Error)?.message ?? "Falha no fan-out do relato",
+      payload: { report_id: input.reportId },
+    });
+  }
+}
+

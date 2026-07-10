@@ -16,9 +16,14 @@ interface Props {
   requester_name?: string;
   last_message?: string;
   solution?: string;
-  type?: 'teste_envio' | 'novo_chamado_aberto' | 'chamado_atribuido' | 'nova_resposta_chamado' | 'chamado_resolvido' | 'confirmacao_cadastro' | 'boas_vindas' | 'recuperacao_senha';
+  type?: 'teste_envio' | 'novo_chamado_aberto' | 'chamado_atribuido' | 'nova_resposta_chamado' | 'chamado_resolvido' | 'confirmacao_cadastro' | 'boas_vindas' | 'recuperacao_senha' | 'relato_problema';
   code?: string;
+  report_title?: string;
+  report_description?: string;
+  report_route?: string;
+  report_id?: string;
 }
+
 
 export const TransactionalEmail = ({ 
   name = 'usuário', 
@@ -31,8 +36,13 @@ export const TransactionalEmail = ({
   last_message,
   solution,
   type = 'teste_envio',
-  code
+  code,
+  report_title,
+  report_description,
+  report_route,
+  report_id,
 }: Props) => {
+
   let previewText = "Notificação - Sistema de chamados FACOM";
   let content = null;
 
@@ -141,7 +151,25 @@ export const TransactionalEmail = ({
         </>
       );
       break;
+    case 'relato_problema':
+      previewText = `Novo relato de problema — ${report_title ?? ''}`;
+      content = (
+        <>
+          <Text style={text}>Olá, {name}.</Text>
+          <Text style={text}>Um novo <strong>relato de problema</strong> foi registrado no sistema e precisa de atenção da equipe técnica.</Text>
+          <Text style={text}>Título: <strong>{report_title}</strong></Text>
+          {requester_name ? <Text style={text}>Relator: {requester_name}</Text> : null}
+          {priority ? <Text style={text}>Prioridade: {priority}</Text> : null}
+          {report_route ? <Text style={text}>Tela / Rota: {report_route}</Text> : null}
+          {report_description ? <Text style={text}>Descrição: {report_description}</Text> : null}
+          <Text style={text}>
+            Acesse o painel de <a href={`https://chamado.facom.com.br/admin/issue-reports${report_id ? `?id=${report_id}` : ''}`}>Relatórios de Erro</a> para tratar este relato.
+          </Text>
+        </>
+      );
+      break;
   }
+
 
   return (
     <Html lang="pt-BR">
