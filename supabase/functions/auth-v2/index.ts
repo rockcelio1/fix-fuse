@@ -94,7 +94,10 @@ async function logAuthAuditEvent(
 serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req);
   const pre = handlePreflight(req);
-  if (pre) return pre;
+  if (pre) {
+    console.log(`[auth-v2][CORS] preflight OPTIONS origin=${req.headers.get("Origin") ?? "-"}`);
+    return pre;
+  }
 
   try {
     const supabaseClient = createClient(
@@ -104,6 +107,9 @@ serve(async (req) => {
 
     const body = await req.json();
     const { action, email, password, fullName, phone, code, role } = body;
+    console.log(`[auth-v2][ROUTE] action=${action ?? "-"} origin=${req.headers.get("Origin") ?? "-"} cors_origin=${corsHeaders["Access-Control-Allow-Origin"]}`);
+
+
 
 
     if (action === "register") {
@@ -875,7 +881,9 @@ serve(async (req) => {
         const ids: string[] = action === "confirm-user-email"
           ? [body.userId].filter(Boolean)
           : (Array.isArray(body.userIds) ? body.userIds : []);
+        console.log(`[auth-v2][BULK-CONFIRM] action=${action} ids=${ids.length}`);
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
+
 
         // Pré-carrega todos os usuários do auth para identificar quem ainda não tem conta
         const authUsersById = new Map<string, any>();
