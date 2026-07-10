@@ -405,7 +405,12 @@ export function UserManagement() {
       const ok = Number(data.updated || 0);
       const total = Number(data.total || ids.length);
       setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Confirmando e-mails internamente..." });
-      toast.success(`${ok} e-mail(s) confirmado(s) internamente${total - ok ? `, ${total - ok} falha(s)` : ""}. Nenhum e-mail foi enviado.`);
+      const failMsg = (data as any)?.firstError ? ` Motivo: ${(data as any).firstError}` : "";
+      if (ok === 0 && total > 0) {
+        toast.error(`Nenhum e-mail confirmado (${total} falha(s)).${failMsg}`);
+      } else {
+        toast.success(`${ok} e-mail(s) confirmado(s) internamente${total - ok ? `, ${total - ok} falha(s).${failMsg}` : ""}. Nenhum e-mail foi enviado.`);
+      }
     } catch (e: any) {
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
       toast.error(e?.message || "Falha ao confirmar e-mails.");
