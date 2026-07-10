@@ -501,7 +501,8 @@ export function HelpAssistant() {
   }, [firstName]);
 
   // Não exibir o assistente em telas públicas (login, cadastro, recuperação etc.)
-  // nem quando não há usuário autenticado — exceto durante a despedida do logout.
+  // nem quando não há usuário autenticado — a checagem é aplicada na renderização
+  // para não violar as regras de hooks.
   const isAuthRoute =
     pathname === "/" ||
     pathname.startsWith("/login") ||
@@ -511,7 +512,7 @@ export function HelpAssistant() {
     pathname.startsWith("/verify-email") ||
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/unsubscribe");
-  if (!user || isAuthRoute) return null;
+  const shouldHide = !user || isAuthRoute;
 
 
 
