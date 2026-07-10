@@ -650,7 +650,7 @@ export function Chart3D({
                             else if (e.key === "ArrowDown") { e.preventDefault(); focusRow(i + 1); }
                             else if (e.key === "ArrowUp") { e.preventDefault(); focusRow(i - 1); }
                             else if (e.key === "Home") { e.preventDefault(); focusRow(0); }
-                            else if (e.key === "End") { e.preventDefault(); focusRow(data.length - 1); }
+                            else if (e.key === "End") { e.preventDefault(); focusRow(filteredData.length - 1); }
                           }}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
