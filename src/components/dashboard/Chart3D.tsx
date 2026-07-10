@@ -255,6 +255,8 @@ export function Chart3D({
   const [navStack, setNavStack] = useState<Array<"big" | "detail">>([]);
   const [announcement, setAnnouncement] = useState("");
   const [focusedRow, setFocusedRow] = useState(0);
+  const [search, setSearch] = useState("");
+  const [minValue, setMinValue] = useState<string>("");
 
   const holdTimer = useRef<number | null>(null);
   const pressStart = useRef<number>(0);
