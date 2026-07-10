@@ -181,48 +181,120 @@ export function HelpAssistant() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Balão de dicas animadas que rotacionam
-  const tips = [
+  // Contexto: usuário logado + rota atual → o boneco fala sobre o que você está fazendo.
+  const { user } = useCurrentUser();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  const firstName = (user?.full_name || user?.email || "").split(/[\s@]/)[0] || "";
+  const greetPrefix = (() => {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return "Bom dia";
+    if (h >= 12 && h < 18) return "Boa tarde";
+    return "Boa noite";
+  })();
+
+  // Dicas gerais (rotacionam sempre)
+  const generalTips = [
+    `${greetPrefix}${firstName ? `, ${firstName}` : ""}! Precisa de alguma ajuda? 😊`,
     "Psst… clique em mim para abrir a Central de Ajuda 💡",
+    "Tem alguma dúvida? É só me chamar, eu adoro ajudar! 🤗",
     "Sabia que você pode me arrastar para qualquer canto? 🪄",
-    "Hmm… posso te mostrar como abrir um chamado em 30s ⏱️",
+    "Dica de ouro: anexe prints para agilizar o atendimento 📎",
+    "Boa prática: descreva o problema com contexto (o que fez, o que esperava) 📝",
     "Está perdido? Eu te guio passo a passo 🧭",
-    "Experimente o tutorial animado — é rapidinho! 🎬",
-    "Pesquise dúvidas na base de conhecimento 🔎",
-    "Atalho: digite sua dúvida e eu acho a resposta 🤖",
-    "Você pode acompanhar seus chamados pelo menu lateral 📋",
-    "Dica: anexe prints para agilizar o atendimento 📎",
-    "Precisando falar com humano? Eu te encaminho 🙋",
-    "Confira novidades em ‘Alertas do Sistema’ 🛎️",
-    "Use filtros para encontrar chamados rapidinho 🔧",
-    "Estou pensando em como facilitar seu dia… 💭",
-    "Lembrete: salve alterações antes de sair da tela 💾",
+    "Lembrete: salve as alterações antes de sair da tela 💾",
     "Quer ver o manual completo? Eu gero pra você 📚",
+    "Precisando falar com um humano? Eu te encaminho 🙋",
   ];
+
+  // Dicas específicas por rota — o boneco dá opinião sobre o que o usuário está fazendo.
+  const contextTips = (() => {
+    if (pathname.startsWith("/tickets/new")) {
+      return [
+        "Abrindo um chamado? Capriche no título — algo curto e objetivo ajuda muito! ✍️",
+        "Boa prática: descreva o que aconteceu, quando começou e o que já tentou. 🧠",
+        "Anexe prints do erro — o técnico agradece e resolve mais rápido! 📸",
+        "Escolha a categoria certa, isso encaminha ao time correto. 🎯",
+      ];
+    }
+    if (pathname.startsWith("/tickets/edit")) {
+      return [
+        "Editando um chamado? Confira urgência e categoria antes de salvar. 🧐",
+        "Dica: atualize a descrição com novas informações relevantes. ✏️",
+      ];
+    }
+    if (pathname.startsWith("/tickets/avaliar")) {
+      return [
+        "Sua avaliação ajuda o time a melhorar. Seja sincero(a)! ⭐",
+        "Comente o que gostou ou o que pode melhorar. 💬",
+      ];
+    }
+    if (pathname.startsWith("/tickets/")) {
+      return [
+        "Acompanhando um chamado? Comente por aqui se precisar de mais detalhes. 💬",
+        "Dica: você recebe notificações quando o técnico responde. 🔔",
+      ];
+    }
+    if (pathname === "/tickets" || pathname === "/chamados") {
+      return [
+        "Use os filtros para achar um chamado rapidinho. 🔧",
+        "Ordene por data ou urgência para priorizar. 📊",
+      ];
+    }
+    if (pathname.startsWith("/dashboard")) {
+      return [
+        "Passe o mouse nos gráficos para ver detalhes. 📈",
+        "Clique num gráfico para abrir a visão ampliada. 🔍",
+        "Boa prática: revise seus indicadores todo dia pela manhã. ☀️",
+      ];
+    }
+    if (pathname.startsWith("/knowledge")) {
+      return [
+        "Pesquise por palavras-chave — a base é rica em soluções! 🔎",
+        "Achou útil? Marque como favorito para consultar depois. ⭐",
+      ];
+    }
+    if (pathname.startsWith("/notificacoes")) {
+      return [
+        "Marque como lidas para manter o painel limpo. ✅",
+      ];
+    }
+    if (pathname.startsWith("/settings") || pathname.startsWith("/configuracoes")) {
+      return [
+        "Ajuste suas preferências para receber só o que importa. ⚙️",
+      ];
+    }
+    if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/register")) {
+      return [
+        `${greetPrefix}${firstName ? `, ${firstName}` : ""}! Que bom te ver por aqui. 👋`,
+      ];
+    }
+    return [];
+  })();
+
+  // Alterna entre dicas contextuais e gerais para o boneco parecer "vivo"
+  const tips = contextTips.length ? [...contextTips, ...generalTips] : generalTips;
   const [tipIndex, setTipIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
+
+  // Ao entrar/mudar de rota: mostra saudação/dica contextual imediatamente.
   useEffect(() => {
-    let mounted = true;
-    const cycle = () => {
-      if (!mounted) return;
+    setTipIndex(0);
+    setShowTip(true);
+    const hide = setTimeout(() => setShowTip(false), 7000);
+    return () => clearTimeout(hide);
+  }, [pathname]);
+
+  // Ciclo de dicas: uma nova a cada ~45s, visível por ~6s.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTipIndex((i) => (i + 1) % tips.length);
       setShowTip(true);
-      const hide = setTimeout(() => setShowTip(false), 4500);
-      const next = setTimeout(() => {
-        setTipIndex((i) => (i + 1) % tips.length);
-        cycle();
-      }, 180000); // 3 minutos entre dicas
-      return () => {
-        clearTimeout(hide);
-        clearTimeout(next);
-      };
-    };
-    const first = setTimeout(cycle, 2000);
-    return () => {
-      mounted = false;
-      clearTimeout(first);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      setTimeout(() => setShowTip(false), 6000);
+    }, 45000);
+    return () => clearInterval(interval);
+  }, [tips.length]);
+
 
   const openGuide = (t: GuideTopic) => {
     setGuideTopic(t);
