@@ -525,7 +525,7 @@ export function Chart3D({
       >
         <DialogContent
           data-testid="chart3d-big-dialog"
-          className="w-screen h-screen max-w-none rounded-none sm:w-[95vw] sm:h-[95vh] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] sm:max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-90 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-bottom-8 data-[state=open]:duration-500 data-[state=closed]:duration-200"
+          className="w-screen h-screen max-w-none rounded-none sm:w-[95vw] sm:h-[95vh] sm:max-w-[95vw] lg:max-w-[92vw] xl:max-w-[1500px] sm:max-h-[95vh] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5 flex flex-col data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:duration-300 data-[state=closed]:duration-200 will-change-[opacity]"
           aria-describedby={bigDescId}
         >
           <div className="relative">
@@ -543,21 +543,21 @@ export function Chart3D({
 
               {/* KPIs rápidos */}
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                <div className="rounded-xl border bg-card/90 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Total</p>
                   <p className="text-lg sm:text-xl font-black">{total}</p>
                 </div>
-                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                <div className="rounded-xl border bg-card/90 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Itens</p>
                   <p className="text-lg sm:text-xl font-black">{data.length}</p>
                 </div>
-                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                <div className="rounded-xl border bg-card/90 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Maior</p>
                   <p className="text-lg sm:text-xl font-black truncate">
                     {data.reduce((a, b) => (b.value > a.value ? b : a), data[0] ?? { name: "-", value: 0 }).name}
                   </p>
                 </div>
-                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                <div className="rounded-xl border bg-card/90 px-3 py-2">
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Média</p>
                   <p className="text-lg sm:text-xl font-black">
                     {data.length ? (total / data.length).toFixed(1) : "0"}
@@ -569,13 +569,13 @@ export function Chart3D({
 
           <div className="grid grid-cols-1 lg:grid-cols-7 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
             <div
-              className="lg:col-span-5 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[50vh] lg:min-h-0 lg:h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="lg:col-span-5 relative rounded-2xl border bg-card/80 overflow-hidden min-h-[50vh] lg:min-h-0 lg:h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-busy={bigLoading}
               tabIndex={0}
               aria-label={`Gráfico ${title}. Use Tab para acessar a lista de itens.`}
             >
               {bigLoading && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/70 backdrop-blur-sm">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/85">
                   <Skeleton className="absolute inset-0" />
                   <Loader2 className="h-8 w-8 animate-spin text-primary relative" aria-hidden />
                   <span className="text-sm font-medium text-muted-foreground relative">Carregando gráfico…</span>
@@ -592,7 +592,7 @@ export function Chart3D({
               />
             </div>
 
-            <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col min-h-0 lg:h-full">
+            <div className="lg:col-span-2 rounded-2xl border bg-card/90 overflow-hidden flex flex-col min-h-0 lg:h-full">
 
               <div className="px-4 py-3 border-b bg-muted/50 space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -757,7 +757,7 @@ export function Chart3D({
       >
         <DialogContent
           data-testid="chart3d-detail-dialog"
-          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-top-4 data-[state=open]:duration-400"
+          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:duration-300 data-[state=closed]:duration-200 will-change-[opacity]"
           aria-describedby={detailDescId}
         >
           {/* Cabeçalho colorido */}
