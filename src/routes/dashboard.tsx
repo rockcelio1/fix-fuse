@@ -5,6 +5,8 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useIssueReportAlerts } from "@/hooks/use-issue-report-alerts";
+
 import { useSystemSettings } from "@/hooks/use-system-settings";
 import { DashboardFilters, getPeriodRange, type DashboardPeriod } from "@/components/dashboard/DashboardFilters";
 import { SLAIndicators } from "@/components/dashboard/SLAIndicators";
