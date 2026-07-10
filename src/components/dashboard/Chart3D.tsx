@@ -566,20 +566,33 @@ export function Chart3D({
         open={!!detail}
         onOpenChange={(o) => {
           if (!o) {
+            const name = detail?.name;
             setDetail(null);
             setNavStack((s) => (s[s.length - 1] === "detail" ? s.slice(0, -1) : s));
+            announce(`Detalhes de ${name ?? "item"} fechados.`);
+            // Restaura o foco: se o pop-up ampliado ainda estiver aberto,
+            // volta para a linha selecionada; senão, para o gráfico original.
+            window.setTimeout(() => {
+              if (openBig) {
+                rowRefs.current[focusedRow]?.focus();
+              } else {
+                openerRef.current?.focus();
+              }
+            }, 0);
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" aria-describedby={detailDescId}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {detail?.color && (
-                <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} />
+                <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} aria-hidden />
               )}
               {detailLoading ? "Carregando…" : detail?.name}
             </DialogTitle>
-            <DialogDescription>Detalhes do dado selecionado.</DialogDescription>
+            <DialogDescription id={detailDescId}>
+              Detalhes do dado selecionado. Pressione Esc ou clique em Voltar para retornar ao gráfico ampliado.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2 text-sm" aria-busy={detailLoading}>
