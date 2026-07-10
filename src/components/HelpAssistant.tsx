@@ -509,17 +509,24 @@ export function HelpAssistant() {
     import("@/lib/assistant-bus").then(({ assistantBus }) => {
       const off = assistantBus.subscribe((ev) => {
         lastEventRef.current = { tone: ev.tone, message: ev.message };
+        // Eventos de baixa relevância (info/tip) são silenciados quando o usuário
+        // está interagindo — só falamos quando é realmente útil (success/error/warning).
+        const highValue = ev.tone === "success" || ev.tone === "error" || ev.tone === "warning";
+        if (!highValue && isBusy()) return;
         const line = ev.followUp ? `${ev.message} ${ev.followUp}` : ev.message;
         setAiTip(line);
         setAiExpression(pickExpr(ev.tone));
         setShowTip(true);
+        lastSpokeAtRef.current = Date.now();
         clearTimeout(hideTimer);
         hideTimer = setTimeout(() => setShowTip(false), 9000);
         pushHistory(line);
-        // Após 6s, se o usuário estiver ocioso, pede à IA um follow-up contextual.
-        setTimeout(() => {
-          if (!isBusy()) fetchSmartTip();
-        }, 6500);
+        // Follow-up contextual só para eventos de alto valor e se o usuário estiver ocioso.
+        if (highValue) {
+          setTimeout(() => {
+            if (!isBusy()) fetchSmartTip();
+          }, 7000);
+        }
       });
       (window as any).__assistantBusOff = off;
     });
