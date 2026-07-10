@@ -410,16 +410,33 @@ export function Chart3D({
       </div>
 
       {/* Pop-up ampliado com todos os dados */}
-      <Dialog open={openBig} onOpenChange={(o) => { setOpenBig(o); if (!o) setDetail(null); }}>
+      <Dialog
+        open={openBig}
+        onOpenChange={(o) => {
+          setOpenBig(o);
+          if (!o) {
+            setDetail(null);
+            setNavStack([]);
+            setBigLoading(false);
+          }
+        }}
+      >
         <DialogContent className="max-w-5xl w-[95vw]">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              Clique em qualquer ponto do gráfico para ver detalhes. Clique fora ou em "Voltar" para fechar.
+              Clique em qualquer ponto do gráfico para ver detalhes. Pressione Esc, clique fora ou em "Voltar" para fechar.
             </DialogDescription>
           </DialogHeader>
 
-          <div style={{ width: "100%", height: 480 }}>
+          <div style={{ width: "100%", height: 480, position: "relative" }} aria-busy={bigLoading}>
+            {bigLoading && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/60 backdrop-blur-sm rounded-md">
+                <Skeleton className="absolute inset-0" />
+                <Loader2 className="h-8 w-8 animate-spin text-primary relative" aria-hidden />
+                <span className="text-sm font-medium text-muted-foreground relative">Carregando gráfico…</span>
+              </div>
+            )}
             <ReactECharts
               option={bigOption}
               style={{ height: "100%", width: "100%" }}
@@ -427,54 +444,62 @@ export function Chart3D({
               lazyUpdate
               opts={{ renderer: "canvas" }}
               onEvents={onBigChartEvents}
+              onChartReady={() => setBigLoading(false)}
             />
           </div>
 
           <div className="max-h-56 overflow-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted sticky top-0">
-                <tr>
-                  <th className="text-left px-3 py-2 font-bold">Item</th>
-                  <th className="text-right px-3 py-2 font-bold">Valor</th>
-                  <th className="text-right px-3 py-2 font-bold">%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.map((d, i) => {
-                  const pct = total > 0 ? (d.value / total) * 100 : 0;
-                  const color = d.color || colors[i % colors.length];
-                  const openDetail = () =>
-                    setDetail({ name: d.name, value: d.value, color, percent: pct });
-                  return (
-                    <tr
-                      key={`${d.name}-${i}`}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Ver detalhes de ${d.name}: ${d.value} (${pct.toFixed(1)}%)`}
-                      className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-                      onClick={openDetail}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          openDetail();
-                        }
-                      }}
-                    >
-                      <td className="px-3 py-2 flex items-center gap-2">
-                        <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
-                        {d.name}
-                      </td>
-                      <td className="px-3 py-2 text-right font-semibold">{d.value}</td>
-                      <td className="px-3 py-2 text-right">{pct.toFixed(1)}%</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {bigLoading ? (
+              <div className="p-3 space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-6 w-full" />
+                ))}
+              </div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-muted sticky top-0">
+                  <tr>
+                    <th className="text-left px-3 py-2 font-bold">Item</th>
+                    <th className="text-right px-3 py-2 font-bold">Valor</th>
+                    <th className="text-right px-3 py-2 font-bold">%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((d, i) => {
+                    const pct = total > 0 ? (d.value / total) * 100 : 0;
+                    const color = d.color || colors[i % colors.length];
+                    const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
+                    return (
+                      <tr
+                        key={`${d.name}-${i}`}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`Ver detalhes de ${d.name}: ${d.value} (${pct.toFixed(1)}%)`}
+                        className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                        onClick={open}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            open();
+                          }
+                        }}
+                      >
+                        <td className="px-3 py-2 flex items-center gap-2">
+                          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
+                          {d.name}
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold">{d.value}</td>
+                        <td className="px-3 py-2 text-right">{pct.toFixed(1)}%</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenBig(false)}>
+            <Button variant="outline" onClick={goBack}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
