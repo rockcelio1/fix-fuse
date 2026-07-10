@@ -18,6 +18,9 @@ import { supabase } from "@/integrations/supabase/client";
 import facomLogo from "@/assets/logo-facom-transparent.png";
 import { motion } from "framer-motion";
 import { HelpAssistant } from "@/components/HelpAssistant";
+import { installToastBridge } from "@/lib/assistant-bus";
+installToastBridge();
+
 import { useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppSidebar } from "@/components/layout/AppSidebar";
