@@ -456,33 +456,30 @@ export function HelpAssistant() {
     }
   }, [pathname, firstName, greetPrefix, role, buildFallback, detectByContent, pushHistory]);
 
-  // Ao entrar/mudar de rota: mostra dica com um pequeno atraso (respeita cooldown).
+  // Ao entrar em uma rota NOVA: mostra dica uma única vez, respeitando o cooldown
+  // global e o estado de "usuário ocupado". Se já falamos nessa rota, ficamos quietos.
   useEffect(() => {
     setTipIndex(0);
     setAiTip(null);
     setAiExpression(null);
+    if (spokenRoutesRef.current.has(pathname)) return;
+    const now = Date.now();
+    if (now - lastSpokeAtRef.current < MIN_GAP_MS) return;
     const timer = setTimeout(() => {
       if (isBusy()) return; // não interrompe o usuário
+      spokenRoutesRef.current.add(pathname);
+      lastSpokeAtRef.current = Date.now();
       setShowTip(true);
       fetchSmartTip();
-    }, 900);
+    }, 1500);
     const hide = setTimeout(() => setShowTip(false), 9000);
     return () => { clearTimeout(timer); clearTimeout(hide); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Ciclo periódico: só fala se o usuário estiver ocioso há mais de 3.5s.
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (isBusy()) return;
-      setTipIndex((i) => (i + 1) % fallbackTips.length);
-      fetchSmartTip();
-      setShowTip(true);
-      setTimeout(() => setShowTip(false), 7000);
-    }, 45000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fallbackTips.length]);
+  // Sem ciclo periódico automático: o assistente só fala em eventos reais
+  // (toasts/ações do usuário) ou na primeira visita a uma rota. Isso evita
+  // falas em excesso e mantém a interação relevante.
 
   // Sincroniza expressão com o texto da dica atual enquanto o balão aparece.
   useEffect(() => {
