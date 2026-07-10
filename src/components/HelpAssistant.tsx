@@ -183,7 +183,7 @@ export function HelpAssistant() {
 
   // Contexto: usuário logado + rota atual → o boneco fala sobre o que você está fazendo.
   const { user } = useCurrentUser();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useLocation().pathname;
 
   const firstName = (user?.full_name || user?.email || "").split(/[\s@]/)[0] || "";
   const greetPrefix = (() => {
