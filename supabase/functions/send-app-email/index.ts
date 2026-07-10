@@ -277,6 +277,55 @@ serve(async (req) => {
           <hr style="border:none;border-top:1px solid #eee;margin:20px 0;"/>
           <p style="font-size:12px;color:#666;">Mensagem automática do Sistema de chamados FACOM.</p>
         </div>`
+    } else if (templateName === 'issue-report-status') {
+      const esc = (s: any) => (s ?? '').toString().replace(/[&<>"']/g, (c: string) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] as string));
+      const statusKey = String(payload.status || '').toLowerCase();
+      const statusColors: Record<string, string> = {
+        novo: '#2563eb',
+        em_analise: '#d97706',
+        aguardando_informacao: '#ea580c',
+        corrigido: '#16a34a',
+        rejeitado: '#dc2626',
+        arquivado: '#64748b',
+      };
+      const statusLabels: Record<string, string> = {
+        novo: 'Novo',
+        em_analise: 'Em análise',
+        aguardando_informacao: 'Aguardando informação',
+        corrigido: 'Corrigido',
+        rejeitado: 'Rejeitado',
+        arquivado: 'Arquivado',
+      };
+      const color = statusColors[statusKey] || '#004a8d';
+      const label = statusLabels[statusKey] || esc(payload.status || '');
+      const isResolved = statusKey === 'corrigido';
+      const intro = isResolved
+        ? `Seu relatório de erro <strong>"${esc(payload.title)}"</strong> foi <strong>resolvido</strong> pela equipe técnica.`
+        : `Seu relatório de erro <strong>"${esc(payload.title)}"</strong> teve o status atualizado.`;
+      const notesBlock = payload.notes
+        ? `<div style="background-color:#f9f9f9; padding:15px; border-left:4px solid ${color}; margin:20px 0;">
+             <p style="margin:0 0 6px;"><strong>Observações da equipe:</strong></p>
+             <p style="white-space:pre-wrap; margin:0;">${esc(payload.notes)}</p>
+           </div>`
+        : '';
+      htmlContent = `
+        <div style="font-family: Arial, Helvetica, sans-serif; padding:20px; border:1px solid #eee; border-radius:8px; max-width:680px; margin:0 auto;">
+          <div style="text-align:center; padding:8px 0 16px;">
+            <img src="https://chamado.facom.com.br/__l5e/assets-v1/86c7681c-de7e-4348-acd5-a541933f58cb/logo-chamados-facom.png" alt="CHAMADOS FACOM" width="180" style="display:inline-block; border:0; width:180px; height:auto;" />
+          </div>
+          <h2 style="color:${color}; margin:0 0 8px;">Relatório de Erro — ${label}</h2>
+          <p>Olá, ${esc(payload.reporterName || '')}.</p>
+          <p>${intro}</p>
+          <p style="margin:12px 0;">
+            <span style="display:inline-block; background:${color}; color:#fff; padding:6px 14px; border-radius:999px; font-weight:800; font-size:13px; letter-spacing:0.5px;">${label}</span>
+          </p>
+          ${notesBlock}
+          <p style="text-align:center; margin:24px 0;">
+            <a href="${esc(payload.link)}" style="display:inline-block; padding:12px 22px; background-color:${color}; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold; font-family:Arial,sans-serif;">Abrir relatório</a>
+          </p>
+          <hr style="border:none; border-top:1px solid #eee; margin:20px 0;" />
+          <p style="font-size:12px; color:#666; text-align:center;">Sistema de chamados FACOM — Por favor, não responda a este e-mail.</p>
+        </div>`
     }
 
     // Idempotência: evita reenviar o mesmo e-mail (mesma chave + destinatário) em janela curta
