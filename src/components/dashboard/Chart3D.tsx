@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import ReactECharts from "echarts-for-react";
 import "echarts-gl";
 import {
@@ -236,12 +236,23 @@ export function Chart3D({
   const [detail, setDetail] = useState<{ name: string; value: number; color?: string; percent?: number } | null>(null);
   const [bigLoading, setBigLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
-  // Pilha de navegação para o botão Voltar: 'big' | 'detail'
   const [navStack, setNavStack] = useState<Array<"big" | "detail">>([]);
+  const [announcement, setAnnouncement] = useState("");
+  const [focusedRow, setFocusedRow] = useState(0);
 
   const holdTimer = useRef<number | null>(null);
   const pressStart = useRef<number>(0);
   const suppressClick = useRef<boolean>(false);
+  const openerRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
+  const bigDescId = useId();
+  const detailDescId = useId();
+
+  const announce = (msg: string) => {
+    // limpa antes para forçar re-anúncio de mensagens iguais
+    setAnnouncement("");
+    window.setTimeout(() => setAnnouncement(msg), 30);
+  };
 
 
   useEffect(() => () => {
@@ -278,8 +289,11 @@ export function Chart3D({
   const openBigPopup = () => {
     setBigLoading(true);
     setOpenBig(true);
+    setFocusedRow(0);
     setNavStack((s) => [...s, "big"]);
-    // fallback caso o onFinished do ECharts não dispare
+    announce(
+      `Gráfico ${title} ampliado. Use as setas para cima e para baixo para navegar entre os itens e Enter para ver detalhes. Pressione Esc para fechar.`,
+    );
     window.setTimeout(() => setBigLoading(false), 900);
   };
 
@@ -287,7 +301,9 @@ export function Chart3D({
     setDetailLoading(true);
     setDetail(item);
     setNavStack((s) => [...s, "detail"]);
-    // simula pequena busca dos detalhes para dar feedback visual
+    announce(
+      `Detalhes de ${item.name}. Valor ${item.value}. Participação ${item.percent?.toFixed(1) ?? "0"} por cento. Pressione Esc ou Voltar para retornar.`,
+    );
     window.setTimeout(() => setDetailLoading(false), 350);
   };
 
@@ -358,10 +374,18 @@ export function Chart3D({
 
   return (
     <>
+      {/* Região aria-live para leitores de tela */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
+
       <div
+        ref={openerRef}
         role="button"
         tabIndex={0}
-        aria-label={`${title}. Pressione Enter para ampliar o gráfico.`}
+        aria-label={`${title}. Enter ou Espaço para ampliar. Segure o botão do mouse por 10 segundos para liberar zoom.`}
+        aria-haspopup="dialog"
+        aria-expanded={openBig}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
@@ -418,14 +442,17 @@ export function Chart3D({
             setDetail(null);
             setNavStack([]);
             setBigLoading(false);
+            announce("Gráfico ampliado fechado.");
+            // Restaura o foco para o elemento que abriu o pop-up
+            window.setTimeout(() => openerRef.current?.focus(), 0);
           }
         }}
       >
-        <DialogContent className="max-w-5xl w-[95vw]">
+        <DialogContent className="max-w-5xl w-[95vw]" aria-describedby={bigDescId}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>
-              Clique em qualquer ponto do gráfico para ver detalhes. Pressione Esc, clique fora ou em "Voltar" para fechar.
+            <DialogDescription id={bigDescId}>
+              Atalhos: setas ↑/↓ movem entre itens, Enter ou Espaço abre o detalhe, Esc fecha, Tab move entre controles.
             </DialogDescription>
           </DialogHeader>
 
@@ -456,7 +483,12 @@ export function Chart3D({
                 ))}
               </div>
             ) : (
-              <table className="w-full text-sm">
+              <table
+                className="w-full text-sm"
+                role="listbox"
+                aria-label={`Itens de ${title}`}
+                aria-activedescendant={`chart3d-row-${focusedRow}`}
+              >
                 <thead className="bg-muted sticky top-0">
                   <tr>
                     <th className="text-left px-3 py-2 font-bold">Item</th>
@@ -469,23 +501,45 @@ export function Chart3D({
                     const pct = total > 0 ? (d.value / total) * 100 : 0;
                     const color = d.color || colors[i % colors.length];
                     const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
+                    const focusRow = (idx: number) => {
+                      const clamped = Math.max(0, Math.min(data.length - 1, idx));
+                      setFocusedRow(clamped);
+                      rowRefs.current[clamped]?.focus();
+                    };
                     return (
                       <tr
                         key={`${d.name}-${i}`}
-                        tabIndex={0}
-                        role="button"
-                        aria-label={`Ver detalhes de ${d.name}: ${d.value} (${pct.toFixed(1)}%)`}
-                        className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                        id={`chart3d-row-${i}`}
+                        ref={(el) => { rowRefs.current[i] = el; }}
+                        tabIndex={i === focusedRow ? 0 : -1}
+                        role="option"
+                        aria-selected={i === focusedRow}
+                        aria-label={`${d.name}: ${d.value}, ${pct.toFixed(1)} por cento. Enter para abrir detalhes.`}
+                        aria-describedby={bigDescId}
+                        className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 aria-selected:bg-accent/30"
+                        onFocus={() => setFocusedRow(i)}
                         onClick={open}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
                             open();
+                          } else if (e.key === "ArrowDown") {
+                            e.preventDefault();
+                            focusRow(i + 1);
+                          } else if (e.key === "ArrowUp") {
+                            e.preventDefault();
+                            focusRow(i - 1);
+                          } else if (e.key === "Home") {
+                            e.preventDefault();
+                            focusRow(0);
+                          } else if (e.key === "End") {
+                            e.preventDefault();
+                            focusRow(data.length - 1);
                           }
                         }}
                       >
                         <td className="px-3 py-2 flex items-center gap-2">
-                          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
+                          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} aria-hidden />
                           {d.name}
                         </td>
                         <td className="px-3 py-2 text-right font-semibold">{d.value}</td>
@@ -512,20 +566,33 @@ export function Chart3D({
         open={!!detail}
         onOpenChange={(o) => {
           if (!o) {
+            const name = detail?.name;
             setDetail(null);
             setNavStack((s) => (s[s.length - 1] === "detail" ? s.slice(0, -1) : s));
+            announce(`Detalhes de ${name ?? "item"} fechados.`);
+            // Restaura o foco: se o pop-up ampliado ainda estiver aberto,
+            // volta para a linha selecionada; senão, para o gráfico original.
+            window.setTimeout(() => {
+              if (openBig) {
+                rowRefs.current[focusedRow]?.focus();
+              } else {
+                openerRef.current?.focus();
+              }
+            }, 0);
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" aria-describedby={detailDescId}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {detail?.color && (
-                <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} />
+                <span className="inline-block h-4 w-4 rounded-full" style={{ backgroundColor: detail.color }} aria-hidden />
               )}
               {detailLoading ? "Carregando…" : detail?.name}
             </DialogTitle>
-            <DialogDescription>Detalhes do dado selecionado.</DialogDescription>
+            <DialogDescription id={detailDescId}>
+              Detalhes do dado selecionado. Pressione Esc ou clique em Voltar para retornar ao gráfico ampliado.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2 text-sm" aria-busy={detailLoading}>
