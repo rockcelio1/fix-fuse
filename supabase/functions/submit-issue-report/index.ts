@@ -201,19 +201,27 @@ async function fanOutIssueReportNotifications(
   },
 ) {
   try {
-    const { data: recipients, error } = await supabase
+    const { data: roleRows, error: rolesError } = await supabase
       .from("user_roles")
-      .select("user_id, profiles:profiles!inner(id, email, full_name)")
+      .select("user_id")
       .in("role", ["administrador", "tecnico"]);
+    if (rolesError) throw rolesError;
 
-    if (error) throw error;
+    const userIds = Array.from(new Set((roleRows ?? []).map((r: any) => r.user_id).filter(Boolean)));
+    if (userIds.length === 0) return;
+
+    const { data: profileRows, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, email, full_name, is_active")
+      .in("id", userIds);
+    if (profilesError) throw profilesError;
+
     const unique = new Map<string, { id: string; email: string | null; name: string | null }>();
-    for (const row of recipients ?? []) {
-      const p: any = (row as any).profiles;
-      if (p?.id && !unique.has(p.id)) {
-        unique.set(p.id, { id: p.id, email: p.email ?? null, name: p.full_name ?? null });
-      }
+    for (const p of profileRows ?? []) {
+      if ((p as any).is_active === false) continue;
+      unique.set((p as any).id, { id: (p as any).id, email: (p as any).email ?? null, name: (p as any).full_name ?? null });
     }
+
 
     const subject = `Novo relato de problema — ${input.title}`;
     const inAppRows = [...unique.values()].map((r) => ({
