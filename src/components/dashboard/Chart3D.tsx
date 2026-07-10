@@ -575,8 +575,34 @@ export function Chart3D({
             </div>
 
             <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col min-h-0 lg:h-full">
-              <div className="px-4 py-3 border-b bg-muted/50">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Distribuição completa</p>
+              <div className="px-4 py-3 border-b bg-muted/50 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Distribuição {filteredData.length !== data.length ? `(${filteredData.length}/${data.length})` : "completa"}
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                    <Input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Buscar por nome…"
+                      aria-label="Buscar item por nome"
+                      className="h-8 pl-8 text-sm"
+                    />
+                  </div>
+                  <Input
+                    type="number"
+                    value={minValue}
+                    onChange={(e) => setMinValue(e.target.value)}
+                    placeholder="Valor mín."
+                    aria-label="Filtrar por valor mínimo"
+                    className="h-8 text-sm sm:w-28"
+                    inputMode="numeric"
+                  />
+                </div>
               </div>
               <div className="overflow-auto flex-1">
                 {bigLoading ? (
@@ -585,6 +611,10 @@ export function Chart3D({
                       <Skeleton key={i} className="h-10 w-full" />
                     ))}
                   </div>
+                ) : filteredData.length === 0 ? (
+                  <div className="p-6 text-center text-sm text-muted-foreground">
+                    Nenhum item corresponde aos filtros.
+                  </div>
                 ) : (
                   <ul
                     role="listbox"
@@ -592,7 +622,7 @@ export function Chart3D({
                     aria-activedescendant={`chart3d-row-${focusedRow}`}
                     className="divide-y"
                   >
-                    {data.map((d, i) => {
+                    {filteredData.map((d, i) => {
                       const pct = total > 0 ? (d.value / total) * 100 : 0;
                       const color = d.color || colors[i % colors.length];
                       const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
