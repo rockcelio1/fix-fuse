@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ArrowLeft, Loader2, Search, Download, FileJson } from "lucide-react";
 
 type ChartKind = "bar3d" | "pie3d" | "line3d";
 
@@ -254,6 +255,8 @@ export function Chart3D({
   const [navStack, setNavStack] = useState<Array<"big" | "detail">>([]);
   const [announcement, setAnnouncement] = useState("");
   const [focusedRow, setFocusedRow] = useState(0);
+  const [search, setSearch] = useState("");
+  const [minValue, setMinValue] = useState<string>("");
 
   const holdTimer = useRef<number | null>(null);
   const pressStart = useRef<number>(0);
@@ -356,6 +359,61 @@ export function Chart3D({
 
   const total = useMemo(() => data.reduce((s, d) => s + (Number(d.value) || 0), 0), [data]);
 
+  const filteredData = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const min = minValue.trim() === "" ? null : Number(minValue);
+    return data.filter((d) => {
+      const okName = q === "" || d.name.toLowerCase().includes(q);
+      const okMin = min === null || Number.isNaN(min) || Number(d.value) >= min;
+      return okName && okMin;
+    });
+  }, [data, search, minValue]);
+
+  const slugify = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "grafico";
+
+  const downloadBlob = (content: string, filename: string, mime: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const buildRows = (items: Chart3DProps["data"]) =>
+    items.map((d, i) => ({
+      name: d.name,
+      value: d.value,
+      percent: total > 0 ? +(d.value / total * 100).toFixed(2) : 0,
+      color: d.color || colors[i % colors.length],
+    }));
+
+  const exportCSV = (items: Chart3DProps["data"], suffix = "") => {
+    const rows = buildRows(items);
+    const header = "Nome;Valor;Percentual (%);Cor";
+    const body = rows
+      .map((r) => `"${r.name.replace(/"/g, '""')}";${r.value};${r.percent};${r.color}`)
+      .join("\n");
+    const csv = "\ufeff" + header + "\n" + body;
+    downloadBlob(csv, `${slugify(title)}${suffix}.csv`, "text/csv;charset=utf-8");
+    announce("Arquivo CSV exportado.");
+  };
+
+  const exportJSON = (items: Chart3DProps["data"], suffix = "") => {
+    const payload = { title, total, generatedAt: new Date().toISOString(), items: buildRows(items) };
+    downloadBlob(JSON.stringify(payload, null, 2), `${slugify(title)}${suffix}.json`, "application/json");
+    announce("Arquivo JSON exportado.");
+  };
+
   const detailFromItem = (item: { name: string; value: number; color?: string }, idx: number) => ({
     name: item.name,
     value: item.value,
@@ -428,20 +486,7 @@ export function Chart3D({
         />
         {!zoomUnlocked && (
           <div
-            style={{
-              position: "absolute",
-              bottom: 6,
-              right: 10,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: 0.5,
-              textTransform: "uppercase",
-              color: "rgba(15,23,42,0.55)",
-              background: "rgba(255,255,255,0.7)",
-              padding: "2px 8px",
-              borderRadius: 999,
-              pointerEvents: "none",
-            }}
+            className="absolute bottom-1.5 right-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-background/70 backdrop-blur px-2 py-0.5 rounded-full pointer-events-none border"
           >
             Clique p/ ampliar • segure 10s p/ zoom
           </div>
@@ -530,8 +575,34 @@ export function Chart3D({
             </div>
 
             <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col min-h-0 lg:h-full">
-              <div className="px-4 py-3 border-b bg-muted/50">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Distribuição completa</p>
+              <div className="px-4 py-3 border-b bg-muted/50 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Distribuição {filteredData.length !== data.length ? `(${filteredData.length}/${data.length})` : "completa"}
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                    <Input
+                      type="search"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Buscar por nome…"
+                      aria-label="Buscar item por nome"
+                      className="h-8 pl-8 text-sm"
+                    />
+                  </div>
+                  <Input
+                    type="number"
+                    value={minValue}
+                    onChange={(e) => setMinValue(e.target.value)}
+                    placeholder="Valor mín."
+                    aria-label="Filtrar por valor mínimo"
+                    className="h-8 text-sm sm:w-28"
+                    inputMode="numeric"
+                  />
+                </div>
               </div>
               <div className="overflow-auto flex-1">
                 {bigLoading ? (
@@ -540,6 +611,10 @@ export function Chart3D({
                       <Skeleton key={i} className="h-10 w-full" />
                     ))}
                   </div>
+                ) : filteredData.length === 0 ? (
+                  <div className="p-6 text-center text-sm text-muted-foreground">
+                    Nenhum item corresponde aos filtros.
+                  </div>
                 ) : (
                   <ul
                     role="listbox"
@@ -547,12 +622,12 @@ export function Chart3D({
                     aria-activedescendant={`chart3d-row-${focusedRow}`}
                     className="divide-y"
                   >
-                    {data.map((d, i) => {
+                    {filteredData.map((d, i) => {
                       const pct = total > 0 ? (d.value / total) * 100 : 0;
                       const color = d.color || colors[i % colors.length];
                       const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
                       const focusRow = (idx: number) => {
-                        const clamped = Math.max(0, Math.min(data.length - 1, idx));
+                        const clamped = Math.max(0, Math.min(filteredData.length - 1, idx));
                         setFocusedRow(clamped);
                         rowRefs.current[clamped]?.focus();
                       };
@@ -575,7 +650,7 @@ export function Chart3D({
                             else if (e.key === "ArrowDown") { e.preventDefault(); focusRow(i + 1); }
                             else if (e.key === "ArrowUp") { e.preventDefault(); focusRow(i - 1); }
                             else if (e.key === "Home") { e.preventDefault(); focusRow(0); }
-                            else if (e.key === "End") { e.preventDefault(); focusRow(data.length - 1); }
+                            else if (e.key === "End") { e.preventDefault(); focusRow(filteredData.length - 1); }
                           }}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -608,14 +683,37 @@ export function Chart3D({
             </div>
           </div>
 
-          <DialogFooter className="px-4 sm:px-8 py-4 border-t bg-muted/30">
+          <DialogFooter className="px-4 sm:px-8 py-4 border-t bg-muted/30 flex-col-reverse sm:flex-row sm:justify-between gap-2">
             <Button variant="outline" onClick={goBack} className="w-full sm:w-auto">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                onClick={() => exportCSV(filteredData)}
+                disabled={filteredData.length === 0}
+                aria-label="Exportar dados exibidos em CSV"
+                className="w-full sm:w-auto"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Exportar CSV
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => exportJSON(filteredData)}
+                disabled={filteredData.length === 0}
+                aria-label="Exportar dados exibidos em JSON"
+                className="w-full sm:w-auto"
+              >
+                <FileJson className="h-4 w-4 mr-2" />
+                Exportar JSON
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
 
       {/* Pop-up de detalhe do item clicado */}
       <Dialog
@@ -718,14 +816,37 @@ export function Chart3D({
             )}
           </div>
 
-          <DialogFooter className="px-5 sm:px-6 py-4 border-t bg-muted/30">
+          <DialogFooter className="px-5 sm:px-6 py-4 border-t bg-muted/30 flex-col-reverse sm:flex-row sm:justify-between gap-2">
             <Button variant="outline" onClick={goBack} className="w-full sm:w-auto">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                onClick={() => detail && exportCSV([detail], `-${slugify(detail.name)}`)}
+                disabled={!detail}
+                aria-label="Exportar item em CSV"
+                className="w-full sm:w-auto"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                CSV
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => detail && exportJSON([detail], `-${slugify(detail.name)}`)}
+                disabled={!detail}
+                aria-label="Exportar item em JSON"
+                className="w-full sm:w-auto"
+              >
+                <FileJson className="h-4 w-4 mr-2" />
+                JSON
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </>
   );
 }
