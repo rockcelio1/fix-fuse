@@ -36,7 +36,7 @@ export function useIssueReportAlerts(enabled: boolean) {
     const { data } = await supabase
       .from("system_issue_reports")
       .select("id, created_at")
-      .in("status", OPEN_STATUSES as unknown as string[])
+      .in("status", OPEN_STATUSES)
       .order("created_at", { ascending: false })
       .limit(200);
     setRows((data ?? []) as IssueReportRow[]);
