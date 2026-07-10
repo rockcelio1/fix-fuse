@@ -259,7 +259,7 @@ export function Chart3D({
   const pressStart = useRef<number>(0);
   const suppressClick = useRef<boolean>(false);
   const openerRef = useRef<HTMLDivElement>(null);
-  const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
+  const rowRefs = useRef<Array<HTMLElement | null>>([]);
   const bigDescId = useId();
   const detailDescId = useId();
 
