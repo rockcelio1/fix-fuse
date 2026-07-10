@@ -740,7 +740,7 @@ export function Chart3D({
         }}
       >
         <DialogContent
-          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl"
+          className="max-w-lg w-[95vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-top-4 data-[state=open]:duration-400"
           aria-describedby={detailDescId}
         >
           {/* Cabeçalho colorido */}
