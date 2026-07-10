@@ -552,7 +552,6 @@ const item = {
           </motion.div>
         ))}
       </div>
-      </ResizableSection>
 
       {isStaff && issueReports.rows.length > 0 && (
         <IssueReportsListCard
