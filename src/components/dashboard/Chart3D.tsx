@@ -374,10 +374,18 @@ export function Chart3D({
 
   return (
     <>
+      {/* Região aria-live para leitores de tela */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
+
       <div
+        ref={openerRef}
         role="button"
         tabIndex={0}
-        aria-label={`${title}. Pressione Enter para ampliar o gráfico.`}
+        aria-label={`${title}. Enter ou Espaço para ampliar. Segure o botão do mouse por 10 segundos para liberar zoom.`}
+        aria-haspopup="dialog"
+        aria-expanded={openBig}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
