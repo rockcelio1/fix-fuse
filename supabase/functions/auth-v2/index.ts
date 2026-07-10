@@ -881,7 +881,9 @@ serve(async (req) => {
         const ids: string[] = action === "confirm-user-email"
           ? [body.userId].filter(Boolean)
           : (Array.isArray(body.userIds) ? body.userIds : []);
+        console.log(`[auth-v2][BULK-CONFIRM] action=${action} ids=${ids.length}`);
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
+
 
         // Pré-carrega todos os usuários do auth para identificar quem ainda não tem conta
         const authUsersById = new Map<string, any>();
