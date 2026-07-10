@@ -161,56 +161,69 @@ export default function LgpdReportPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle>Registros de tratamento (Art. 37)</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto">
-          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
+      {showProcessing && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Registros de tratamento (Art. 37)</CardTitle>
+            <CardDescription>{filteredDpr.length} de {dpr.length} registros no período selecionado.</CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
+              <Table>
+                <TableHeader><TableRow>
+                  <TableHead>Finalidade</TableHead><TableHead>Base legal</TableHead>
+                  <TableHead>Categorias</TableHead><TableHead>Titulares</TableHead>
+                  <TableHead>Retenção</TableHead><TableHead>Intern.</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {filteredDpr.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-6">Nenhum registro no período.</TableCell></TableRow>}
+                  {filteredDpr.map((r: any) => (
+                    <TableRow key={r.id}>
+                      <TableCell className="font-medium">{r.purpose}</TableCell>
+                      <TableCell className="text-xs">{r.legal_basis}</TableCell>
+                      <TableCell className="text-xs">{r.data_categories.join(", ")}</TableCell>
+                      <TableCell className="text-xs">{r.data_subjects.join(", ")}</TableCell>
+                      <TableCell className="text-xs">{r.retention_period}</TableCell>
+                      <TableCell>{r.international_transfer ? <Badge variant="destructive">Sim</Badge> : <Badge variant="outline">Não</Badge>}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {showRetention && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Políticas de retenção e expurgo</CardTitle>
+            <CardDescription>{filteredDrp.length} de {drp.length} políticas no período selecionado.</CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
             <Table>
               <TableHeader><TableRow>
-                <TableHead>Finalidade</TableHead><TableHead>Base legal</TableHead>
-                <TableHead>Categorias</TableHead><TableHead>Titulares</TableHead>
-                <TableHead>Retenção</TableHead><TableHead>Intern.</TableHead>
+                <TableHead>Tabela / Tipo</TableHead><TableHead>Retenção</TableHead>
+                <TableHead>Base legal</TableHead><TableHead>Auto</TableHead>
+                <TableHead>Último expurgo</TableHead>
               </TableRow></TableHeader>
               <TableBody>
-                {dpr.map((r) => (
+                {filteredDrp.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-6">Nenhuma política no período.</TableCell></TableRow>}
+                {filteredDrp.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.purpose}</TableCell>
+                    <TableCell className="text-xs font-mono">{r.table_name} / {r.data_type}</TableCell>
+                    <TableCell className="text-xs">{r.retention_days} dias</TableCell>
                     <TableCell className="text-xs">{r.legal_basis}</TableCell>
-                    <TableCell className="text-xs">{r.data_categories.join(", ")}</TableCell>
-                    <TableCell className="text-xs">{r.data_subjects.join(", ")}</TableCell>
-                    <TableCell className="text-xs">{r.retention_period}</TableCell>
-                    <TableCell>{r.international_transfer ? <Badge variant="destructive">Sim</Badge> : <Badge variant="outline">Não</Badge>}</TableCell>
+                    <TableCell>{r.auto_purge_enabled ? <Badge variant="outline" className="bg-emerald-500/15 text-emerald-600">Sim</Badge> : <Badge variant="outline">Não</Badge>}</TableCell>
+                    <TableCell className="text-xs">{r.last_purge_at ? new Date(r.last_purge_at).toLocaleString("pt-BR") : "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
-      <Card>
-        <CardHeader><CardTitle>Políticas de retenção e expurgo</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader><TableRow>
-              <TableHead>Tabela / Tipo</TableHead><TableHead>Retenção</TableHead>
-              <TableHead>Base legal</TableHead><TableHead>Auto</TableHead>
-              <TableHead>Último expurgo</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {drp.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="text-xs font-mono">{r.table_name} / {r.data_type}</TableCell>
-                  <TableCell className="text-xs">{r.retention_days} dias</TableCell>
-                  <TableCell className="text-xs">{r.legal_basis}</TableCell>
-                  <TableCell>{r.auto_purge_enabled ? <Badge variant="outline" className="bg-emerald-500/15 text-emerald-600">Sim</Badge> : <Badge variant="outline">Não</Badge>}</TableCell>
-                  <TableCell className="text-xs">{r.last_purge_at ? new Date(r.last_purge_at).toLocaleString("pt-BR") : "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader><CardTitle>Direitos do titular</CardTitle></CardHeader>
