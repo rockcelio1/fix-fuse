@@ -367,18 +367,47 @@ export function HelpAssistant() {
   // Texto visível: prioriza a dica da IA quando existir.
   const currentTip = aiTip ?? fallbackTips[tipIndex] ?? "";
 
-  // Fallback coerente com o tom + evento recente (usado quando a IA falha).
+  // Fallback coerente com o tom, o evento recente e o PAPEL do usuário.
   const buildFallback = useCallback((): { tip: string; expression: Expression } => {
     const ev = lastEventRef.current;
     const nome = firstName ? `, ${firstName}` : "";
     if (ev?.tone === "success") return { tip: `Feito${nome}! Precisa fazer mais alguma coisa?`, expression: "happy" };
-    if (ev?.tone === "error")   return { tip: `Deu ruim aqui${nome}. Quer que eu te ajude a entender?`, expression: "sad" };
+    if (ev?.tone === "error")   return { tip: `Algo travou por aqui${nome}. Quer que eu te ajude a entender?`, expression: "sad" };
     if (ev?.tone === "warning") return { tip: `Vale revisar antes de seguir${nome}. Quer conferir comigo?`, expression: "suspicious" };
-    // Sem evento: pega dica contextual não repetida
-    const pool = fallbackTips.filter((f) => !recentTipsRef.current.some((r) => r.toLowerCase() === f.toLowerCase()));
-    const pick = (pool.length ? pool : fallbackTips)[Math.floor(Math.random() * (pool.length || fallbackTips.length))];
+
+    // Sem evento: mensagem personalizada por PAPEL + ROTA.
+    const roleLines: string[] = (() => {
+      if (role === "tecnico") {
+        if (pathname.startsWith("/chamados") || pathname.startsWith("/tickets"))
+          return [`Priorize os chamados com SLA mais apertado${nome}.`, `Precisa assumir algum chamado agora${nome}?`];
+        if (pathname.startsWith("/dashboard"))
+          return [`Confira sua fila antes de começar${nome}.`, `Quer que eu resuma o que está pendente${nome}?`];
+        return [`Tudo em ordem por aqui${nome}? Se precisar de atalhos, me chame.`];
+      }
+      if (role === "coordenador") {
+        if (pathname.startsWith("/admin/reports") || pathname.startsWith("/admin/sla"))
+          return [`Olho nos indicadores${nome}: SLA e distribuição.`, `Quer comparar o desempenho por técnico${nome}?`];
+        if (pathname.startsWith("/admin"))
+          return [`Área de gestão${nome}: revise filas e regras com calma.`];
+        return [`Bom acompanhar a operação de perto${nome}.`];
+      }
+      if (role === "administrador") {
+        if (pathname.startsWith("/admin"))
+          return [`Área sensível${nome}: valide o impacto antes de salvar.`, `Quer que eu explique alguma configuração${nome}?`];
+        return [`Se precisar auditar algo${nome}, é só me pedir.`];
+      }
+      // solicitante (padrão)
+      if (pathname.startsWith("/chamados/novo") || pathname.startsWith("/tickets/new"))
+        return [`Descreva o problema com contexto${nome} — isso agiliza o atendimento.`];
+      if (pathname.startsWith("/chamados") || pathname.startsWith("/tickets"))
+        return [`Acompanhe o andamento por aqui${nome}. Precisa abrir um novo?`];
+      return [`${greetPrefix}${nome}! Se travar em algo, é só me chamar.`];
+    })();
+
+    const pool = roleLines.filter((f) => !recentTipsRef.current.some((r) => r.toLowerCase() === f.toLowerCase()));
+    const pick = (pool.length ? pool : roleLines)[Math.floor(Math.random() * (pool.length || roleLines.length))];
     return { tip: pick, expression: detectByContent(pick) };
-  }, [fallbackTips, firstName, detectByContent]);
+  }, [firstName, detectByContent, role, pathname, greetPrefix]);
 
   // Busca uma nova dica inteligente na Edge Function.
   const fetchingRef = useRef(false);
