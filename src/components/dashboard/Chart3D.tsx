@@ -463,112 +463,154 @@ export function Chart3D({
           }
         }}
       >
-        <DialogContent className="max-w-5xl w-[95vw]" aria-describedby={bigDescId}>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription id={bigDescId}>
-              Atalhos: setas ↑/↓ movem entre itens, Enter ou Espaço abre o detalhe, Esc fecha, Tab move entre controles.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          className="max-w-6xl w-[96vw] p-0 overflow-hidden border-none shadow-2xl sm:rounded-2xl bg-gradient-to-br from-background via-background to-primary/5"
+          aria-describedby={bigDescId}
+        >
+          <div className="relative">
+            {/* faixa decorativa */}
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-primary/20 via-primary/5 to-transparent pointer-events-none" />
+            <div className="relative px-4 sm:px-8 pt-6 pb-4">
+              <DialogHeader className="text-left">
+                <DialogTitle className="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+                  {title}
+                </DialogTitle>
+                <DialogDescription id={bigDescId} className="text-sm">
+                  Atalhos: ↑/↓ navegam entre itens • Enter/Espaço abre detalhes • Esc fecha
+                </DialogDescription>
+              </DialogHeader>
 
-          <div style={{ width: "100%", height: 480, position: "relative" }} aria-busy={bigLoading}>
-            {bigLoading && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/60 backdrop-blur-sm rounded-md">
-                <Skeleton className="absolute inset-0" />
-                <Loader2 className="h-8 w-8 animate-spin text-primary relative" aria-hidden />
-                <span className="text-sm font-medium text-muted-foreground relative">Carregando gráfico…</span>
+              {/* KPIs rápidos */}
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Total</p>
+                  <p className="text-lg sm:text-xl font-black">{total}</p>
+                </div>
+                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Itens</p>
+                  <p className="text-lg sm:text-xl font-black">{data.length}</p>
+                </div>
+                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Maior</p>
+                  <p className="text-lg sm:text-xl font-black truncate">
+                    {data.reduce((a, b) => (b.value > a.value ? b : a), data[0] ?? { name: "-", value: 0 }).name}
+                  </p>
+                </div>
+                <div className="rounded-xl border bg-card/70 backdrop-blur px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Média</p>
+                  <p className="text-lg sm:text-xl font-black">
+                    {data.length ? (total / data.length).toFixed(1) : "0"}
+                  </p>
+                </div>
               </div>
-            )}
-            <ReactECharts
-              option={bigOption}
-              style={{ height: "100%", width: "100%" }}
-              notMerge
-              lazyUpdate
-              opts={{ renderer: "canvas" }}
-              onEvents={onBigChartEvents}
-              onChartReady={() => setBigLoading(false)}
-            />
+            </div>
           </div>
 
-          <div className="max-h-56 overflow-auto rounded-md border">
-            {bigLoading ? (
-              <div className="p-3 space-y-2">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-6 w-full" />
-                ))}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4">
+            <div
+              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden"
+              style={{ height: "min(60vh, 480px)" }}
+              aria-busy={bigLoading}
+            >
+              {bigLoading && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/70 backdrop-blur-sm">
+                  <Skeleton className="absolute inset-0" />
+                  <Loader2 className="h-8 w-8 animate-spin text-primary relative" aria-hidden />
+                  <span className="text-sm font-medium text-muted-foreground relative">Carregando gráfico…</span>
+                </div>
+              )}
+              <ReactECharts
+                option={bigOption}
+                style={{ height: "100%", width: "100%" }}
+                notMerge
+                lazyUpdate
+                opts={{ renderer: "canvas" }}
+                onEvents={onBigChartEvents}
+                onChartReady={() => setBigLoading(false)}
+              />
+            </div>
+
+            <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col" style={{ maxHeight: "min(60vh, 480px)" }}>
+              <div className="px-4 py-3 border-b bg-muted/50">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Distribuição completa</p>
               </div>
-            ) : (
-              <table
-                className="w-full text-sm"
-                role="listbox"
-                aria-label={`Itens de ${title}`}
-                aria-activedescendant={`chart3d-row-${focusedRow}`}
-              >
-                <thead className="bg-muted sticky top-0">
-                  <tr>
-                    <th className="text-left px-3 py-2 font-bold">Item</th>
-                    <th className="text-right px-3 py-2 font-bold">Valor</th>
-                    <th className="text-right px-3 py-2 font-bold">%</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.map((d, i) => {
-                    const pct = total > 0 ? (d.value / total) * 100 : 0;
-                    const color = d.color || colors[i % colors.length];
-                    const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
-                    const focusRow = (idx: number) => {
-                      const clamped = Math.max(0, Math.min(data.length - 1, idx));
-                      setFocusedRow(clamped);
-                      rowRefs.current[clamped]?.focus();
-                    };
-                    return (
-                      <tr
-                        key={`${d.name}-${i}`}
-                        id={`chart3d-row-${i}`}
-                        ref={(el) => { rowRefs.current[i] = el; }}
-                        tabIndex={i === focusedRow ? 0 : -1}
-                        role="option"
-                        aria-selected={i === focusedRow}
-                        aria-label={`${d.name}: ${d.value}, ${pct.toFixed(1)} por cento. Enter para abrir detalhes.`}
-                        aria-describedby={bigDescId}
-                        className="border-t hover:bg-accent/40 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 aria-selected:bg-accent/30"
-                        onFocus={() => setFocusedRow(i)}
-                        onClick={open}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            open();
-                          } else if (e.key === "ArrowDown") {
-                            e.preventDefault();
-                            focusRow(i + 1);
-                          } else if (e.key === "ArrowUp") {
-                            e.preventDefault();
-                            focusRow(i - 1);
-                          } else if (e.key === "Home") {
-                            e.preventDefault();
-                            focusRow(0);
-                          } else if (e.key === "End") {
-                            e.preventDefault();
-                            focusRow(data.length - 1);
-                          }
-                        }}
-                      >
-                        <td className="px-3 py-2 flex items-center gap-2">
-                          <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} aria-hidden />
-                          {d.name}
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold">{d.value}</td>
-                        <td className="px-3 py-2 text-right">{pct.toFixed(1)}%</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+              <div className="overflow-auto flex-1">
+                {bigLoading ? (
+                  <div className="p-3 space-y-2">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <Skeleton key={i} className="h-10 w-full" />
+                    ))}
+                  </div>
+                ) : (
+                  <ul
+                    role="listbox"
+                    aria-label={`Itens de ${title}`}
+                    aria-activedescendant={`chart3d-row-${focusedRow}`}
+                    className="divide-y"
+                  >
+                    {data.map((d, i) => {
+                      const pct = total > 0 ? (d.value / total) * 100 : 0;
+                      const color = d.color || colors[i % colors.length];
+                      const open = () => openDetailPopup({ name: d.name, value: d.value, color, percent: pct });
+                      const focusRow = (idx: number) => {
+                        const clamped = Math.max(0, Math.min(data.length - 1, idx));
+                        setFocusedRow(clamped);
+                        rowRefs.current[clamped]?.focus();
+                      };
+                      const selected = i === focusedRow;
+                      return (
+                        <li
+                          key={`${d.name}-${i}`}
+                          id={`chart3d-row-${i}`}
+                          ref={(el) => { rowRefs.current[i] = el as unknown as HTMLTableRowElement | null; }}
+                          tabIndex={selected ? 0 : -1}
+                          role="option"
+                          aria-selected={selected}
+                          aria-label={`${d.name}: ${d.value}, ${pct.toFixed(1)} por cento. Enter para abrir detalhes.`}
+                          aria-describedby={bigDescId}
+                          className={`group px-4 py-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset transition-colors ${selected ? "bg-accent/50" : "hover:bg-accent/30"}`}
+                          onFocus={() => setFocusedRow(i)}
+                          onClick={open}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+                            else if (e.key === "ArrowDown") { e.preventDefault(); focusRow(i + 1); }
+                            else if (e.key === "ArrowUp") { e.preventDefault(); focusRow(i - 1); }
+                            else if (e.key === "Home") { e.preventDefault(); focusRow(0); }
+                            else if (e.key === "End") { e.preventDefault(); focusRow(data.length - 1); }
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="h-3 w-3 rounded-full shrink-0 ring-2 ring-background shadow"
+                                style={{ backgroundColor: color }}
+                                aria-hidden
+                              />
+                              <span className="text-sm font-bold truncate">{d.name}</span>
+                            </div>
+                            <div className="flex items-baseline gap-2 shrink-0">
+                              <span className="text-sm font-black">{d.value}</span>
+                              <span className="text-xs font-semibold text-muted-foreground tabular-nums">{pct.toFixed(1)}%</span>
+                            </div>
+                          </div>
+                          {/* Barra de progresso */}
+                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{ width: `${pct}%`, backgroundColor: color }}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={goBack}>
+          <DialogFooter className="px-4 sm:px-8 py-4 border-t bg-muted/30">
+            <Button variant="outline" onClick={goBack} className="w-full sm:w-auto">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
