@@ -185,6 +185,8 @@ export default function SettingsPage() {
         </p>
       </div>
 
+      {isAdministrator && <SettingsAdminSubnav />}
+
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
