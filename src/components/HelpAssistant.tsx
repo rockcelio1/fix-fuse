@@ -338,7 +338,8 @@ export function HelpAssistant() {
     } finally {
       fetchingRef.current = false;
     }
-  });
+  }, [pathname, firstName, greetPrefix]);
+
 
   // Ao entrar/mudar de rota: mostra dica imediatamente e busca uma nova pela IA.
   useEffect(() => {
