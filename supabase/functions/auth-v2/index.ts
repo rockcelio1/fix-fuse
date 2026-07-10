@@ -12,7 +12,7 @@ function buildCorsHeaders(req: Request): Record<string, string> {
   const allowed = !!origin && (ALLOWED_ORIGINS.includes(origin) || ALLOWED_PATTERNS.some((r) => r.test(origin)));
   return {
     "Access-Control-Allow-Origin": allowed ? (origin as string) : ALLOWED_ORIGINS[0],
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-application-name, x-request-id",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Vary": "Origin",
   };
@@ -101,21 +101,38 @@ serve(async (req) => {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+  const supabaseClient = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  );
+
   const pre = handlePreflight(req);
   if (pre) {
     console.log(`[auth-v2][CORS] rid=${requestId} preflight OPTIONS origin=${req.headers.get("Origin") ?? "-"}`);
+    await logValidationRouteAudit(supabaseClient, {
+      requestId,
+      action: "preflight",
+      step: "preflight",
+      req,
+      status: "ok",
+    });
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
     const body = await req.json();
     const { action, email, password, fullName, phone, code, role } = body;
     console.log(`[auth-v2][ROUTE] rid=${requestId} action=${action ?? "-"} origin=${req.headers.get("Origin") ?? "-"} cors_origin=${corsHeaders["Access-Control-Allow-Origin"]}`);
+    if (isEmailValidationAction(action)) {
+      await logValidationRouteAudit(supabaseClient, {
+        requestId,
+        action,
+        affectedUserId: getAffectedUserIdFromBody(body),
+        step: "post_received",
+        req,
+        status: "received",
+      });
+    }
 
 
 
@@ -929,17 +946,15 @@ serve(async (req) => {
               if (!target.email) {
                 throw new Error("Usuário sem e-mail cadastrado em perfil, participante ou autenticação.");
               }
-              const { data: created, error: cErr } = await supabaseClient.auth.admin.createUser({
+              const created = await createConfirmedAuthUserWithFallback(supabaseClient, {
                 email: target.email,
                 password: generateTemporaryPassword(),
-                email_confirm: true,
-                user_metadata: {
-                  full_name: target.fullName,
-                  phone: target.phone,
-                },
+                fullName: target.fullName,
+                phone: target.phone,
+                role: target.role,
+                requestId,
               });
-              if (cErr) throw cErr;
-              finalUserId = created.user!.id;
+              finalUserId = created.user.id;
               authUser = created.user;
 
               // Garante papel coerente em user_roles
@@ -954,8 +969,8 @@ serve(async (req) => {
             await supabaseClient.from("profiles").upsert({
               id: finalUserId,
               email: confirmedEmail,
-              full_name: target.fullName || confirmedEmail || "Usuário",
-              phone: target.phone || null,
+              full_name: sanitizeFullName(target.fullName, confirmedEmail),
+              phone: sanitizePhone(target.phone),
               role: target.role || "solicitante",
               email_confirmed: true,
               email_confirmed_at: new Date().toISOString(),
@@ -970,20 +985,40 @@ serve(async (req) => {
 
             await supabaseClient.from("user_audit_logs").insert({
               user_id: finalUserId,
+              created_by: callerId,
               action: "email_confirmed_admin",
-              description: target.hadAuth
+              description: `[rid=${requestId}] ${target.hadAuth
                 ? "E-mail confirmado pelo administrador (sem envio de e-mail)."
-                : "Conta criada e e-mail confirmado pelo administrador (sem envio de e-mail).",
+                : "Conta criada e e-mail confirmado pelo administrador (sem envio de e-mail)."}`,
             });
-            results.push({ userId: finalUserId, originalUserId: uid, email: confirmedEmail, ok: true });
+            await logValidationRouteAudit(supabaseClient, {
+              requestId,
+              action,
+              affectedUserId: finalUserId,
+              step: target.hadAuth ? "email_confirmed_existing_auth" : "email_confirmed_created_auth",
+              req,
+              status: "ok",
+              details: { original_user_id: uid, email: confirmedEmail },
+            });
+            results.push({ userId: finalUserId, originalUserId: uid, email: confirmedEmail, ok: true, rid: requestId });
           } catch (e: any) {
-            console.error(`[auth-v2][BULK-CONFIRM] rid=${requestId} falha uid=${uid} err=${e?.message || e}`, e);
-            results.push({ userId: uid, ok: false, error: e?.message || String(e) });
+            const message = normalizeErrorMessage(e, "Falha ao confirmar ou criar o usuário.");
+            console.error(`[auth-v2][BULK-CONFIRM] rid=${requestId} falha uid=${uid} err=${message}`, normalizeErrorDetails(e));
+            await logValidationRouteAudit(supabaseClient, {
+              requestId,
+              action,
+              affectedUserId: isUuid(uid) ? uid : null,
+              step: "email_confirm_failed",
+              req,
+              status: "failed",
+              details: { original_user_id: uid, error: message, raw_error: normalizeErrorDetails(e) },
+            });
+            results.push({ userId: uid, ok: false, error: message, rid: requestId });
           }
         }
         const ok = results.filter(r => r.ok).length;
         const firstError = results.find(r => !r.ok)?.error;
-        return jsonResp({ success: true, updated: ok, total: results.length, results, firstError });
+        return jsonResp({ success: true, updated: ok, total: results.length, results, firstError, rid: requestId });
       }
 
       if (action === "export-participants") {
@@ -1039,22 +1074,33 @@ serve(async (req) => {
               continue;
             }
             if (existingEmails.has(em)) { skipped++; continue; }
-            const { data: created, error } = await supabaseClient.auth.admin.createUser({
-              email: em, password: generateTemporaryPassword(), email_confirm: true,
-              user_metadata: { full_name: p.full_name, phone: p.phone },
+            const created = await createConfirmedAuthUserWithFallback(supabaseClient, {
+              email: em,
+              password: generateTemporaryPassword(),
+              fullName: p.full_name,
+              phone: p.phone,
+              role: normalizeRole(p.internal_role),
+              requestId,
             });
-            if (error) throw error;
-            const uid = created.user!.id;
-            await supabaseClient.from("profiles").update({
-              full_name: p.full_name, phone: p.phone,
-              status: "active", email_confirmed: true, email_confirmed_at: new Date().toISOString(),
-              force_password_change: true, role: p.internal_role || "solicitante",
-            }).eq("id", uid);
+            const uid = created.user.id;
+            await supabaseClient.from("profiles").upsert({
+              id: uid,
+              email: em,
+              full_name: sanitizeFullName(p.full_name, em),
+              phone: sanitizePhone(p.phone),
+              status: "active",
+              is_active: true,
+              email_confirmed: true,
+              email_confirmed_at: new Date().toISOString(),
+              force_password_change: true,
+              role: normalizeRole(p.internal_role),
+              updated_at: new Date().toISOString(),
+            }, { onConflict: "id" });
             await supabaseClient.from("user_roles").insert({ user_id: uid, role: (p.internal_role || "solicitante") as any });
             existingEmails.add(em);
             imported++;
           } catch (e: any) {
-            errors.push({ email: em, error: e.message });
+            errors.push({ email: em, error: normalizeErrorMessage(e, "Falha ao exportar participante."), rid: requestId });
           }
         }
         return jsonResp({ success: true, summary: { imported, skipped, errors } });
@@ -1098,6 +1144,157 @@ function generateTemporaryPassword(length = 14): string {
   const required = [upper, lower, digits, symbols].map((set, index) => set[bytes[index] % set.length]);
   const rest = Array.from({ length: Math.max(0, length - required.length) }, (_, index) => all[bytes[index + required.length] % all.length]);
   return [...required, ...rest].sort(() => crypto.getRandomValues(new Uint32Array(1))[0] - 2147483648).join("");
+}
+
+function sanitizeFullName(value: unknown, fallbackEmail?: string): string {
+  const name = String(value || "").trim().replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").slice(0, 255);
+  if (name.length >= 2) return name;
+  const fallback = String(fallbackEmail || "Usuário").trim();
+  return fallback.length >= 2 ? fallback.slice(0, 255) : "Usuário";
+}
+
+function sanitizePhone(value: unknown): string | null {
+  const raw = String(value || "").trim();
+  return raw ? raw.slice(0, 40) : null;
+}
+
+function normalizeErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message && error.message !== "{}") return error.message;
+  if (typeof error === "string" && error.trim() && error.trim() !== "{}") return error.trim();
+  const asAny = error as any;
+  if (asAny?.message && String(asAny.message) !== "{}") return String(asAny.message);
+  if (asAny?.error_description) return String(asAny.error_description);
+  if (asAny?.error) return String(asAny.error);
+  if (asAny?.name === "AuthRetryableFetchError" || asAny?.status === 500) {
+    return "Falha interna ao criar usuário na autenticação. A validação de perfil foi corrigida; tente novamente. Se persistir, use o rid para auditoria.";
+  }
+  return fallback;
+}
+
+function isEmailValidationAction(action: unknown): action is string {
+  return [
+    "register",
+    "verify",
+    "resend",
+    "forgot-password",
+    "reset-password",
+    "check-availability",
+    "bulk-confirm-email",
+    "confirm-user-email",
+    "change-user-email",
+  ].includes(String(action || ""));
+}
+
+function getAffectedUserIdFromBody(body: Record<string, unknown>): string | null {
+  const userId = String(body.userId || "").trim();
+  if (isUuid(userId)) return userId;
+  const userIds = Array.isArray(body.userIds) ? body.userIds : [];
+  const firstUuid = userIds.map((id) => String(id || "").trim()).find((id) => isUuid(id));
+  return firstUuid || null;
+}
+
+async function logValidationRouteAudit(
+  client: any,
+  params: {
+    requestId: string;
+    action: string;
+    step: string;
+    req: Request;
+    status: "received" | "ok" | "failed";
+    affectedUserId?: string | null;
+    details?: Record<string, unknown>;
+  },
+) {
+  try {
+    const { ip, userAgent } = getRequestContext(params.req);
+    await client.from("system_audit_logs").insert({
+      user_id: params.affectedUserId || null,
+      action: "auth_v2_validation_route",
+      entity_type: "auth_validation",
+      entity_id: params.affectedUserId || null,
+      ip_address: ip,
+      user_agent: userAgent.slice(0, 500),
+      details: {
+        rid: params.requestId,
+        route: params.action,
+        step: params.step,
+        status: params.status,
+        affected_user_id: params.affectedUserId || null,
+        ...(params.details || {}),
+      },
+    });
+  } catch (err) {
+    console.error(`[auth-v2][AUDIT] rid=${params.requestId} falha ao registrar auditoria`, normalizeErrorDetails(err));
+  }
+}
+
+async function createConfirmedAuthUserWithFallback(
+  client: any,
+  params: { email: string; password: string; fullName?: string | null; phone?: string | null; role?: string | null; requestId: string },
+) {
+  const email = normalizeEmail(params.email);
+  if (!email) throw new Error("E-mail inválido para criação do usuário.");
+  const metadata = {
+    full_name: sanitizeFullName(params.fullName, email),
+    phone: sanitizePhone(params.phone),
+    role: normalizeRole(params.role),
+  };
+
+  const createResult = await client.auth.admin.createUser({
+    email,
+    password: params.password,
+    email_confirm: true,
+    user_metadata: metadata,
+  });
+
+  if (!createResult.error && createResult.data?.user) {
+    return { user: createResult.data.user, createdBy: "admin.createUser" };
+  }
+
+  const createError = createResult.error;
+  console.error(`[auth-v2][CREATE-USER] rid=${params.requestId} admin.createUser falhou email=${email}`, normalizeErrorDetails(createError));
+
+  const existing = await findAuthUserByEmail(client, email);
+  if (existing) {
+    const { error: updateError } = await client.auth.admin.updateUserById(existing.id, {
+      email_confirm: true,
+      user_metadata: { ...(existing.user_metadata || {}), ...metadata },
+    });
+    if (updateError) throw updateError;
+    return { user: { ...existing, email, user_metadata: { ...(existing.user_metadata || {}), ...metadata } }, createdBy: "existing_email" };
+  }
+
+  const signUpResult = await client.auth.signUp({
+    email,
+    password: params.password,
+    options: { data: metadata },
+  });
+  if (signUpResult.error || !signUpResult.data?.user) {
+    const signUpMessage = normalizeErrorMessage(signUpResult.error, "Falha ao criar usuário pela rota alternativa.");
+    const createMessage = normalizeErrorMessage(createError, "Falha ao criar usuário.");
+    throw new Error(`${createMessage} Rota alternativa: ${signUpMessage}`);
+  }
+
+  const { error: confirmError } = await client.auth.admin.updateUserById(signUpResult.data.user.id, {
+    email_confirm: true,
+    user_metadata: metadata,
+  });
+  if (confirmError) throw confirmError;
+
+  return { user: { ...signUpResult.data.user, email, user_metadata: metadata }, createdBy: "auth.signUp" };
+}
+
+async function findAuthUserByEmail(client: any, email: string) {
+  let page = 1;
+  while (true) {
+    const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) return null;
+    const found = (data?.users || []).find((u: any) => normalizeEmail(u.email) === email);
+    if (found) return found;
+    if ((data?.users || []).length < 1000) return null;
+    page++;
+    if (page > 100) return null;
+  }
 }
 
 async function resolveUserTarget(

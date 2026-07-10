@@ -90,7 +90,7 @@ type BulkProgress = {
   fail: number;
   label: string;
 };
-type BulkItemResult = { userId: string; name: string; email: string; ok: boolean; error?: string };
+type BulkItemResult = { userId: string; name: string; email: string; ok: boolean; error?: string; rid?: string };
 const initialBulkProgress: BulkProgress = {
   active: false, current: 0, total: 0, done: false, ok: 0, fail: 0, label: "",
 };
@@ -308,6 +308,7 @@ export function UserManagement() {
         email: u?.email || "",
         ok: result ? result.ok !== false : true,
         error: result?.error,
+        rid: result?.rid,
       };
     });
   };
@@ -422,7 +423,8 @@ export function UserManagement() {
       const total = Number(data.total || ids.length);
       setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
       setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Confirmando e-mails internamente..." });
-      const failMsg = (data as any)?.firstError ? ` Motivo: ${(data as any).firstError}` : "";
+      const ridMsg = (data as any)?.rid ? ` RID: ${(data as any).rid}` : "";
+      const failMsg = (data as any)?.firstError ? ` Motivo: ${(data as any).firstError}.${ridMsg}` : ridMsg;
       if (ok === 0 && total > 0) {
         toast.error(`Nenhum e-mail confirmado (${total} falha(s)).${failMsg}`);
       } else {
@@ -2078,6 +2080,7 @@ export function UserManagement() {
               <p>Esta ação substitui imediatamente a senha de todos os usuários selecionados e registra na auditoria.</p>
             </div>
             <BulkProgressBlock progress={bulkProgress} />
+            <BulkResultDetails results={bulkResultDetails} />
           </div>
           <DialogFooter>
             {!bulkProgress.done ? (
@@ -2521,7 +2524,11 @@ function BulkResultDetails({ results }: { results: BulkItemResult[] | null }) {
             <span className="min-w-0 flex-1 truncate">
               {r.name} <span className="text-muted-foreground">({r.email})</span>
             </span>
-            {!r.ok && <span className="max-w-[45%] truncate text-destructive">{r.error || "Falha"}</span>}
+            {!r.ok && (
+              <span className="max-w-[45%] truncate text-destructive">
+                {r.error || "Falha"}{r.rid ? ` · RID ${r.rid}` : ""}
+              </span>
+            )}
           </div>
         ))}
       </div>

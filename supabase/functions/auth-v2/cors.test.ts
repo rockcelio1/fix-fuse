@@ -5,6 +5,8 @@ const SUPABASE_URL = Deno.env.get("VITE_SUPABASE_URL") ?? Deno.env.get("SUPABASE
 const ANON_KEY = Deno.env.get("VITE_SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/auth-v2`;
 const ALLOWED_ORIGIN = "https://fix-fuse.lovable.app";
+const E2E_ADMIN_TOKEN = Deno.env.get("AUTH_V2_E2E_ADMIN_TOKEN");
+const E2E_BULK_CONFIRM_ID = Deno.env.get("AUTH_V2_E2E_BULK_CONFIRM_ID") ?? "participant-5b48ce4f-691a-4e30-8009-eccc442fa7f6";
 
 function assertCors(res: Response) {
   assert(res.headers.get("access-control-allow-origin") !== null, "missing Allow-Origin");
@@ -26,6 +28,28 @@ async function post(action: string, body: Record<string, unknown> = {}) {
   });
   await res.text();
   return res;
+}
+
+async function postWithToken(action: string, body: Record<string, unknown>, token: string) {
+  const res = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: {
+      Origin: ALLOWED_ORIGIN,
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      apikey: ANON_KEY!,
+      "x-request-id": "test_bulk_confirm_profile_without_email",
+    },
+    body: JSON.stringify({ action, ...body }),
+  });
+  const text = await res.text();
+  let json: any = {};
+  try {
+    json = JSON.parse(text);
+  } catch (_) {
+    json = { raw: text };
+  }
+  return { res, json };
 }
 
 Deno.test("auth-v2 preflight returns full CORS + request id", async () => {
@@ -63,3 +87,16 @@ for (const route of EMAIL_ROUTES) {
     assertCors(res);
   });
 }
+
+Deno.test("auth-v2 e2e bulk-confirm handles profile without email by using available email and CORS", async () => {
+  if (!SUPABASE_URL || !ANON_KEY || !E2E_ADMIN_TOKEN || !E2E_BULK_CONFIRM_ID) return;
+  const { res, json } = await postWithToken("bulk-confirm-email", { userIds: [E2E_BULK_CONFIRM_ID] }, E2E_ADMIN_TOKEN);
+  assertCors(res);
+  assertEquals(res.headers.get("access-control-allow-origin"), ALLOWED_ORIGIN);
+  assertEquals(json.success, true);
+  assertEquals(json.updated, 1);
+  assert(json.rid, "missing rid in response body");
+  const first = json.results?.[0];
+  assert(first?.ok === true, `expected success, got ${JSON.stringify(first)}`);
+  assert(!JSON.stringify(json).includes("Perfil sem e-mail cadastrado"), "legacy profile-email error returned");
+});
