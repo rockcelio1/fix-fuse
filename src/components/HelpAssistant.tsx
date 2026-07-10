@@ -303,7 +303,7 @@ export function HelpAssistant() {
   const currentTip = aiTip ?? fallbackTips[tipIndex] ?? "";
 
   // Busca uma nova dica inteligente na Edge Function.
-  const fetchSmartTip = useCallbackTip(async () => {
+  const fetchSmartTip = useCallback(async () => {
     if (fetchingRef.current) return;
     fetchingRef.current = true;
     try {
