@@ -8,6 +8,8 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { notificationsService } from "@/services/notifications.service";
 import { handleError } from "@/lib/errors";
+import { formatTicketNumber } from "@/lib/utils";
+
 import { browserNotifications } from "@/utils/browserNotifications";
 import { 
   Popover, 
