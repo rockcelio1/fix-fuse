@@ -966,11 +966,13 @@ serve(async (req) => {
             });
             results.push({ userId: finalUserId, ok: true });
           } catch (e: any) {
-            results.push({ userId: uid, ok: false, error: e.message });
+            console.error(`[auth-v2][BULK-CONFIRM] falha uid=${uid} err=${e?.message || e}`, e);
+            results.push({ userId: uid, ok: false, error: e?.message || String(e) });
           }
         }
         const ok = results.filter(r => r.ok).length;
-        return jsonResp({ success: true, updated: ok, total: results.length, results });
+        const firstError = results.find(r => !r.ok)?.error;
+        return jsonResp({ success: true, updated: ok, total: results.length, results, firstError });
       }
 
       if (action === "export-participants") {
