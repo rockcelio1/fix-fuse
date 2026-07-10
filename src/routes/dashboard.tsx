@@ -763,6 +763,7 @@ const item = {
               </div>
             </CardContent>
           </Card>
+          </ResizableSection>
         </motion.div>
 
         <motion.div 
