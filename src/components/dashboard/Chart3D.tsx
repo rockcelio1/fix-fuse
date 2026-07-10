@@ -529,7 +529,7 @@ export function Chart3D({
               />
             </div>
 
-            <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col" style={{ maxHeight: "min(60vh, 480px)" }}>
+            <div className="lg:col-span-2 rounded-2xl border bg-card/60 backdrop-blur overflow-hidden flex flex-col min-h-0 lg:h-full">
               <div className="px-4 py-3 border-b bg-muted/50">
                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Distribuição completa</p>
               </div>
