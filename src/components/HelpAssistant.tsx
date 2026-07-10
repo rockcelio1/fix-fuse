@@ -290,19 +290,81 @@ export function HelpAssistant() {
     return [];
   })();
 
-  // Alterna entre dicas contextuais e gerais como fallback (offline / IA indisponível)
+  // Fallback local (offline / IA indisponível)
   const fallbackTips = contextTips.length ? [...contextTips, ...generalTips] : generalTips;
   const [tipIndex, setTipIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
   const [aiTip, setAiTip] = useState<string | null>(null);
   const [aiExpression, setAiExpression] = useState<Expression | null>(null);
-  const recentTipsRef = useRef<string[]>([]);
-  const fetchingRef = useRef(false);
+
+  // Papel do usuário para personalizar tom/conteúdo.
+  const { role } = useCurrentUser();
+
+  // Histórico persistente de falas recentes (evita repetição entre sessões).
+  const HISTORY_KEY = "assistant-recent-tips-v1";
+  const recentTipsRef = useRef<string[]>(
+    (() => {
+      if (typeof window === "undefined") return [];
+      try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch { return []; }
+    })(),
+  );
+  const pushHistory = useCallback((line: string) => {
+    const norm = line.trim();
+    if (!norm) return;
+    const arr = recentTipsRef.current;
+    if (arr.some((r) => r.toLowerCase() === norm.toLowerCase())) return;
+    const next = [...arr, norm].slice(-20);
+    recentTipsRef.current = next;
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* noop */ }
+  }, []);
+
+  // Último evento observado (toast/ação) — usado para perguntas contextuais.
+  const lastEventRef = useRef<{ tone?: string; message?: string } | null>(null);
+
+  // Cooldown: não falar se o usuário está interagindo ativamente (digitando/mouse).
+  const lastActivityRef = useRef<number>(Date.now());
+  useEffect(() => {
+    const bump = () => { lastActivityRef.current = Date.now(); };
+    window.addEventListener("keydown", bump);
+    window.addEventListener("mousemove", bump);
+    window.addEventListener("touchstart", bump);
+    return () => {
+      window.removeEventListener("keydown", bump);
+      window.removeEventListener("mousemove", bump);
+      window.removeEventListener("touchstart", bump);
+    };
+  }, []);
+  const isBusy = () => Date.now() - lastActivityRef.current < 3500;
+
+  // Detecta melhor a expressão a partir do conteúdo da fala (ajuda/confirmação/aviso/erro).
+  const detectByContent = useCallback((text: string): Expression => {
+    const t = text.toLowerCase();
+    if (/\?/.test(text) && /(ajud|posso|quer|precisa|deseja)/.test(t)) return "thinking";
+    if (/(feito|pronto|salvo|criad|conclu|sucesso|ok)/.test(t)) return "excited";
+    if (/(cuidado|atenç|revis|antes de|verifique|confirme)/.test(t)) return "suspicious";
+    if (/(erro|falh|proble|não foi possível|indispon|off-?line)/.test(t)) return "sad";
+    if (/(dica|sabia|lembre|sugest)/.test(t)) return "mischief";
+    return detectExpression(text);
+  }, []);
 
   // Texto visível: prioriza a dica da IA quando existir.
   const currentTip = aiTip ?? fallbackTips[tipIndex] ?? "";
 
+  // Fallback coerente com o tom + evento recente (usado quando a IA falha).
+  const buildFallback = useCallback((): { tip: string; expression: Expression } => {
+    const ev = lastEventRef.current;
+    const nome = firstName ? `, ${firstName}` : "";
+    if (ev?.tone === "success") return { tip: `Feito${nome}! Precisa fazer mais alguma coisa?`, expression: "happy" };
+    if (ev?.tone === "error")   return { tip: `Deu ruim aqui${nome}. Quer que eu te ajude a entender?`, expression: "sad" };
+    if (ev?.tone === "warning") return { tip: `Vale revisar antes de seguir${nome}. Quer conferir comigo?`, expression: "suspicious" };
+    // Sem evento: pega dica contextual não repetida
+    const pool = fallbackTips.filter((f) => !recentTipsRef.current.some((r) => r.toLowerCase() === f.toLowerCase()));
+    const pick = (pool.length ? pool : fallbackTips)[Math.floor(Math.random() * (pool.length || fallbackTips.length))];
+    return { tip: pick, expression: detectByContent(pick) };
+  }, [fallbackTips, firstName, detectByContent]);
+
   // Busca uma nova dica inteligente na Edge Function.
+  const fetchingRef = useRef(false);
   const fetchSmartTip = useCallback(async () => {
     if (fetchingRef.current) return;
     fetchingRef.current = true;
@@ -319,48 +381,59 @@ export function HelpAssistant() {
           route: pathname,
           firstName,
           greeting: greetPrefix,
+          role,
+          lastEvent: lastEventRef.current || undefined,
           recentTips: recentTipsRef.current,
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      if (typeof data?.tip === "string" && data.tip.trim()) {
-        setAiTip(data.tip.trim());
-        setAiExpression((data.expression as Expression) || null);
-        recentTipsRef.current = [...recentTipsRef.current, data.tip.trim()].slice(-10);
-      } else {
-        setAiTip(null);
-        setAiExpression(null);
+      const tip = typeof data?.tip === "string" ? data.tip.trim() : "";
+      if (tip && !recentTipsRef.current.some((r) => r.toLowerCase() === tip.toLowerCase())) {
+        setAiTip(tip);
+        setAiExpression((data.expression as Expression) || detectByContent(tip));
+        pushHistory(tip);
+        return;
       }
+      // vazio/repetido → fallback coerente
+      const fb = buildFallback();
+      setAiTip(fb.tip);
+      setAiExpression(fb.expression);
+      pushHistory(fb.tip);
     } catch {
-      setAiTip(null);
-      setAiExpression(null);
+      const fb = buildFallback();
+      setAiTip(fb.tip);
+      setAiExpression(fb.expression);
+      pushHistory(fb.tip);
     } finally {
       fetchingRef.current = false;
     }
-  }, [pathname, firstName, greetPrefix]);
+  }, [pathname, firstName, greetPrefix, role, buildFallback, detectByContent, pushHistory]);
 
-
-  // Ao entrar/mudar de rota: mostra dica imediatamente e busca uma nova pela IA.
+  // Ao entrar/mudar de rota: mostra dica com um pequeno atraso (respeita cooldown).
   useEffect(() => {
     setTipIndex(0);
     setAiTip(null);
     setAiExpression(null);
-    setShowTip(true);
-    fetchSmartTip();
-    const hide = setTimeout(() => setShowTip(false), 8000);
-    return () => clearTimeout(hide);
+    const timer = setTimeout(() => {
+      if (isBusy()) return; // não interrompe o usuário
+      setShowTip(true);
+      fetchSmartTip();
+    }, 900);
+    const hide = setTimeout(() => setShowTip(false), 9000);
+    return () => { clearTimeout(timer); clearTimeout(hide); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Ciclo de dicas: gera uma nova a cada ~35s, visível por ~7s.
+  // Ciclo periódico: só fala se o usuário estiver ocioso há mais de 3.5s.
   useEffect(() => {
     const interval = setInterval(() => {
+      if (isBusy()) return;
       setTipIndex((i) => (i + 1) % fallbackTips.length);
       fetchSmartTip();
       setShowTip(true);
       setTimeout(() => setShowTip(false), 7000);
-    }, 35000);
+    }, 45000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fallbackTips.length]);
@@ -368,7 +441,7 @@ export function HelpAssistant() {
   // Sincroniza expressão com o texto da dica atual enquanto o balão aparece.
   useEffect(() => {
     if (!showTip) return;
-    const expr = aiExpression ?? detectExpression(currentTip);
+    const expr = aiExpression ?? detectByContent(currentTip);
     setExpression(expr);
     setMouseFar(false);
     const t = setTimeout(() => setMouseFar(true), 7000);
@@ -377,7 +450,6 @@ export function HelpAssistant() {
   }, [showTip, currentTip, aiExpression]);
 
   // Reage a ações reais no sistema (toasts, eventos publicados no bus).
-  // Escolhe uma expressão coerente com o tom, com pequena variação natural.
   useEffect(() => {
     let hideTimer: ReturnType<typeof setTimeout>;
     const pickExpr = (tone: string): Expression => {
@@ -391,16 +463,20 @@ export function HelpAssistant() {
       const p = pools[tone] || pools.tip;
       return p[Math.floor(Math.random() * p.length)];
     };
-    // Import dinâmico para evitar ciclo.
     import("@/lib/assistant-bus").then(({ assistantBus }) => {
       const off = assistantBus.subscribe((ev) => {
+        lastEventRef.current = { tone: ev.tone, message: ev.message };
         const line = ev.followUp ? `${ev.message} ${ev.followUp}` : ev.message;
         setAiTip(line);
         setAiExpression(pickExpr(ev.tone));
         setShowTip(true);
         clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => setShowTip(false), 8000);
-        recentTipsRef.current = [...recentTipsRef.current, line].slice(-10);
+        hideTimer = setTimeout(() => setShowTip(false), 9000);
+        pushHistory(line);
+        // Após 6s, se o usuário estiver ocioso, pede à IA um follow-up contextual.
+        setTimeout(() => {
+          if (!isBusy()) fetchSmartTip();
+        }, 6500);
       });
       (window as any).__assistantBusOff = off;
     });
@@ -409,7 +485,10 @@ export function HelpAssistant() {
       const off = (window as any).__assistantBusOff;
       if (typeof off === "function") off();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+
 
 
   const openGuide = (t: GuideTopic) => {
