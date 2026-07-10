@@ -21,8 +21,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { motion, AnimatePresence } from "framer-motion";
 import { HelpTutorial } from "./HelpTutorial";
 import { HelpAIGuide, type GuideTopic } from "./HelpAIGuide";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const STORAGE_KEY = "ia-assistant-position";
 
@@ -180,48 +181,120 @@ export function HelpAssistant() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Balão de dicas animadas que rotacionam
-  const tips = [
+  // Contexto: usuário logado + rota atual → o boneco fala sobre o que você está fazendo.
+  const { user } = useCurrentUser();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  const firstName = (user?.full_name || user?.email || "").split(/[\s@]/)[0] || "";
+  const greetPrefix = (() => {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return "Bom dia";
+    if (h >= 12 && h < 18) return "Boa tarde";
+    return "Boa noite";
+  })();
+
+  // Dicas gerais (rotacionam sempre)
+  const generalTips = [
+    `${greetPrefix}${firstName ? `, ${firstName}` : ""}! Precisa de alguma ajuda? 😊`,
     "Psst… clique em mim para abrir a Central de Ajuda 💡",
+    "Tem alguma dúvida? É só me chamar, eu adoro ajudar! 🤗",
     "Sabia que você pode me arrastar para qualquer canto? 🪄",
-    "Hmm… posso te mostrar como abrir um chamado em 30s ⏱️",
+    "Dica de ouro: anexe prints para agilizar o atendimento 📎",
+    "Boa prática: descreva o problema com contexto (o que fez, o que esperava) 📝",
     "Está perdido? Eu te guio passo a passo 🧭",
-    "Experimente o tutorial animado — é rapidinho! 🎬",
-    "Pesquise dúvidas na base de conhecimento 🔎",
-    "Atalho: digite sua dúvida e eu acho a resposta 🤖",
-    "Você pode acompanhar seus chamados pelo menu lateral 📋",
-    "Dica: anexe prints para agilizar o atendimento 📎",
-    "Precisando falar com humano? Eu te encaminho 🙋",
-    "Confira novidades em ‘Alertas do Sistema’ 🛎️",
-    "Use filtros para encontrar chamados rapidinho 🔧",
-    "Estou pensando em como facilitar seu dia… 💭",
-    "Lembrete: salve alterações antes de sair da tela 💾",
+    "Lembrete: salve as alterações antes de sair da tela 💾",
     "Quer ver o manual completo? Eu gero pra você 📚",
+    "Precisando falar com um humano? Eu te encaminho 🙋",
   ];
+
+  // Dicas específicas por rota — o boneco dá opinião sobre o que o usuário está fazendo.
+  const contextTips = (() => {
+    if (pathname.startsWith("/tickets/new")) {
+      return [
+        "Abrindo um chamado? Capriche no título — algo curto e objetivo ajuda muito! ✍️",
+        "Boa prática: descreva o que aconteceu, quando começou e o que já tentou. 🧠",
+        "Anexe prints do erro — o técnico agradece e resolve mais rápido! 📸",
+        "Escolha a categoria certa, isso encaminha ao time correto. 🎯",
+      ];
+    }
+    if (pathname.startsWith("/tickets/edit")) {
+      return [
+        "Editando um chamado? Confira urgência e categoria antes de salvar. 🧐",
+        "Dica: atualize a descrição com novas informações relevantes. ✏️",
+      ];
+    }
+    if (pathname.startsWith("/tickets/avaliar")) {
+      return [
+        "Sua avaliação ajuda o time a melhorar. Seja sincero(a)! ⭐",
+        "Comente o que gostou ou o que pode melhorar. 💬",
+      ];
+    }
+    if (pathname.startsWith("/tickets/")) {
+      return [
+        "Acompanhando um chamado? Comente por aqui se precisar de mais detalhes. 💬",
+        "Dica: você recebe notificações quando o técnico responde. 🔔",
+      ];
+    }
+    if (pathname === "/tickets" || pathname === "/chamados") {
+      return [
+        "Use os filtros para achar um chamado rapidinho. 🔧",
+        "Ordene por data ou urgência para priorizar. 📊",
+      ];
+    }
+    if (pathname.startsWith("/dashboard")) {
+      return [
+        "Passe o mouse nos gráficos para ver detalhes. 📈",
+        "Clique num gráfico para abrir a visão ampliada. 🔍",
+        "Boa prática: revise seus indicadores todo dia pela manhã. ☀️",
+      ];
+    }
+    if (pathname.startsWith("/knowledge")) {
+      return [
+        "Pesquise por palavras-chave — a base é rica em soluções! 🔎",
+        "Achou útil? Marque como favorito para consultar depois. ⭐",
+      ];
+    }
+    if (pathname.startsWith("/notificacoes")) {
+      return [
+        "Marque como lidas para manter o painel limpo. ✅",
+      ];
+    }
+    if (pathname.startsWith("/settings") || pathname.startsWith("/configuracoes")) {
+      return [
+        "Ajuste suas preferências para receber só o que importa. ⚙️",
+      ];
+    }
+    if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/register")) {
+      return [
+        `${greetPrefix}${firstName ? `, ${firstName}` : ""}! Que bom te ver por aqui. 👋`,
+      ];
+    }
+    return [];
+  })();
+
+  // Alterna entre dicas contextuais e gerais para o boneco parecer "vivo"
+  const tips = contextTips.length ? [...contextTips, ...generalTips] : generalTips;
   const [tipIndex, setTipIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
+
+  // Ao entrar/mudar de rota: mostra saudação/dica contextual imediatamente.
   useEffect(() => {
-    let mounted = true;
-    const cycle = () => {
-      if (!mounted) return;
+    setTipIndex(0);
+    setShowTip(true);
+    const hide = setTimeout(() => setShowTip(false), 7000);
+    return () => clearTimeout(hide);
+  }, [pathname]);
+
+  // Ciclo de dicas: uma nova a cada ~45s, visível por ~6s.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTipIndex((i) => (i + 1) % tips.length);
       setShowTip(true);
-      const hide = setTimeout(() => setShowTip(false), 4500);
-      const next = setTimeout(() => {
-        setTipIndex((i) => (i + 1) % tips.length);
-        cycle();
-      }, 180000); // 3 minutos entre dicas
-      return () => {
-        clearTimeout(hide);
-        clearTimeout(next);
-      };
-    };
-    const first = setTimeout(cycle, 2000);
-    return () => {
-      mounted = false;
-      clearTimeout(first);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      setTimeout(() => setShowTip(false), 6000);
+    }, 45000);
+    return () => clearInterval(interval);
+  }, [tips.length]);
+
 
   const openGuide = (t: GuideTopic) => {
     setGuideTopic(t);
@@ -502,49 +575,66 @@ export function HelpAssistant() {
                     )}
                   </motion.div>
                 </div>
-                {/* Mouth */}
+                {/* Mouth — maior e mais expressiva */}
                 <motion.svg
-                  width="30"
-                  height="16"
-                  viewBox="0 0 30 16"
+                  width="44"
+                  height="24"
+                  viewBox="0 0 44 24"
                   className="mt-1"
                   aria-hidden
                 >
                   <motion.path
                     fill={
-                      expression === "kiss" || expression === "surprised"
+                      expression === "kiss" ||
+                      expression === "surprised" ||
+                      expression === "excited" ||
+                      expression === "happy" ||
+                      expression === "love"
                         ? "#f87171"
                         : "none"
                     }
                     stroke="#ffffff"
-                    strokeWidth="2.4"
+                    strokeWidth="2.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     animate={{
                       d: (() => {
                         switch (expression) {
-                          case "surprised":  return "M11 5 Q15 14 19 5 Q15 14 11 5 Z";
-                          case "down":       return "M6 11 Q15 4 24 11";
-                          case "sad":        return "M6 12 Q15 5 24 12";
-                          case "crosseyed":  return "M6 8 Q10 12 14 8 T22 8";
-                          case "wink":       return "M8 6 Q15 13 22 6";
-                          case "excited":    return "M5 5 Q15 16 25 5 L5 5 Z";
-                          case "happy":      return "M5 6 Q15 15 25 6";
-                          case "love":       return "M5 6 Q15 15 25 6";
-                          case "mischief":   return "M5 7 Q12 13 18 8 T25 6";
-                          case "thinking":   return "M9 9 L21 9";
-                          case "suspicious": return "M9 9 Q15 7 21 9";
-                          case "angry":      return "M7 11 Q15 6 23 11";
-                          case "sleepy":     return "M10 9 Q15 11 20 9";
-                          case "dizzy":      return "M6 9 Q9 6 12 9 T18 9 T24 9";
-                          case "kiss":       return "M12 6 Q15 10 18 6 Q15 12 12 6 Z";
-                          default:           return "M8 8 L22 8";
+                          case "surprised":  return "M15 6 Q22 22 29 6 Q22 22 15 6 Z";
+                          case "down":       return "M6 16 Q22 4 38 16";
+                          case "sad":        return "M6 18 Q22 6 38 18";
+                          case "crosseyed":  return "M6 10 Q13 18 20 10 T34 10";
+                          case "wink":       return "M8 8 Q22 20 36 8 Q22 22 8 8 Z";
+                          case "excited":    return "M4 6 Q22 24 40 6 Q22 22 4 6 Z";
+                          case "happy":      return "M5 8 Q22 22 39 8 Q22 20 5 8 Z";
+                          case "love":       return "M5 8 Q22 22 39 8 Q22 20 5 8 Z";
+                          case "mischief":   return "M5 10 Q16 20 24 12 T39 8";
+                          case "thinking":   return "M12 12 L32 12";
+                          case "suspicious": return "M12 12 Q22 9 32 12";
+                          case "angry":      return "M7 16 Q22 8 37 16";
+                          case "sleepy":     return "M14 12 Q22 15 30 12";
+                          case "dizzy":      return "M6 12 Q11 8 16 12 T26 12 T36 12";
+                          case "kiss":       return "M16 8 Q22 14 28 8 Q22 18 16 8 Z";
+                          default:           return "M10 12 L34 12";
                         }
                       })(),
                     }}
                     transition={{ type: "spring", stiffness: 220, damping: 18 }}
                   />
+                  {/* Dentes/língua sutis quando "excited"/"happy"/"love" */}
+                  {(expression === "excited" || expression === "happy" || expression === "love") && (
+                    <motion.rect
+                      x="16"
+                      y="10"
+                      width="12"
+                      height="3"
+                      rx="1.2"
+                      fill="#ffffff"
+                      opacity={0.9}
+                    />
+                  )}
                 </motion.svg>
+
                 {/* Bochechas (aparecem em algumas expressões) */}
                 {(expression === "love" ||
                   expression === "happy" ||
