@@ -551,9 +551,9 @@ export function Chart3D({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
+          <div className="grid grid-cols-1 lg:grid-cols-7 gap-4 px-4 sm:px-8 pb-4 flex-1 min-h-0">
             <div
-              className="lg:col-span-3 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[45vh] lg:min-h-0 lg:h-full"
+              className="lg:col-span-5 relative rounded-2xl border bg-card/40 backdrop-blur overflow-hidden min-h-[50vh] lg:min-h-0 lg:h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-busy={bigLoading}
             >
               {bigLoading && (
