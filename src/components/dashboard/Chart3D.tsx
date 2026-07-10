@@ -229,14 +229,20 @@ export function Chart3D({
   autoRotateSpeed: _autoRotateSpeed = 0,
   zoomUnlockHoldMs = 10000,
   title = "Detalhes do gráfico",
+  initialDetailName,
 }: Chart3DProps) {
   const [zoomUnlocked, setZoomUnlocked] = useState(false);
   const [openBig, setOpenBig] = useState(false);
   const [detail, setDetail] = useState<{ name: string; value: number; color?: string; percent?: number } | null>(null);
+  const [bigLoading, setBigLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  // Pilha de navegação para o botão Voltar: 'big' | 'detail'
+  const [navStack, setNavStack] = useState<Array<"big" | "detail">>([]);
 
   const holdTimer = useRef<number | null>(null);
   const pressStart = useRef<number>(0);
   const suppressClick = useRef<boolean>(false);
+
 
   useEffect(() => () => {
     if (holdTimer.current) window.clearTimeout(holdTimer.current);
