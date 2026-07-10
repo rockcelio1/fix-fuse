@@ -83,8 +83,12 @@ interface Props {
  */
 function AppSidebarComponent({ onLogout }: Props) {
   const { canSee } = useCurrentUserMenuPermissions();
+  const { role } = useCurrentUser();
+  const isStaff = role === "administrador" || role === "tecnico";
+  const { unviewedCount, markAllViewed } = useIssueReportAlerts(isStaff);
   const settingsRelease = useFeatureRelease("settings.users");
   const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
+
 
   const items = useMemo(
     () => MENU_ITEMS.filter((item) => canSee({ key: item.key, label: item.label, adminOnly: (item as any).adminOnly })),
