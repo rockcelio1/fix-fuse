@@ -816,14 +816,37 @@ export function Chart3D({
             )}
           </div>
 
-          <DialogFooter className="px-5 sm:px-6 py-4 border-t bg-muted/30">
+          <DialogFooter className="px-5 sm:px-6 py-4 border-t bg-muted/30 flex-col-reverse sm:flex-row sm:justify-between gap-2">
             <Button variant="outline" onClick={goBack} className="w-full sm:w-auto">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                onClick={() => detail && exportCSV([detail], `-${slugify(detail.name)}`)}
+                disabled={!detail}
+                aria-label="Exportar item em CSV"
+                className="w-full sm:w-auto"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                CSV
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => detail && exportJSON([detail], `-${slugify(detail.name)}`)}
+                disabled={!detail}
+                aria-label="Exportar item em JSON"
+                className="w-full sm:w-auto"
+              >
+                <FileJson className="h-4 w-4 mr-2" />
+                JSON
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </>
   );
 }
