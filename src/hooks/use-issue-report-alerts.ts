@@ -19,7 +19,7 @@ interface IssueReportRow {
  * Realtime: escuta INSERT/UPDATE em `system_issue_reports` para refletir novos
  * relatos em tempo real sem re-fetch manual.
  */
-const OPEN_STATUSES = ["novo", "em_analise"] as const;
+const OPEN_STATUSES: Array<"novo" | "em_analise"> = ["novo", "em_analise"];
 const storageKey = (uid: string) => `ir-viewed:${uid}`;
 
 export function useIssueReportAlerts(enabled: boolean) {
