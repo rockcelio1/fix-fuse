@@ -319,6 +319,20 @@ export function UserManagement() {
     });
   };
 
+  const getBulkFailureMessage = (data: any, fallback = "Falha ao redefinir senha.") => {
+    const resultError = Array.isArray(data?.results)
+      ? data.results.find((r: any) => r?.ok === false)?.error
+      : null;
+    return data?.firstError || data?.error || resultError || fallback;
+  };
+
+  const getBulkRequestId = (data: any) => {
+    const resultRid = Array.isArray(data?.results)
+      ? data.results.find((r: any) => r?.rid)?.rid
+      : null;
+    return data?.rid || resultRid || null;
+  };
+
   const getSelectedExportedUserIds = () => Array.from(selectedIds).filter((id) => {
     const user = (users || []).find((x: any) => x.id === id);
     return user && !user.is_participant_only;
@@ -384,13 +398,13 @@ export function UserManagement() {
 
   const handleBulkResetPassword = async () => {
     if (selectedIds.size === 0) return;
-    if (bulkResetPassword.length < 6) {
-      toast.error("A senha deve ter ao menos 6 caracteres.");
+    if (!isPasswordValid(bulkResetPassword)) {
+      toast.error("A senha temporária deve ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
       return;
     }
-    const ids = getSelectedExportedUserIds();
-    if (!ensureHasExportedUsers(ids, "resetar senha")) return;
+    const ids = Array.from(selectedIds);
     setIsBulkProcessing(true);
+    setBulkResultDetails(null);
     setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Redefinindo senhas em massa..." });
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
@@ -401,12 +415,21 @@ export function UserManagement() {
           forcePasswordChange: bulkResetForceChange,
         },
       });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
+      if (error) throw new Error(error?.message || "Falha");
       const ok = Number(data.updated || 0);
       const total = Number(data.total || ids.length);
-      setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Redefinindo senhas em massa..." });
-      toast.success(`${ok} senha(s) redefinida(s)${total - ok ? `, ${total - ok} falha(s)` : ""}.`);
+      const fail = total - ok;
+      setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
+      setBulkProgress({ active: false, current: total, total, done: true, ok, fail, label: "Redefinindo senhas em massa..." });
+      if (!data?.success || ok === 0) {
+        const rid = getBulkRequestId(data);
+        toast.error(`Nenhuma senha redefinida (${fail || total} falha(s)). Motivo: ${getBulkFailureMessage(data)}${rid ? ` RID: ${rid}` : ""}`, { duration: 9000 });
+        return;
+      }
+      const rid = getBulkRequestId(data);
+      toast.success(`${ok} senha(s) redefinida(s)${fail ? `, ${fail} falha(s). Motivo: ${getBulkFailureMessage(data)}${rid ? ` RID: ${rid}` : ""}` : ""}.`, { duration: fail ? 9000 : 5000 });
     } catch (e: any) {
+      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao redefinir senha." }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
       toast.error(e?.message || "Falha ao redefinir senhas.");
     } finally {
