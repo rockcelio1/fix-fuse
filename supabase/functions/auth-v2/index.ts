@@ -1250,17 +1250,39 @@ function normalizeErrorMessage(error: unknown, fallback: string): string {
     typeof error === "string" ? error :
     asAny?.message || asAny?.error_description || asAny?.error || ""
   );
-  if (asAny?.code === "weak_password" || asAny?.error_code === "weak_password" || /weak|easy to guess|known to be weak|pwned|leaked/i.test(rawMessage)) {
+  const code = String(asAny?.code || asAny?.error_code || "").toLowerCase();
+  if (code === "weak_password" || /weak|easy to guess|known to be weak|pwned|leaked/i.test(rawMessage)) {
     return "A senha informada é fraca, comum ou já apareceu em vazamentos públicos. Use a senha temporária sugerida ou crie outra com 8+ caracteres, maiúscula, número e caractere especial.";
   }
-  if (error instanceof Error && error.message && error.message !== "{}") return error.message;
-  if (typeof error === "string" && error.trim() && error.trim() !== "{}") return error.trim();
-  if (asAny?.message && String(asAny.message) !== "{}") return String(asAny.message);
-  if (asAny?.error_description) return String(asAny.error_description);
-  if (asAny?.error) return String(asAny.error);
-  if (asAny?.name === "AuthRetryableFetchError" || asAny?.status === 500) {
-    return "Falha interna ao criar usuário na autenticação. A validação de perfil foi corrigida; tente novamente. Se persistir, use o rid para auditoria.";
+  if (code === "same_password" || /different from the old password|same.?password/i.test(rawMessage)) {
+    return "A nova senha precisa ser diferente da senha atual. Escolha uma senha que você ainda não tenha usado nesta conta.";
   }
+  if (code === "over_request_rate_limit" || /rate limit|too many requests/i.test(rawMessage)) {
+    return "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente novamente.";
+  }
+  if (code === "invalid_credentials" || /invalid.*credentials|invalid login/i.test(rawMessage)) {
+    return "E-mail ou senha incorretos. Verifique seus dados e tente novamente.";
+  }
+  if (code === "email_not_confirmed" || /email.*not.*confirmed/i.test(rawMessage)) {
+    return "E-mail ainda não confirmado. Verifique sua caixa de entrada para ativar a conta.";
+  }
+  if (code === "user_not_found" || /user.*not.*found/i.test(rawMessage)) {
+    return "Usuário não encontrado no sistema.";
+  }
+  if (/otp|token|code.*(expired|invalid)|invalid.*code/i.test(rawMessage)) {
+    return "Código inválido ou expirado. Solicite um novo código de recuperação.";
+  }
+  if (/network|fetch failed|timeout|econnreset/i.test(rawMessage)) {
+    return "Falha de comunicação com o servidor. Verifique sua conexão e tente novamente.";
+  }
+  if (asAny?.name === "AuthRetryableFetchError" || asAny?.status === 500) {
+    return "Falha interna do serviço de autenticação. Tente novamente em instantes.";
+  }
+  // Se a mensagem original ainda estiver em inglês, devolve o fallback em PT-BR
+  if (rawMessage && /[a-zA-Z]/.test(rawMessage) && !/[áéíóúãõçÁÉÍÓÚÃÕÇ]/.test(rawMessage) && /\b(the|is|not|failed|error|invalid|password|user|email|request)\b/i.test(rawMessage)) {
+    return fallback;
+  }
+  if (rawMessage && rawMessage !== "{}") return rawMessage;
   return fallback;
 }
 
