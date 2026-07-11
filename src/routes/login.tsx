@@ -300,29 +300,23 @@ export default function LoginComponent() {
               Use sua conta corporativa <strong>@facom.com.br</strong> para acessar via login único.
             </p>
 
-            <div className="text-sm text-center text-muted-foreground flex items-center justify-center gap-2 pt-2">
-              Ainda não tem uma conta?{" "}
-              <Button 
-                variant="link" 
-                className="p-0 h-auto font-bold text-lg" 
-                onClick={() => navigate("/register")}
+            <div className="text-sm text-center text-muted-foreground flex flex-col items-center justify-center gap-1 pt-2">
+              <span>Cadastro de novos usuários temporariamente indisponível.</span>
+              <Button
+                variant="link"
+                className="p-0 h-auto font-bold text-lg opacity-60 cursor-not-allowed"
+                disabled
+                aria-disabled="true"
+                title="Cadastro desabilitado"
+                type="button"
               >
-                <motion.span
-                  animate={{ 
-                    opacity: [1, 0.5, 1],
-                    scale: [1, 1.05, 1]
-                  }}
-                  transition={{ 
-                    repeat: Infinity, 
-                    duration: 1.2, 
-                    ease: "easeInOut" 
-                  }}
-                >
-                  Cadastre-se
-                </motion.span>
+                Cadastre-se
               </Button>
+              <span className="text-[11px]">Solicite acesso ao administrador do sistema.</span>
             </div>
           </form>
+
+
 
           <div className="relative py-4">
             <div className="absolute inset-0 flex items-center">
