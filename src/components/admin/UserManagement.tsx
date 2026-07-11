@@ -421,13 +421,23 @@ export function UserManagement() {
       const fail = total - ok;
       setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
       setBulkProgress({ active: false, current: total, total, done: true, ok, fail, label: "Redefinindo senhas em massa..." });
+      const rid = getBulkRequestId(data);
+      const reason = getBulkFailureMessage(data);
       if (!data?.success || ok === 0) {
-        const rid = getBulkRequestId(data);
-        toast.error(`Nenhuma senha redefinida (${fail || total} falha(s)). Motivo: ${getBulkFailureMessage(data)}${rid ? ` RID: ${rid}` : ""}`, { duration: 9000 });
+        toast.error(
+          `Nenhuma senha redefinida. Enviados: ${total} • Sucessos: 0 • Falhas: ${fail || total}. Motivo: ${reason}${rid ? ` • RID: ${rid}` : ""}. Tente novamente em instantes; falhas transitórias já foram retentadas automaticamente.`,
+          { duration: 10000 }
+        );
         return;
       }
-      const rid = getBulkRequestId(data);
-      toast.success(`${ok} senha(s) redefinida(s)${fail ? `, ${fail} falha(s). Motivo: ${getBulkFailureMessage(data)}${rid ? ` RID: ${rid}` : ""}` : ""}.`, { duration: fail ? 9000 : 5000 });
+      if (fail > 0) {
+        toast.warning(
+          `Parcial: ${ok} de ${total} senha(s) redefinida(s) • ${fail} falha(s). Motivo: ${reason}${rid ? ` • RID: ${rid}` : ""}. Revise os itens com erro na lista e tente novamente para os que falharam.`,
+          { duration: 10000 }
+        );
+      } else {
+        toast.success(`${ok} de ${total} senha(s) redefinida(s) com sucesso.`, { duration: 5000 });
+      }
     } catch (e: any) {
       setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao redefinir senha." }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
