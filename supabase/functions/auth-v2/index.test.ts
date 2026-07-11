@@ -3,7 +3,7 @@ import {
   assertThrows,
   assertStringIncludes,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { assertValidOtp, buildEmailPayload } from "./index.ts";
+import { assertValidOtp, buildEmailPayload, isStrongAdminPassword } from "./index.ts";
 
 Deno.test("assertValidOtp accepts 6-digit numeric code", () => {
   assertValidOtp("123456");
@@ -96,4 +96,11 @@ Deno.test("buildEmailPayload subject is never empty for any supported type", () 
       throw new Error(`Subject vazio para tipo ${type}`);
     }
   }
+});
+
+Deno.test("isStrongAdminPassword rejects common weak admin reset passwords", () => {
+  assertEquals(isStrongAdminPassword("123456"), false);
+  assertEquals(isStrongAdminPassword("password"), false);
+  assertEquals(isStrongAdminPassword("Senha123"), false);
+  assertEquals(isStrongAdminPassword("Senha@123"), true);
 });

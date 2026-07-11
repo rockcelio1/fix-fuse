@@ -3,19 +3,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { escapeCsvCell } from "@/lib/security/sanitize";
 
-// 🔒 Gera senha temporária aleatória (12 chars, com maiúscula, minúscula, dígito e símbolo)
+// 🔒 Gera senha temporária aleatória forte (16 chars, com maiúscula, minúscula, dígito e símbolo)
 // para evitar senhas padrão hardcoded. Cada usuário criado/redefinido recebe uma senha
 // única, e `force_password_change` obriga troca no primeiro acesso.
-function generateTempPassword(length = 12): string {
+function generateTempPassword(length = 16): string {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const lower = "abcdefghijkmnopqrstuvwxyz";
   const digits = "23456789";
   const symbols = "!@#$%&*?";
   const all = upper + lower + digits + symbols;
-  const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+  const random = (max: number) => {
+    const bytes = new Uint32Array(1);
+    crypto.getRandomValues(bytes);
+    return bytes[0] % max;
+  };
+  const pick = (s: string) => s[random(s.length)];
   const required = [pick(upper), pick(lower), pick(digits), pick(symbols)];
   const rest = Array.from({ length: Math.max(0, length - required.length) }, () => pick(all));
-  return [...required, ...rest].sort(() => Math.random() - 0.5).join("");
+  return [...required, ...rest].sort(() => random(3) - 1).join("");
 }
 
 import { 
@@ -75,6 +80,7 @@ import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { PasswordRequirements, isPasswordValid } from "@/components/auth/PasswordRequirements";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -313,6 +319,20 @@ export function UserManagement() {
     });
   };
 
+  const getBulkFailureMessage = (data: any, fallback = "Falha ao redefinir senha.") => {
+    const resultError = Array.isArray(data?.results)
+      ? data.results.find((r: any) => r?.ok === false)?.error
+      : null;
+    return data?.firstError || data?.error || resultError || fallback;
+  };
+
+  const getBulkRequestId = (data: any) => {
+    const resultRid = Array.isArray(data?.results)
+      ? data.results.find((r: any) => r?.rid)?.rid
+      : null;
+    return data?.rid || resultRid || null;
+  };
+
   const getSelectedExportedUserIds = () => Array.from(selectedIds).filter((id) => {
     const user = (users || []).find((x: any) => x.id === id);
     return user && !user.is_participant_only;
@@ -378,13 +398,13 @@ export function UserManagement() {
 
   const handleBulkResetPassword = async () => {
     if (selectedIds.size === 0) return;
-    if (bulkResetPassword.length < 6) {
-      toast.error("A senha deve ter ao menos 6 caracteres.");
+    if (!isPasswordValid(bulkResetPassword)) {
+      toast.error("A senha temporária deve ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
       return;
     }
-    const ids = getSelectedExportedUserIds();
-    if (!ensureHasExportedUsers(ids, "resetar senha")) return;
+    const ids = Array.from(selectedIds);
     setIsBulkProcessing(true);
+    setBulkResultDetails(null);
     setBulkProgress({ active: true, current: 0, total: ids.length, done: false, ok: 0, fail: 0, label: "Redefinindo senhas em massa..." });
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
@@ -395,12 +415,21 @@ export function UserManagement() {
           forcePasswordChange: bulkResetForceChange,
         },
       });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || "Falha");
+      if (error) throw new Error(error?.message || "Falha");
       const ok = Number(data.updated || 0);
       const total = Number(data.total || ids.length);
-      setBulkProgress({ active: false, current: total, total, done: true, ok, fail: total - ok, label: "Redefinindo senhas em massa..." });
-      toast.success(`${ok} senha(s) redefinida(s)${total - ok ? `, ${total - ok} falha(s)` : ""}.`);
+      const fail = total - ok;
+      setBulkResultDetails(buildBulkResultDetails(ids, data.results || []));
+      setBulkProgress({ active: false, current: total, total, done: true, ok, fail, label: "Redefinindo senhas em massa..." });
+      if (!data?.success || ok === 0) {
+        const rid = getBulkRequestId(data);
+        toast.error(`Nenhuma senha redefinida (${fail || total} falha(s)). Motivo: ${getBulkFailureMessage(data)}${rid ? ` RID: ${rid}` : ""}`, { duration: 9000 });
+        return;
+      }
+      const rid = getBulkRequestId(data);
+      toast.success(`${ok} senha(s) redefinida(s)${fail ? `, ${fail} falha(s). Motivo: ${getBulkFailureMessage(data)}${rid ? ` RID: ${rid}` : ""}` : ""}.`, { duration: fail ? 9000 : 5000 });
     } catch (e: any) {
+      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao redefinir senha." }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
       toast.error(e?.message || "Falha ao redefinir senhas.");
     } finally {
@@ -610,17 +639,20 @@ export function UserManagement() {
   };
 
   const handleResetSinglePassword = async (userId: string) => {
-    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", generateTempPassword());
+    const newPwd = prompt("Nova senha (mínimo 8 caracteres, maiúscula, número e especial):", generateTempPassword());
     if (!newPwd) return;
-    if (newPwd.length < 6) {
-      toast.error("A senha deve ter ao menos 6 caracteres.");
+    if (!isPasswordValid(newPwd)) {
+      toast.error("A senha deve ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
       return;
     }
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "reset-user-password", userId, newPassword: newPwd, forcePasswordChange: true },
       });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
+      if (error || !data?.success || Number(data?.updated || 0) === 0) {
+        const rid = getBulkRequestId(data);
+        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
+      }
       toast.success("Senha redefinida. O usuário deverá trocá-la no próximo login.");
       refetch();
     } catch (e: any) {
@@ -1350,8 +1382,9 @@ export function UserManagement() {
                   type="text"
                   value={newPasswordManual}
                   onChange={(e) => setNewPasswordManual(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
                 />
+                <PasswordRequirements password={newPasswordManual} showMatch={false} />
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -1479,8 +1512,8 @@ export function UserManagement() {
                 </Button>
                 <Button 
                   onClick={async () => {
-                    if (newPasswordManual.length < 6) {
-                      toast.error("A senha deve ter ao menos 6 caracteres.");
+                    if (!isPasswordValid(newPasswordManual)) {
+                      toast.error("A senha deve ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
                       return;
                     }
                     const { data: { user: adminUser } } = await supabase.auth.getUser();
@@ -1499,20 +1532,9 @@ export function UserManagement() {
                           forcePasswordChange: forceChangeManual 
                         },
                       });
-                      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
-
-                      // Sincroniza imediatamente force_password_change no perfil para refletir
-                      // a escolha do administrador na tarja "Trocar Senha".
-                      const { error: profileError } = await supabase
-                        .from("profiles")
-                        .update({
-                          force_password_change: forceChangeManual,
-                          updated_at: new Date().toISOString(),
-                        })
-                        .eq("id", targetId);
-                      if (profileError) {
-                        (profileError as any).__stage = "force_password_change_update";
-                        throw profileError;
+                      if (error || !data?.success || Number(data?.updated || 0) === 0) {
+                        const rid = getBulkRequestId(data);
+                        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
                       }
 
                       success = true;
@@ -1537,9 +1559,7 @@ export function UserManagement() {
                         msg.includes("permission denied") ||
                         msg.includes("not authorized") ||
                         msg.includes("não autorizado");
-                      const stage = e?.__stage === "force_password_change_update"
-                        ? `atualizar "Exigir troca de senha no próximo login" para ${targetLabel}`
-                        : `redefinir a senha de ${targetLabel}`;
+                      const stage = `redefinir a senha de ${targetLabel}`;
                       if (isRls) {
                         toast.error(
                           `Permissão negada (RLS) ao ${stage}. Verifique se seu perfil possui privilégios de administrador.`,
@@ -2057,11 +2077,12 @@ export function UserManagement() {
                 type="text"
                 value={bulkResetPassword}
                 onChange={(e) => setBulkResetPassword(e.target.value)}
-                placeholder="Mínimo de 6 caracteres"
+                  placeholder="Mínimo de 8 caracteres"
                 disabled={isBulkProcessing || bulkProgress.done}
               />
+                <PasswordRequirements password={bulkResetPassword} showMatch={false} />
               <p className="text-xs text-muted-foreground">
-                Uma senha temporária aleatória é sugerida. A senha deve ter no mínimo 6 caracteres.
+                  Uma senha temporária aleatória forte é sugerida. Evite senhas comuns, sequenciais ou já utilizadas.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -2088,7 +2109,7 @@ export function UserManagement() {
                 <Button variant="outline" onClick={() => setIsBulkResetPasswordOpen(false)} disabled={isBulkProcessing}>
                   Cancelar
                 </Button>
-                <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || bulkResetPassword.length < 6}>
+                <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || !isPasswordValid(bulkResetPassword)}>
                   {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
                   OK — Aplicar
                 </Button>
