@@ -195,7 +195,7 @@ export default function LoginComponent() {
             Entre com seu e-mail e senha institucional
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
           {errorParam && (
              <Alert variant="destructive" className="mb-4">
                 <AlertTriangle className="h-4 w-4" />
