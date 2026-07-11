@@ -639,17 +639,20 @@ export function UserManagement() {
   };
 
   const handleResetSinglePassword = async (userId: string) => {
-    const newPwd = prompt("Nova senha (mínimo 6 caracteres):", generateTempPassword());
+    const newPwd = prompt("Nova senha (mínimo 8 caracteres, maiúscula, número e especial):", generateTempPassword());
     if (!newPwd) return;
-    if (newPwd.length < 6) {
-      toast.error("A senha deve ter ao menos 6 caracteres.");
+    if (!isPasswordValid(newPwd)) {
+      toast.error("A senha deve ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
       return;
     }
     try {
       const { data, error } = await supabase.functions.invoke("auth-v2", {
         body: { action: "reset-user-password", userId, newPassword: newPwd, forcePasswordChange: true },
       });
-      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
+      if (error || !data?.success || Number(data?.updated || 0) === 0) {
+        const rid = getBulkRequestId(data);
+        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
+      }
       toast.success("Senha redefinida. O usuário deverá trocá-la no próximo login.");
       refetch();
     } catch (e: any) {
