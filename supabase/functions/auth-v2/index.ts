@@ -1243,13 +1243,17 @@ function sanitizePhone(value: unknown): string | null {
 }
 
 function normalizeErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message && error.message !== "{}") return error.message;
-  if (typeof error === "string" && error.trim() && error.trim() !== "{}") return error.trim();
   const asAny = error as any;
-  const rawMessage = String(asAny?.message || asAny?.error_description || asAny?.error || "");
+  const rawMessage = String(
+    error instanceof Error ? error.message :
+    typeof error === "string" ? error :
+    asAny?.message || asAny?.error_description || asAny?.error || ""
+  );
   if (asAny?.code === "weak_password" || asAny?.error_code === "weak_password" || /weak|easy to guess|known to be weak|pwned|leaked/i.test(rawMessage)) {
     return "A senha informada é fraca, comum ou já apareceu em vazamentos públicos. Use a senha temporária sugerida ou crie outra com 8+ caracteres, maiúscula, número e caractere especial.";
   }
+  if (error instanceof Error && error.message && error.message !== "{}") return error.message;
+  if (typeof error === "string" && error.trim() && error.trim() !== "{}") return error.trim();
   if (asAny?.message && String(asAny.message) !== "{}") return String(asAny.message);
   if (asAny?.error_description) return String(asAny.error_description);
   if (asAny?.error) return String(asAny.error);

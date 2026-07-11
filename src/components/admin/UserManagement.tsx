@@ -23,6 +23,18 @@ function generateTempPassword(length = 16): string {
   return [...required, ...rest].sort(() => random(3) - 1).join("");
 }
 
+const PASSWORD_BLOCKED_MESSAGE =
+  "A senha escolhida foi recusada por segurança porque é comum, previsível ou já apareceu em vazamentos públicos. Gere uma nova senha temporária automática ou crie outra senha forte e diferente.";
+
+const normalizePasswordResetMessage = (message?: string, fallback = "Falha ao redefinir senha.") => {
+  const raw = String(message || "").trim();
+  if (!raw) return fallback;
+  if (/weak|easy to guess|known to be weak|pwned|leaked|fraca|vazamentos públicos/i.test(raw)) {
+    return PASSWORD_BLOCKED_MESSAGE;
+  }
+  return raw;
+};
+
 import { 
   Table, 
   TableBody, 
@@ -323,7 +335,7 @@ export function UserManagement() {
     const resultError = Array.isArray(data?.results)
       ? data.results.find((r: any) => r?.ok === false)?.error
       : null;
-    return data?.firstError || data?.error || resultError || fallback;
+    return normalizePasswordResetMessage(data?.firstError || data?.error || resultError, fallback);
   };
 
   const getBulkRequestId = (data: any) => {
@@ -425,14 +437,14 @@ export function UserManagement() {
       const reason = getBulkFailureMessage(data);
       if (!data?.success || ok === 0) {
         toast.error(
-          `Nenhuma senha redefinida. Enviados: ${total} • Sucessos: 0 • Falhas: ${fail || total}. Motivo: ${reason}${rid ? ` • RID: ${rid}` : ""}. Tente novamente em instantes; falhas transitórias já foram retentadas automaticamente.`,
+          `Nenhuma senha foi redefinida. Enviados: ${total} • Sucessos: 0 • Falhas: ${fail || total}. Motivo: ${reason} Gere uma nova senha temporária e tente novamente.${rid ? ` Código de auditoria: ${rid}.` : ""}`,
           { duration: 10000 }
         );
         return;
       }
       if (fail > 0) {
         toast.warning(
-          `Parcial: ${ok} de ${total} senha(s) redefinida(s) • ${fail} falha(s). Motivo: ${reason}${rid ? ` • RID: ${rid}` : ""}. Revise os itens com erro na lista e tente novamente para os que falharam.`,
+          `Redefinição parcial. Enviados: ${total} • Sucessos: ${ok} • Falhas: ${fail}. Motivo: ${reason} Gere uma nova senha temporária e tente novamente apenas para os usuários com falha.${rid ? ` Código de auditoria: ${rid}.` : ""}`,
           { duration: 10000 }
         );
       } else {
@@ -2081,7 +2093,18 @@ export function UserManagement() {
           </DialogHeader>
           <div className="py-4 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="bulkPwd">Nova senha</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="bulkPwd">Nova senha temporária</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkResetPassword(generateTempPassword())}
+                  disabled={isBulkProcessing || bulkProgress.done}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" /> Gerar nova senha
+                </Button>
+              </div>
               <Input
                 id="bulkPwd"
                 type="text"
@@ -2092,7 +2115,7 @@ export function UserManagement() {
               />
                 <PasswordRequirements password={bulkResetPassword} showMatch={false} />
               <p className="text-xs text-muted-foreground">
-                  Uma senha temporária aleatória forte é sugerida. Evite senhas comuns, sequenciais ou já utilizadas.
+                  Se o sistema recusar a senha, ela é comum, previsível ou já apareceu em vazamentos públicos. Clique em “Gerar nova senha” e tente novamente.
               </p>
             </div>
             <div className="flex items-center gap-2">
