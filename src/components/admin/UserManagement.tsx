@@ -3,19 +3,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { escapeCsvCell } from "@/lib/security/sanitize";
 
-// 🔒 Gera senha temporária aleatória (12 chars, com maiúscula, minúscula, dígito e símbolo)
+// 🔒 Gera senha temporária aleatória forte (16 chars, com maiúscula, minúscula, dígito e símbolo)
 // para evitar senhas padrão hardcoded. Cada usuário criado/redefinido recebe uma senha
 // única, e `force_password_change` obriga troca no primeiro acesso.
-function generateTempPassword(length = 12): string {
+function generateTempPassword(length = 16): string {
   const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const lower = "abcdefghijkmnopqrstuvwxyz";
   const digits = "23456789";
   const symbols = "!@#$%&*?";
   const all = upper + lower + digits + symbols;
-  const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+  const random = (max: number) => {
+    const bytes = new Uint32Array(1);
+    crypto.getRandomValues(bytes);
+    return bytes[0] % max;
+  };
+  const pick = (s: string) => s[random(s.length)];
   const required = [pick(upper), pick(lower), pick(digits), pick(symbols)];
   const rest = Array.from({ length: Math.max(0, length - required.length) }, () => pick(all));
-  return [...required, ...rest].sort(() => Math.random() - 0.5).join("");
+  return [...required, ...rest].sort(() => random(3) - 1).join("");
 }
 
 import { 
@@ -75,6 +80,7 @@ import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { PasswordRequirements, isPasswordValid } from "@/components/auth/PasswordRequirements";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
