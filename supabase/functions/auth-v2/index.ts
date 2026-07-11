@@ -911,41 +911,61 @@ serve(async (req) => {
         } catch (_) { /* segue mesmo se listagem falhar */ }
 
         const results: any[] = [];
+        const MAX_ATTEMPTS = 3;
+        const isTransient = (msg: string) => /timeout|network|fetch|ECONN|temporar|rate|503|504|gateway|unavailable/i.test(msg || "");
+        const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
         for (const uid of ids) {
-          try {
-            const target = await resolveUserTarget(supabaseClient, uid, authUsersById, authUsersByEmail);
-            let authUser = target.authUser;
-            let finalUserId = authUser?.id;
+          let attempt = 0;
+          let lastError = "";
+          let success = false;
+          console.log(`[auth-v2][BULK-RESET] rid=${requestId} uid=${uid} start`);
+          while (attempt < MAX_ATTEMPTS && !success) {
+            attempt++;
+            try {
+              const target = await resolveUserTarget(supabaseClient, uid, authUsersById, authUsersByEmail);
+              let authUser = target.authUser;
+              let finalUserId = authUser?.id;
 
-            if (!authUser) {
-              if (!target.email) throw new Error("Perfil sem e-mail cadastrado — impossível redefinir a senha.");
-              const created = await createConfirmedAuthUserWithFallback(supabaseClient, {
-                email: target.email,
-                password: newPassword,
-                fullName: target.fullName,
-                phone: target.phone,
-                role: target.role,
-                requestId,
-              });
-              authUser = created.user;
-              finalUserId = created.user.id;
-            } else {
-              const { error } = await supabaseClient.auth.admin.updateUserById(authUser.id, { password: newPassword });
-              if (error) throw error;
-            }
+              if (!authUser) {
+                if (!target.email) throw new Error("Perfil sem e-mail cadastrado — impossível redefinir a senha.");
+                const created = await createConfirmedAuthUserWithFallback(supabaseClient, {
+                  email: target.email,
+                  password: newPassword,
+                  fullName: target.fullName,
+                  phone: target.phone,
+                  role: target.role,
+                  requestId,
+                });
+                authUser = created.user;
+                finalUserId = created.user.id;
+              } else {
+                const { error } = await supabaseClient.auth.admin.updateUserById(authUser.id, { password: newPassword });
+                if (error) throw error;
+              }
 
-            if (finalUserId && isUuid(finalUserId)) {
-              await supabaseClient.from("profiles").update({ force_password_change: forceChange }).eq("id", finalUserId);
-              await supabaseClient.from("user_audit_logs").insert({
-                user_id: finalUserId, action: "password_reset_admin",
-                description: `Senha redefinida pelo administrador${forceChange ? " (troca obrigatória no próximo login)" : ""}.`,
-              });
+              if (finalUserId && isUuid(finalUserId)) {
+                await supabaseClient.from("profiles").update({ force_password_change: forceChange }).eq("id", finalUserId);
+                await supabaseClient.from("user_audit_logs").insert({
+                  user_id: finalUserId, action: "password_reset_admin",
+                  description: `Senha redefinida pelo administrador${forceChange ? " (troca obrigatória no próximo login)" : ""} (rid=${requestId}, tentativas=${attempt}).`,
+                });
+              }
+              console.log(`[auth-v2][BULK-RESET] rid=${requestId} uid=${uid} ok attempt=${attempt}`);
+              results.push({ userId: uid, ok: true, rid: requestId, attempts: attempt });
+              success = true;
+            } catch (e: any) {
+              lastError = normalizeErrorMessage(e, "Falha ao redefinir senha.");
+              console.error(`[auth-v2][BULK-RESET] rid=${requestId} uid=${uid} attempt=${attempt}/${MAX_ATTEMPTS} error=${lastError}`);
+              if (attempt < MAX_ATTEMPTS && isTransient(lastError)) {
+                await sleep(200 * attempt);
+                continue;
+              }
+              break;
             }
-            results.push({ userId: uid, ok: true, rid: requestId });
-          } catch (e: any) {
-            const msg = normalizeErrorMessage(e, "Falha ao redefinir senha.");
-            console.error(`[auth-v2][BULK-RESET] rid=${requestId} uid=${uid} error=${msg}`);
-            results.push({ userId: uid, ok: false, error: msg, rid: requestId });
+          }
+          if (!success) {
+            results.push({ userId: uid, ok: false, error: lastError || "Falha ao redefinir senha.", rid: requestId, attempts: attempt });
           }
         }
         const ok = results.filter(r => r.ok).length;
