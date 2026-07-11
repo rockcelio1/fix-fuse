@@ -143,12 +143,14 @@ export default function ResetPasswordPage() {
         body: { action: "reset-password", email, code, newPassword },
       });
 
-      if (error || !data?.success) throw new Error(data?.error || "Código inválido ou erro ao alterar senha.");
+      if (error || !data?.success) {
+        throw new Error(data?.error || error?.message || "Não foi possível alterar a senha. Verifique o código e tente novamente.");
+      }
 
       toast.success("Senha alterada com sucesso!");
       navigate("/login");
     } catch (error: any) {
-      toast.error(error.message);
+      toast.error(translateAuthError(error), { duration: 6000 });
     } finally {
       setLoading(false);
     }
