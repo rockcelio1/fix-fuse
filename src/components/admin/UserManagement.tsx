@@ -1382,8 +1382,9 @@ export function UserManagement() {
                   type="text"
                   value={newPasswordManual}
                   onChange={(e) => setNewPasswordManual(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
                 />
+                <PasswordRequirements password={newPasswordManual} showMatch={false} />
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -1511,8 +1512,8 @@ export function UserManagement() {
                 </Button>
                 <Button 
                   onClick={async () => {
-                    if (newPasswordManual.length < 6) {
-                      toast.error("A senha deve ter ao menos 6 caracteres.");
+                    if (!isPasswordValid(newPasswordManual)) {
+                      toast.error("A senha deve ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial.");
                       return;
                     }
                     const { data: { user: adminUser } } = await supabase.auth.getUser();
@@ -1531,20 +1532,9 @@ export function UserManagement() {
                           forcePasswordChange: forceChangeManual 
                         },
                       });
-                      if (error || !data?.success) throw new Error(data?.error || error?.message || "Erro ao redefinir senha.");
-
-                      // Sincroniza imediatamente force_password_change no perfil para refletir
-                      // a escolha do administrador na tarja "Trocar Senha".
-                      const { error: profileError } = await supabase
-                        .from("profiles")
-                        .update({
-                          force_password_change: forceChangeManual,
-                          updated_at: new Date().toISOString(),
-                        })
-                        .eq("id", targetId);
-                      if (profileError) {
-                        (profileError as any).__stage = "force_password_change_update";
-                        throw profileError;
+                      if (error || !data?.success || Number(data?.updated || 0) === 0) {
+                        const rid = getBulkRequestId(data);
+                        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
                       }
 
                       success = true;
@@ -1569,9 +1559,7 @@ export function UserManagement() {
                         msg.includes("permission denied") ||
                         msg.includes("not authorized") ||
                         msg.includes("não autorizado");
-                      const stage = e?.__stage === "force_password_change_update"
-                        ? `atualizar "Exigir troca de senha no próximo login" para ${targetLabel}`
-                        : `redefinir a senha de ${targetLabel}`;
+                      const stage = `redefinir a senha de ${targetLabel}`;
                       if (isRls) {
                         toast.error(
                           `Permissão negada (RLS) ao ${stage}. Verifique se seu perfil possui privilégios de administrador.`,
