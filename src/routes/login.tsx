@@ -180,18 +180,18 @@ export default function LoginComponent() {
 
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-3">
-          <motion.img 
-            src={logoUrl} 
-            alt={appName} 
-            className="h-32 w-auto mx-auto object-contain" 
+    <div className="flex min-h-screen items-center justify-center bg-muted/50 p-3 sm:p-4 overflow-y-auto">
+      <Card className="w-full max-w-md my-4 sm:my-6">
+        <CardHeader className="space-y-2 sm:space-y-3 p-4 sm:p-6">
+          <motion.img
+            src={logoUrl}
+            alt={appName}
+            className="h-20 sm:h-28 md:h-32 w-auto mx-auto object-contain"
             animate={(loading || ssoLoading) ? { rotate: 360 } : {}}
             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
           />
-          <CardTitle className="text-2xl font-bold text-center">{appName}</CardTitle>
-          <CardDescription className="text-center">
+          <CardTitle className="text-xl sm:text-2xl font-bold text-center">{appName}</CardTitle>
+          <CardDescription className="text-center text-xs sm:text-sm">
             Entre com seu e-mail e senha institucional
           </CardDescription>
         </CardHeader>
