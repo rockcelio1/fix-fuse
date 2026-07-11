@@ -879,11 +879,19 @@ serve(async (req) => {
         const ids: string[] = action === "reset-user-password"
           ? [body.userId].filter(Boolean)
           : (Array.isArray(body.userIds) ? body.userIds : []);
-        const newPassword: string = (body.newPassword && String(body.newPassword).length >= 6)
-          ? String(body.newPassword)
-          : generateTemporaryPassword();
+        const rawPassword = typeof body.newPassword === "string" ? body.newPassword.trim() : "";
+        const newPassword: string = rawPassword || generateTemporaryPassword();
         const forceChange = body.forcePasswordChange !== false;
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
+        if (!isStrongAdminPassword(newPassword)) {
+          return jsonResp({
+            success: false,
+            updated: 0,
+            total: ids.length,
+            error: "A senha temporária precisa ter no mínimo 8 caracteres, uma letra maiúscula, um número e um caractere especial. Evite senhas comuns ou fáceis de adivinhar.",
+            rid: requestId,
+          });
+        }
 
         // Pré-carrega auth.users para resolver participantes/perfis sem conta.
         const authUsersById = new Map<string, any>();
@@ -933,7 +941,7 @@ serve(async (req) => {
                 description: `Senha redefinida pelo administrador${forceChange ? " (troca obrigatória no próximo login)" : ""}.`,
               });
             }
-            results.push({ userId: uid, ok: true });
+            results.push({ userId: uid, ok: true, rid: requestId });
           } catch (e: any) {
             const msg = normalizeErrorMessage(e, "Falha ao redefinir senha.");
             console.error(`[auth-v2][BULK-RESET] rid=${requestId} uid=${uid} error=${msg}`);
@@ -941,7 +949,16 @@ serve(async (req) => {
           }
         }
         const ok = results.filter(r => r.ok).length;
-        return jsonResp({ success: true, updated: ok, total: results.length, results });
+        const firstError = results.find(r => !r.ok)?.error;
+        return jsonResp({
+          success: ok > 0,
+          updated: ok,
+          total: results.length,
+          results,
+          firstError,
+          error: ok > 0 ? undefined : firstError || "Nenhuma senha foi redefinida.",
+          rid: requestId,
+        });
       }
 
 
@@ -1186,6 +1203,13 @@ function generateTemporaryPassword(length = 14): string {
   return [...required, ...rest].sort(() => crypto.getRandomValues(new Uint32Array(1))[0] - 2147483648).join("");
 }
 
+export function isStrongAdminPassword(password: string): boolean {
+  return password.length >= 8
+    && /[A-Z]/.test(password)
+    && /\d/.test(password)
+    && /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`%&*?]/.test(password);
+}
+
 function sanitizeFullName(value: unknown, fallbackEmail?: string): string {
   const name = String(value || "").trim().replace(/[\x00-\x1F\x7F]/g, " ").replace(/\s+/g, " ").slice(0, 255);
   if (name.length >= 2) return name;
@@ -1202,6 +1226,10 @@ function normalizeErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message && error.message !== "{}") return error.message;
   if (typeof error === "string" && error.trim() && error.trim() !== "{}") return error.trim();
   const asAny = error as any;
+  const rawMessage = String(asAny?.message || asAny?.error_description || asAny?.error || "");
+  if (asAny?.code === "weak_password" || asAny?.error_code === "weak_password" || /weak|easy to guess|known to be weak|pwned|leaked/i.test(rawMessage)) {
+    return "A senha informada é fraca, comum ou já apareceu em vazamentos públicos. Use a senha temporária sugerida ou crie outra com 8+ caracteres, maiúscula, número e caractere especial.";
+  }
   if (asAny?.message && String(asAny.message) !== "{}") return String(asAny.message);
   if (asAny?.error_description) return String(asAny.error_description);
   if (asAny?.error) return String(asAny.error);
