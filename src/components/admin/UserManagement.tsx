@@ -1399,7 +1399,17 @@ export function UserManagement() {
           {isResettingPassword ? (
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="manual-new-password">Nova Senha</Label>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="manual-new-password">Nova senha temporária</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setNewPasswordManual(generateTempPassword())}
+                  >
+                    <RefreshCw className="mr-2 h-4 w-4" /> Gerar nova senha
+                  </Button>
+                </div>
                 <Input
                   id="manual-new-password"
                   type="text"
@@ -1408,6 +1418,9 @@ export function UserManagement() {
                   placeholder="Mínimo 8 caracteres"
                 />
                 <PasswordRequirements password={newPasswordManual} showMatch={false} />
+                <p className="text-xs text-muted-foreground">
+                  Se a senha for recusada, ela foi bloqueada por segurança por ser comum, previsível ou exposta em vazamentos. Gere uma nova senha e tente novamente.
+                </p>
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox
