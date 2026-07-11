@@ -1190,7 +1190,8 @@ serve(async (req) => {
 
   } catch (error: any) {
     console.error("Function error:", error);
-    return new Response(JSON.stringify({ success: false, error: error.message }), {
+    const friendly = normalizeErrorMessage(error, "Não foi possível concluir a operação. Tente novamente em instantes.");
+    return new Response(JSON.stringify({ success: false, error: friendly }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
