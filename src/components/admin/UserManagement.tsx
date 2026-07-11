@@ -325,7 +325,7 @@ export function UserManagement() {
         name: u?.full_name || "(sem nome)",
         email: u?.email || "",
         ok: result ? result.ok !== false : true,
-        error: result?.error,
+        error: result?.error ? normalizePasswordResetMessage(result.error) : undefined,
         rid: result?.rid,
       };
     });
@@ -451,9 +451,10 @@ export function UserManagement() {
         toast.success(`${ok} de ${total} senha(s) redefinida(s) com sucesso.`, { duration: 5000 });
       }
     } catch (e: any) {
-      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao redefinir senha." }))));
+      const message = normalizePasswordResetMessage(e?.message, "Falha ao redefinir senha.");
+      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: message }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
-      toast.error(e?.message || "Falha ao redefinir senhas.");
+      toast.error(`${message} Gere uma nova senha temporária e tente novamente.`);
     } finally {
       setIsBulkProcessing(false);
       refetch();
@@ -673,12 +674,12 @@ export function UserManagement() {
       });
       if (error || !data?.success || Number(data?.updated || 0) === 0) {
         const rid = getBulkRequestId(data);
-        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
+        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` Código de auditoria: ${rid}` : ""}`);
       }
       toast.success("Senha redefinida. O usuário deverá trocá-la no próximo login.");
       refetch();
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(`${normalizePasswordResetMessage(e?.message)} Gere uma nova senha temporária e tente novamente.`);
     }
   };
 
@@ -1556,7 +1557,7 @@ export function UserManagement() {
                       });
                       if (error || !data?.success || Number(data?.updated || 0) === 0) {
                         const rid = getBulkRequestId(data);
-                        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
+                        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` Código de auditoria: ${rid}` : ""}`);
                       }
 
                       success = true;
@@ -1572,7 +1573,7 @@ export function UserManagement() {
                       await refetch();
                       await queryClient.invalidateQueries({ queryKey: ["user_audit", targetId] });
                     } catch (e: any) {
-                      errorMessage = e?.message || "Erro desconhecido ao redefinir senha.";
+                      errorMessage = normalizePasswordResetMessage(e?.message, "Erro desconhecido ao redefinir senha.");
                       const code = e?.code || "";
                       const msg = (errorMessage || "").toLowerCase();
                       const isRls =
@@ -1588,7 +1589,7 @@ export function UserManagement() {
                           { duration: 8000 }
                         );
                       } else {
-                        toast.error(`Falha ao ${stage}: ${errorMessage}`, { duration: 7000 });
+                        toast.error(`Falha ao ${stage}: ${errorMessage} Gere uma nova senha temporária e tente novamente.`, { duration: 9000 });
                       }
                     } finally {
                       // Auditoria: registra a redefinição de senha e o estado da exigência de troca.
@@ -2131,7 +2132,9 @@ export function UserManagement() {
             </div>
             <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
               <Lock className="h-4 w-4 shrink-0" />
-              <p>Esta ação substitui imediatamente a senha de todos os usuários selecionados e registra na auditoria.</p>
+              <p>
+                Esta ação substitui imediatamente a senha dos usuários selecionados e registra na auditoria. Caso apareça falha de senha fraca, significa que a senha foi bloqueada por segurança; gere uma nova senha temporária e aplique novamente.
+              </p>
             </div>
             <BulkProgressBlock progress={bulkProgress} />
             <BulkResultDetails results={bulkResultDetails} />
@@ -2580,7 +2583,7 @@ function BulkResultDetails({ results }: { results: BulkItemResult[] | null }) {
             </span>
             {!r.ok && (
               <span className="max-w-[45%] truncate text-destructive">
-                {r.error || "Falha"}{r.rid ? ` · RID ${r.rid}` : ""}
+                {normalizePasswordResetMessage(r.error, "Falha")}{r.rid ? ` · Auditoria ${r.rid}` : ""}
               </span>
             )}
           </div>
