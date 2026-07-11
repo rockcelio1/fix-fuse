@@ -2077,11 +2077,12 @@ export function UserManagement() {
                 type="text"
                 value={bulkResetPassword}
                 onChange={(e) => setBulkResetPassword(e.target.value)}
-                placeholder="Mínimo de 6 caracteres"
+                  placeholder="Mínimo de 8 caracteres"
                 disabled={isBulkProcessing || bulkProgress.done}
               />
+                <PasswordRequirements password={bulkResetPassword} showMatch={false} />
               <p className="text-xs text-muted-foreground">
-                Uma senha temporária aleatória é sugerida. A senha deve ter no mínimo 6 caracteres.
+                  Uma senha temporária aleatória forte é sugerida. Evite senhas comuns, sequenciais ou já utilizadas.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -2108,7 +2109,7 @@ export function UserManagement() {
                 <Button variant="outline" onClick={() => setIsBulkResetPasswordOpen(false)} disabled={isBulkProcessing}>
                   Cancelar
                 </Button>
-                <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || bulkResetPassword.length < 6}>
+                <Button onClick={handleBulkResetPassword} disabled={isBulkProcessing || !isPasswordValid(bulkResetPassword)}>
                   {isBulkProcessing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-2 h-4 w-4" />}
                   OK — Aplicar
                 </Button>
