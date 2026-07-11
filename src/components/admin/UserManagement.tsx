@@ -23,6 +23,18 @@ function generateTempPassword(length = 16): string {
   return [...required, ...rest].sort(() => random(3) - 1).join("");
 }
 
+const PASSWORD_BLOCKED_MESSAGE =
+  "A senha escolhida foi recusada por segurança porque é comum, previsível ou já apareceu em vazamentos públicos. Gere uma nova senha temporária automática ou crie outra senha forte e diferente.";
+
+const normalizePasswordResetMessage = (message?: string, fallback = "Falha ao redefinir senha.") => {
+  const raw = String(message || "").trim();
+  if (!raw) return fallback;
+  if (/weak|easy to guess|known to be weak|pwned|leaked|fraca|vazamentos públicos/i.test(raw)) {
+    return PASSWORD_BLOCKED_MESSAGE;
+  }
+  return raw;
+};
+
 import { 
   Table, 
   TableBody, 
@@ -313,7 +325,7 @@ export function UserManagement() {
         name: u?.full_name || "(sem nome)",
         email: u?.email || "",
         ok: result ? result.ok !== false : true,
-        error: result?.error,
+        error: result?.error ? normalizePasswordResetMessage(result.error) : undefined,
         rid: result?.rid,
       };
     });
@@ -323,7 +335,7 @@ export function UserManagement() {
     const resultError = Array.isArray(data?.results)
       ? data.results.find((r: any) => r?.ok === false)?.error
       : null;
-    return data?.firstError || data?.error || resultError || fallback;
+    return normalizePasswordResetMessage(data?.firstError || data?.error || resultError, fallback);
   };
 
   const getBulkRequestId = (data: any) => {
@@ -425,23 +437,24 @@ export function UserManagement() {
       const reason = getBulkFailureMessage(data);
       if (!data?.success || ok === 0) {
         toast.error(
-          `Nenhuma senha redefinida. Enviados: ${total} • Sucessos: 0 • Falhas: ${fail || total}. Motivo: ${reason}${rid ? ` • RID: ${rid}` : ""}. Tente novamente em instantes; falhas transitórias já foram retentadas automaticamente.`,
+          `Nenhuma senha foi redefinida. Enviados: ${total} • Sucessos: 0 • Falhas: ${fail || total}. Motivo: ${reason} Gere uma nova senha temporária e tente novamente.${rid ? ` Código de auditoria: ${rid}.` : ""}`,
           { duration: 10000 }
         );
         return;
       }
       if (fail > 0) {
         toast.warning(
-          `Parcial: ${ok} de ${total} senha(s) redefinida(s) • ${fail} falha(s). Motivo: ${reason}${rid ? ` • RID: ${rid}` : ""}. Revise os itens com erro na lista e tente novamente para os que falharam.`,
+          `Redefinição parcial. Enviados: ${total} • Sucessos: ${ok} • Falhas: ${fail}. Motivo: ${reason} Gere uma nova senha temporária e tente novamente apenas para os usuários com falha.${rid ? ` Código de auditoria: ${rid}.` : ""}`,
           { duration: 10000 }
         );
       } else {
         toast.success(`${ok} de ${total} senha(s) redefinida(s) com sucesso.`, { duration: 5000 });
       }
     } catch (e: any) {
-      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: e?.message || "Falha ao redefinir senha." }))));
+      const message = normalizePasswordResetMessage(e?.message, "Falha ao redefinir senha.");
+      setBulkResultDetails(buildBulkResultDetails(ids, ids.map((id) => ({ userId: id, ok: false, error: message }))));
       setBulkProgress((p) => ({ ...p, active: false, done: true, fail: ids.length }));
-      toast.error(e?.message || "Falha ao redefinir senhas.");
+      toast.error(`${message} Gere uma nova senha temporária e tente novamente.`);
     } finally {
       setIsBulkProcessing(false);
       refetch();
@@ -661,12 +674,12 @@ export function UserManagement() {
       });
       if (error || !data?.success || Number(data?.updated || 0) === 0) {
         const rid = getBulkRequestId(data);
-        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
+        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` Código de auditoria: ${rid}` : ""}`);
       }
       toast.success("Senha redefinida. O usuário deverá trocá-la no próximo login.");
       refetch();
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(`${normalizePasswordResetMessage(e?.message)} Gere uma nova senha temporária e tente novamente.`);
     }
   };
 
@@ -1386,7 +1399,17 @@ export function UserManagement() {
           {isResettingPassword ? (
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="manual-new-password">Nova Senha</Label>
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="manual-new-password">Nova senha temporária</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setNewPasswordManual(generateTempPassword())}
+                  >
+                    <RefreshCw className="mr-2 h-4 w-4" /> Gerar nova senha
+                  </Button>
+                </div>
                 <Input
                   id="manual-new-password"
                   type="text"
@@ -1395,6 +1418,9 @@ export function UserManagement() {
                   placeholder="Mínimo 8 caracteres"
                 />
                 <PasswordRequirements password={newPasswordManual} showMatch={false} />
+                <p className="text-xs text-muted-foreground">
+                  Se a senha for recusada, ela foi bloqueada por segurança por ser comum, previsível ou exposta em vazamentos. Gere uma nova senha e tente novamente.
+                </p>
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -1544,7 +1570,7 @@ export function UserManagement() {
                       });
                       if (error || !data?.success || Number(data?.updated || 0) === 0) {
                         const rid = getBulkRequestId(data);
-                        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` RID: ${rid}` : ""}`);
+                        throw new Error(`${getBulkFailureMessage(data, error?.message || "Erro ao redefinir senha.")}${rid ? ` Código de auditoria: ${rid}` : ""}`);
                       }
 
                       success = true;
@@ -1560,7 +1586,7 @@ export function UserManagement() {
                       await refetch();
                       await queryClient.invalidateQueries({ queryKey: ["user_audit", targetId] });
                     } catch (e: any) {
-                      errorMessage = e?.message || "Erro desconhecido ao redefinir senha.";
+                      errorMessage = normalizePasswordResetMessage(e?.message, "Erro desconhecido ao redefinir senha.");
                       const code = e?.code || "";
                       const msg = (errorMessage || "").toLowerCase();
                       const isRls =
@@ -1576,7 +1602,7 @@ export function UserManagement() {
                           { duration: 8000 }
                         );
                       } else {
-                        toast.error(`Falha ao ${stage}: ${errorMessage}`, { duration: 7000 });
+                        toast.error(`Falha ao ${stage}: ${errorMessage} Gere uma nova senha temporária e tente novamente.`, { duration: 9000 });
                       }
                     } finally {
                       // Auditoria: registra a redefinição de senha e o estado da exigência de troca.
@@ -2081,7 +2107,18 @@ export function UserManagement() {
           </DialogHeader>
           <div className="py-4 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="bulkPwd">Nova senha</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="bulkPwd">Nova senha temporária</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkResetPassword(generateTempPassword())}
+                  disabled={isBulkProcessing || bulkProgress.done}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" /> Gerar nova senha
+                </Button>
+              </div>
               <Input
                 id="bulkPwd"
                 type="text"
@@ -2092,7 +2129,7 @@ export function UserManagement() {
               />
                 <PasswordRequirements password={bulkResetPassword} showMatch={false} />
               <p className="text-xs text-muted-foreground">
-                  Uma senha temporária aleatória forte é sugerida. Evite senhas comuns, sequenciais ou já utilizadas.
+                  Se o sistema recusar a senha, ela é comum, previsível ou já apareceu em vazamentos públicos. Clique em “Gerar nova senha” e tente novamente.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -2108,7 +2145,9 @@ export function UserManagement() {
             </div>
             <div className="bg-amber-50 p-3 rounded text-amber-800 text-xs flex gap-2">
               <Lock className="h-4 w-4 shrink-0" />
-              <p>Esta ação substitui imediatamente a senha de todos os usuários selecionados e registra na auditoria.</p>
+              <p>
+                Esta ação substitui imediatamente a senha dos usuários selecionados e registra na auditoria. Caso apareça falha de senha fraca, significa que a senha foi bloqueada por segurança; gere uma nova senha temporária e aplique novamente.
+              </p>
             </div>
             <BulkProgressBlock progress={bulkProgress} />
             <BulkResultDetails results={bulkResultDetails} />
@@ -2557,7 +2596,7 @@ function BulkResultDetails({ results }: { results: BulkItemResult[] | null }) {
             </span>
             {!r.ok && (
               <span className="max-w-[45%] truncate text-destructive">
-                {r.error || "Falha"}{r.rid ? ` · RID ${r.rid}` : ""}
+                {normalizePasswordResetMessage(r.error, "Falha")}{r.rid ? ` · Auditoria ${r.rid}` : ""}
               </span>
             )}
           </div>
