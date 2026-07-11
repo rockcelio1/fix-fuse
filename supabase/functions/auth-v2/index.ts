@@ -885,25 +885,65 @@ serve(async (req) => {
         const forceChange = body.forcePasswordChange !== false;
         if (ids.length === 0) return jsonResp({ success: false, error: "Nenhum usuário informado." });
 
+        // Pré-carrega auth.users para resolver participantes/perfis sem conta.
+        const authUsersById = new Map<string, any>();
+        const authUsersByEmail = new Map<string, any>();
+        try {
+          let page = 1;
+          while (true) {
+            const { data: list } = await supabaseClient.auth.admin.listUsers({ page, perPage: 1000 });
+            const usersPage = list?.users || [];
+            usersPage.forEach((u: any) => {
+              authUsersById.set(u.id, u);
+              if (u.email) authUsersByEmail.set(u.email.toLowerCase(), u);
+            });
+            if (usersPage.length < 1000) break;
+            page++;
+          }
+        } catch (_) { /* segue mesmo se listagem falhar */ }
+
         const results: any[] = [];
         for (const uid of ids) {
           try {
-            if (!isUuid(uid)) throw new Error("Usuário ainda não exportado para acesso ao sistema.");
-            const { error } = await supabaseClient.auth.admin.updateUserById(uid, { password: newPassword });
-            if (error) throw error;
-            await supabaseClient.from("profiles").update({ force_password_change: forceChange }).eq("id", uid);
-            await supabaseClient.from("user_audit_logs").insert({
-              user_id: uid, action: "password_reset_admin",
-              description: `Senha redefinida pelo administrador${forceChange ? " (troca obrigatória no próximo login)" : ""}.`,
-            });
+            const target = await resolveUserTarget(supabaseClient, uid, authUsersById, authUsersByEmail);
+            let authUser = target.authUser;
+            let finalUserId = authUser?.id;
+
+            if (!authUser) {
+              if (!target.email) throw new Error("Perfil sem e-mail cadastrado — impossível redefinir a senha.");
+              const created = await createConfirmedAuthUserWithFallback(supabaseClient, {
+                email: target.email,
+                password: newPassword,
+                fullName: target.fullName,
+                phone: target.phone,
+                role: target.role,
+                requestId,
+              });
+              authUser = created.user;
+              finalUserId = created.user.id;
+            } else {
+              const { error } = await supabaseClient.auth.admin.updateUserById(authUser.id, { password: newPassword });
+              if (error) throw error;
+            }
+
+            if (finalUserId && isUuid(finalUserId)) {
+              await supabaseClient.from("profiles").update({ force_password_change: forceChange }).eq("id", finalUserId);
+              await supabaseClient.from("user_audit_logs").insert({
+                user_id: finalUserId, action: "password_reset_admin",
+                description: `Senha redefinida pelo administrador${forceChange ? " (troca obrigatória no próximo login)" : ""}.`,
+              });
+            }
             results.push({ userId: uid, ok: true });
           } catch (e: any) {
-            results.push({ userId: uid, ok: false, error: e.message });
+            const msg = normalizeErrorMessage(e, "Falha ao redefinir senha.");
+            console.error(`[auth-v2][BULK-RESET] rid=${requestId} uid=${uid} error=${msg}`);
+            results.push({ userId: uid, ok: false, error: msg, rid: requestId });
           }
         }
         const ok = results.filter(r => r.ok).length;
         return jsonResp({ success: true, updated: ok, total: results.length, results });
       }
+
 
       if (action === "bulk-confirm-email" || action === "confirm-user-email") {
         const ids: string[] = action === "confirm-user-email"
