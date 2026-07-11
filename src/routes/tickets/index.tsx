@@ -780,7 +780,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                             </div>
                           </TableCell>
                           <TableCell className="text-muted-foreground text-sm">
-                            {format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                            <div className="flex flex-col leading-tight">
+                              <span>{format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}</span>
+                              <span className="text-xs text-muted-foreground/80 tabular-nums">
+                                {format(new Date(ticket.created_at), "HH:mm", { locale: ptBR })}
+                              </span>
+                            </div>
                           </TableCell>
 
                           <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
