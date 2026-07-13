@@ -40,10 +40,11 @@ jobs:
         run: |
           bun run dev &
           npx --yes wait-on http://localhost:8080 --timeout 60000
-      - name: Rodar Playwright
-        # Falha o job se qualquer teste detectar reload global
-        # (asserts em window.__navigationCount) ou regressão de cache
-        # (assert de que o mesmo nó do card permanece após mutação).
+      - name: Rodar Playwright (E2E + a11y contraste claro/escuro)
+        # Falha se qualquer teste detectar reload global (window.__navigationCount),
+        # regressão de cache (mesmo nó de card deixando o DOM após mutação),
+        # violação de teclado no radiogroup de avaliação ou violação de
+        # contraste (axe: color-contrast) nos temas claro e escuro.
         run: bunx playwright test --reporter=list
       - name: Upload de relatório em falha
         if: failure()
