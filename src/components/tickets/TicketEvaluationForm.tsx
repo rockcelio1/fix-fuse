@@ -56,6 +56,21 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
   const [pendingReason, setPendingReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [showError, setShowError] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  // Foco/scroll direto no formulário ao abrir (via e-mail ou tela)
+  const formRef = useRef<HTMLDivElement>(null);
+  const firstStarRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstStarRef.current?.focus({ preventScroll: true });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // Anima somente enquanto o usuário ainda não escolheu a nota E não enviou
+  const showAttention = rating === 0 && !submitted;
 
   const getWordCount = (text: string) => {
     return text.trim().split(/\s+/).filter(word => word.length > 0).length;
