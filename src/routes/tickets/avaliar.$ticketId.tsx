@@ -44,9 +44,27 @@ export default function EvaluationPopupPage() {
     enabled: !!ticketId,
   });
 
+  // Preserva scroll/estado do Kanban ou lista de origem ao voltar,
+  // destacando apenas o card do chamado avaliado (via query param).
   const close = () => {
     setOpen(false);
     setTimeout(() => {
+      try {
+        const originRaw = sessionStorage.getItem("tickets:lastListState");
+        const origin = originRaw ? JSON.parse(originRaw) : null;
+        if (origin?.path) {
+          const url = new URL(origin.path, window.location.origin);
+          if (ticketId) url.searchParams.set("highlight", ticketId);
+          navigate(url.pathname + url.search, { replace: true });
+          // Restaurar scroll após transição de rota
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: origin.scrollY ?? 0, behavior: "instant" as ScrollBehavior });
+          });
+          return;
+        }
+      } catch {
+        /* ignore */
+      }
       if (ticketId) navigate(`/chamados/${ticketId}`);
       else navigate("/admin/evaluations");
     }, 150);
