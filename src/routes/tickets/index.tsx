@@ -99,7 +99,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const dateToParam = searchParams.get("dateTo") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
-  const kanbanStyleParam = (searchParams.get("kanbanStyle") as "cozy" | "compact" | "detailed" | "vivid") || "cozy";
+  const kanbanStyleParam = (searchParams.get("kanbanStyle") as "cozy" | "compact" | "detailed" | "vivid" | "3d") || "3d";
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -116,7 +116,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [dateFrom, setDateFrom] = useState<string>(dateFromParam);
   const [dateTo, setDateTo] = useState<string>(dateToParam);
   const [page, setPage] = useState(pageParam - 1);
-  const pageSize = viewMode === "kanban" ? 100 : 20;
+  const pageSize = viewMode === "kanban" ? 50 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
 
   const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
@@ -659,33 +659,38 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 </Button>
               )}
 
-              <div className="flex rounded-md border overflow-hidden">
-                <Button
-                  type="button"
-                  variant={viewMode === "list" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="rounded-none"
-                  onClick={() => {
-                    setPage(0);
-                    updateFilters({ view: "", page: "" });
-                  }}
-                  title="Visualizar como lista"
-                >
-                  <List className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant={viewMode === "kanban" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="rounded-none"
-                  onClick={() => {
-                    setPage(0);
-                    updateFilters({ view: "kanban", page: "" });
-                  }}
-                  title="Visualizar como Kanban"
-                >
-                  <Columns3 className="h-4 w-4" />
-                </Button>
+              <div className="flex items-center gap-1" role="group" aria-label="Modo de visualização">
+                <span className="text-xs text-muted-foreground hidden lg:inline">Ver como:</span>
+                <div className="flex rounded-md border overflow-hidden">
+                  <Button
+                    type="button"
+                    variant={viewMode === "list" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="rounded-none gap-1"
+                    onClick={() => {
+                      setPage(0);
+                      updateFilters({ view: "", page: "" });
+                    }}
+                    title="Visualizar como lista"
+                    aria-pressed={viewMode === "list"}
+                  >
+                    <List className="h-4 w-4" /> <span className="hidden sm:inline">Lista</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={viewMode === "kanban" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="rounded-none gap-1"
+                    onClick={() => {
+                      setPage(0);
+                      updateFilters({ view: "kanban", page: "" });
+                    }}
+                    title="Visualizar como Kanban (arraste o olhar entre colunas de status)"
+                    aria-pressed={viewMode === "kanban"}
+                  >
+                    <Columns3 className="h-4 w-4" /> <span className="hidden sm:inline">Kanban</span>
+                  </Button>
+                </div>
               </div>
               {viewMode === "list" && (
                 <>
@@ -733,18 +738,25 @@ const priorityMap: Record<string, { label: string; color: string }> = {
             </div>
           ) : viewMode === "kanban" ? (
             <div className="space-y-4">
+              <div className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground flex flex-wrap items-center gap-2">
+                <Columns3 className="h-3.5 w-3.5 text-primary" />
+                <span>
+                  Dica: alterne entre <strong>Lista</strong> <List className="inline h-3 w-3" /> e <strong>Kanban</strong> <Columns3 className="inline h-3 w-3" /> pelos botões no topo. Passe o mouse sobre um card para ver os detalhes e clique para abrir e dar andamento.
+                </span>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
                 <span>Kanban com {filteredTickets.length} chamados filtrados</span>
                 <div className="flex items-center gap-2">
                   <span className="text-xs">Estilo:</span>
                   <Select
                     value={kanbanStyleParam}
-                    onValueChange={(v) => updateFilters({ kanbanStyle: v === "cozy" ? "" : v })}
+                    onValueChange={(v) => updateFilters({ kanbanStyle: v === "3d" ? "" : v })}
                   >
-                    <SelectTrigger className="h-8 w-36" aria-label="Estilo do Kanban">
+                    <SelectTrigger className="h-8 w-40" aria-label="Estilo do Kanban">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="3d">3D Espelhado</SelectItem>
                       <SelectItem value="cozy">Confortável</SelectItem>
                       <SelectItem value="compact">Compacto</SelectItem>
                       <SelectItem value="detailed">Detalhado</SelectItem>
@@ -754,14 +766,22 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 </div>
                 {totalCount > pageSize && <span>Exibindo os {pageSize} mais recentes para manter desempenho</span>}
               </div>
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-8">
+              <div
+                className={`grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-8 ${kanbanStyleParam === "3d" ? "kanban-3d-scene" : ""}`}
+              >
                 {kanbanTickets.map(({ status, tickets: statusTickets }) => {
                   const isVivid = kanbanStyleParam === "vivid";
+                  const is3D = kanbanStyleParam === "3d";
                   const columnBg = isVivid
                     ? (statusMap[status]?.color?.split(" ")[0]?.replace("bg-", "bg-") || "bg-muted/30") + "/10"
+                    : is3D
+                    ? "bg-gradient-to-b from-background to-muted/40"
                     : "bg-muted/20";
                   return (
-                  <div key={status} className={`rounded-md border ${columnBg} min-h-[220px] ${isVivid ? "border-2" : ""}`}>
+                  <div
+                    key={status}
+                    className={`rounded-md border ${columnBg} min-h-[220px] ${isVivid ? "border-2" : ""} ${is3D ? "kanban-3d-column shadow-xl" : ""}`}
+                  >
                     <div className="p-3 border-b flex items-center justify-between gap-2">
                       <Badge className={statusMap[status]?.color}>{statusMap[status]?.label || status}</Badge>
                       <span className="text-xs font-semibold text-muted-foreground">{statusTickets.length}</span>
@@ -773,9 +793,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                         statusTickets.map((ticket: any) => {
                           const isCompact = kanbanStyleParam === "compact";
                           const isDetailed = kanbanStyleParam === "detailed";
-                          const cardBase = `w-full text-left rounded-md border bg-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/60 hover:bg-muted/40 hover:scale-[1.02] cursor-pointer ${stripeMap[ticket.status] || ''} ${isCompact ? "p-2" : "p-3"}`;
+                          const cardBase = `w-full text-left rounded-md border bg-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/60 hover:bg-muted/40 hover:scale-[1.02] cursor-pointer ${stripeMap[ticket.status] || ''} ${isCompact ? "p-2" : "p-3"} ${is3D ? "kanban-3d-card" : ""}`;
                           return (
-                            <HoverCard key={ticket.id} openDelay={150} closeDelay={80}>
+                            <HoverCard key={ticket.id} openDelay={120} closeDelay={80}>
                               <HoverCardTrigger asChild>
                                 <button
                                   type="button"
@@ -841,6 +861,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 })}
               </div>
             </div>
+
+
 
           ) : (
             <div className="space-y-4">
