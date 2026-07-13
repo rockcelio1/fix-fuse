@@ -99,7 +99,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const dateToParam = searchParams.get("dateTo") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
-  const kanbanStyleParam = (searchParams.get("kanbanStyle") as "cozy" | "compact" | "detailed" | "vivid") || "cozy";
+  const kanbanStyleParam = (searchParams.get("kanbanStyle") as "cozy" | "compact" | "detailed" | "vivid" | "3d") || "3d";
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
