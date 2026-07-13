@@ -177,6 +177,7 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
       // Notificar navegador (disparar e esquecer para evitar bloqueio por permissão)
       browserNotifications.notify("Avaliação Recebida", "Sua avaliação foi enviada com sucesso. Obrigado!").catch(() => {});
 
+      setSubmitted(true);
       toast.success("Obrigado pela sua avaliação!");
 
       // Pequeno delay para o usuário ver o feedback antes de fechar
