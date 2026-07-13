@@ -322,6 +322,10 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     staleTime: 15_000,
     gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
+    // Mantém a lista anterior visível enquanto refaz a busca ao mudar
+    // filtros/ordenação/paginação — evita "flash" de tela em branco e faz a
+    // troca de opções parecer uma atualização somente do item alterado.
+    placeholderData: keepPreviousData,
   });
 
   const tickets = ticketsData?.data ?? [];
