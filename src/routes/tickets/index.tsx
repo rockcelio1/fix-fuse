@@ -714,7 +714,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     className="rounded-none gap-1"
                     onClick={() => {
                       setPage(0);
-                      updateFilters({ view: "list", page: "" });
+                      setViewMode("list");
                     }}
                     title="Visualizar como lista"
                     aria-pressed={viewMode === "list"}
@@ -729,7 +729,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     className="rounded-none gap-1"
                     onClick={() => {
                       setPage(0);
-                      updateFilters({ view: "kanban", page: "" });
+                      setViewMode("kanban");
                     }}
                     title="Visualizar como Kanban (arraste o olhar entre colunas de status)"
                     aria-pressed={viewMode === "kanban"}
@@ -749,7 +749,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       window.localStorage.removeItem("tickets:kanbanStyle");
                     } catch { /* storage indisponível */ }
                     setPage(0);
-                    updateFilters({ view: "", kanbanStyle: "", page: "" });
+                    setViewMode("list");
+                    setKanbanStyleParam("3d");
                   }}
                   title="Voltar à configuração padrão (Lista) e limpar preferências salvas"
                   aria-label="Redefinir visualização para o padrão"
