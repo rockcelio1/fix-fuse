@@ -591,20 +591,70 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   ))}
                 </SelectContent>
               </Select>
-              {(categoryFilter || subcategoryFilter) && (
+              <div className="flex items-center gap-1">
+                <Input
+                  type="date"
+                  aria-label="Data de abertura inicial"
+                  className="w-full sm:w-[9.5rem]"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDateFrom(v);
+                    setPage(0);
+                    updateFilters({ dateFrom: v, page: "" });
+                  }}
+                />
+                <span className="text-xs text-muted-foreground px-1">até</span>
+                <Input
+                  type="date"
+                  aria-label="Data de abertura final"
+                  className="w-full sm:w-[9.5rem]"
+                  value={dateTo}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDateTo(v);
+                    setPage(0);
+                    updateFilters({ dateTo: v, page: "" });
+                  }}
+                />
+              </div>
+              <Select
+                value={sortField === "created_at" ? (sortDirection === "desc" ? "recent" : "oldest") : "custom"}
+                onValueChange={(v) => {
+                  if (v === "custom") return;
+                  const dir = v === "recent" ? "desc" : "asc";
+                  setSortField("created_at");
+                  setSortDirection(dir);
+                  setPage(0);
+                  updateFilters({ sortField: "created_at", sortDirection: dir, page: "" });
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-40" aria-label="Ordenar por abertura">
+                  <SelectValue placeholder="Ordenar" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">Mais recentes</SelectItem>
+                  <SelectItem value="oldest">Mais antigos</SelectItem>
+                </SelectContent>
+              </Select>
+              {(categoryFilter || subcategoryFilter || dateFrom || dateTo) && (
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="min-h-11"
                   onClick={() => {
                     setCategoryFilter("");
                     setSubcategoryFilter("");
+                    setDateFrom("");
+                    setDateTo("");
                     setPage(0);
-                    updateFilters({ category: "", subcategory: "", page: "" });
+                    updateFilters({ category: "", subcategory: "", dateFrom: "", dateTo: "", page: "" });
                   }}
                 >
                   Limpar
                 </Button>
               )}
+
               <div className="flex rounded-md border overflow-hidden">
                 <Button
                   type="button"
