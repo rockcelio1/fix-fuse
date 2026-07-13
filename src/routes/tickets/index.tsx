@@ -51,6 +51,8 @@ import { MIN_CLOSE_JUSTIFICATION } from "@/lib/ticketClose";
 import { canReopenTicket } from "@/utils/businessDays";
 import { formatTicketNumber } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
 
 export default function TicketListPage() {
