@@ -340,43 +340,14 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
   // Helpers de cache granular para a lista de chamados.
   // Etapa 3 — Atualização parcial: nenhuma mutation faz invalidateQueries(["tickets"])
-  // global; cada uma faz patch in-place no cache, preservando página/rolagem/filtros.
-  const patchTicketInCache = (id: string, patch: Record<string, any>) => {
-    queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-      { queryKey: ["tickets"] },
-      (old) => {
-        if (!old?.data) return old;
-        let touched = false;
-        const data = old.data.map((t: any) => {
-          if (t.id !== id) return t;
-          touched = true;
-          return { ...t, ...patch };
-        });
-        return touched ? { ...old, data } : old;
-      },
-    );
-  };
-
-  const removeTicketFromCache = (id: string) => {
-    queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-      { queryKey: ["tickets"] },
-      (old) => {
-        if (!old?.data) return old;
-        const data = old.data.filter((t: any) => t.id !== id);
-        if (data.length === old.data.length) return old;
-        return { ...old, data, count: Math.max(0, (old.count ?? data.length) - 1) };
-      },
-    );
-  };
-
-  const snapshotTicket = (id: string): any | undefined => {
-    const queries = queryClient.getQueriesData<{ data: any[] } | undefined>({ queryKey: ["tickets"] });
-    for (const [, value] of queries) {
-      const found = value?.data?.find((t: any) => t.id === id);
-      if (found) return found;
-    }
-    return undefined;
-  };
+  // global; todas usam o helper único de patch cirúrgico
+  // (src/lib/query-cache-patch.ts), preservando página, rolagem e filtros.
+  const patchTicketInCache = (id: string, patch: Record<string, any>) =>
+    patchListItemById(queryClient, ["tickets"], id, patch);
+  const removeTicketFromCache = (id: string) =>
+    removeListItemById(queryClient, ["tickets"], id);
+  const snapshotTicket = (id: string) =>
+    snapshotListItemById<any>(queryClient, ["tickets"], id);
 
   /**
    * Refetch cirúrgico: busca APENAS a linha do ticket alterado no backend e
