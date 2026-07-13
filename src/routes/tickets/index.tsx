@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { perfFlags } from "@/lib/perf/flags";
 import { 
@@ -250,7 +250,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     return `/chamados/${ticketId}?returnTo=${encodeURIComponent(returnTo)}`;
   };
 
-  const { data: ticketsData, isLoading } = useQuery({
+  const { data: ticketsData, isLoading, isFetching } = useQuery({
     queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
@@ -322,6 +322,10 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     staleTime: 15_000,
     gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
+    // Mantém a lista anterior visível enquanto refaz a busca ao mudar
+    // filtros/ordenação/paginação — evita "flash" de tela em branco e faz a
+    // troca de opções parecer uma atualização somente do item alterado.
+    placeholderData: keepPreviousData,
   });
 
   const tickets = ticketsData?.data ?? [];
@@ -731,7 +735,17 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           </div>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {/* Indicador sutil de atualização sem ocultar o conteúdo atual */}
+          {isFetching && !isLoading && (
+            <div
+              aria-live="polite"
+              className="mb-2 inline-flex items-center gap-2 text-xs text-muted-foreground"
+            >
+              <RefreshCw className="h-3 w-3 animate-spin" />
+              Atualizando...
+            </div>
+          )}
+          {isLoading && !ticketsData ? (
             <div className="flex justify-center py-8 text-muted-foreground">
               Carregando chamados...
             </div>
