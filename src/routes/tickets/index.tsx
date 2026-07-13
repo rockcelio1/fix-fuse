@@ -383,14 +383,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     onSuccess: () => {
       toast.success("Chamado excluído com sucesso");
     },
-    onError: (error: any, id, ctx: any) => {
-      // Rollback: reinsere o ticket removido.
-      if (ctx?.snapshot) {
-        queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-          { queryKey: ["tickets"] },
-          (old) => (old?.data ? { ...old, data: [ctx.snapshot, ...old.data], count: (old.count ?? 0) + 1 } : old),
-        );
-      }
+    onError: (error: any, _id, ctx: any) => {
+      // Rollback cirúrgico: reinsere o ticket removido apenas no cache.
+      if (ctx?.snapshot) prependListItem(queryClient, ["tickets"], ctx.snapshot);
       toast.error("Erro ao excluir chamado: " + error.message);
     },
   });
