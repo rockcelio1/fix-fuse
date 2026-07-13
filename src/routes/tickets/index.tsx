@@ -698,6 +698,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                               {ticket.ticket_categories?.name || "Não definida"}
                               {ticket.ticket_subcategories?.name ? ` • ${ticket.ticket_subcategories.name}` : ""}
                             </p>
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              Aberto em {format(new Date(ticket.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                            </p>
                           </button>
                         ))
                       )}
