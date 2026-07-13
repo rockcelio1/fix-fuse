@@ -247,10 +247,11 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
               {[1, 2, 3, 4, 5].map((star) => (
                 <motion.button
                   key={star}
+                  ref={star === 1 ? firstStarRef : undefined}
                   whileHover={{ scale: 1.25 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={() => setRating(star)}
-                  className="focus:outline-none relative group"
+                  className="focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 rounded relative group"
                 >
                   {/* Flash Effect Container */}
                   <div className="relative">
