@@ -101,17 +101,23 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </div>
             
             <div className="flex flex-col gap-3">
-              <Button 
+              <Button
                 onClick={() => {
+                  if (isChunkError) {
+                    // Recarga forçada: descarta o guard e busca novo index.html
+                    try { sessionStorage.removeItem('chunk-reload-attempted'); } catch { /* ignore */ }
+                    window.location.reload();
+                    return;
+                  }
                   dispatchSafeLazyReset();
                   this.setState({ hasError: false, error: null });
-                }} 
+                }}
                 aria-label="Tentar carregar novamente"
                 data-testid="error-boundary-retry"
                 className="w-full h-12 font-bold flex items-center justify-center gap-2 btn-3d-ai"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Tentar novamente
+                {isChunkError ? "Recarregar agora" : "Tentar novamente"}
               </Button>
 
               {!isChunkError && (
