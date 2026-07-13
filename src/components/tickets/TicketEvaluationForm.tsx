@@ -209,7 +209,31 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
           />
         </div>
       )}
-      <Card className={`snake-border glass-card border-2 border-primary/20 shadow-2xl overflow-hidden ${rating === 0 ? "animate-pulse-orange-border" : ""}`}>
+    <div ref={formRef} className="relative scroll-mt-24" tabIndex={-1}>
+      {/* Seta grande piscando indicando onde avaliar — só quando ainda não avaliou.
+          Em telas pequenas fica menor e dentro do fluxo, sem cobrir campos. */}
+      {showAttention && (
+        <>
+          {/* Desktop/tablet: seta absoluta acima do card */}
+          <div className="hidden sm:flex pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 z-20 flex-col items-center animate-bounce">
+            <span className="px-4 py-1 rounded-full bg-orange-500 text-white text-sm font-black uppercase tracking-wider shadow-lg border-2 border-white">
+              Avalie aqui
+            </span>
+            <ArrowDown
+              className="text-orange-500 drop-shadow-[0_0_12px_rgba(249,115,22,0.9)]"
+              size={80}
+              strokeWidth={5}
+            />
+          </div>
+          {/* Mobile: banner compacto no fluxo, não cobre o formulário */}
+          <div className="sm:hidden flex justify-center mb-2 animate-bounce">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-orange-500 text-white text-xs font-black uppercase tracking-wider shadow-md border border-white">
+              Avalie aqui <ArrowDown size={16} strokeWidth={4} />
+            </span>
+          </div>
+        </>
+      )}
+      <Card className={`snake-border glass-card border-2 border-primary/20 shadow-2xl overflow-hidden ${showAttention ? "animate-pulse-orange-border" : ""}`}>
         <CardHeader>
           <CardTitle className="text-center facom-text-shimmer uppercase tracking-tighter text-xl">Avalie nosso Atendimento</CardTitle>
         </CardHeader>
