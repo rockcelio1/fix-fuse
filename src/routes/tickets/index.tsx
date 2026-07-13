@@ -158,29 +158,15 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     const channelName = `tickets-list-${isSolicitante ? `req-${user.id}` : 'staff'}`;
     const channel = supabase.channel(channelName);
 
-    // Etapa 3 — patch granular: UPDATEs aplicam-se diretamente no cache,
-    // sem refetch. Preserva rolagem, página e filtros.
     const onUpdate = (payload: any) => {
       const updated = payload?.new;
       if (!updated?.id) return;
       console.info(
         `[tickets-list-rt] UPDATE id=${updated.id} status=${updated.status} → patch in-place`,
       );
-      queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-        { queryKey: ["tickets"] },
-        (old) => {
-          if (!old?.data) return old;
-          let touched = false;
-          const data = old.data.map((t: any) => {
-            if (t.id !== updated.id) return t;
-            touched = true;
-            // Preserva campos joinados (profiles, ticket_categories) que o
-            // payload do Realtime não traz.
-            return { ...t, ...updated };
-          });
-          return touched ? { ...old, data } : old;
-        },
-      );
+      // Patch cirúrgico: preserva campos joinados (profiles, ticket_categories)
+      // que o payload do Realtime não traz.
+      patchListItemById(queryClient, ["tickets"], updated.id, updated);
     };
 
     // INSERT/DELETE alteram totalCount e paginação — fallback para invalidação
