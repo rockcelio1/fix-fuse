@@ -116,7 +116,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [dateFrom, setDateFrom] = useState<string>(dateFromParam);
   const [dateTo, setDateTo] = useState<string>(dateToParam);
   const [page, setPage] = useState(pageParam - 1);
-  const pageSize = viewMode === "kanban" ? 100 : 20;
+  const pageSize = viewMode === "kanban" ? 50 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
 
   const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
