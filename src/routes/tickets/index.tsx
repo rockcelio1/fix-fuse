@@ -250,7 +250,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     return `/chamados/${ticketId}?returnTo=${encodeURIComponent(returnTo)}`;
   };
 
-  const { data: ticketsData, isLoading } = useQuery({
+  const { data: ticketsData, isLoading, isFetching } = useQuery({
     queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
