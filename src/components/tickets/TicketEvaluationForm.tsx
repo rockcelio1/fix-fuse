@@ -421,5 +421,6 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
         </DialogContent>
       </Dialog>
     </Card>
+    </div>
   );
 }
