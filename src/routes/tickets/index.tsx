@@ -813,31 +813,31 @@ const priorityMap: Record<string, { label: string; color: string }> = {
               {/* Desktop/tablet: tabela tradicional com colunas redimensionáveis */}
               <div className="hidden md:block rounded-md border overflow-x-auto">
 
-                <Table style={{ tableLayout: "fixed", width: Object.values(widths).reduce((a, b) => a + b, 0) }}>
+                <Table style={{ tableLayout: "fixed", width: "100%", minWidth: Object.values(widths).reduce((a, b) => a + b, 0) }}>
                   <TableHeader>
                     <TableRow>
-                      <ResizableTableHead columnKey="number" width={widths.number} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
+                      <ResizableTableHead columnKey="number" width={widths.number} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
                         <div className="flex items-center gap-2">Número <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="title" width={widths.title} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("title")}>
+                      <ResizableTableHead columnKey="title" width={widths.title} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("title")}>
                         <div className="flex items-center gap-2">Assunto <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="category" width={widths.category} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category_id")}>
+                      <ResizableTableHead columnKey="category" width={widths.category} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category_id")}>
                         <div className="flex items-center gap-2">Categoria <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="subcategory" width={widths.subcategory} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("subcategory_id")}>
+                      <ResizableTableHead columnKey="subcategory" width={widths.subcategory} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("subcategory_id")}>
                         <div className="flex items-center gap-2">Subcategoria <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="priority" width={widths.priority} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
+                      <ResizableTableHead columnKey="priority" width={widths.priority} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
                         <div className="flex items-center gap-2">Prioridade <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="status" width={widths.status} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("status")}>
+                      <ResizableTableHead columnKey="status" width={widths.status} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("status")}>
                         <div className="flex items-center gap-2">Status <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="created" width={widths.created} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("created_at")}>
+                      <ResizableTableHead columnKey="created" width={widths.created} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("created_at")}>
                         <div className="flex items-center gap-2">Abertura <ArrowUpDown className="h-3 w-3" /></div>
                       </ResizableTableHead>
-                      <ResizableTableHead columnKey="actions" width={widths.actions} onResize={setWidthLive} onCommit={setWidth} canResize={isAdmin} className="text-right">
+                      <ResizableTableHead columnKey="actions" width={widths.actions} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="text-right">
                         Ações
                       </ResizableTableHead>
                     </TableRow>
