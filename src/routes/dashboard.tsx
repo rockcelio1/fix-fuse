@@ -452,24 +452,26 @@ const item = {
               >
                 <span className="text-4xl font-black text-red-600 drop-shadow-[0_2px_6px_rgba(220,38,38,0.55)] leading-none">➡</span>
               </motion.div>
-              <motion.div
-                animate={{ scale: [1, 1.06, 1], boxShadow: [
-                  "0 0 0 0 rgba(220,38,38,0.55)",
-                  "0 0 0 12px rgba(220,38,38,0)",
-                  "0 0 0 0 rgba(220,38,38,0)",
-                ] }}
-                transition={{ duration: 1.4, repeat: Infinity }}
-                className="rounded-xl"
-              >
-                <Button
-                  onClick={() => navigate(`/chamados/${pendingEvalTicketId}/avaliar`)}
-                  className="h-12 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wide shadow-lg"
-                  title="Avalie o chamado anterior para liberar a abertura de novos chamados"
+              <EvaluateAttentionWrapper label="Avalie aqui" className="mt-14 max-w-xs">
+                <motion.div
+                  animate={{ scale: [1, 1.06, 1], boxShadow: [
+                    "0 0 0 0 rgba(220,38,38,0.55)",
+                    "0 0 0 12px rgba(220,38,38,0)",
+                    "0 0 0 0 rgba(220,38,38,0)",
+                  ] }}
+                  transition={{ duration: 1.4, repeat: Infinity }}
+                  className="rounded-xl"
                 >
-                  <Star className="mr-2 h-5 w-5 fill-white" />
-                  Avaliar Chamado
-                </Button>
-              </motion.div>
+                  <Button
+                    onClick={() => navigate(`/chamados/${pendingEvalTicketId}/avaliar`)}
+                    className="h-12 px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold uppercase tracking-wide shadow-lg"
+                    title="Avalie o chamado anterior para liberar a abertura de novos chamados"
+                  >
+                    <Star className="mr-2 h-5 w-5 fill-white" />
+                    Avaliar Chamado
+                  </Button>
+                </motion.div>
+              </EvaluateAttentionWrapper>
             </div>
           )}
 
