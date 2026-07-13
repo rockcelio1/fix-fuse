@@ -1004,7 +1004,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               {!ticket.evaluation ? (
                 <Dialog open={isEvaluationDialogOpen} onOpenChange={setIsEvaluationDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" className="bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100">
+                    <Button variant="outline" className="relative bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100 animate-pulse-orange-border">
                       <Star className="mr-2 h-4 w-4" />
                       Avaliar Atendimento
                     </Button>
