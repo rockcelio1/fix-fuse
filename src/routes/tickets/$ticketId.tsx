@@ -495,6 +495,8 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
+      // Patch cirúrgico na lista/kanban para refletir a mudança sem refetch global
+      patchListItemById(queryClient, ["tickets"], ticketId!, { status: "em_atendimento", assigned_to: user?.id });
       toast.success("Atendimento iniciado!");
       
       // Notificar navegador
