@@ -531,11 +531,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       return { newStatus };
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
       setReopenTarget(null);
       setReopenReason("");
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      // Refetch cirúrgico do ticket alterado — preserva scroll e seleção do kanban.
+      void refetchTicketById(vars.id);
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);
