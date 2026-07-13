@@ -372,6 +372,25 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     return undefined;
   };
 
+  /**
+   * Refetch cirúrgico: busca APENAS a linha do ticket alterado no backend e
+   * mescla no cache existente. Não dispara re-render da lista/kanban inteira,
+   * preserva rolagem, seleção e paginação — só o card afetado é atualizado.
+   */
+  const refetchTicketById = async (id: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("tickets")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error || !data) return;
+      patchTicketInCache(id, data);
+    } catch (e) {
+      console.warn("[refetchTicketById] falhou:", e);
+    }
+  };
+
   const deleteTicketMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("tickets").delete().eq("id", id);
@@ -452,11 +471,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       patchTicketInCache(id, { status: "fechado", closed_at: new Date().toISOString() });
       return { snapshot };
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       toast.success("Chamado fechado com sucesso. Os envolvidos serão notificados por e-mail.");
       setCloseTarget(null);
       setCloseJustification("");
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      // Refetch cirúrgico: só o card afetado é atualizado — sem re-render global.
+      void refetchTicketById(vars.id);
     },
     onError: (error: any, vars, ctx: any) => {
       if (ctx?.snapshot) patchTicketInCache(vars.id, ctx.snapshot);
@@ -511,11 +531,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
       return { newStatus };
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       toast.success("Chamado reaberto. Os envolvidos serão notificados por e-mail.");
       setReopenTarget(null);
       setReopenReason("");
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      // Refetch cirúrgico do ticket alterado — preserva scroll e seleção do kanban.
+      void refetchTicketById(vars.id);
     },
     onError: (error: any) => {
       toast.error("Erro ao reabrir chamado: " + error.message);

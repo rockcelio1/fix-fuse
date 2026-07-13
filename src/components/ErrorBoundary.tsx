@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, Home, LogIn, RefreshCw } from 'lucide-react';
 import { dispatchSafeLazyReset } from '@/lib/safe-lazy';
+import { logChunkLoadError } from '@/lib/client-error-log';
 
 function navigateWithoutReload(path: string) {
   window.history.pushState({}, '', path);
@@ -54,6 +55,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
       msg.includes('Importing a module script failed') ||
       msg.includes('error loading dynamically imported module');
     if (isChunkError && typeof window !== 'undefined') {
+      // Registra o erro (URL + hash do chunk) para monitoramento antes de recarregar.
+      logChunkLoadError(error, {
+        component_stack: (errorInfo?.componentStack || '').slice(0, 2000),
+        reset_key: this.props.resetKey ?? null,
+      });
       try {
         const KEY = 'chunk-reload-attempted';
         if (!sessionStorage.getItem(KEY)) {
