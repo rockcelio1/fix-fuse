@@ -147,15 +147,6 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   }, [viewMode, kanbanStyleParam]);
 
 
-  // Salva a última seleção sempre que muda (sem alterar a URL).
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(VIEW_STORAGE_KEY, viewMode);
-      window.localStorage.setItem(KANBAN_STYLE_STORAGE_KEY, kanbanStyleParam);
-    } catch {
-      /* storage indisponível — segue sem persistir */
-    }
-  }, [viewMode, kanbanStyleParam]);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
