@@ -83,8 +83,8 @@ export default function EvaluationPopupPage() {
 
   return (
     <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : close())}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden border-none bg-transparent shadow-none">
-        <div className="bg-background rounded-2xl border shadow-2xl overflow-hidden">
+      <DialogContent className="max-w-lg p-0 border-none bg-transparent shadow-none overflow-visible sm:mt-16">
+        <div className="bg-background rounded-2xl border shadow-2xl overflow-visible">
           <DialogHeader className="px-5 pt-5 pb-2">
             <DialogTitle className="flex items-center gap-2 text-base">
               <Star className="h-4 w-4 text-primary" />
