@@ -39,6 +39,7 @@ import { BrasiliaClock } from "@/components/BrasiliaClock";
 import { computeDashboardFingerprint } from "@/lib/dashboard-cache";
 import { SpamWarningModal } from "@/components/SpamWarningModal";
 import { IssueReportsListCard } from "@/components/dashboard/IssueReportsListCard";
+import { EvaluateAttentionWrapper } from "@/components/tickets/EvaluateAttentionWrapper";
 
 
 export default function DashboardComponent() {
