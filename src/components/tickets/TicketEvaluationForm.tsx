@@ -180,10 +180,24 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
   };
 
   return (
-    <Card className="snake-border glass-card border-2 border-primary/20 shadow-2xl overflow-hidden">
-      <CardHeader>
-        <CardTitle className="text-center facom-text-shimmer uppercase tracking-tighter text-xl">Avalie nosso Atendimento</CardTitle>
-      </CardHeader>
+    <div className="relative">
+      {/* Seta grande piscando indicando onde avaliar */}
+      {rating === 0 && (
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center animate-bounce">
+          <span className="px-4 py-1 rounded-full bg-orange-500 text-white text-sm font-black uppercase tracking-wider shadow-lg border-2 border-white">
+            Avalie aqui
+          </span>
+          <ArrowDown
+            className="text-orange-500 drop-shadow-[0_0_12px_rgba(249,115,22,0.9)]"
+            size={80}
+            strokeWidth={5}
+          />
+        </div>
+      )}
+      <Card className={`snake-border glass-card border-2 border-primary/20 shadow-2xl overflow-hidden ${rating === 0 ? "animate-pulse-orange-border" : ""}`}>
+        <CardHeader>
+          <CardTitle className="text-center facom-text-shimmer uppercase tracking-tighter text-xl">Avalie nosso Atendimento</CardTitle>
+        </CardHeader>
       <CardContent className="space-y-8 relative">
         <div className="space-y-6">
           <div className="flex justify-between items-center bg-primary/5 p-3 rounded-lg border border-primary/10">
