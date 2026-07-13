@@ -243,7 +243,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   };
 
   const { data: ticketsData, isLoading } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
