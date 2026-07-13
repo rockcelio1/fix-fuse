@@ -161,12 +161,38 @@ export default function EditTicketPage() {
       // O e-mail de alteração é enfileirado pelo backend após salvar o chamado,
       // usando o domínio verificado e deduplicação por evento.
     },
-    onSuccess: () => {
+    onSuccess: (_data, values) => {
       toast.success("Chamado atualizado com sucesso!");
       clearLiveAutosave(autosaveScope, autosaveUserId, "title", "description");
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+
+      // Atualização parcial: aplica o patch apenas na linha alterada, sem
+      // recarregar a lista/kanban inteira e sem navegar (o usuário permanece
+      // na tela de edição e vê o toast de sucesso).
+      const patch: Record<string, any> = {
+        title: values.title,
+        description: values.description,
+        category_id: values.category_id,
+        subcategory_id: values.subcategory_id,
+        urgency: values.urgency,
+        impact: values.impact,
+        location: values.location,
+        tried_solutions: values.tried_solutions,
+      };
+      queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
+        { queryKey: ["tickets"] },
+        (old) => {
+          if (!old?.data) return old;
+          let touched = false;
+          const data = old.data.map((t: any) => {
+            if (t.id !== ticketId) return t;
+            touched = true;
+            return { ...t, ...patch };
+          });
+          return touched ? { ...old, data } : old;
+        },
+      );
+      // Refetch cirúrgico apenas do chamado editado.
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId] });
-      navigate("/chamados");
     },
     onError: (error: any) => {
       toast.error("Erro ao atualizar chamado: " + error.message);
