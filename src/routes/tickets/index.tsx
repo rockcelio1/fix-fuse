@@ -107,8 +107,34 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const dateFromParam = searchParams.get("dateFrom") || "";
   const dateToParam = searchParams.get("dateTo") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
-  const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
-  const kanbanStyleParam = (searchParams.get("kanbanStyle") as "cozy" | "compact" | "detailed" | "vivid" | "3d") || "3d";
+  // Persistência da última seleção de visão (Lista/Kanban) e estilo do Kanban.
+  const VIEW_STORAGE_KEY = "tickets:viewMode";
+  const KANBAN_STYLE_STORAGE_KEY = "tickets:kanbanStyle";
+  const rawViewParam = searchParams.get("view");
+  const savedView =
+    typeof window !== "undefined" ? window.localStorage.getItem(VIEW_STORAGE_KEY) : null;
+  const viewMode: "list" | "kanban" =
+    rawViewParam === "kanban" || rawViewParam === "list"
+      ? rawViewParam
+      : savedView === "kanban"
+        ? "kanban"
+        : "list";
+  const rawKanbanStyle = searchParams.get("kanbanStyle");
+  const savedKanbanStyle =
+    typeof window !== "undefined" ? window.localStorage.getItem(KANBAN_STYLE_STORAGE_KEY) : null;
+  const kanbanStyleParam = ((rawKanbanStyle ||
+    savedKanbanStyle ||
+    "3d") as "cozy" | "compact" | "detailed" | "vivid" | "3d");
+
+  // Salva a última seleção sempre que muda (sem alterar a URL).
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, viewMode);
+      window.localStorage.setItem(KANBAN_STYLE_STORAGE_KEY, kanbanStyleParam);
+    } catch {
+      /* storage indisponível — segue sem persistir */
+    }
+  }, [viewMode, kanbanStyleParam]);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
