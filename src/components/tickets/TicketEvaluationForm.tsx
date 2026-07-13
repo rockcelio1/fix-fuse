@@ -244,32 +244,52 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
               </div>
             )}
 
-            <div className="flex justify-center gap-3 relative">
+            <div
+              role="radiogroup"
+              aria-label="Nota de satisfação, 1 a 5 estrelas"
+              className="flex justify-center gap-3 relative"
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setRating((r) => Math.min(5, (r || 0) + 1));
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setRating((r) => Math.max(1, (r || 1) - 1));
+                } else if (/^[1-5]$/.test(e.key)) {
+                  e.preventDefault();
+                  setRating(Number(e.key));
+                }
+              }}
+            >
               {[1, 2, 3, 4, 5].map((star) => (
                 <motion.button
                   key={star}
                   ref={star === 1 ? firstStarRef : undefined}
+                  role="radio"
+                  aria-checked={rating === star}
+                  aria-label={`${star} estrela${star > 1 ? "s" : ""} — ${classifications[star - 1].label}`}
+                  tabIndex={rating === star || (rating === 0 && star === 1) ? 0 : -1}
                   whileHover={{ scale: 1.25 }}
                   whileTap={{ scale: 0.9 }}
                   onClick={() => setRating(star)}
-                  className="focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 rounded relative group"
+                  className="min-h-11 min-w-11 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded relative group"
                 >
-                  {/* Flash Effect Container */}
                   <div className="relative">
-                    <Star 
-                      className="h-12 w-12 transition-all duration-300" 
-                      style={{ 
+                    <Star
+                      className="h-12 w-12 transition-all duration-300"
+                      style={{
                         fill: rating >= star ? classifications[star - 1].color : "transparent",
-                        color: rating >= star ? classifications[star - 1].color : "#94a3b8",
-                        filter: rating >= star ? `drop-shadow(0 0 8px ${classifications[star - 1].color}44)` : 'none'
+                        color: rating >= star ? classifications[star - 1].color : "#475569",
+                        filter: rating >= star ? `drop-shadow(0 0 8px ${classifications[star - 1].color}44)` : 'none',
                       }}
                     />
-                    
-                    {/* Intermittent Flash Overlay - Simplified to reduce CPU usage */}
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-30deg] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   </div>
                 </motion.button>
               ))}
+              <span className="sr-only" aria-live="polite">
+                {rating === 0 ? "Nenhuma nota selecionada" : `Nota selecionada: ${rating} de 5, ${classifications[rating - 1].label}`}
+              </span>
             </div>
           </div>
         </div>

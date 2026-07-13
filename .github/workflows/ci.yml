@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Testes unitários (Vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Vitest
+        run: bunx vitest run --reporter=default
+
+  e2e:
+    name: Testes E2E (Playwright) — sem reload global
+    runs-on: ubuntu-latest
+    needs: unit
+    env:
+      PLAYWRIGHT_BASE_URL: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Instalar browsers do Playwright
+        run: bunx playwright install --with-deps chromium
+      - name: Subir dev server
+        run: |
+          bun run dev &
+          npx --yes wait-on http://localhost:8080 --timeout 60000
+      - name: Rodar Playwright
+        # Falha o job se qualquer teste detectar reload global
+        # (asserts em window.__navigationCount) ou regressão de cache
+        # (assert de que o mesmo nó do card permanece após mutação).
+        run: bunx playwright test --reporter=list
+      - name: Upload de relatório em falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
