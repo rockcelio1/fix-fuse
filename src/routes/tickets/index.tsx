@@ -61,6 +61,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
+import { KanbanCard } from "@/components/tickets/KanbanCard";
+import { useCallback } from "react";
 
 export default function TicketListPage() {
 
