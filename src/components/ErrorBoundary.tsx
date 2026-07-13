@@ -42,6 +42,26 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("Global Error Boundary caught an error:", error, errorInfo);
+
+    // Chunk load errors após um deploy costumam ser causados por hashes de
+    // chunks antigos no HTML em cache. Uma recarga forçada (uma única vez por
+    // sessão para evitar loops) busca o index.html novo e resolve o problema
+    // sem exigir Ctrl+F5 do usuário.
+    const msg = error?.message || "";
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Loading chunk failed') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('error loading dynamically imported module');
+    if (isChunkError && typeof window !== 'undefined') {
+      try {
+        const KEY = 'chunk-reload-attempted';
+        if (!sessionStorage.getItem(KEY)) {
+          sessionStorage.setItem(KEY, String(Date.now()));
+          window.location.reload();
+        }
+      } catch { /* privacy mode: cai no fallback visual abaixo */ }
+    }
   }
 
   render() {
@@ -81,17 +101,23 @@ export class ErrorBoundary extends React.Component<Props, State> {
             </div>
             
             <div className="flex flex-col gap-3">
-              <Button 
+              <Button
                 onClick={() => {
+                  if (isChunkError) {
+                    // Recarga forçada: descarta o guard e busca novo index.html
+                    try { sessionStorage.removeItem('chunk-reload-attempted'); } catch { /* ignore */ }
+                    window.location.reload();
+                    return;
+                  }
                   dispatchSafeLazyReset();
                   this.setState({ hasError: false, error: null });
-                }} 
+                }}
                 aria-label="Tentar carregar novamente"
                 data-testid="error-boundary-retry"
                 className="w-full h-12 font-bold flex items-center justify-center gap-2 btn-3d-ai"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Tentar novamente
+                {isChunkError ? "Recarregar agora" : "Tentar novamente"}
               </Button>
 
               {!isChunkError && (
