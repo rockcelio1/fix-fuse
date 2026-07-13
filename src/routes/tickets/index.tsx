@@ -471,11 +471,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       patchTicketInCache(id, { status: "fechado", closed_at: new Date().toISOString() });
       return { snapshot };
     },
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       toast.success("Chamado fechado com sucesso. Os envolvidos serão notificados por e-mail.");
       setCloseTarget(null);
       setCloseJustification("");
-      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      // Refetch cirúrgico: só o card afetado é atualizado — sem re-render global.
+      void refetchTicketById(vars.id);
     },
     onError: (error: any, vars, ctx: any) => {
       if (ctx?.snapshot) patchTicketInCache(vars.id, ctx.snapshot);
