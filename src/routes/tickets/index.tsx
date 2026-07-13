@@ -693,10 +693,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     className="rounded-none gap-1"
                     onClick={() => {
                       setPage(0);
-                      updateFilters({ view: "", page: "" });
+                      updateFilters({ view: "list", page: "" });
                     }}
                     title="Visualizar como lista"
                     aria-pressed={viewMode === "list"}
+                    data-testid="view-toggle-list"
                   >
                     <List className="h-4 w-4" /> <span className="hidden sm:inline">Lista</span>
                   </Button>
@@ -711,10 +712,30 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     }}
                     title="Visualizar como Kanban (arraste o olhar entre colunas de status)"
                     aria-pressed={viewMode === "kanban"}
+                    data-testid="view-toggle-kanban"
                   >
                     <Columns3 className="h-4 w-4" /> <span className="hidden sm:inline">Kanban</span>
                   </Button>
                 </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 text-xs"
+                  onClick={() => {
+                    try {
+                      window.localStorage.removeItem("tickets:viewMode");
+                      window.localStorage.removeItem("tickets:kanbanStyle");
+                    } catch { /* storage indisponível */ }
+                    setPage(0);
+                    updateFilters({ view: "", kanbanStyle: "", page: "" });
+                  }}
+                  title="Voltar à configuração padrão (Lista) e limpar preferências salvas"
+                  aria-label="Redefinir visualização para o padrão"
+                  data-testid="view-reset"
+                >
+                  Redefinir visualização
+                </Button>
               </div>
               {viewMode === "list" && (
                 <>
