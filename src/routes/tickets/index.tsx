@@ -917,26 +917,29 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       return (
                         <TableRow
                           key={ticket.id}
-                          className={`cursor-pointer hover:bg-muted/50 transition-colors group ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-60 hover:opacity-100' : ''}`}
+                          className={`cursor-pointer hover:bg-muted/50 transition-colors group align-top ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-60 hover:opacity-100' : ''}`}
                           onClick={() => navigate(ticketDetailPath(ticket.id))}
                         >
-                          <TableCell className="font-mono text-xs font-bold">
+                          <TableCell className="font-mono text-xs font-bold whitespace-normal break-words align-top">
                             {formatTicketNumber(ticket.ticket_number)}
                           </TableCell>
-                          <TableCell>
-                            <div className="font-medium truncate">{ticket.title}</div>
+                          <TableCell className="whitespace-normal break-words align-top">
+                            <div className="font-medium whitespace-normal break-words hyphens-auto text-justify [text-align-last:left]">
+                              {ticket.title}
+                            </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="whitespace-normal break-words hyphens-auto align-top text-justify [text-align-last:left]">
                             {ticket.ticket_categories?.name || "Não definida"}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="whitespace-normal break-words hyphens-auto align-top text-justify [text-align-last:left]">
                             {ticket.ticket_subcategories?.name || "Não definida"}
                           </TableCell>
-                          <TableCell>
-                            <span className={`px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                          <TableCell className="whitespace-normal break-words align-top">
+                            <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
                               {priorityMap[ticket.priority]?.label || ticket.priority}
                             </span>
                           </TableCell>
+
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <Badge className={statusMap[ticket.status]?.color}>
