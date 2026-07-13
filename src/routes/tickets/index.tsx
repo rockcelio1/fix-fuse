@@ -2,6 +2,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { perfFlags } from "@/lib/perf/flags";
+import {
+  patchListItemById,
+  removeListItemById,
+  snapshotListItemById,
+  prependListItem,
+} from "@/lib/query-cache-patch";
 import { 
   Table, 
   TableBody, 
@@ -55,6 +61,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 
 import { TicketAIConsultant } from "@/components/tickets/TicketAIConsultant";
+import { KanbanCard } from "@/components/tickets/KanbanCard";
+import { useCallback } from "react";
 
 export default function TicketListPage() {
 
@@ -152,29 +160,15 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     const channelName = `tickets-list-${isSolicitante ? `req-${user.id}` : 'staff'}`;
     const channel = supabase.channel(channelName);
 
-    // Etapa 3 — patch granular: UPDATEs aplicam-se diretamente no cache,
-    // sem refetch. Preserva rolagem, página e filtros.
     const onUpdate = (payload: any) => {
       const updated = payload?.new;
       if (!updated?.id) return;
       console.info(
         `[tickets-list-rt] UPDATE id=${updated.id} status=${updated.status} → patch in-place`,
       );
-      queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-        { queryKey: ["tickets"] },
-        (old) => {
-          if (!old?.data) return old;
-          let touched = false;
-          const data = old.data.map((t: any) => {
-            if (t.id !== updated.id) return t;
-            touched = true;
-            // Preserva campos joinados (profiles, ticket_categories) que o
-            // payload do Realtime não traz.
-            return { ...t, ...updated };
-          });
-          return touched ? { ...old, data } : old;
-        },
-      );
+      // Patch cirúrgico: preserva campos joinados (profiles, ticket_categories)
+      // que o payload do Realtime não traz.
+      patchListItemById(queryClient, ["tickets"], updated.id, updated);
     };
 
     // INSERT/DELETE alteram totalCount e paginação — fallback para invalidação
@@ -249,6 +243,15 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     const returnTo = `/chamados${query ? `?${query}` : ""}`;
     return `/chamados/${ticketId}?returnTo=${encodeURIComponent(returnTo)}`;
   };
+
+  // Callback estável — evita re-render de todos os cards do Kanban quando
+  // qualquer estado desta página muda. O memo do KanbanCard só invalida
+  // quando os campos usados do próprio ticket mudam.
+  const openTicketById = useCallback(
+    (id: string) => navigate(ticketDetailPath(id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchParams],
+  );
 
   const { data: ticketsData, isLoading, isFetching } = useQuery({
     queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
@@ -334,43 +337,14 @@ const priorityMap: Record<string, { label: string; color: string }> = {
 
   // Helpers de cache granular para a lista de chamados.
   // Etapa 3 — Atualização parcial: nenhuma mutation faz invalidateQueries(["tickets"])
-  // global; cada uma faz patch in-place no cache, preservando página/rolagem/filtros.
-  const patchTicketInCache = (id: string, patch: Record<string, any>) => {
-    queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-      { queryKey: ["tickets"] },
-      (old) => {
-        if (!old?.data) return old;
-        let touched = false;
-        const data = old.data.map((t: any) => {
-          if (t.id !== id) return t;
-          touched = true;
-          return { ...t, ...patch };
-        });
-        return touched ? { ...old, data } : old;
-      },
-    );
-  };
-
-  const removeTicketFromCache = (id: string) => {
-    queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-      { queryKey: ["tickets"] },
-      (old) => {
-        if (!old?.data) return old;
-        const data = old.data.filter((t: any) => t.id !== id);
-        if (data.length === old.data.length) return old;
-        return { ...old, data, count: Math.max(0, (old.count ?? data.length) - 1) };
-      },
-    );
-  };
-
-  const snapshotTicket = (id: string): any | undefined => {
-    const queries = queryClient.getQueriesData<{ data: any[] } | undefined>({ queryKey: ["tickets"] });
-    for (const [, value] of queries) {
-      const found = value?.data?.find((t: any) => t.id === id);
-      if (found) return found;
-    }
-    return undefined;
-  };
+  // global; todas usam o helper único de patch cirúrgico
+  // (src/lib/query-cache-patch.ts), preservando página, rolagem e filtros.
+  const patchTicketInCache = (id: string, patch: Record<string, any>) =>
+    patchListItemById(queryClient, ["tickets"], id, patch);
+  const removeTicketFromCache = (id: string) =>
+    removeListItemById(queryClient, ["tickets"], id);
+  const snapshotTicket = (id: string) =>
+    snapshotListItemById<any>(queryClient, ["tickets"], id);
 
   /**
    * Refetch cirúrgico: busca APENAS a linha do ticket alterado no backend e
@@ -406,14 +380,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     onSuccess: () => {
       toast.success("Chamado excluído com sucesso");
     },
-    onError: (error: any, id, ctx: any) => {
-      // Rollback: reinsere o ticket removido.
-      if (ctx?.snapshot) {
-        queryClient.setQueriesData<{ data: any[]; count: number } | undefined>(
-          { queryKey: ["tickets"] },
-          (old) => (old?.data ? { ...old, data: [ctx.snapshot, ...old.data], count: (old.count ?? 0) + 1 } : old),
-        );
-      }
+    onError: (error: any, _id, ctx: any) => {
+      // Rollback cirúrgico: reinsere o ticket removido apenas no cache.
+      if (ctx?.snapshot) prependListItem(queryClient, ["tickets"], ctx.snapshot);
       toast.error("Erro ao excluir chamado: " + error.message);
     },
   });
@@ -840,70 +809,17 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                       {statusTickets.length === 0 ? (
                         <p className="text-xs text-muted-foreground text-center py-8">Sem chamados</p>
                       ) : (
-                        statusTickets.map((ticket: any) => {
-                          const isCompact = kanbanStyleParam === "compact";
-                          const isDetailed = kanbanStyleParam === "detailed";
-                          const cardBase = `w-full text-left rounded-md border bg-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:-translate-y-0.5 hover:shadow-lg hover:border-primary/60 hover:bg-muted/40 hover:scale-[1.02] cursor-pointer ${stripeMap[ticket.status] || ''} ${isCompact ? "p-2" : "p-3"} ${is3D ? "kanban-3d-card" : ""}`;
-                          return (
-                            <HoverCard key={ticket.id} openDelay={120} closeDelay={80}>
-                              <HoverCardTrigger asChild>
-                                <button
-                                  type="button"
-                                  className={cardBase}
-                                  onClick={() => navigate(ticketDetailPath(ticket.id))}
-                                  title="Clique para abrir e dar andamento"
-                                  aria-label={`Abrir chamado ${formatTicketNumber(ticket.ticket_number)}`}
-                                >
-                                  <div className="flex items-center justify-between gap-2 mb-1">
-                                    <span className="font-mono text-xs font-bold">{formatTicketNumber(ticket.ticket_number)}</span>
-                                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
-                                      {priorityMap[ticket.priority]?.label || ticket.priority}
-                                    </span>
-                                  </div>
-                                  <p className={`font-medium ${isCompact ? "text-xs line-clamp-1" : "text-sm line-clamp-2"}`}>{ticket.title}</p>
-                                  {!isCompact && (
-                                    <p className="text-xs text-muted-foreground mt-2">
-                                      {ticket.ticket_categories?.name || "Não definida"}
-                                      {ticket.ticket_subcategories?.name ? ` • ${ticket.ticket_subcategories.name}` : ""}
-                                    </p>
-                                  )}
-                                  {isDetailed && (
-                                    <p className="text-[11px] text-muted-foreground mt-1 truncate">
-                                      Solicitante: {ticket.profiles?.full_name || "—"}
-                                    </p>
-                                  )}
-                                  {!isCompact && (
-                                    <p className="text-[11px] text-muted-foreground mt-1">
-                                      Aberto em {format(new Date(ticket.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                                    </p>
-                                  )}
-                                </button>
-                              </HoverCardTrigger>
-                              <HoverCardContent side="right" align="start" className="w-80">
-                                <div className="space-y-2">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-mono text-xs font-bold">{formatTicketNumber(ticket.ticket_number)}</span>
-                                    <Badge className={statusMap[ticket.status]?.color}>{statusMap[ticket.status]?.label || ticket.status}</Badge>
-                                  </div>
-                                  <p className="font-semibold text-sm">{ticket.title}</p>
-                                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                    <span className="font-medium text-foreground">Prioridade</span>
-                                    <span>{priorityMap[ticket.priority]?.label || ticket.priority}</span>
-                                    <span className="font-medium text-foreground">Categoria</span>
-                                    <span className="truncate">{ticket.ticket_categories?.name || "—"}</span>
-                                    <span className="font-medium text-foreground">Subcategoria</span>
-                                    <span className="truncate">{ticket.ticket_subcategories?.name || "—"}</span>
-                                    <span className="font-medium text-foreground">Solicitante</span>
-                                    <span className="truncate">{ticket.profiles?.full_name || "—"}</span>
-                                    <span className="font-medium text-foreground">Aberto</span>
-                                    <span>{format(new Date(ticket.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}</span>
-                                  </div>
-                                  <p className="text-[11px] text-primary pt-1">Clique no card para abrir e dar andamento →</p>
-                                </div>
-                              </HoverCardContent>
-                            </HoverCard>
-                          );
-                        })
+                        statusTickets.map((ticket: any) => (
+                          <KanbanCard
+                            key={ticket.id}
+                            ticket={ticket}
+                            statusMap={statusMap}
+                            stripeMap={stripeMap}
+                            priorityMap={priorityMap}
+                            style={kanbanStyleParam}
+                            onOpen={openTicketById}
+                          />
+                        ))
                       )}
                     </div>
                   </div>
