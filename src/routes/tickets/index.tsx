@@ -940,8 +940,9 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                             </span>
                           </TableCell>
 
-                          <TableCell>
-                            <div className="flex items-center gap-1">
+                          <TableCell className="whitespace-normal break-words align-top">
+                            <div className="flex flex-wrap items-center gap-1">
+
                               <Badge className={statusMap[ticket.status]?.color}>
                                 {statusMap[ticket.status]?.label || ticket.status}
                               </Badge>
