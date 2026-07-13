@@ -735,7 +735,17 @@ const priorityMap: Record<string, { label: string; color: string }> = {
           </div>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {/* Indicador sutil de atualização sem ocultar o conteúdo atual */}
+          {isFetching && !isLoading && (
+            <div
+              aria-live="polite"
+              className="mb-2 inline-flex items-center gap-2 text-xs text-muted-foreground"
+            >
+              <RefreshCw className="h-3 w-3 animate-spin" />
+              Atualizando...
+            </div>
+          )}
+          {isLoading && !ticketsData ? (
             <div className="flex justify-center py-8 text-muted-foreground">
               Carregando chamados...
             </div>
