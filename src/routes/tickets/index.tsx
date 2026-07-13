@@ -93,6 +93,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
   const categoryParam = searchParams.get("category") || "";
   const subcategoryParam = searchParams.get("subcategory") || "";
+  const dateFromParam = searchParams.get("dateFrom") || "";
+  const dateToParam = searchParams.get("dateTo") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
   const navigate = useNavigate();
@@ -107,9 +109,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
   const [categoryFilter, setCategoryFilter] = useState<string>(categoryParam);
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
+  const [dateFrom, setDateFrom] = useState<string>(dateFromParam);
+  const [dateTo, setDateTo] = useState<string>(dateToParam);
   const [page, setPage] = useState(pageParam - 1);
   const pageSize = viewMode === "kanban" ? 100 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
+
   const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
   const [closeJustification, setCloseJustification] = useState("");
   const [reopenTarget, setReopenTarget] = useState<{ id: string; number?: string } | null>(null);
