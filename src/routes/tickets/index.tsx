@@ -45,6 +45,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useColumnWidths } from "@/hooks/use-column-widths";
+import { useColumnOrder, useTableDensity } from "@/hooks/use-column-preferences";
 import { ResizableTableHead } from "@/components/tickets/ResizableTableHead";
 import { MIN_CLOSE_JUSTIFICATION } from "@/lib/ticketClose";
 
