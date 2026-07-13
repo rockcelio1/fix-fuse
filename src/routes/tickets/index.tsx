@@ -659,33 +659,38 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 </Button>
               )}
 
-              <div className="flex rounded-md border overflow-hidden">
-                <Button
-                  type="button"
-                  variant={viewMode === "list" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="rounded-none"
-                  onClick={() => {
-                    setPage(0);
-                    updateFilters({ view: "", page: "" });
-                  }}
-                  title="Visualizar como lista"
-                >
-                  <List className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant={viewMode === "kanban" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="rounded-none"
-                  onClick={() => {
-                    setPage(0);
-                    updateFilters({ view: "kanban", page: "" });
-                  }}
-                  title="Visualizar como Kanban"
-                >
-                  <Columns3 className="h-4 w-4" />
-                </Button>
+              <div className="flex items-center gap-1" role="group" aria-label="Modo de visualização">
+                <span className="text-xs text-muted-foreground hidden lg:inline">Ver como:</span>
+                <div className="flex rounded-md border overflow-hidden">
+                  <Button
+                    type="button"
+                    variant={viewMode === "list" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="rounded-none gap-1"
+                    onClick={() => {
+                      setPage(0);
+                      updateFilters({ view: "", page: "" });
+                    }}
+                    title="Visualizar como lista"
+                    aria-pressed={viewMode === "list"}
+                  >
+                    <List className="h-4 w-4" /> <span className="hidden sm:inline">Lista</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={viewMode === "kanban" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="rounded-none gap-1"
+                    onClick={() => {
+                      setPage(0);
+                      updateFilters({ view: "kanban", page: "" });
+                    }}
+                    title="Visualizar como Kanban (arraste o olhar entre colunas de status)"
+                    aria-pressed={viewMode === "kanban"}
+                  >
+                    <Columns3 className="h-4 w-4" /> <span className="hidden sm:inline">Kanban</span>
+                  </Button>
+                </div>
               </div>
               {viewMode === "list" && (
                 <>
