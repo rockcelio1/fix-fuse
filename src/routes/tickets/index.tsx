@@ -775,7 +775,44 @@ const priorityMap: Record<string, { label: string; color: string }> = {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-md border overflow-x-auto">
+              {/* Mobile: cards empilháveis (evita tabela quebrada e scroll horizontal) */}
+              <div className="md:hidden space-y-2">
+                {filteredTickets?.map((ticket: any) => {
+                  const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
+                  return (
+                    <button
+                      key={ticket.id}
+                      type="button"
+                      onClick={() => navigate(ticketDetailPath(ticket.id))}
+                      className={`w-full text-left rounded-lg border bg-card p-3 shadow-sm active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-70' : ''}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold">{formatTicketNumber(ticket.ticket_number)}</span>
+                        <Badge className={statusMap[ticket.status]?.color}>
+                          {statusMap[ticket.status]?.label || ticket.status}
+                        </Badge>
+                      </div>
+                      <p className="font-medium text-sm mt-2 line-clamp-2">{ticket.title}</p>
+                      <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                        <span className={`px-2 py-0.5 rounded font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                          {priorityMap[ticket.priority]?.label || ticket.priority}
+                        </span>
+                        <span className="truncate">
+                          {ticket.ticket_categories?.name || "Sem categoria"}
+                          {ticket.ticket_subcategories?.name ? ` • ${ticket.ticket_subcategories.name}` : ""}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-2">
+                        Aberto em {format(new Date(ticket.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Desktop/tablet: tabela tradicional com colunas redimensionáveis */}
+              <div className="hidden md:block rounded-md border overflow-x-auto">
+
                 <Table style={{ tableLayout: "fixed", width: Object.values(widths).reduce((a, b) => a + b, 0) }}>
                   <TableHeader>
                     <TableRow>
