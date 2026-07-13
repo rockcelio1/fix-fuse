@@ -698,16 +698,27 @@ const priorityMap: Record<string, { label: string; color: string }> = {
               </div>
               {viewMode === "list" && (
                 <>
+                  <Select value={density} onValueChange={(v) => setDensity(v as any)}>
+                    <SelectTrigger className="h-11 min-h-11 w-40" aria-label="Densidade das linhas">
+                      <SelectValue placeholder="Densidade" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="comfortable">Confortável</SelectItem>
+                      <SelectItem value="compact">Compacto</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Button
                     type="button" variant="ghost" size="sm"
-                    onClick={resetColumnWidths}
-                    title="Restaurar minhas larguras ao padrão do sistema"
+                    className="min-h-11"
+                    onClick={() => { resetColumnWidths(); resetColumnOrder(); }}
+                    title="Restaurar largura e ordem das colunas"
                   >
                     <RefreshCw className="h-4 w-4 mr-1" /> Resetar colunas
                   </Button>
                   {isAdmin && (
                     <Button
                       type="button" variant="outline" size="sm"
+                      className="min-h-11"
                       onClick={saveAsSystemDefault}
                       title="Salvar as larguras atuais como padrão do sistema para todos"
                     >
