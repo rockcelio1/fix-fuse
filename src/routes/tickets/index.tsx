@@ -2,6 +2,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { perfFlags } from "@/lib/perf/flags";
+import {
+  patchListItemById,
+  removeListItemById,
+  snapshotListItemById,
+  prependListItem,
+} from "@/lib/query-cache-patch";
 import { 
   Table, 
   TableBody, 
