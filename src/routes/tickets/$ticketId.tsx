@@ -1694,13 +1694,15 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                         </div>
                       )}
                     </div>
-                    <Button
-                      className="w-full h-14 text-base font-black uppercase tracking-tight btn-3d-ai"
-                      onClick={() => navigate(`/chamados/${ticketId}/avaliar`)}
-                    >
-                      <Star className="mr-2 h-5 w-5" />
-                      Avaliar Atendimento
-                    </Button>
+                    <EvaluateAttentionWrapper label="Avalie aqui" className="mt-14">
+                      <Button
+                        className="w-full h-14 text-base font-black uppercase tracking-tight btn-3d-ai"
+                        onClick={() => navigate(`/chamados/${ticketId}/avaliar`)}
+                      >
+                        <Star className="mr-2 h-5 w-5" />
+                        Avaliar Atendimento
+                      </Button>
+                    </EvaluateAttentionWrapper>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
