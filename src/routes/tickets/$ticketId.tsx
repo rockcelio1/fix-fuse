@@ -56,6 +56,7 @@ import { CommentAttachments } from "@/components/tickets/CommentAttachments";
 import { EditRequesterDialog } from "@/components/tickets/EditRequesterDialog";
 import { TicketAttachmentsList } from "@/components/tickets/TicketAttachmentsList";
 import { Pencil, Phone } from "lucide-react";
+import { EvaluateAttentionWrapper } from "@/components/tickets/EvaluateAttentionWrapper";
 
 
 
@@ -1003,7 +1004,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               {!ticket.evaluation ? (
                 <Dialog open={isEvaluationDialogOpen} onOpenChange={setIsEvaluationDialogOpen}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" className="bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100">
+                    <Button variant="outline" className="relative bg-yellow-50 text-yellow-600 border-yellow-200 hover:bg-yellow-100 animate-pulse-orange-border">
                       <Star className="mr-2 h-4 w-4" />
                       Avaliar Atendimento
                     </Button>
@@ -1694,13 +1695,15 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                         </div>
                       )}
                     </div>
-                    <Button
-                      className="w-full h-14 text-base font-black uppercase tracking-tight btn-3d-ai"
-                      onClick={() => navigate(`/chamados/${ticketId}/avaliar`)}
-                    >
-                      <Star className="mr-2 h-5 w-5" />
-                      Avaliar Atendimento
-                    </Button>
+                    <EvaluateAttentionWrapper label="Avalie aqui" className="mt-14">
+                      <Button
+                        className="w-full h-14 text-base font-black uppercase tracking-tight btn-3d-ai"
+                        onClick={() => navigate(`/chamados/${ticketId}/avaliar`)}
+                      >
+                        <Star className="mr-2 h-5 w-5" />
+                        Avaliar Atendimento
+                      </Button>
+                    </EvaluateAttentionWrapper>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">

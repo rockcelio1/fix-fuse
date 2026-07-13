@@ -399,6 +399,32 @@
   border-style: solid !important;
 }
 
+@keyframes pulse-orange-glow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+    box-shadow: 0 0 22px 6px rgba(249, 115, 22, 0.75), 0 0 48px 14px rgba(249, 115, 22, 0.45);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+    box-shadow: 0 0 42px 14px rgba(249, 115, 22, 0.95), 0 0 90px 30px rgba(249, 115, 22, 0.55);
+  }
+}
+.animate-pulse-orange-glow {
+  animation: pulse-orange-glow 1.2s ease-in-out infinite;
+  background: radial-gradient(closest-side, rgba(249,115,22,0.85), rgba(249,115,22,0.35) 60%, transparent 75%);
+  border-radius: 9999px;
+}
+
+@keyframes arrow-bounce-point {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
+}
+.animate-arrow-point {
+  animation: arrow-bounce-point 0.9s ease-in-out infinite;
+}
+
 @keyframes chart-flash {
   0%, 100% { filter: brightness(1) drop-shadow(0 0 2px var(--facom-blue)); }
   50% { filter: brightness(1.4) drop-shadow(0 0 25px var(--facom-blue)); }
