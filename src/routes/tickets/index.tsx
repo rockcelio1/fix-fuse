@@ -813,7 +813,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
               {/* Desktop/tablet: tabela tradicional com colunas redimensionáveis */}
               <div className="hidden md:block rounded-md border overflow-x-auto">
 
-                <Table style={{ tableLayout: "fixed", width: Object.values(widths).reduce((a, b) => a + b, 0) }}>
+                <Table style={{ tableLayout: "fixed", width: "100%", minWidth: Object.values(widths).reduce((a, b) => a + b, 0) }}>
                   <TableHeader>
                     <TableRow>
                       <ResizableTableHead columnKey="number" width={widths.number} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
