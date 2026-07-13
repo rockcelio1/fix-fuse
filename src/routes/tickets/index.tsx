@@ -916,199 +916,272 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                 })}
               </div>
 
-              {/* Desktop/tablet: tabela tradicional com colunas redimensionáveis */}
-              <div className="hidden md:block rounded-md border overflow-x-auto">
-
-                <Table style={{ tableLayout: "fixed", width: "100%", minWidth: Object.values(widths).reduce((a, b) => a + b, 0) }}>
-                  <TableHeader>
-                    <TableRow>
-                      <ResizableTableHead columnKey="number" width={widths.number} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("ticket_number")}>
-                        <div className="flex items-center gap-2">Número <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="title" width={widths.title} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("title")}>
-                        <div className="flex items-center gap-2">Assunto <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="category" width={widths.category} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("category_id")}>
-                        <div className="flex items-center gap-2">Categoria <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="subcategory" width={widths.subcategory} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("subcategory_id")}>
-                        <div className="flex items-center gap-2">Subcategoria <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="priority" width={widths.priority} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("priority")}>
-                        <div className="flex items-center gap-2">Prioridade <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="status" width={widths.status} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("status")}>
-                        <div className="flex items-center gap-2">Status <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="created" width={widths.created} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => handleSort("created_at")}>
-                        <div className="flex items-center gap-2">Abertura <ArrowUpDown className="h-3 w-3" /></div>
-                      </ResizableTableHead>
-                      <ResizableTableHead columnKey="actions" width={widths.actions} onResize={setWidthLive} onCommit={setWidth} canResize={true} className="text-right">
-                        Ações
-                      </ResizableTableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredTickets?.map((ticket) => {
-                      const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
-                      return (
-                        <TableRow
-                          key={ticket.id}
-                          className={`cursor-pointer hover:bg-muted/50 transition-colors group align-top ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-60 hover:opacity-100' : ''}`}
-                          onClick={() => navigate(ticketDetailPath(ticket.id))}
-                        >
-                          <TableCell className="font-mono text-xs font-bold whitespace-normal break-words align-top">
-                            {formatTicketNumber(ticket.ticket_number)}
-                          </TableCell>
-                          <TableCell className="whitespace-normal break-words align-top">
-                            <div className="font-medium whitespace-normal break-words hyphens-auto text-justify [text-align-last:left]">
-                              {ticket.title}
-                            </div>
-                          </TableCell>
-                          <TableCell className="whitespace-normal break-words hyphens-auto align-top text-justify [text-align-last:left]">
-                            {ticket.ticket_categories?.name || "Não definida"}
-                          </TableCell>
-                          <TableCell className="whitespace-normal break-words hyphens-auto align-top text-justify [text-align-last:left]">
-                            {ticket.ticket_subcategories?.name || "Não definida"}
-                          </TableCell>
-                          <TableCell className="whitespace-normal break-words align-top">
-                            <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
-                              {priorityMap[ticket.priority]?.label || ticket.priority}
-                            </span>
-                          </TableCell>
-
-                          <TableCell className="whitespace-normal break-words align-top">
-                            <div className="flex flex-wrap items-center gap-1">
-
-                              <Badge className={statusMap[ticket.status]?.color}>
-                                {statusMap[ticket.status]?.label || ticket.status}
-                              </Badge>
-                              {ticket.status === 'fechado' && (ticket as any).solution && (
-                                <span
-                                  title="Chamado fechado com resolução técnica"
-                                  className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100 text-emerald-700"
-                                >
-                                  <Gem className="h-3 w-3" />
-                                </span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-sm">
-                            <div className="flex flex-col leading-tight">
-                              <span>{format(new Date(ticket.created_at), "dd/MM/yyyy", { locale: ptBR })}</span>
-                              <span className="text-xs text-muted-foreground/80 tabular-nums">
-                                {format(new Date(ticket.created_at), "HH:mm", { locale: ptBR })}
+              {/* Desktop/tablet: tabela tradicional com colunas redimensionáveis, reordenáveis e cabeçalho fixo */}
+              <div className="hidden md:block rounded-md border">
+                <div
+                  className="max-h-[70vh] overflow-auto"
+                  role="region"
+                  aria-label="Lista de chamados — role horizontal e verticalmente"
+                  tabIndex={0}
+                >
+                  {(() => {
+                    const cellPad = density === "compact" ? "py-1.5 px-2 text-xs" : "py-3 px-3 text-sm";
+                    const iconBtn = "h-11 w-11 min-h-11 min-w-11";
+                    const columnDefs: Record<string, {
+                      label: string;
+                      sortKey?: string;
+                      headerClass?: string;
+                      render: (ticket: any) => React.ReactNode;
+                      cellClass?: string;
+                    }> = {
+                      number: {
+                        label: "Número", sortKey: "ticket_number",
+                        render: (t) => (
+                          <span className="font-mono font-bold">{formatTicketNumber(t.ticket_number)}</span>
+                        ),
+                        cellClass: "whitespace-normal break-words align-top",
+                      },
+                      title: {
+                        label: "Assunto", sortKey: "title",
+                        render: (t) => (
+                          <div className="font-medium whitespace-normal break-words hyphens-auto text-justify [text-align-last:left]">
+                            {t.title}
+                          </div>
+                        ),
+                        cellClass: "whitespace-normal break-words align-top",
+                      },
+                      category: {
+                        label: "Categoria", sortKey: "category_id",
+                        render: (t) => t.ticket_categories?.name || "Não definida",
+                        cellClass: "whitespace-normal break-words hyphens-auto align-top text-justify [text-align-last:left]",
+                      },
+                      subcategory: {
+                        label: "Subcategoria", sortKey: "subcategory_id",
+                        render: (t) => t.ticket_subcategories?.name || "Não definida",
+                        cellClass: "whitespace-normal break-words hyphens-auto align-top text-justify [text-align-last:left]",
+                      },
+                      priority: {
+                        label: "Prioridade", sortKey: "priority",
+                        render: (t) => (
+                          <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${priorityMap[t.priority]?.color || ""}`}>
+                            {priorityMap[t.priority]?.label || t.priority}
+                          </span>
+                        ),
+                        cellClass: "whitespace-normal break-words align-top",
+                      },
+                      status: {
+                        label: "Status", sortKey: "status",
+                        render: (t) => (
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Badge className={statusMap[t.status]?.color}>
+                              {statusMap[t.status]?.label || t.status}
+                            </Badge>
+                            {t.status === 'fechado' && (t as any).solution && (
+                              <span
+                                title="Chamado fechado com resolução técnica"
+                                className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-emerald-100 text-emerald-700"
+                              >
+                                <Gem className="h-3 w-3" />
                               </span>
+                            )}
+                          </div>
+                        ),
+                        cellClass: "whitespace-normal break-words align-top",
+                      },
+                      created: {
+                        label: "Abertura", sortKey: "created_at",
+                        render: (t) => (
+                          <div className="flex flex-col leading-tight text-muted-foreground">
+                            <span>{format(new Date(t.created_at), "dd/MM/yyyy", { locale: ptBR })}</span>
+                            <span className="text-xs text-muted-foreground/80 tabular-nums">
+                              {format(new Date(t.created_at), "HH:mm", { locale: ptBR })}
+                            </span>
+                          </div>
+                        ),
+                        cellClass: "align-top",
+                      },
+                      actions: {
+                        label: "Ações",
+                        headerClass: "text-right",
+                        render: (ticket) => (
+                          <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+                            <div className="hidden lg:flex items-center gap-1">
+                              {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
+                                <Button
+                                  variant="ghost" size="icon"
+                                  className={`${iconBtn} text-blue-600 hover:text-blue-700 hover:bg-blue-50`}
+                                  onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
+                                  aria-label={`Alterar chamado ${formatTicketNumber(ticket.ticket_number)}`}
+                                  title="Alterar chamado"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
+                                <Button
+                                  variant="ghost" size="icon"
+                                  className={`${iconBtn} text-green-600 hover:text-green-700 hover:bg-green-50`}
+                                  onClick={() => { setCloseJustification(""); setCloseTarget({ id: ticket.id, number: ticket.ticket_number }); }}
+                                  aria-label={`Fechar chamado ${formatTicketNumber(ticket.ticket_number)}`}
+                                  title="Fechar Chamado"
+                                >
+                                  <CheckCircle2 className="h-4 w-4" />
+                                </Button>
+                              )}
+                              {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
+                                <Button
+                                  variant="ghost" size="icon"
+                                  className={`${iconBtn} ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
+                                  onClick={() => {
+                                    if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
+                                      setReopenReason("");
+                                      setReopenTarget({ id: ticket.id, number: ticket.ticket_number });
+                                    } else {
+                                      toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
+                                    }
+                                  }}
+                                  aria-label={`Reabrir chamado ${formatTicketNumber(ticket.ticket_number)}`}
+                                  title={canReopenTicket(ticket.resolved_at || ticket.closed_at) ? "Reabrir Chamado" : "Prazo de reabertura expirado"}
+                                >
+                                  <RefreshCw className={`h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
+                                </Button>
+                              )}
+                              <Button
+                                variant="ghost" size="icon"
+                                className={`${iconBtn} text-destructive hover:text-red-700 hover:bg-red-50`}
+                                onClick={() => {
+                                  if (confirm("Tem certeza que deseja excluir este chamado?")) {
+                                    deleteTicketMutation.mutate(ticket.id);
+                                  }
+                                }}
+                                aria-label={`Excluir chamado ${formatTicketNumber(ticket.ticket_number)}`}
+                                title="Excluir"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </div>
-                          </TableCell>
-
-                          <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center justify-end gap-2">
-                              <div className="hidden lg:flex items-center gap-1">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost" size="icon" className={iconBtn}
+                                  aria-label={`Mais ações do chamado ${formatTicketNumber(ticket.ticket_number)}`}
+                                >
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-48">
+                                <DropdownMenuItem onClick={() => navigate(ticketDetailPath(ticket.id))}>
+                                  <Eye className="mr-2 h-4 w-4" /> Visualizar
+                                </DropdownMenuItem>
                                 {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                    onClick={() => navigate(`/chamados/editar/${ticket.id}`)}
-                                    title="Alterar chamado"
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </Button>
+                                  <DropdownMenuItem onClick={() => navigate(`/chamados/editar/${ticket.id}`)}>
+                                    <Edit className="mr-2 h-4 w-4" /> Alterar
+                                  </DropdownMenuItem>
                                 )}
                                 {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
-                                  <Button 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                  <DropdownMenuItem
+                                    className="text-green-600 focus:text-green-600 focus:bg-green-50"
                                     onClick={() => { setCloseJustification(""); setCloseTarget({ id: ticket.id, number: ticket.ticket_number }); }}
-                                    title="Fechar Chamado"
                                   >
-                                    <CheckCircle2 className="h-4 w-4" />
-                                  </Button>
+                                    <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
+                                  </DropdownMenuItem>
                                 )}
                                 {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
-                                  <Button 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className={`h-8 w-8 ${canReopenTicket(ticket.resolved_at || ticket.closed_at) ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50' : 'text-gray-400 opacity-50 cursor-not-allowed'}`}
-                                    onClick={() => {
-                                      if (canReopenTicket(ticket.resolved_at || ticket.closed_at)) {
-                                        setReopenReason("");
-                                        setReopenTarget({ id: ticket.id, number: ticket.ticket_number });
-                                      } else {
-                                        toast.error("O prazo de 5 dias úteis expirou. Abra um novo chamado.");
-                                      }
-                                    }}
-                                    title={canReopenTicket(ticket.resolved_at || ticket.closed_at) ? "Reabrir Chamado" : "Prazo de reabertura expirado"}
+                                  <DropdownMenuItem
+                                    className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
+                                    onClick={() => { setReopenReason(""); setReopenTarget({ id: ticket.id, number: ticket.ticket_number }); }}
                                   >
-                                    <RefreshCw className={`h-4 w-4 ${reopenTicketMutation.isPending ? 'animate-spin' : ''}`} />
-                                  </Button>
+                                    <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
+                                  </DropdownMenuItem>
                                 )}
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="h-8 w-8 text-destructive hover:text-red-700 hover:bg-red-50"
+                                <DropdownMenuItem
+                                  className="text-destructive focus:text-destructive focus:bg-destructive/10"
                                   onClick={() => {
                                     if (confirm("Tem certeza que deseja excluir este chamado?")) {
                                       deleteTicketMutation.mutate(ticket.id);
                                     }
                                   }}
-                                  title="Excluir"
                                 >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                                    <MoreVertical className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-48">
-                                  <DropdownMenuItem onClick={() => navigate(ticketDetailPath(ticket.id))}>
-                                    <Eye className="mr-2 h-4 w-4" /> Visualizar
-                                  </DropdownMenuItem>
-                                  {ticket.status !== 'fechado' && ticket.status !== 'cancelado' && (
-                                    <DropdownMenuItem onClick={() => navigate(`/chamados/editar/${ticket.id}`)}>
-                                      <Edit className="mr-2 h-4 w-4" /> Alterar
-                                    </DropdownMenuItem>
-                                  )}
-                                  {role !== 'solicitante' && ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
-                                    <DropdownMenuItem 
-                                      className="text-green-600 focus:text-green-600 focus:bg-green-50"
-                                      onClick={() => { setCloseJustification(""); setCloseTarget({ id: ticket.id, number: ticket.ticket_number }); }}
+                                  <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        ),
+                        cellClass: "text-right align-top",
+                      },
+                    };
+                    const totalWidth = columnOrder.reduce((a, k) => a + (widths[k] ?? 120), 0);
+                    return (
+                      <Table style={{ tableLayout: "fixed", width: "100%", minWidth: totalWidth }}>
+                        <TableHeader className="sticky top-0 z-20 bg-background shadow-[0_1px_0_0_hsl(var(--border))]">
+                          <TableRow>
+                            {columnOrder.map((colKey, idx) => {
+                              const def = columnDefs[colKey];
+                              if (!def) return null;
+                              return (
+                                <ResizableTableHead
+                                  key={colKey}
+                                  columnKey={colKey}
+                                  width={widths[colKey] ?? 120}
+                                  onResize={setWidthLive}
+                                  onCommit={setWidth}
+                                  canResize={true}
+                                  className={`${def.headerClass ?? ""} bg-background`}
+                                  columnLabel={def.label}
+                                  onClick={def.sortKey ? () => handleSort(def.sortKey!) : undefined}
+                                  onMoveLeft={() => moveColumn(colKey, -1)}
+                                  onMoveRight={() => moveColumn(colKey, 1)}
+                                  canMoveLeft={idx > 0}
+                                  canMoveRight={idx < columnOrder.length - 1}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    {def.label}
+                                    {def.sortKey && <ArrowUpDown className="h-3 w-3 opacity-60" />}
+                                  </div>
+                                </ResizableTableHead>
+                              );
+                            })}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {filteredTickets?.map((ticket) => {
+                            const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
+                            return (
+                              <TableRow
+                                key={ticket.id}
+                                className={`cursor-pointer hover:bg-muted/50 focus-visible:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors group align-top ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-60 hover:opacity-100' : ''}`}
+                                tabIndex={0}
+                                role="button"
+                                aria-label={`Abrir chamado ${formatTicketNumber(ticket.ticket_number)}`}
+                                onClick={() => navigate(ticketDetailPath(ticket.id))}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    navigate(ticketDetailPath(ticket.id));
+                                  }
+                                }}
+                              >
+                                {columnOrder.map((colKey) => {
+                                  const def = columnDefs[colKey];
+                                  if (!def) return null;
+                                  return (
+                                    <TableCell
+                                      key={colKey}
+                                      className={`${cellPad} ${def.cellClass ?? ""}`}
                                     >
-                                      <CheckCircle2 className="mr-2 h-4 w-4" /> Fechar Chamado
-                                    </DropdownMenuItem>
-                                  )}
-                                  {(ticket.status === 'resolvido' || ticket.status === 'fechado') && (
-                                    <DropdownMenuItem 
-                                      className="text-blue-600 focus:text-blue-600 focus:bg-blue-50"
-                                      onClick={() => { setReopenReason(""); setReopenTarget({ id: ticket.id, number: ticket.ticket_number }); }}
-                                    >
-                                      <RefreshCw className="mr-2 h-4 w-4" /> Reabrir Chamado
-                                    </DropdownMenuItem>
-                                  )}
-                                  <DropdownMenuItem 
-                                    className="text-destructive focus:text-destructive focus:bg-destructive/10"
-                                    onClick={() => {
-                                      if (confirm("Tem certeza que deseja excluir este chamado?")) {
-                                        deleteTicketMutation.mutate(ticket.id);
-                                      }
-                                    }}
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" /> Excluir
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                                      {def.render(ticket)}
+                                    </TableCell>
+                                  );
+                                })}
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    );
+                  })()}
+                </div>
               </div>
 
               <div className="flex items-center justify-between mt-4">
