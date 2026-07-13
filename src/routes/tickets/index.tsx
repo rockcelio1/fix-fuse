@@ -285,9 +285,18 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       if (subcategoryFilter) {
         query = query.eq("subcategory_id", subcategoryFilter);
       }
+      if (dateFrom) {
+        const fromISO = new Date(`${dateFrom}T00:00:00`).toISOString();
+        query = query.gte("created_at", fromISO);
+      }
+      if (dateTo) {
+        const toISO = new Date(`${dateTo}T23:59:59.999`).toISOString();
+        query = query.lte("created_at", toISO);
+      }
 
       const safeSortField = allowedSortFields.has(sortField) ? sortField : "created_at";
       query = query.order(safeSortField, { ascending: sortDirection === "asc" });
+
 
       if (viewMode === "kanban") {
         query = query.limit(pageSize);
