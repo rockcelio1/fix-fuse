@@ -108,23 +108,44 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const dateToParam = searchParams.get("dateTo") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   // Persistência da última seleção de visão (Lista/Kanban) e estilo do Kanban.
+  // A URL NÃO é alterada ao trocar de visão — a preferência é salva em localStorage
+  // e restaurada ao recarregar a página.
   const VIEW_STORAGE_KEY = "tickets:viewMode";
   const KANBAN_STYLE_STORAGE_KEY = "tickets:kanbanStyle";
-  const rawViewParam = searchParams.get("view");
-  const savedView =
-    typeof window !== "undefined" ? window.localStorage.getItem(VIEW_STORAGE_KEY) : null;
-  const viewMode: "list" | "kanban" =
-    rawViewParam === "kanban" || rawViewParam === "list"
-      ? rawViewParam
-      : savedView === "kanban"
-        ? "kanban"
-        : "list";
-  const rawKanbanStyle = searchParams.get("kanbanStyle");
-  const savedKanbanStyle =
-    typeof window !== "undefined" ? window.localStorage.getItem(KANBAN_STYLE_STORAGE_KEY) : null;
-  const kanbanStyleParam = ((rawKanbanStyle ||
-    savedKanbanStyle ||
-    "3d") as "cozy" | "compact" | "detailed" | "vivid" | "3d");
+  const initialView = (() => {
+    const p = searchParams.get("view");
+    if (p === "kanban" || p === "list") return p;
+    try {
+      const s = window.localStorage.getItem(VIEW_STORAGE_KEY);
+      return s === "kanban" ? "kanban" : "list";
+    } catch {
+      return "list";
+    }
+  })();
+  const [viewMode, setViewMode] = useState<"list" | "kanban">(initialView);
+  const initialKanbanStyle = (() => {
+    const p = searchParams.get("kanbanStyle");
+    if (p) return p as any;
+    try {
+      return (window.localStorage.getItem(KANBAN_STYLE_STORAGE_KEY) || "3d") as any;
+    } catch {
+      return "3d" as const;
+    }
+  })();
+  const [kanbanStyleParam, setKanbanStyleParam] = useState<
+    "cozy" | "compact" | "detailed" | "vivid" | "3d"
+  >(initialKanbanStyle);
+
+  // Salva a última seleção sempre que muda (sem alterar a URL).
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, viewMode);
+      window.localStorage.setItem(KANBAN_STYLE_STORAGE_KEY, kanbanStyleParam);
+    } catch {
+      /* storage indisponível — segue sem persistir */
+    }
+  }, [viewMode, kanbanStyleParam]);
+
 
   // Salva a última seleção sempre que muda (sem alterar a URL).
   useEffect(() => {
@@ -693,10 +714,11 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     className="rounded-none gap-1"
                     onClick={() => {
                       setPage(0);
-                      updateFilters({ view: "", page: "" });
+                      setViewMode("list");
                     }}
                     title="Visualizar como lista"
                     aria-pressed={viewMode === "list"}
+                    data-testid="view-toggle-list"
                   >
                     <List className="h-4 w-4" /> <span className="hidden sm:inline">Lista</span>
                   </Button>
@@ -707,14 +729,35 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                     className="rounded-none gap-1"
                     onClick={() => {
                       setPage(0);
-                      updateFilters({ view: "kanban", page: "" });
+                      setViewMode("kanban");
                     }}
                     title="Visualizar como Kanban (arraste o olhar entre colunas de status)"
                     aria-pressed={viewMode === "kanban"}
+                    data-testid="view-toggle-kanban"
                   >
                     <Columns3 className="h-4 w-4" /> <span className="hidden sm:inline">Kanban</span>
                   </Button>
                 </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 text-xs"
+                  onClick={() => {
+                    try {
+                      window.localStorage.removeItem("tickets:viewMode");
+                      window.localStorage.removeItem("tickets:kanbanStyle");
+                    } catch { /* storage indisponível */ }
+                    setPage(0);
+                    setViewMode("list");
+                    setKanbanStyleParam("3d");
+                  }}
+                  title="Voltar à configuração padrão (Lista) e limpar preferências salvas"
+                  aria-label="Redefinir visualização para o padrão"
+                  data-testid="view-reset"
+                >
+                  Redefinir visualização
+                </Button>
               </div>
               {viewMode === "list" && (
                 <>
@@ -795,7 +838,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <span className="text-xs">Estilo:</span>
                   <Select
                     value={kanbanStyleParam}
-                    onValueChange={(v) => updateFilters({ kanbanStyle: v === "3d" ? "" : v })}
+                    onValueChange={(v) => setKanbanStyleParam(v as any)}
                   >
                     <SelectTrigger className="h-8 w-40" aria-label="Estilo do Kanban">
                       <SelectValue />
