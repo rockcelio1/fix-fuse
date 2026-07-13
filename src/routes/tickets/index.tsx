@@ -244,6 +244,15 @@ const priorityMap: Record<string, { label: string; color: string }> = {
     return `/chamados/${ticketId}?returnTo=${encodeURIComponent(returnTo)}`;
   };
 
+  // Callback estável — evita re-render de todos os cards do Kanban quando
+  // qualquer estado desta página muda. O memo do KanbanCard só invalida
+  // quando os campos usados do próprio ticket mudam.
+  const openTicketById = useCallback(
+    (id: string) => navigate(ticketDetailPath(id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchParams],
+  );
+
   const { data: ticketsData, isLoading, isFetching } = useQuery({
     queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
     queryFn: async () => {
