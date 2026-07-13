@@ -42,6 +42,26 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error("Global Error Boundary caught an error:", error, errorInfo);
+
+    // Chunk load errors após um deploy costumam ser causados por hashes de
+    // chunks antigos no HTML em cache. Uma recarga forçada (uma única vez por
+    // sessão para evitar loops) busca o index.html novo e resolve o problema
+    // sem exigir Ctrl+F5 do usuário.
+    const msg = error?.message || "";
+    const isChunkError =
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Loading chunk failed') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('error loading dynamically imported module');
+    if (isChunkError && typeof window !== 'undefined') {
+      try {
+        const KEY = 'chunk-reload-attempted';
+        if (!sessionStorage.getItem(KEY)) {
+          sessionStorage.setItem(KEY, String(Date.now()));
+          window.location.reload();
+        }
+      } catch { /* privacy mode: cai no fallback visual abaixo */ }
+    }
   }
 
   render() {
