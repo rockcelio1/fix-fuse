@@ -195,20 +195,6 @@ export function TicketEvaluationForm({ ticketId, onSuccess }: TicketEvaluationFo
   };
 
   return (
-    <div className="relative">
-      {/* Seta grande piscando indicando onde avaliar */}
-      {rating === 0 && (
-        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center animate-bounce">
-          <span className="px-4 py-1 rounded-full bg-orange-500 text-white text-sm font-black uppercase tracking-wider shadow-lg border-2 border-white">
-            Avalie aqui
-          </span>
-          <ArrowDown
-            className="text-orange-500 drop-shadow-[0_0_12px_rgba(249,115,22,0.9)]"
-            size={80}
-            strokeWidth={5}
-          />
-        </div>
-      )}
     <div ref={formRef} className="relative scroll-mt-24" tabIndex={-1}>
       {/* Seta grande piscando indicando onde avaliar — só quando ainda não avaliou.
           Em telas pequenas fica menor e dentro do fluxo, sem cobrir campos. */}
