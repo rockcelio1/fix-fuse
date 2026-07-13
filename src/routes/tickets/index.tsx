@@ -93,6 +93,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const sortDirectionParam = (searchParams.get("sortDirection") as "asc" | "desc") || "desc";
   const categoryParam = searchParams.get("category") || "";
   const subcategoryParam = searchParams.get("subcategory") || "";
+  const dateFromParam = searchParams.get("dateFrom") || "";
+  const dateToParam = searchParams.get("dateTo") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   const viewMode = searchParams.get("view") === "kanban" ? "kanban" : "list";
   const navigate = useNavigate();
@@ -107,9 +109,12 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">(sortDirectionParam || "desc");
   const [categoryFilter, setCategoryFilter] = useState<string>(categoryParam);
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
+  const [dateFrom, setDateFrom] = useState<string>(dateFromParam);
+  const [dateTo, setDateTo] = useState<string>(dateToParam);
   const [page, setPage] = useState(pageParam - 1);
   const pageSize = viewMode === "kanban" ? 100 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
+
   const [closeTarget, setCloseTarget] = useState<{ id: string; number?: string } | null>(null);
   const [closeJustification, setCloseJustification] = useState("");
   const [reopenTarget, setReopenTarget] = useState<{ id: string; number?: string } | null>(null);
@@ -238,7 +243,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   };
 
   const { data: ticketsData, isLoading } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -280,9 +285,18 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       if (subcategoryFilter) {
         query = query.eq("subcategory_id", subcategoryFilter);
       }
+      if (dateFrom) {
+        const fromISO = new Date(`${dateFrom}T00:00:00`).toISOString();
+        query = query.gte("created_at", fromISO);
+      }
+      if (dateTo) {
+        const toISO = new Date(`${dateTo}T23:59:59.999`).toISOString();
+        query = query.lte("created_at", toISO);
+      }
 
       const safeSortField = allowedSortFields.has(sortField) ? sortField : "created_at";
       query = query.order(safeSortField, { ascending: sortDirection === "asc" });
+
 
       if (viewMode === "kanban") {
         query = query.limit(pageSize);
@@ -577,20 +591,70 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   ))}
                 </SelectContent>
               </Select>
-              {(categoryFilter || subcategoryFilter) && (
+              <div className="flex items-center gap-1">
+                <Input
+                  type="date"
+                  aria-label="Data de abertura inicial"
+                  className="w-full sm:w-[9.5rem]"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDateFrom(v);
+                    setPage(0);
+                    updateFilters({ dateFrom: v, page: "" });
+                  }}
+                />
+                <span className="text-xs text-muted-foreground px-1">até</span>
+                <Input
+                  type="date"
+                  aria-label="Data de abertura final"
+                  className="w-full sm:w-[9.5rem]"
+                  value={dateTo}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDateTo(v);
+                    setPage(0);
+                    updateFilters({ dateTo: v, page: "" });
+                  }}
+                />
+              </div>
+              <Select
+                value={sortField === "created_at" ? (sortDirection === "desc" ? "recent" : "oldest") : "custom"}
+                onValueChange={(v) => {
+                  if (v === "custom") return;
+                  const dir = v === "recent" ? "desc" : "asc";
+                  setSortField("created_at");
+                  setSortDirection(dir);
+                  setPage(0);
+                  updateFilters({ sortField: "created_at", sortDirection: dir, page: "" });
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-40" aria-label="Ordenar por abertura">
+                  <SelectValue placeholder="Ordenar" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">Mais recentes</SelectItem>
+                  <SelectItem value="oldest">Mais antigos</SelectItem>
+                </SelectContent>
+              </Select>
+              {(categoryFilter || subcategoryFilter || dateFrom || dateTo) && (
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="min-h-11"
                   onClick={() => {
                     setCategoryFilter("");
                     setSubcategoryFilter("");
+                    setDateFrom("");
+                    setDateTo("");
                     setPage(0);
-                    updateFilters({ category: "", subcategory: "", page: "" });
+                    updateFilters({ category: "", subcategory: "", dateFrom: "", dateTo: "", page: "" });
                   }}
                 >
                   Limpar
                 </Button>
               )}
+
               <div className="flex rounded-md border overflow-hidden">
                 <Button
                   type="button"
@@ -711,7 +775,44 @@ const priorityMap: Record<string, { label: string; color: string }> = {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-md border overflow-x-auto">
+              {/* Mobile: cards empilháveis (evita tabela quebrada e scroll horizontal) */}
+              <div className="md:hidden space-y-2">
+                {filteredTickets?.map((ticket: any) => {
+                  const isClosed = ticket.status === 'fechado' || ticket.status === 'resolvido' || ticket.status === 'cancelado';
+                  return (
+                    <button
+                      key={ticket.id}
+                      type="button"
+                      onClick={() => navigate(ticketDetailPath(ticket.id))}
+                      className={`w-full text-left rounded-lg border bg-card p-3 shadow-sm active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors ${stripeMap[ticket.status] || ''} ${isClosed ? 'opacity-70' : ''}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold">{formatTicketNumber(ticket.ticket_number)}</span>
+                        <Badge className={statusMap[ticket.status]?.color}>
+                          {statusMap[ticket.status]?.label || ticket.status}
+                        </Badge>
+                      </div>
+                      <p className="font-medium text-sm mt-2 line-clamp-2">{ticket.title}</p>
+                      <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-muted-foreground">
+                        <span className={`px-2 py-0.5 rounded font-semibold ${priorityMap[ticket.priority]?.color || ""}`}>
+                          {priorityMap[ticket.priority]?.label || ticket.priority}
+                        </span>
+                        <span className="truncate">
+                          {ticket.ticket_categories?.name || "Sem categoria"}
+                          {ticket.ticket_subcategories?.name ? ` • ${ticket.ticket_subcategories.name}` : ""}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-2">
+                        Aberto em {format(new Date(ticket.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Desktop/tablet: tabela tradicional com colunas redimensionáveis */}
+              <div className="hidden md:block rounded-md border overflow-x-auto">
+
                 <Table style={{ tableLayout: "fixed", width: Object.values(widths).reduce((a, b) => a + b, 0) }}>
                   <TableHeader>
                     <TableRow>
