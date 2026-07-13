@@ -838,7 +838,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
                   <span className="text-xs">Estilo:</span>
                   <Select
                     value={kanbanStyleParam}
-                    onValueChange={(v) => updateFilters({ kanbanStyle: v === "3d" ? "" : v })}
+                    onValueChange={(v) => setKanbanStyleParam(v as any)}
                   >
                     <SelectTrigger className="h-8 w-40" aria-label="Estilo do Kanban">
                       <SelectValue />
