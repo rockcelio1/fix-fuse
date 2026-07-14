@@ -1466,12 +1466,34 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           )}
 
                         {canQuickCloseTicket && (
+                          <Button
+                            variant="outline"
+                            className="border-amber-400 text-amber-700 hover:bg-amber-50"
+                            disabled={registerContactAttemptMutation.isPending}
+                            onClick={() => {
+                              const note = window.prompt(
+                                "Descreva brevemente esta tentativa de contato (canal, resultado, etc.). Deixe vazio para apenas registrar a tentativa.",
+                                "",
+                              );
+                              if (note === null) return;
+                              registerContactAttemptMutation.mutate(note);
+                            }}
+                            title="Registrar tentativa de contato ao solicitante no histórico do chamado"
+                          >
+                            {registerContactAttemptMutation.isPending
+                              ? "Registrando..."
+                              : "Registrar tentativa de contato"}
+                          </Button>
+                        )}
+
+                        {canQuickCloseTicket && (
                           <Dialog open={isQuickCloseOpen} onOpenChange={(o) => {
                             setIsQuickCloseOpen(o);
                             if (!o) {
                               setQuickCloseReason("");
                               setQuickCloseConfirmed(false);
                               setQuickCloseNoResponse(false);
+                              setQuickCloseNoResponseJustification("");
                             }
                           }}>
                             <DialogTrigger asChild>
@@ -1521,6 +1543,24 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                   </span>
                                 </label>
 
+                                {quickCloseNoResponse && (
+                                  <div className="space-y-2 rounded-md border border-amber-400 bg-amber-50/60 p-3">
+                                    <label className="text-sm font-bold uppercase tracking-wider text-amber-700">
+                                      Justificativa da falta de resposta <span className="text-red-600">*</span>
+                                    </label>
+                                    <Textarea
+                                      placeholder="Descreva as tentativas de contato realizadas e por que o chamado está sendo encerrado sem retorno (mínimo 10 caracteres)..."
+                                      value={quickCloseNoResponseJustification}
+                                      onChange={(e) => setQuickCloseNoResponseJustification(e.target.value)}
+                                      className="min-h-[100px] border-amber-300 focus:border-amber-500 bg-white"
+                                      required
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                      Esta justificativa é obrigatória, será salva no chamado e ficará registrada no histórico e na auditoria.
+                                    </p>
+                                  </div>
+                                )}
+
                                 <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1546,11 +1586,16 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 </Button>
                                 <Button
                                   variant="destructive"
-                                  onClick={() => quickCloseMutation.mutate({ reason: quickCloseReason, noResponse: quickCloseNoResponse })}
+                                  onClick={() => quickCloseMutation.mutate({
+                                    reason: quickCloseReason,
+                                    noResponse: quickCloseNoResponse,
+                                    noResponseJustification: quickCloseNoResponseJustification,
+                                  })}
                                   disabled={
                                     quickCloseReason.trim().length < 10 ||
                                     !quickCloseConfirmed ||
-                                    quickCloseMutation.isPending
+                                    quickCloseMutation.isPending ||
+                                    (quickCloseNoResponse && quickCloseNoResponseJustification.trim().length < 10)
                                   }
                                 >
                                   {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
@@ -1558,6 +1603,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
 
                               </DialogFooter>
                             </DialogContent>
+
                           </Dialog>
 
                         )}
