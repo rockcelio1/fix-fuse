@@ -907,6 +907,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       setIsQuickCloseOpen(false);
       setQuickCloseReason("");
       setQuickCloseConfirmed(false);
+      setQuickCloseNoResponse(false);
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
