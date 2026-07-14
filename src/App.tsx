@@ -160,12 +160,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useCurrentUser();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/dashboard", { replace: true });
+      const state = location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null;
+      const target = state?.from?.pathname
+        ? `${state.from.pathname}${state.from.search ?? ""}${state.from.hash ?? ""}`
+        : "/dashboard";
+      navigate(target, { replace: true });
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, location.state]);
 
   if (loading) return null;
   if (user) return null;
