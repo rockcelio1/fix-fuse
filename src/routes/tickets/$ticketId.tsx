@@ -809,6 +809,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const [isQuickCloseOpen, setIsQuickCloseOpen] = useState(false);
   const [quickCloseReason, setQuickCloseReason] = useState("");
   const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
+  const [quickCloseNoResponse, setQuickCloseNoResponse] = useState(false);
 
 
   // Fechamento rápido pelo administrador / coordenador / técnico atribuído.
