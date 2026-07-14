@@ -176,7 +176,7 @@ export default function LoginComponent() {
       }
 
       toast.success("Bem-vindo ao CHAMADOS FACOM!");
-      navigate("/dashboard");
+      navigate(redirectTo, { replace: true });
     } catch (error: any) {
       const friendly = error?.message?.includes("Invalid login")
         ? "E-mail ou senha inválidos. Verifique e tente novamente."
