@@ -1039,6 +1039,34 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     },
   });
 
+  // Exclusão definitiva do chamado — restrita ao administrador.
+  // A política RLS `tickets delete admin` já garante a autorização no backend;
+  // aqui apenas fornecemos o fluxo de confirmação e o feedback visual.
+  const [isDeleteTicketOpen, setIsDeleteTicketOpen] = useState(false);
+  const deleteTicketMutation = useMutation({
+    mutationFn: async () => {
+      if (!ticketId) throw new Error("Chamado inválido.");
+      if (role !== "administrador") {
+        throw new Error("Apenas administradores podem excluir chamados.");
+      }
+      const { error } = await supabase.from("tickets").delete().eq("id", ticketId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Chamado excluído com sucesso.");
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      queryClient.removeQueries({ queryKey: ["ticket", ticketId!] });
+      setIsDeleteTicketOpen(false);
+      navigate("/chamados");
+    },
+    onError: (err: any) => {
+      console.error("[delete-ticket] erro", err);
+      toast.error(err?.message || "Não foi possível excluir o chamado.");
+    },
+  });
+
+
+
 
   useEffect(() => {
     if (isCloseDialogOpen && kbCategories.length === 0) {
