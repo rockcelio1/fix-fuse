@@ -1587,6 +1587,32 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                   </div>
                                 )}
 
+                                {/* Controle explícito de liberação da avaliação pelo solicitante.
+                                    Desabilitado automaticamente quando o fechamento é por falta de
+                                    resposta, pois nesse caso a avaliação já é dispensada. */}
+                                <label
+                                  className={`flex items-start gap-2 text-sm rounded-md border p-3 select-none ${
+                                    quickCloseNoResponse
+                                      ? "opacity-60 cursor-not-allowed border-muted bg-muted/30"
+                                      : "cursor-pointer border-blue-300 bg-blue-50"
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={quickCloseNoResponse ? false : quickCloseAllowRating}
+                                    disabled={quickCloseNoResponse}
+                                    onChange={(e) => setQuickCloseAllowRating(e.target.checked)}
+                                    className="mt-1"
+                                  />
+                                  <span>
+                                    <strong>Permitir que o solicitante avalie este atendimento.</strong>
+                                    <br />
+                                    Se desmarcado, o solicitante <strong>não poderá avaliar</strong> o chamado
+                                    e será informado na tela do chamado que a avaliação foi desabilitada
+                                    pelo responsável no fechamento.
+                                  </span>
+                                </label>
+
                                 <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1598,7 +1624,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                     Confirmo que desejo <strong>fechar definitivamente</strong> este chamado.
                                     {quickCloseNoResponse
                                       ? " O solicitante será notificado do fechamento por falta de resposta e a avaliação não será exigida."
-                                      : " O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado."}
+                                      : !quickCloseAllowRating
+                                        ? " O solicitante será notificado e NÃO poderá avaliar este atendimento."
+                                        : " O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado."}
                                   </span>
                                 </label>
                               </div>
