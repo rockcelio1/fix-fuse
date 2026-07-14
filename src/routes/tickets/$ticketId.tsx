@@ -194,6 +194,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const highlightCommentId = searchParams.get("comment");
   const markedReadRef = useRef(false);
+  const auditLoggedRef = useRef(false);
+  const emailSource =
+    searchParams.get("from") === "email" ||
+    searchParams.get("source") === "email" ||
+    !!highlightCommentId;
 
   useEffect(() => {
     if (!ticketId || !user?.id || markedReadRef.current) return;
@@ -211,6 +216,20 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         }
       });
   }, [ticketId, user?.id, queryClient]);
+
+  // Auditoria: registra acesso via deep link do e-mail para rastrear
+  // aberturas, com usuário, chamado, comment_id, origem e horário.
+  useEffect(() => {
+    if (!ticketId || !user?.id || !emailSource || auditLoggedRef.current) return;
+    auditLoggedRef.current = true;
+    supabase.from("ticket_deeplink_audit").insert({
+      user_id: user.id,
+      ticket_id: ticketId,
+      comment_id: highlightCommentId || null,
+      source: "email",
+      user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
+    }).then(() => { /* falha silenciosa: auditoria não bloqueia UX */ });
+  }, [ticketId, user?.id, emailSource, highlightCommentId]);
 
   // Rolagem automática até a mensagem referenciada no e-mail e foco no campo
   // de resposta, para o usuário responder imediatamente ao thread correto.
