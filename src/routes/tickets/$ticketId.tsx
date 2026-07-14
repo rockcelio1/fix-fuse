@@ -48,7 +48,18 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star, UserPlus, Gem } from "lucide-react";
+import { RefreshCw, Star, UserPlus, Gem, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { canReopenTicket } from "@/utils/businessDays";
 import { AttachmentComposer, type PendingAttachment, extractClipboardFiles, appendPendingAttachments } from "@/components/tickets/AttachmentComposer";
 import { uploadCommentAttachments } from "@/services/comment-attachments.service";
