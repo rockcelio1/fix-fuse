@@ -816,7 +816,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   // Mantém o fluxo de fechamento técnico tradicional intacto — atua somente
   // quando acionado pelo botão ao lado de "Enviar Mensagem".
   const quickCloseMutation = useMutation({
-    mutationFn: async (reason: string) => {
+    mutationFn: async (input: string | { reason: string; noResponse: boolean }) => {
+      const reason = typeof input === "string" ? input : input.reason;
+      const noResponse = typeof input === "string" ? false : input.noResponse;
       const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       console.log("[quick-close] requisitado", {
         reqId,
