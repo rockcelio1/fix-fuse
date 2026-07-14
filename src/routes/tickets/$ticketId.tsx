@@ -48,7 +48,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star, UserPlus, Gem, Trash2 } from "lucide-react";
+import { RefreshCw, Star, UserPlus, Gem, Trash2, Loader2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
