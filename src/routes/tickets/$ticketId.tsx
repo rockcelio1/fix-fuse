@@ -860,13 +860,23 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     mutationFn: async (
       input:
         | string
-        | { reason: string; noResponse: boolean; noResponseJustification?: string },
+        | { reason: string; noResponse: boolean; noResponseJustification?: string; allowRating?: boolean },
     ) => {
       const reason = typeof input === "string" ? input : input.reason;
-      const noResponse = typeof input === "string" ? false : input.noResponse;
+      const noResponseFlag = typeof input === "string" ? false : input.noResponse;
+      const allowRating = typeof input === "string" ? true : input.allowRating !== false;
       const noResponseJustificationRaw =
         typeof input === "string" ? "" : (input.noResponseJustification || "");
       const noResponseJustification = noResponseJustificationRaw.trim();
+      // "closed_no_response" bloqueia a avaliação do solicitante no backend.
+      // Reutilizamos essa flag quando o atendente decide não liberar avaliação,
+      // evitando nova coluna. A justificativa distingue os dois cenários.
+      const noResponse = noResponseFlag || !allowRating;
+      const effectiveJustification = noResponseFlag
+        ? noResponseJustification
+        : !allowRating
+          ? "Avaliação do solicitante desabilitada pelo responsável no fechamento do chamado."
+          : "";
       const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       console.log("[quick-close] requisitado", {
         reqId,
@@ -877,14 +887,15 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         actorRole: role,
         reasonLength: reason.length,
         noResponse,
-        noResponseJustificationLength: noResponseJustification.length,
+        allowRating,
+        noResponseJustificationLength: effectiveJustification.length,
       });
       if (!user) throw new Error("Usuário não autenticado");
       const trimmed = reason.trim();
       if (trimmed.length < 10) {
         throw new Error("Informe a justificativa do fechamento (mínimo 10 caracteres).");
       }
-      if (noResponse && noResponseJustification.length < 10) {
+      if (noResponseFlag && noResponseJustification.length < 10) {
         throw new Error(
           "Informe a justificativa da falta de resposta (mínimo 10 caracteres).",
         );
