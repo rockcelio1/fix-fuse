@@ -117,7 +117,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      navigate("/login", { replace: true });
+      navigate("/login", {
+        replace: true,
+        state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } },
+      });
     } else if (
       !loading &&
       user &&
@@ -126,7 +129,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     ) {
       navigate("/reset-password", { replace: true });
     }
-  }, [user, loading, navigate, location.pathname]);
+  }, [user, loading, navigate, location.pathname, location.search, location.hash]);
 
   if (loading) {
     return (
@@ -157,12 +160,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useCurrentUser();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (!loading && user) {
-      navigate("/dashboard", { replace: true });
+      const state = location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null;
+      const target = state?.from?.pathname
+        ? `${state.from.pathname}${state.from.search ?? ""}${state.from.hash ?? ""}`
+        : "/dashboard";
+      navigate(target, { replace: true });
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, location.state]);
 
   if (loading) return null;
   if (user) return null;
