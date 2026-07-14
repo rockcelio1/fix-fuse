@@ -1383,6 +1383,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                             if (!o) {
                               setQuickCloseReason("");
                               setQuickCloseConfirmed(false);
+                              setQuickCloseNoResponse(false);
                             }
                           }}>
                             <DialogTrigger asChild>
@@ -1415,6 +1416,23 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 <p className="text-xs text-muted-foreground">
                                   Mínimo 10 caracteres. Esta informação aparecerá no histórico, na auditoria e nos comentários do chamado.
                                 </p>
+
+                                <label className="flex items-start gap-2 text-sm cursor-pointer select-none rounded-md border border-amber-300 bg-amber-50 p-3">
+                                  <input
+                                    type="checkbox"
+                                    checked={quickCloseNoResponse}
+                                    onChange={(e) => setQuickCloseNoResponse(e.target.checked)}
+                                    className="mt-1"
+                                  />
+                                  <span>
+                                    <strong>Fechamento por falta de resposta do solicitante.</strong>
+                                    <br />
+                                    Marque quando o chamado for encerrado abruptamente por ausência de retorno
+                                    após tentativas de contato. Nesse caso o solicitante <strong>não será obrigado
+                                    a avaliar</strong> e poderá abrir um novo chamado imediatamente.
+                                  </span>
+                                </label>
+
                                 <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1424,7 +1442,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                   />
                                   <span>
                                     Confirmo que desejo <strong>fechar definitivamente</strong> este chamado.
-                                    O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado.
+                                    {quickCloseNoResponse
+                                      ? " O solicitante será notificado do fechamento por falta de resposta e a avaliação não será exigida."
+                                      : " O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado."}
                                   </span>
                                 </label>
                               </div>
@@ -1438,7 +1458,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 </Button>
                                 <Button
                                   variant="destructive"
-                                  onClick={() => quickCloseMutation.mutate(quickCloseReason)}
+                                  onClick={() => quickCloseMutation.mutate({ reason: quickCloseReason, noResponse: quickCloseNoResponse })}
                                   disabled={
                                     quickCloseReason.trim().length < 10 ||
                                     !quickCloseConfirmed ||
@@ -1447,6 +1467,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 >
                                   {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
                                 </Button>
+
                               </DialogFooter>
                             </DialogContent>
                           </Dialog>
