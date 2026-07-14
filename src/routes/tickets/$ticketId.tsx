@@ -853,9 +853,16 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   // Mantém o fluxo de fechamento técnico tradicional intacto — atua somente
   // quando acionado pelo botão ao lado de "Enviar Mensagem".
   const quickCloseMutation = useMutation({
-    mutationFn: async (input: string | { reason: string; noResponse: boolean }) => {
+    mutationFn: async (
+      input:
+        | string
+        | { reason: string; noResponse: boolean; noResponseJustification?: string },
+    ) => {
       const reason = typeof input === "string" ? input : input.reason;
       const noResponse = typeof input === "string" ? false : input.noResponse;
+      const noResponseJustificationRaw =
+        typeof input === "string" ? "" : (input.noResponseJustification || "");
+      const noResponseJustification = noResponseJustificationRaw.trim();
       const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       console.log("[quick-close] requisitado", {
         reqId,
@@ -865,11 +872,18 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         actorId: user?.id,
         actorRole: role,
         reasonLength: reason.length,
+        noResponse,
+        noResponseJustificationLength: noResponseJustification.length,
       });
       if (!user) throw new Error("Usuário não autenticado");
       const trimmed = reason.trim();
       if (trimmed.length < 10) {
         throw new Error("Informe a justificativa do fechamento (mínimo 10 caracteres).");
+      }
+      if (noResponse && noResponseJustification.length < 10) {
+        throw new Error(
+          "Informe a justificativa da falta de resposta (mínimo 10 caracteres).",
+        );
       }
       const allowed =
         role === "administrador" ||
@@ -878,6 +892,18 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       if (!allowed) {
         console.warn("[quick-close] bloqueado por autorização", { reqId, role });
         throw new Error("Você não tem permissão para fechar este chamado.");
+      }
+
+      // Conta tentativas de contato registradas para este chamado, para
+      // referenciar na entrada de histórico do fechamento.
+      let contactAttemptIds: string[] = [];
+      if (noResponse) {
+        const { data: attempts } = await supabase
+          .from("ticket_history")
+          .select("id")
+          .eq("ticket_id", ticketId!)
+          .eq("action", "contact_attempt");
+        contactAttemptIds = (attempts as any[] | null)?.map((a) => a.id) || [];
       }
 
       console.log("[quick-close] atualizando ticket", { reqId });
@@ -889,6 +915,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closed_by: user.id,
           closed_at: new Date().toISOString(),
           closed_no_response: noResponse,
+          no_response_justification: noResponse ? noResponseJustification : null,
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
@@ -909,16 +936,39 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         action: "chamado_fechado",
         actor_id: user.id,
         details: {
-          message: `Chamado fechado por ${user.full_name || user.email}`,
+          message: noResponse
+            ? `Chamado fechado por ${user.full_name || user.email} — FALTA DE RESPOSTA do solicitante após ${contactAttemptIds.length} tentativa(s) de contato`
+            : `Chamado fechado por ${user.full_name || user.email}`,
           closure_reason: trimmed,
           closure_notes: trimmed,
           closed_by: { id: user.id, name: user.full_name, email: user.email, role },
           closed_at: new Date().toISOString(),
           quick_close: true,
+          closed_no_response: noResponse,
+          no_response_justification: noResponse ? noResponseJustification : null,
+          contact_attempts_count: noResponse ? contactAttemptIds.length : undefined,
+          contact_attempts_led_to_closure: noResponse ? contactAttemptIds : undefined,
         },
       });
       if (histErr) {
         console.warn("[quick-close] histórico falhou (não bloqueante)", { reqId, error: histErr });
+      }
+
+      // Marca cada tentativa registrada como "levou ao fechamento", inserindo
+      // um item de histórico de referência (não altera as originais).
+      if (noResponse && contactAttemptIds.length > 0) {
+        await supabase.from("ticket_history").insert(
+          contactAttemptIds.map((attemptId) => ({
+            ticket_id: ticketId!,
+            action: "contact_attempt_led_to_closure",
+            actor_id: user.id,
+            details: {
+              message: "Tentativa de contato considerada no fechamento por falta de resposta.",
+              contact_attempt_id: attemptId,
+              led_to_closure: true,
+            },
+          })) as any,
+        );
       }
 
       // Também registra como comentário para aparecer junto ao fluxo de mensagens.
@@ -926,7 +976,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         ticket_id: ticketId!,
         author_id: user.id,
         body: noResponse
-          ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante. Motivo: ${trimmed}`
+          ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante após ${contactAttemptIds.length} tentativa(s) de contato.\nMotivo do fechamento: ${trimmed}\nJustificativa da falta de resposta: ${noResponseJustification}`
           : `🔒 Chamado fechado. Motivo: ${trimmed}`,
       });
       if (cmtErr) {
@@ -945,6 +995,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       setQuickCloseReason("");
       setQuickCloseConfirmed(false);
       setQuickCloseNoResponse(false);
+      setQuickCloseNoResponseJustification("");
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
