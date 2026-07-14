@@ -1,0 +1,2 @@
+ALTER TABLE public.tickets ADD COLUMN IF NOT EXISTS closed_no_response BOOLEAN NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.tickets.closed_no_response IS 'Marca fechamento por falta de resposta/interação do solicitante. Quando true, avaliação não é obrigatória.';

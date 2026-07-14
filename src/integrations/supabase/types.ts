@@ -4511,6 +4511,7 @@ export type Database = {
           client_request_id: string | null
           closed_at: string | null
           closed_by: string | null
+          closed_no_response: boolean
           closure_reason: string | null
           created_at: string
           department_id: string | null
@@ -4571,6 +4572,7 @@ export type Database = {
           client_request_id?: string | null
           closed_at?: string | null
           closed_by?: string | null
+          closed_no_response?: boolean
           closure_reason?: string | null
           created_at?: string
           department_id?: string | null
@@ -4631,6 +4633,7 @@ export type Database = {
           client_request_id?: string | null
           closed_at?: string | null
           closed_by?: string | null
+          closed_no_response?: boolean
           closure_reason?: string | null
           created_at?: string
           department_id?: string | null

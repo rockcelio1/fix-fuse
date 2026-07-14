@@ -809,13 +809,16 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const [isQuickCloseOpen, setIsQuickCloseOpen] = useState(false);
   const [quickCloseReason, setQuickCloseReason] = useState("");
   const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
+  const [quickCloseNoResponse, setQuickCloseNoResponse] = useState(false);
 
 
   // Fechamento rápido pelo administrador / coordenador / técnico atribuído.
   // Mantém o fluxo de fechamento técnico tradicional intacto — atua somente
   // quando acionado pelo botão ao lado de "Enviar Mensagem".
   const quickCloseMutation = useMutation({
-    mutationFn: async (reason: string) => {
+    mutationFn: async (input: string | { reason: string; noResponse: boolean }) => {
+      const reason = typeof input === "string" ? input : input.reason;
+      const noResponse = typeof input === "string" ? false : input.noResponse;
       const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       console.log("[quick-close] requisitado", {
         reqId,
@@ -848,6 +851,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closure_reason: trimmed,
           closed_by: user.id,
           closed_at: new Date().toISOString(),
+          closed_no_response: noResponse,
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
@@ -884,7 +888,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       const { error: cmtErr } = await supabase.from("ticket_comments").insert({
         ticket_id: ticketId!,
         author_id: user.id,
-        body: `🔒 Chamado fechado. Motivo: ${trimmed}`,
+        body: noResponse
+          ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante. Motivo: ${trimmed}`
+          : `🔒 Chamado fechado. Motivo: ${trimmed}`,
       });
       if (cmtErr) {
         console.warn("[quick-close] comentário de fechamento falhou", { reqId, error: cmtErr });
@@ -901,6 +907,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       setIsQuickCloseOpen(false);
       setQuickCloseReason("");
       setQuickCloseConfirmed(false);
+      setQuickCloseNoResponse(false);
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
@@ -1376,6 +1383,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                             if (!o) {
                               setQuickCloseReason("");
                               setQuickCloseConfirmed(false);
+                              setQuickCloseNoResponse(false);
                             }
                           }}>
                             <DialogTrigger asChild>
@@ -1408,6 +1416,23 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 <p className="text-xs text-muted-foreground">
                                   Mínimo 10 caracteres. Esta informação aparecerá no histórico, na auditoria e nos comentários do chamado.
                                 </p>
+
+                                <label className="flex items-start gap-2 text-sm cursor-pointer select-none rounded-md border border-amber-300 bg-amber-50 p-3">
+                                  <input
+                                    type="checkbox"
+                                    checked={quickCloseNoResponse}
+                                    onChange={(e) => setQuickCloseNoResponse(e.target.checked)}
+                                    className="mt-1"
+                                  />
+                                  <span>
+                                    <strong>Fechamento por falta de resposta do solicitante.</strong>
+                                    <br />
+                                    Marque quando o chamado for encerrado abruptamente por ausência de retorno
+                                    após tentativas de contato. Nesse caso o solicitante <strong>não será obrigado
+                                    a avaliar</strong> e poderá abrir um novo chamado imediatamente.
+                                  </span>
+                                </label>
+
                                 <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1417,7 +1442,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                   />
                                   <span>
                                     Confirmo que desejo <strong>fechar definitivamente</strong> este chamado.
-                                    O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado.
+                                    {quickCloseNoResponse
+                                      ? " O solicitante será notificado do fechamento por falta de resposta e a avaliação não será exigida."
+                                      : " O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado."}
                                   </span>
                                 </label>
                               </div>
@@ -1431,7 +1458,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 </Button>
                                 <Button
                                   variant="destructive"
-                                  onClick={() => quickCloseMutation.mutate(quickCloseReason)}
+                                  onClick={() => quickCloseMutation.mutate({ reason: quickCloseReason, noResponse: quickCloseNoResponse })}
                                   disabled={
                                     quickCloseReason.trim().length < 10 ||
                                     !quickCloseConfirmed ||
@@ -1440,6 +1467,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 >
                                   {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
                                 </Button>
+
                               </DialogFooter>
                             </DialogContent>
                           </Dialog>
@@ -1658,7 +1686,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
             </CardContent>
           </Card>
 
-          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (
+          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && !(ticket as any).closed_no_response && (
             <Card className={`border-2 border-primary/20 shadow-xl overflow-hidden bg-primary/5 transition-opacity ${ticket.evaluation ? 'opacity-60 hover:opacity-100' : ''}`}>
 
               <CardHeader className="bg-primary/10">
@@ -1719,6 +1747,27 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               </CardContent>
             </Card>
           )}
+
+          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (ticket as any).closed_no_response && (
+            <Card className="border-2 border-amber-300 bg-amber-50/50">
+              <CardHeader className="bg-amber-100/60">
+                <CardTitle className="text-base font-black uppercase tracking-tight flex items-center gap-2 text-amber-800">
+                  <AlertCircle className="h-5 w-5" /> Fechado por falta de resposta
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-3 text-sm">
+                <p className="text-amber-900">
+                  Este chamado foi encerrado abruptamente pelo atendimento por <strong>ausência de retorno</strong> às
+                  tentativas de contato. Por esse motivo, a <strong>avaliação não é obrigatória</strong> e você já pode
+                  abrir um novo chamado normalmente.
+                </p>
+                <p className="text-xs text-amber-800">
+                  Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
 
           <Card>
             <CardHeader>
@@ -1830,6 +1879,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               Informe o motivo da reabertura (mínimo 10 caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+            ⚠️ <strong>Atenção:</strong> após a reabertura, se houver <strong>duas tentativas de contato do administrador
+            ou técnico sem resposta sua</strong>, o chamado será fechado imediatamente por falta de interação e você não
+            será obrigado a avaliá-lo.
+          </div>
           <div className="space-y-2">
             <label className="text-sm font-medium">
               Motivo da reabertura <span className="text-red-600">*</span>
