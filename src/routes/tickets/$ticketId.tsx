@@ -1879,6 +1879,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
               Informe o motivo da reabertura (mínimo 10 caracteres). Ao confirmar, o chamado voltará para atendimento e um e-mail com o motivo será enviado a todos os envolvidos (solicitante, técnico atribuído, comentadores e administradores).
             </DialogDescription>
           </DialogHeader>
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+            ⚠️ <strong>Atenção:</strong> após a reabertura, se houver <strong>duas tentativas de contato do administrador
+            ou técnico sem resposta sua</strong>, o chamado será fechado imediatamente por falta de interação e você não
+            será obrigado a avaliá-lo.
+          </div>
           <div className="space-y-2">
             <label className="text-sm font-medium">
               Motivo da reabertura <span className="text-red-600">*</span>
