@@ -1644,6 +1644,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                     reason: quickCloseReason,
                                     noResponse: quickCloseNoResponse,
                                     noResponseJustification: quickCloseNoResponseJustification,
+                                    allowRating: quickCloseAllowRating,
                                   })}
                                   disabled={
                                     quickCloseReason.trim().length < 10 ||
