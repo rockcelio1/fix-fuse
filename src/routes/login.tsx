@@ -22,6 +22,16 @@ export default function LoginComponent() {
   const [ssoLoading, setSsoLoading] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = (() => {
+    const state = location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null;
+    if (state?.from?.pathname) {
+      return `${state.from.pathname}${state.from.search ?? ""}${state.from.hash ?? ""}`;
+    }
+    const redirect = searchParams.get("redirect");
+    if (redirect && redirect.startsWith("/")) return redirect;
+    return "/dashboard";
+  })();
   const { logoUrl, appName } = useBranding();
 
   const errorParam = searchParams.get("error");
