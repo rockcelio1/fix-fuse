@@ -817,6 +817,10 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
   const [quickCloseNoResponse, setQuickCloseNoResponse] = useState(false);
   const [quickCloseNoResponseJustification, setQuickCloseNoResponseJustification] = useState("");
+  // Controla se o solicitante poderá avaliar o atendimento após o fechamento.
+  // Padrão: true (avaliação liberada). Quando desmarcado explicitamente pelo
+  // atendente, o solicitante recebe aviso e a avaliação é bloqueada.
+  const [quickCloseAllowRating, setQuickCloseAllowRating] = useState(true);
 
   // Mutation: registrar tentativa de contato ao solicitante.
   // Cria um item no histórico do chamado com action="contact_attempt"
@@ -856,13 +860,23 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     mutationFn: async (
       input:
         | string
-        | { reason: string; noResponse: boolean; noResponseJustification?: string },
+        | { reason: string; noResponse: boolean; noResponseJustification?: string; allowRating?: boolean },
     ) => {
       const reason = typeof input === "string" ? input : input.reason;
-      const noResponse = typeof input === "string" ? false : input.noResponse;
+      const noResponseFlag = typeof input === "string" ? false : input.noResponse;
+      const allowRating = typeof input === "string" ? true : input.allowRating !== false;
       const noResponseJustificationRaw =
         typeof input === "string" ? "" : (input.noResponseJustification || "");
       const noResponseJustification = noResponseJustificationRaw.trim();
+      // "closed_no_response" bloqueia a avaliação do solicitante no backend.
+      // Reutilizamos essa flag quando o atendente decide não liberar avaliação,
+      // evitando nova coluna. A justificativa distingue os dois cenários.
+      const noResponse = noResponseFlag || !allowRating;
+      const effectiveJustification = noResponseFlag
+        ? noResponseJustification
+        : !allowRating
+          ? "Avaliação do solicitante desabilitada pelo responsável no fechamento do chamado."
+          : "";
       const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       console.log("[quick-close] requisitado", {
         reqId,
@@ -873,14 +887,15 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         actorRole: role,
         reasonLength: reason.length,
         noResponse,
-        noResponseJustificationLength: noResponseJustification.length,
+        allowRating,
+        noResponseJustificationLength: effectiveJustification.length,
       });
       if (!user) throw new Error("Usuário não autenticado");
       const trimmed = reason.trim();
       if (trimmed.length < 10) {
         throw new Error("Informe a justificativa do fechamento (mínimo 10 caracteres).");
       }
-      if (noResponse && noResponseJustification.length < 10) {
+      if (noResponseFlag && noResponseJustification.length < 10) {
         throw new Error(
           "Informe a justificativa da falta de resposta (mínimo 10 caracteres).",
         );
@@ -915,7 +930,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closed_by: user.id,
           closed_at: new Date().toISOString(),
           closed_no_response: noResponse,
-          no_response_justification: noResponse ? noResponseJustification : null,
+          no_response_justification: noResponse ? effectiveJustification : null,
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
@@ -945,7 +960,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closed_at: new Date().toISOString(),
           quick_close: true,
           closed_no_response: noResponse,
-          no_response_justification: noResponse ? noResponseJustification : null,
+          no_response_justification: noResponse ? effectiveJustification : null,
           contact_attempts_count: noResponse ? contactAttemptIds.length : undefined,
           contact_attempts_led_to_closure: noResponse ? contactAttemptIds : undefined,
         },
@@ -975,9 +990,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       const { error: cmtErr } = await supabase.from("ticket_comments").insert({
         ticket_id: ticketId!,
         author_id: user.id,
-        body: noResponse
+        body: noResponseFlag
           ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante após ${contactAttemptIds.length} tentativa(s) de contato.\nMotivo do fechamento: ${trimmed}\nJustificativa da falta de resposta: ${noResponseJustification}`
-          : `🔒 Chamado fechado. Motivo: ${trimmed}`,
+          : !allowRating
+            ? `🔒 Chamado fechado. Motivo: ${trimmed}\nℹ️ Avaliação do solicitante desabilitada pelo responsável neste fechamento.`
+            : `🔒 Chamado fechado. Motivo: ${trimmed}`,
       });
       if (cmtErr) {
         console.warn("[quick-close] comentário de fechamento falhou", { reqId, error: cmtErr });
@@ -992,7 +1009,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       patchListItemById(queryClient, ["tickets"], ticketId!, {
         status: "fechado",
         closed_at: new Date().toISOString(),
-        closed_no_response: quickCloseNoResponse,
+        closed_no_response: quickCloseNoResponse || !quickCloseAllowRating,
       } as any);
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
@@ -1003,6 +1020,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       setQuickCloseConfirmed(false);
       setQuickCloseNoResponse(false);
       setQuickCloseNoResponseJustification("");
+      setQuickCloseAllowRating(true);
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
@@ -1501,6 +1519,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                               setQuickCloseConfirmed(false);
                               setQuickCloseNoResponse(false);
                               setQuickCloseNoResponseJustification("");
+                              setQuickCloseAllowRating(true);
                             }
                           }}>
                             <DialogTrigger asChild>
@@ -1568,6 +1587,32 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                   </div>
                                 )}
 
+                                {/* Controle explícito de liberação da avaliação pelo solicitante.
+                                    Desabilitado automaticamente quando o fechamento é por falta de
+                                    resposta, pois nesse caso a avaliação já é dispensada. */}
+                                <label
+                                  className={`flex items-start gap-2 text-sm rounded-md border p-3 select-none ${
+                                    quickCloseNoResponse
+                                      ? "opacity-60 cursor-not-allowed border-muted bg-muted/30"
+                                      : "cursor-pointer border-blue-300 bg-blue-50"
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={quickCloseNoResponse ? false : quickCloseAllowRating}
+                                    disabled={quickCloseNoResponse}
+                                    onChange={(e) => setQuickCloseAllowRating(e.target.checked)}
+                                    className="mt-1"
+                                  />
+                                  <span>
+                                    <strong>Permitir que o solicitante avalie este atendimento.</strong>
+                                    <br />
+                                    Se desmarcado, o solicitante <strong>não poderá avaliar</strong> o chamado
+                                    e será informado na tela do chamado que a avaliação foi desabilitada
+                                    pelo responsável no fechamento.
+                                  </span>
+                                </label>
+
                                 <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1579,7 +1624,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                     Confirmo que desejo <strong>fechar definitivamente</strong> este chamado.
                                     {quickCloseNoResponse
                                       ? " O solicitante será notificado do fechamento por falta de resposta e a avaliação não será exigida."
-                                      : " O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado."}
+                                      : !quickCloseAllowRating
+                                        ? " O solicitante será notificado e NÃO poderá avaliar este atendimento."
+                                        : " O solicitante será notificado e precisará avaliar o atendimento antes de abrir um novo chamado."}
                                   </span>
                                 </label>
                               </div>
@@ -1597,6 +1644,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                     reason: quickCloseReason,
                                     noResponse: quickCloseNoResponse,
                                     noResponseJustification: quickCloseNoResponseJustification,
+                                    allowRating: quickCloseAllowRating,
                                   })}
                                   disabled={
                                     quickCloseReason.trim().length < 10 ||
@@ -1937,25 +1985,49 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
             </Card>
           )}
 
-          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (ticket as any).closed_no_response && (
-            <Card className="border-2 border-amber-300 bg-amber-50/50">
-              <CardHeader className="bg-amber-100/60">
-                <CardTitle className="text-base font-black uppercase tracking-tight flex items-center gap-2 text-amber-800">
-                  <AlertCircle className="h-5 w-5" /> Fechado por falta de resposta
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-4 space-y-3 text-sm">
-                <p className="text-amber-900">
-                  Este chamado foi encerrado abruptamente pelo atendimento por <strong>ausência de retorno</strong> às
-                  tentativas de contato. Por esse motivo, a <strong>avaliação não é obrigatória</strong> e você já pode
-                  abrir um novo chamado normalmente.
-                </p>
-                <p className="text-xs text-amber-800">
-                  Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
-                </p>
-              </CardContent>
-            </Card>
-          )}
+          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (ticket as any).closed_no_response && (() => {
+            // Diferencia entre "falta de resposta" (justificativa livre do atendente)
+            // e "avaliação desabilitada pelo responsável" (mensagem padrão do sistema).
+            const justification = String((ticket as any).no_response_justification || "");
+            const ratingDisabledByResponsible = justification.startsWith(
+              "Avaliação do solicitante desabilitada pelo responsável",
+            );
+            return (
+              <Card className="border-2 border-amber-300 bg-amber-50/50">
+                <CardHeader className="bg-amber-100/60">
+                  <CardTitle className="text-base font-black uppercase tracking-tight flex items-center gap-2 text-amber-800">
+                    <AlertCircle className="h-5 w-5" />
+                    {ratingDisabledByResponsible ? "Avaliação não disponível" : "Fechado por falta de resposta"}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-3 text-sm">
+                  {ratingDisabledByResponsible ? (
+                    <>
+                      <p className="text-amber-900">
+                        A <strong>avaliação deste chamado foi desabilitada</strong> pelo responsável no
+                        momento do fechamento. Você <strong>não precisa avaliar</strong> este atendimento
+                        e já pode abrir um novo chamado normalmente.
+                      </p>
+                      <p className="text-xs text-amber-800">
+                        Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-amber-900">
+                        Este chamado foi encerrado abruptamente pelo atendimento por <strong>ausência de retorno</strong> às
+                        tentativas de contato. Por esse motivo, a <strong>avaliação não é obrigatória</strong> e você já pode
+                        abrir um novo chamado normalmente.
+                      </p>
+                      <p className="text-xs text-amber-800">
+                        Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
+                      </p>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })()}
 
 
           <Card>
