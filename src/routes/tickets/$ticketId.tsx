@@ -738,7 +738,12 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           status: ticket?.assigned_to ? "em_atendimento" : "novo",
           resolved_at: null,
           closed_at: null,
-        })
+          // Ao reabrir, limpamos a marcação de "fechado por falta de resposta"
+          // para que a avaliação só seja liberada quando o chamado for
+          // efetivamente atendido e resolvido novamente.
+          closed_no_response: false,
+          no_response_justification: null,
+        } as any)
         .eq("id", ticketId!);
       if (error) throw error;
 
@@ -750,6 +755,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           message: `Chamado ${formatTicketNumber(ticket?.ticket_number) || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
           reopen_reason: trimmed,
           reopened_at: new Date().toISOString(),
+          previously_closed_no_response: !!(ticket as any)?.closed_no_response,
         },
       } as any);
     },
