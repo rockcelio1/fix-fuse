@@ -1646,6 +1646,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       {history.map((h: any) => {
                         const actionLabels: Record<string, { label: string; color: string }> = {
                           chamado_fechado: { label: "Chamado Fechado", color: "bg-green-100 text-green-700 border-green-300" },
+                          chamado_reaberto: { label: "Chamado Reaberto", color: "bg-blue-100 text-blue-700 border-blue-300" },
                           tecnico_atribuido: { label: "Técnico Atribuído", color: "bg-indigo-100 text-indigo-700 border-indigo-300" },
                           atendimento_iniciado: { label: "Atendimento Iniciado", color: "bg-blue-100 text-blue-700 border-none" },
                           comentario: { label: "Comentário", color: "bg-blue-100 text-blue-700 border-blue-300" },
@@ -1655,16 +1656,41 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           notificacao_ignorada: { label: "Notificação Ignorada", color: "bg-yellow-100 text-yellow-700 border-yellow-300" },
                           resolvido: { label: "Resolvido", color: "bg-green-100 text-green-700 border-green-300" },
                           created: { label: "Chamado Aberto", color: "bg-purple-100 text-purple-700 border-purple-300" },
+                          contact_attempt: { label: "Tentativa de Contato", color: "bg-amber-100 text-amber-800 border-amber-300" },
+                          contact_attempt_led_to_closure: { label: "Contato → Fechamento", color: "bg-red-100 text-red-700 border-red-300" },
                         };
                         const meta = actionLabels[h.action] || { label: h.action, color: "bg-muted text-foreground border-border" };
                         const details = h.details;
                         const message = typeof details === "string" ? details : details?.message;
+                        const isNoResponseClosure =
+                          h.action === "chamado_fechado" &&
+                          details && typeof details === "object" && (details as any).closed_no_response;
+                        const ledToClosure =
+                          h.action === "contact_attempt_led_to_closure" ||
+                          (details && typeof details === "object" && (details as any).led_to_closure);
+                        const cardHighlight = isNoResponseClosure
+                          ? "border-red-300 bg-red-50/40"
+                          : ledToClosure
+                            ? "border-amber-400 bg-amber-50/40"
+                            : "";
                         return (
-                          <div key={h.id} className="border rounded-lg p-3 bg-card hover:bg-muted/30 transition-colors">
+                          <div key={h.id} className={`border rounded-lg p-3 bg-card hover:bg-muted/30 transition-colors ${cardHighlight}`}>
                             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
-                              <Badge variant="outline" className={meta.color}>
-                                {meta.label}
-                              </Badge>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Badge variant="outline" className={meta.color}>
+                                  {meta.label}
+                                </Badge>
+                                {isNoResponseClosure && (
+                                  <Badge variant="outline" className="bg-red-100 text-red-700 border-red-300">
+                                    Falta de resposta
+                                  </Badge>
+                                )}
+                                {ledToClosure && h.action !== "chamado_fechado" && (
+                                  <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                                    Levou ao fechamento
+                                  </Badge>
+                                )}
+                              </div>
                               <span className="text-xs text-muted-foreground">
                                 {format(new Date(h.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
                               </span>
@@ -1676,16 +1702,38 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                             {message && (
                               <p className="text-sm mt-1">{message}</p>
                             )}
-                            {details && typeof details === "object" && (details.closure_notes || details.solution || details.recipient_email) && (
+                            {details && typeof details === "object" && (
+                              (details as any).closure_notes ||
+                              (details as any).solution ||
+                              (details as any).recipient_email ||
+                              (details as any).no_response_justification ||
+                              typeof (details as any).contact_attempts_count === "number" ||
+                              (details as any).reopen_reason
+                            ) && (
                               <div className="mt-2 space-y-1 text-xs bg-muted/40 rounded p-2">
-                                {details.closure_notes && (
-                                  <div><span className="font-semibold">Observações:</span> {details.closure_notes}</div>
+                                {(details as any).closure_notes && (
+                                  <div><span className="font-semibold">Observações:</span> {(details as any).closure_notes}</div>
                                 )}
-                                {details.solution && (
-                                  <div><span className="font-semibold">Solução:</span> {details.solution}</div>
+                                {(details as any).solution && (
+                                  <div><span className="font-semibold">Solução:</span> {(details as any).solution}</div>
                                 )}
-                                {details.recipient_email && (
-                                  <div><span className="font-semibold">Destinatário:</span> {details.recipient_email}</div>
+                                {(details as any).no_response_justification && (
+                                  <div className="text-red-700">
+                                    <span className="font-semibold">Justificativa da falta de resposta:</span>{" "}
+                                    {(details as any).no_response_justification}
+                                  </div>
+                                )}
+                                {typeof (details as any).contact_attempts_count === "number" && (
+                                  <div>
+                                    <span className="font-semibold">Tentativas de contato consideradas:</span>{" "}
+                                    {(details as any).contact_attempts_count}
+                                  </div>
+                                )}
+                                {(details as any).reopen_reason && (
+                                  <div><span className="font-semibold">Motivo da reabertura:</span> {(details as any).reopen_reason}</div>
+                                )}
+                                {(details as any).recipient_email && (
+                                  <div><span className="font-semibold">Destinatário:</span> {(details as any).recipient_email}</div>
                                 )}
                               </div>
                             )}
