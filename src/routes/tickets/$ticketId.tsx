@@ -186,6 +186,32 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     // preservando rolagem e estado da aba.
   };
 
+  // Deep link do e-mail (/chamados/:id?comment=<id>): destaca a mensagem,
+  // rola até ela e coloca o foco no campo de resposta. Também marca as
+  // notificações in-app relacionadas como lidas para atualizar o estado
+  // visual da caixa de entrada do usuário.
+  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const highlightCommentId = searchParams.get("comment");
+  const markedReadRef = useRef(false);
+
+  useEffect(() => {
+    if (!ticketId || !user?.id || markedReadRef.current) return;
+    markedReadRef.current = true;
+    supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("user_id", user.id)
+      .eq("ticket_id", ticketId)
+      .eq("is_read", false)
+      .then(({ error }) => {
+        if (!error) {
+          queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+          queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count", user.id] });
+        }
+      });
+  }, [ticketId, user?.id, queryClient]);
+
+
   const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const highlightCommentId = searchParams.get("comment");
 
