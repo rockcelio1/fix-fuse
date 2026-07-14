@@ -4523,6 +4523,7 @@ export type Database = {
           is_draft: boolean
           kb_article_id: string | null
           location: string | null
+          no_response_justification: string | null
           on_behalf_of_id: string | null
           opened_by_id: string | null
           priority: Database["public"]["Enums"]["ticket_priority"]
@@ -4584,6 +4585,7 @@ export type Database = {
           is_draft?: boolean
           kb_article_id?: string | null
           location?: string | null
+          no_response_justification?: string | null
           on_behalf_of_id?: string | null
           opened_by_id?: string | null
           priority?: Database["public"]["Enums"]["ticket_priority"]
@@ -4645,6 +4647,7 @@ export type Database = {
           is_draft?: boolean
           kb_article_id?: string | null
           location?: string | null
+          no_response_justification?: string | null
           on_behalf_of_id?: string | null
           opened_by_id?: string | null
           priority?: Database["public"]["Enums"]["ticket_priority"]

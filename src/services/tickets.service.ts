@@ -40,6 +40,7 @@ const TICKET_UPDATE_ALLOWED_COLUMNS: ReadonlyArray<keyof TicketUpdate> = [
   "sla_due_at",
   "updated_at",
   "closed_no_response" as any,
+  "no_response_justification" as any,
 ];
 
 const TICKET_UPDATE_ALLOWED_SET = new Set<string>(TICKET_UPDATE_ALLOWED_COLUMNS as string[]);

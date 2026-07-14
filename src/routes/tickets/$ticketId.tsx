@@ -738,7 +738,12 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           status: ticket?.assigned_to ? "em_atendimento" : "novo",
           resolved_at: null,
           closed_at: null,
-        })
+          // Ao reabrir, limpamos a marcação de "fechado por falta de resposta"
+          // para que a avaliação só seja liberada quando o chamado for
+          // efetivamente atendido e resolvido novamente.
+          closed_no_response: false,
+          no_response_justification: null,
+        } as any)
         .eq("id", ticketId!);
       if (error) throw error;
 
@@ -750,6 +755,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           message: `Chamado ${formatTicketNumber(ticket?.ticket_number) || ""} reaberto por ${user?.full_name || user?.email || "usuário"}`,
           reopen_reason: trimmed,
           reopened_at: new Date().toISOString(),
+          previously_closed_no_response: !!(ticket as any)?.closed_no_response,
         },
       } as any);
     },
@@ -810,15 +816,53 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const [quickCloseReason, setQuickCloseReason] = useState("");
   const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
   const [quickCloseNoResponse, setQuickCloseNoResponse] = useState(false);
+  const [quickCloseNoResponseJustification, setQuickCloseNoResponseJustification] = useState("");
+
+  // Mutation: registrar tentativa de contato ao solicitante.
+  // Cria um item no histórico do chamado com action="contact_attempt"
+  // para que fique claro quantas tentativas ocorreram antes de um eventual
+  // fechamento por falta de resposta.
+  const registerContactAttemptMutation = useMutation({
+    mutationFn: async (note: string) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const trimmed = (note || "").trim();
+      const { error } = await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "contact_attempt",
+        actor_id: user.id,
+        details: {
+          message: trimmed
+            ? `Tentativa de contato registrada por ${user.full_name || user.email}: ${trimmed}`
+            : `Tentativa de contato registrada por ${user.full_name || user.email}.`,
+          note: trimmed || null,
+          attempted_at: new Date().toISOString(),
+          attempted_by: { id: user.id, name: user.full_name, email: user.email, role },
+        },
+      } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      toast.success("Tentativa de contato registrada no histórico do chamado.");
+    },
+    onError: (err: any) => toast.error(err?.message || "Não foi possível registrar a tentativa."),
+  });
 
 
   // Fechamento rápido pelo administrador / coordenador / técnico atribuído.
   // Mantém o fluxo de fechamento técnico tradicional intacto — atua somente
   // quando acionado pelo botão ao lado de "Enviar Mensagem".
   const quickCloseMutation = useMutation({
-    mutationFn: async (input: string | { reason: string; noResponse: boolean }) => {
+    mutationFn: async (
+      input:
+        | string
+        | { reason: string; noResponse: boolean; noResponseJustification?: string },
+    ) => {
       const reason = typeof input === "string" ? input : input.reason;
       const noResponse = typeof input === "string" ? false : input.noResponse;
+      const noResponseJustificationRaw =
+        typeof input === "string" ? "" : (input.noResponseJustification || "");
+      const noResponseJustification = noResponseJustificationRaw.trim();
       const reqId = `qc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       console.log("[quick-close] requisitado", {
         reqId,
@@ -828,11 +872,18 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         actorId: user?.id,
         actorRole: role,
         reasonLength: reason.length,
+        noResponse,
+        noResponseJustificationLength: noResponseJustification.length,
       });
       if (!user) throw new Error("Usuário não autenticado");
       const trimmed = reason.trim();
       if (trimmed.length < 10) {
         throw new Error("Informe a justificativa do fechamento (mínimo 10 caracteres).");
+      }
+      if (noResponse && noResponseJustification.length < 10) {
+        throw new Error(
+          "Informe a justificativa da falta de resposta (mínimo 10 caracteres).",
+        );
       }
       const allowed =
         role === "administrador" ||
@@ -841,6 +892,18 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       if (!allowed) {
         console.warn("[quick-close] bloqueado por autorização", { reqId, role });
         throw new Error("Você não tem permissão para fechar este chamado.");
+      }
+
+      // Conta tentativas de contato registradas para este chamado, para
+      // referenciar na entrada de histórico do fechamento.
+      let contactAttemptIds: string[] = [];
+      if (noResponse) {
+        const { data: attempts } = await supabase
+          .from("ticket_history")
+          .select("id")
+          .eq("ticket_id", ticketId!)
+          .eq("action", "contact_attempt");
+        contactAttemptIds = (attempts as any[] | null)?.map((a) => a.id) || [];
       }
 
       console.log("[quick-close] atualizando ticket", { reqId });
@@ -852,6 +915,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closed_by: user.id,
           closed_at: new Date().toISOString(),
           closed_no_response: noResponse,
+          no_response_justification: noResponse ? noResponseJustification : null,
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
@@ -872,16 +936,39 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         action: "chamado_fechado",
         actor_id: user.id,
         details: {
-          message: `Chamado fechado por ${user.full_name || user.email}`,
+          message: noResponse
+            ? `Chamado fechado por ${user.full_name || user.email} — FALTA DE RESPOSTA do solicitante após ${contactAttemptIds.length} tentativa(s) de contato`
+            : `Chamado fechado por ${user.full_name || user.email}`,
           closure_reason: trimmed,
           closure_notes: trimmed,
           closed_by: { id: user.id, name: user.full_name, email: user.email, role },
           closed_at: new Date().toISOString(),
           quick_close: true,
+          closed_no_response: noResponse,
+          no_response_justification: noResponse ? noResponseJustification : null,
+          contact_attempts_count: noResponse ? contactAttemptIds.length : undefined,
+          contact_attempts_led_to_closure: noResponse ? contactAttemptIds : undefined,
         },
       });
       if (histErr) {
         console.warn("[quick-close] histórico falhou (não bloqueante)", { reqId, error: histErr });
+      }
+
+      // Marca cada tentativa registrada como "levou ao fechamento", inserindo
+      // um item de histórico de referência (não altera as originais).
+      if (noResponse && contactAttemptIds.length > 0) {
+        await supabase.from("ticket_history").insert(
+          contactAttemptIds.map((attemptId) => ({
+            ticket_id: ticketId!,
+            action: "contact_attempt_led_to_closure",
+            actor_id: user.id,
+            details: {
+              message: "Tentativa de contato considerada no fechamento por falta de resposta.",
+              contact_attempt_id: attemptId,
+              led_to_closure: true,
+            },
+          })) as any,
+        );
       }
 
       // Também registra como comentário para aparecer junto ao fluxo de mensagens.
@@ -889,7 +976,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         ticket_id: ticketId!,
         author_id: user.id,
         body: noResponse
-          ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante. Motivo: ${trimmed}`
+          ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante após ${contactAttemptIds.length} tentativa(s) de contato.\nMotivo do fechamento: ${trimmed}\nJustificativa da falta de resposta: ${noResponseJustification}`
           : `🔒 Chamado fechado. Motivo: ${trimmed}`,
       });
       if (cmtErr) {
@@ -908,6 +995,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       setQuickCloseReason("");
       setQuickCloseConfirmed(false);
       setQuickCloseNoResponse(false);
+      setQuickCloseNoResponseJustification("");
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
@@ -1378,12 +1466,34 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           )}
 
                         {canQuickCloseTicket && (
+                          <Button
+                            variant="outline"
+                            className="border-amber-400 text-amber-700 hover:bg-amber-50"
+                            disabled={registerContactAttemptMutation.isPending}
+                            onClick={() => {
+                              const note = window.prompt(
+                                "Descreva brevemente esta tentativa de contato (canal, resultado, etc.). Deixe vazio para apenas registrar a tentativa.",
+                                "",
+                              );
+                              if (note === null) return;
+                              registerContactAttemptMutation.mutate(note);
+                            }}
+                            title="Registrar tentativa de contato ao solicitante no histórico do chamado"
+                          >
+                            {registerContactAttemptMutation.isPending
+                              ? "Registrando..."
+                              : "Registrar tentativa de contato"}
+                          </Button>
+                        )}
+
+                        {canQuickCloseTicket && (
                           <Dialog open={isQuickCloseOpen} onOpenChange={(o) => {
                             setIsQuickCloseOpen(o);
                             if (!o) {
                               setQuickCloseReason("");
                               setQuickCloseConfirmed(false);
                               setQuickCloseNoResponse(false);
+                              setQuickCloseNoResponseJustification("");
                             }
                           }}>
                             <DialogTrigger asChild>
@@ -1433,6 +1543,24 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                   </span>
                                 </label>
 
+                                {quickCloseNoResponse && (
+                                  <div className="space-y-2 rounded-md border border-amber-400 bg-amber-50/60 p-3">
+                                    <label className="text-sm font-bold uppercase tracking-wider text-amber-700">
+                                      Justificativa da falta de resposta <span className="text-red-600">*</span>
+                                    </label>
+                                    <Textarea
+                                      placeholder="Descreva as tentativas de contato realizadas e por que o chamado está sendo encerrado sem retorno (mínimo 10 caracteres)..."
+                                      value={quickCloseNoResponseJustification}
+                                      onChange={(e) => setQuickCloseNoResponseJustification(e.target.value)}
+                                      className="min-h-[100px] border-amber-300 focus:border-amber-500 bg-white"
+                                      required
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                      Esta justificativa é obrigatória, será salva no chamado e ficará registrada no histórico e na auditoria.
+                                    </p>
+                                  </div>
+                                )}
+
                                 <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
                                   <input
                                     type="checkbox"
@@ -1458,11 +1586,16 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                                 </Button>
                                 <Button
                                   variant="destructive"
-                                  onClick={() => quickCloseMutation.mutate({ reason: quickCloseReason, noResponse: quickCloseNoResponse })}
+                                  onClick={() => quickCloseMutation.mutate({
+                                    reason: quickCloseReason,
+                                    noResponse: quickCloseNoResponse,
+                                    noResponseJustification: quickCloseNoResponseJustification,
+                                  })}
                                   disabled={
                                     quickCloseReason.trim().length < 10 ||
                                     !quickCloseConfirmed ||
-                                    quickCloseMutation.isPending
+                                    quickCloseMutation.isPending ||
+                                    (quickCloseNoResponse && quickCloseNoResponseJustification.trim().length < 10)
                                   }
                                 >
                                   {quickCloseMutation.isPending ? "Fechando..." : "Confirmar fechamento"}
@@ -1470,6 +1603,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
 
                               </DialogFooter>
                             </DialogContent>
+
                           </Dialog>
 
                         )}
@@ -1512,6 +1646,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       {history.map((h: any) => {
                         const actionLabels: Record<string, { label: string; color: string }> = {
                           chamado_fechado: { label: "Chamado Fechado", color: "bg-green-100 text-green-700 border-green-300" },
+                          chamado_reaberto: { label: "Chamado Reaberto", color: "bg-blue-100 text-blue-700 border-blue-300" },
                           tecnico_atribuido: { label: "Técnico Atribuído", color: "bg-indigo-100 text-indigo-700 border-indigo-300" },
                           atendimento_iniciado: { label: "Atendimento Iniciado", color: "bg-blue-100 text-blue-700 border-none" },
                           comentario: { label: "Comentário", color: "bg-blue-100 text-blue-700 border-blue-300" },
@@ -1521,16 +1656,41 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           notificacao_ignorada: { label: "Notificação Ignorada", color: "bg-yellow-100 text-yellow-700 border-yellow-300" },
                           resolvido: { label: "Resolvido", color: "bg-green-100 text-green-700 border-green-300" },
                           created: { label: "Chamado Aberto", color: "bg-purple-100 text-purple-700 border-purple-300" },
+                          contact_attempt: { label: "Tentativa de Contato", color: "bg-amber-100 text-amber-800 border-amber-300" },
+                          contact_attempt_led_to_closure: { label: "Contato → Fechamento", color: "bg-red-100 text-red-700 border-red-300" },
                         };
                         const meta = actionLabels[h.action] || { label: h.action, color: "bg-muted text-foreground border-border" };
                         const details = h.details;
                         const message = typeof details === "string" ? details : details?.message;
+                        const isNoResponseClosure =
+                          h.action === "chamado_fechado" &&
+                          details && typeof details === "object" && (details as any).closed_no_response;
+                        const ledToClosure =
+                          h.action === "contact_attempt_led_to_closure" ||
+                          (details && typeof details === "object" && (details as any).led_to_closure);
+                        const cardHighlight = isNoResponseClosure
+                          ? "border-red-300 bg-red-50/40"
+                          : ledToClosure
+                            ? "border-amber-400 bg-amber-50/40"
+                            : "";
                         return (
-                          <div key={h.id} className="border rounded-lg p-3 bg-card hover:bg-muted/30 transition-colors">
+                          <div key={h.id} className={`border rounded-lg p-3 bg-card hover:bg-muted/30 transition-colors ${cardHighlight}`}>
                             <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
-                              <Badge variant="outline" className={meta.color}>
-                                {meta.label}
-                              </Badge>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Badge variant="outline" className={meta.color}>
+                                  {meta.label}
+                                </Badge>
+                                {isNoResponseClosure && (
+                                  <Badge variant="outline" className="bg-red-100 text-red-700 border-red-300">
+                                    Falta de resposta
+                                  </Badge>
+                                )}
+                                {ledToClosure && h.action !== "chamado_fechado" && (
+                                  <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                                    Levou ao fechamento
+                                  </Badge>
+                                )}
+                              </div>
                               <span className="text-xs text-muted-foreground">
                                 {format(new Date(h.created_at), "dd/MM/yyyy HH:mm:ss", { locale: ptBR })}
                               </span>
@@ -1542,16 +1702,38 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                             {message && (
                               <p className="text-sm mt-1">{message}</p>
                             )}
-                            {details && typeof details === "object" && (details.closure_notes || details.solution || details.recipient_email) && (
+                            {details && typeof details === "object" && (
+                              (details as any).closure_notes ||
+                              (details as any).solution ||
+                              (details as any).recipient_email ||
+                              (details as any).no_response_justification ||
+                              typeof (details as any).contact_attempts_count === "number" ||
+                              (details as any).reopen_reason
+                            ) && (
                               <div className="mt-2 space-y-1 text-xs bg-muted/40 rounded p-2">
-                                {details.closure_notes && (
-                                  <div><span className="font-semibold">Observações:</span> {details.closure_notes}</div>
+                                {(details as any).closure_notes && (
+                                  <div><span className="font-semibold">Observações:</span> {(details as any).closure_notes}</div>
                                 )}
-                                {details.solution && (
-                                  <div><span className="font-semibold">Solução:</span> {details.solution}</div>
+                                {(details as any).solution && (
+                                  <div><span className="font-semibold">Solução:</span> {(details as any).solution}</div>
                                 )}
-                                {details.recipient_email && (
-                                  <div><span className="font-semibold">Destinatário:</span> {details.recipient_email}</div>
+                                {(details as any).no_response_justification && (
+                                  <div className="text-red-700">
+                                    <span className="font-semibold">Justificativa da falta de resposta:</span>{" "}
+                                    {(details as any).no_response_justification}
+                                  </div>
+                                )}
+                                {typeof (details as any).contact_attempts_count === "number" && (
+                                  <div>
+                                    <span className="font-semibold">Tentativas de contato consideradas:</span>{" "}
+                                    {(details as any).contact_attempts_count}
+                                  </div>
+                                )}
+                                {(details as any).reopen_reason && (
+                                  <div><span className="font-semibold">Motivo da reabertura:</span> {(details as any).reopen_reason}</div>
+                                )}
+                                {(details as any).recipient_email && (
+                                  <div><span className="font-semibold">Destinatário:</span> {(details as any).recipient_email}</div>
                                 )}
                               </div>
                             )}
