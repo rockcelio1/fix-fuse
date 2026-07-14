@@ -186,7 +186,10 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     // preservando rolagem e estado da aba.
   };
 
-  const { data: ticket, isLoading } = useQuery({
+  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const highlightCommentId = searchParams.get("comment");
+
+  const { data: ticket, isLoading, isError, error: ticketError } = useQuery({
     queryKey: ["ticket", ticketId!],
     queryFn: async () => {
       const { data, error } = await supabase
