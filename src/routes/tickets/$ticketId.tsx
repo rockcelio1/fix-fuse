@@ -1702,6 +1702,53 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
 
                         )}
 
+                        {role === "administrador" && (
+                          <AlertDialog open={isDeleteTicketOpen} onOpenChange={setIsDeleteTicketOpen}>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                                disabled={deleteTicketMutation.isPending}
+                                title="Excluir chamado permanentemente (somente administrador)"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" /> Excluir chamado
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir chamado {formatTicketNumber(ticket.ticket_number)}?</AlertDialogTitle>
+                                <AlertDialogDescription asChild>
+                                  <div className="space-y-2 text-sm">
+                                    <p>
+                                      Esta ação <strong>remove permanentemente</strong> o chamado, seus
+                                      comentários, anexos e histórico. <strong>Não é possível desfazer.</strong>
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                      A exclusão não interfere no funcionamento do sistema — os demais
+                                      chamados, filas, SLAs e relatórios seguem normalmente.
+                                    </p>
+                                  </div>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel disabled={deleteTicketMutation.isPending}>
+                                  Cancelar
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                  className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+                                  disabled={deleteTicketMutation.isPending}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    deleteTicketMutation.mutate();
+                                  }}
+                                >
+                                  {deleteTicketMutation.isPending ? "Excluindo..." : "Excluir definitivamente"}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+
                         <Button 
                           onClick={handleSendComment} 
                           disabled={(!comment.trim() && pendingAttachments.length === 0) || addCommentMutation.isPending}
