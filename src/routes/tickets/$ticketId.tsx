@@ -1088,8 +1088,58 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   }, [isCloseDialogOpen, ticket?.title, ticket?.category?.name]);
 
 
-  if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
-  if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
+  if (isLoading) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
+      >
+        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+        <p className="text-sm font-medium">Carregando chamado…</p>
+        {highlightCommentId ? (
+          <p className="text-xs">Preparando a mensagem indicada no e-mail.</p>
+        ) : null}
+      </div>
+    );
+  }
+  if (isError || !ticket) {
+    const notFound =
+      (ticketError as any)?.code === "PGRST116" || !ticket;
+    return (
+      <div className="p-10 max-w-xl mx-auto">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              {notFound ? "Chamado não encontrado" : "Não foi possível carregar o chamado"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              {notFound
+                ? "O link do e-mail aponta para um chamado que não existe mais ou você não tem permissão para acessá-lo."
+                : "Ocorreu um erro ao carregar este chamado. Tente novamente em instantes."}
+            </p>
+            {(ticketError as any)?.message && !notFound ? (
+              <p className="text-xs text-muted-foreground/80">
+                Detalhe técnico: {(ticketError as any).message}
+              </p>
+            ) : null}
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" onClick={() => navigate("/chamados")}>
+                Ir para meus chamados
+              </Button>
+              <Button onClick={() => queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] })}>
+                Tentar novamente
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
   const canQuickCloseTicket =
