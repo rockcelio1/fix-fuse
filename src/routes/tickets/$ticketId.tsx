@@ -930,7 +930,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closed_by: user.id,
           closed_at: new Date().toISOString(),
           closed_no_response: noResponse,
-          no_response_justification: noResponse ? noResponseJustification : null,
+          no_response_justification: noResponse ? effectiveJustification : null,
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
@@ -960,7 +960,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closed_at: new Date().toISOString(),
           quick_close: true,
           closed_no_response: noResponse,
-          no_response_justification: noResponse ? noResponseJustification : null,
+          no_response_justification: noResponse ? effectiveJustification : null,
           contact_attempts_count: noResponse ? contactAttemptIds.length : undefined,
           contact_attempts_led_to_closure: noResponse ? contactAttemptIds : undefined,
         },
