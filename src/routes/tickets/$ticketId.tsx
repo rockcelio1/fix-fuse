@@ -1009,7 +1009,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       patchListItemById(queryClient, ["tickets"], ticketId!, {
         status: "fechado",
         closed_at: new Date().toISOString(),
-        closed_no_response: quickCloseNoResponse,
+        closed_no_response: quickCloseNoResponse || !quickCloseAllowRating,
       } as any);
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
@@ -1020,6 +1020,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       setQuickCloseConfirmed(false);
       setQuickCloseNoResponse(false);
       setQuickCloseNoResponseJustification("");
+      setQuickCloseAllowRating(true);
     },
     onError: (err: any) => {
       console.error("[quick-close] erro", err);
