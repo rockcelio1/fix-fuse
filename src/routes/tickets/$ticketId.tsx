@@ -1985,25 +1985,49 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
             </Card>
           )}
 
-          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (ticket as any).closed_no_response && (
-            <Card className="border-2 border-amber-300 bg-amber-50/50">
-              <CardHeader className="bg-amber-100/60">
-                <CardTitle className="text-base font-black uppercase tracking-tight flex items-center gap-2 text-amber-800">
-                  <AlertCircle className="h-5 w-5" /> Fechado por falta de resposta
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-4 space-y-3 text-sm">
-                <p className="text-amber-900">
-                  Este chamado foi encerrado abruptamente pelo atendimento por <strong>ausência de retorno</strong> às
-                  tentativas de contato. Por esse motivo, a <strong>avaliação não é obrigatória</strong> e você já pode
-                  abrir um novo chamado normalmente.
-                </p>
-                <p className="text-xs text-amber-800">
-                  Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
-                </p>
-              </CardContent>
-            </Card>
-          )}
+          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (ticket as any).closed_no_response && (() => {
+            // Diferencia entre "falta de resposta" (justificativa livre do atendente)
+            // e "avaliação desabilitada pelo responsável" (mensagem padrão do sistema).
+            const justification = String((ticket as any).no_response_justification || "");
+            const ratingDisabledByResponsible = justification.startsWith(
+              "Avaliação do solicitante desabilitada pelo responsável",
+            );
+            return (
+              <Card className="border-2 border-amber-300 bg-amber-50/50">
+                <CardHeader className="bg-amber-100/60">
+                  <CardTitle className="text-base font-black uppercase tracking-tight flex items-center gap-2 text-amber-800">
+                    <AlertCircle className="h-5 w-5" />
+                    {ratingDisabledByResponsible ? "Avaliação não disponível" : "Fechado por falta de resposta"}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-3 text-sm">
+                  {ratingDisabledByResponsible ? (
+                    <>
+                      <p className="text-amber-900">
+                        A <strong>avaliação deste chamado foi desabilitada</strong> pelo responsável no
+                        momento do fechamento. Você <strong>não precisa avaliar</strong> este atendimento
+                        e já pode abrir um novo chamado normalmente.
+                      </p>
+                      <p className="text-xs text-amber-800">
+                        Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-amber-900">
+                        Este chamado foi encerrado abruptamente pelo atendimento por <strong>ausência de retorno</strong> às
+                        tentativas de contato. Por esse motivo, a <strong>avaliação não é obrigatória</strong> e você já pode
+                        abrir um novo chamado normalmente.
+                      </p>
+                      <p className="text-xs text-amber-800">
+                        Se ainda precisar de atendimento sobre o mesmo assunto, você pode reabrir este chamado dentro do prazo.
+                      </p>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })()}
 
 
           <Card>
