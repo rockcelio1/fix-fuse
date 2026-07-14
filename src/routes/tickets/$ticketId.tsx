@@ -211,10 +211,6 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       });
   }, [ticketId, user?.id, queryClient]);
 
-
-  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const highlightCommentId = searchParams.get("comment");
-
   const { data: ticket, isLoading, isError, error: ticketError } = useQuery({
     queryKey: ["ticket", ticketId!],
     queryFn: async () => {
