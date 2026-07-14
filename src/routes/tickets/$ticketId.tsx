@@ -987,6 +987,13 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       return { reason: trimmed };
     },
     onSuccess: () => {
+      // Atualização cirúrgica no cache da lista/Kanban de "Meus chamados"
+      // para refletir o fechamento imediatamente sem refetch amplo.
+      patchListItemById(queryClient, ["tickets"], ticketId!, {
+        status: "fechado",
+        closed_at: new Date().toISOString(),
+        closed_no_response: quickCloseNoResponse,
+      } as any);
       queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
       queryClient.invalidateQueries({ queryKey: ["ticket-comments", ticketId!] });
