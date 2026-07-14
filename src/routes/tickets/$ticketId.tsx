@@ -990,9 +990,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       const { error: cmtErr } = await supabase.from("ticket_comments").insert({
         ticket_id: ticketId!,
         author_id: user.id,
-        body: noResponse
+        body: noResponseFlag
           ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante após ${contactAttemptIds.length} tentativa(s) de contato.\nMotivo do fechamento: ${trimmed}\nJustificativa da falta de resposta: ${noResponseJustification}`
-          : `🔒 Chamado fechado. Motivo: ${trimmed}`,
+          : !allowRating
+            ? `🔒 Chamado fechado. Motivo: ${trimmed}\nℹ️ Avaliação do solicitante desabilitada pelo responsável neste fechamento.`
+            : `🔒 Chamado fechado. Motivo: ${trimmed}`,
       });
       if (cmtErr) {
         console.warn("[quick-close] comentário de fechamento falhou", { reqId, error: cmtErr });
