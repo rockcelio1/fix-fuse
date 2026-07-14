@@ -888,7 +888,9 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       const { error: cmtErr } = await supabase.from("ticket_comments").insert({
         ticket_id: ticketId!,
         author_id: user.id,
-        body: `🔒 Chamado fechado. Motivo: ${trimmed}`,
+        body: noResponse
+          ? `🔒 Chamado fechado por FALTA DE RESPOSTA do solicitante. Motivo: ${trimmed}`
+          : `🔒 Chamado fechado. Motivo: ${trimmed}`,
       });
       if (cmtErr) {
         console.warn("[quick-close] comentário de fechamento falhou", { reqId, error: cmtErr });
