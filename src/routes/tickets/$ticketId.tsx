@@ -1686,7 +1686,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
             </CardContent>
           </Card>
 
-          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && (
+          {(ticket.status === 'resolvido' || ticket.status === 'fechado') && user?.id === ticket.user_id && !(ticket as any).closed_no_response && (
             <Card className={`border-2 border-primary/20 shadow-xl overflow-hidden bg-primary/5 transition-opacity ${ticket.evaluation ? 'opacity-60 hover:opacity-100' : ''}`}>
 
               <CardHeader className="bg-primary/10">
