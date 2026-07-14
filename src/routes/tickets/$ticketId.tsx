@@ -39,7 +39,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -48,7 +48,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star, UserPlus, Gem, Trash2 } from "lucide-react";
+import { RefreshCw, Star, UserPlus, Gem, Trash2, Loader2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -186,7 +186,51 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     // preservando rolagem e estado da aba.
   };
 
-  const { data: ticket, isLoading } = useQuery({
+  // Deep link do e-mail (/chamados/:id?comment=<id>): destaca a mensagem,
+  // rola até ela e coloca o foco no campo de resposta. Também marca as
+  // notificações in-app relacionadas como lidas para atualizar o estado
+  // visual da caixa de entrada do usuário.
+  const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const highlightCommentId = searchParams.get("comment");
+  const markedReadRef = useRef(false);
+
+  useEffect(() => {
+    if (!ticketId || !user?.id || markedReadRef.current) return;
+    markedReadRef.current = true;
+    supabase
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("user_id", user.id)
+      .eq("ticket_id", ticketId)
+      .eq("is_read", false)
+      .then(({ error }) => {
+        if (!error) {
+          queryClient.invalidateQueries({ queryKey: ["notifications", user.id] });
+          queryClient.invalidateQueries({ queryKey: ["notifications", "unread-count", user.id] });
+        }
+      });
+  }, [ticketId, user?.id, queryClient]);
+
+  // Rolagem automática até a mensagem referenciada no e-mail e foco no campo
+  // de resposta, para o usuário responder imediatamente ao thread correto.
+  const deepLinkScrolledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!highlightCommentId) return;
+    if (deepLinkScrolledRef.current === highlightCommentId) return;
+    // Aguarda o DOM montar o comentário destacado.
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(`comment-${highlightCommentId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        deepLinkScrolledRef.current = highlightCommentId;
+      }
+      commentTextareaRef.current?.focus({ preventScroll: true } as any);
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [highlightCommentId]);
+
+
+  const { data: ticket, isLoading, isError, error: ticketError } = useQuery({
     queryKey: ["ticket", ticketId!],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -1085,8 +1129,58 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   }, [isCloseDialogOpen, ticket?.title, ticket?.category?.name]);
 
 
-  if (isLoading) return <div className="p-8 text-center">Carregando detalhes...</div>;
-  if (!ticket) return <div className="p-8 text-center">Chamado não encontrado.</div>;
+  if (isLoading) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="p-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
+      >
+        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+        <p className="text-sm font-medium">Carregando chamado…</p>
+        {highlightCommentId ? (
+          <p className="text-xs">Preparando a mensagem indicada no e-mail.</p>
+        ) : null}
+      </div>
+    );
+  }
+  if (isError || !ticket) {
+    const notFound =
+      (ticketError as any)?.code === "PGRST116" || !ticket;
+    return (
+      <div className="p-10 max-w-xl mx-auto">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+              {notFound ? "Chamado não encontrado" : "Não foi possível carregar o chamado"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              {notFound
+                ? "O link do e-mail aponta para um chamado que não existe mais ou você não tem permissão para acessá-lo."
+                : "Ocorreu um erro ao carregar este chamado. Tente novamente em instantes."}
+            </p>
+            {(ticketError as any)?.message && !notFound ? (
+              <p className="text-xs text-muted-foreground/80">
+                Detalhe técnico: {(ticketError as any).message}
+              </p>
+            ) : null}
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" onClick={() => navigate("/chamados")}>
+                Ir para meus chamados
+              </Button>
+              <Button onClick={() => queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] })}>
+                Tentar novamente
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const isTechnician = user?.job_title === 'tecnico' || user?.job_title === 'administrador';
   const canQuickCloseTicket =
@@ -1444,7 +1538,14 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       </div>
                     ) : (
                       comments?.map((c) => (
-                        <div key={c.id} className={`flex gap-3 ${c.author_id === user?.id ? 'flex-row-reverse' : ''}`}>
+                        <div
+                          key={c.id}
+                          id={`comment-${c.id}`}
+                          data-comment-id={c.id}
+                          className={`flex gap-3 scroll-mt-24 rounded-lg transition-colors ${
+                            c.author_id === user?.id ? 'flex-row-reverse' : ''
+                          } ${highlightCommentId === c.id ? 'ring-2 ring-primary/60 bg-primary/5 p-2' : ''}`}
+                        >
                           <Avatar className="h-8 w-8 mt-1">
                             <AvatarImage src={c.author?.avatar_url || ""} />
                             <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
@@ -1494,6 +1595,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                         )}
                       </div>
                       <Textarea 
+                        ref={commentTextareaRef}
                         placeholder="Escreva um comentário ou tire uma dúvida... (cole prints com Ctrl+V)" 
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
