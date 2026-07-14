@@ -4236,6 +4236,44 @@ export type Database = {
           },
         ]
       }
+      ticket_deeplink_audit: {
+        Row: {
+          comment_id: string | null
+          created_at: string
+          id: string
+          source: string
+          ticket_id: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          source?: string
+          ticket_id: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          source?: string
+          ticket_id?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_deeplink_audit_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_draft_logs: {
         Row: {
           created_at: string

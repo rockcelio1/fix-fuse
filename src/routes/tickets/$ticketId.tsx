@@ -62,6 +62,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { canReopenTicket } from "@/utils/businessDays";
 import { AttachmentComposer, type PendingAttachment, extractClipboardFiles, appendPendingAttachments } from "@/components/tickets/AttachmentComposer";
+import { TicketLoadError } from "@/components/tickets/TicketLoadError";
 import { uploadCommentAttachments } from "@/services/comment-attachments.service";
 import { CommentAttachments } from "@/components/tickets/CommentAttachments";
 import { EditRequesterDialog } from "@/components/tickets/EditRequesterDialog";
@@ -107,7 +108,8 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const returnTo = searchParams.get("returnTo") || "";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user, role } = useCurrentUser();
+  const { user, role, loading: authLoading } = useCurrentUser();
+  const [commentSearch, setCommentSearch] = useState("");
   const { stopAllSounds } = useNotificationSystem();
   const [comment, setComment] = useState("");
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
@@ -193,6 +195,11 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const commentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const highlightCommentId = searchParams.get("comment");
   const markedReadRef = useRef(false);
+  const auditLoggedRef = useRef(false);
+  const emailSource =
+    searchParams.get("from") === "email" ||
+    searchParams.get("source") === "email" ||
+    !!highlightCommentId;
 
   useEffect(() => {
     if (!ticketId || !user?.id || markedReadRef.current) return;
@@ -210,6 +217,20 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
         }
       });
   }, [ticketId, user?.id, queryClient]);
+
+  // Auditoria: registra acesso via deep link do e-mail para rastrear
+  // aberturas, com usuário, chamado, comment_id, origem e horário.
+  useEffect(() => {
+    if (!ticketId || !user?.id || !emailSource || auditLoggedRef.current) return;
+    auditLoggedRef.current = true;
+    supabase.from("ticket_deeplink_audit").insert({
+      user_id: user.id,
+      ticket_id: ticketId,
+      comment_id: highlightCommentId || null,
+      source: "email",
+      user_agent: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 500) : null,
+    }).then(() => { /* falha silenciosa: auditoria não bloqueia UX */ });
+  }, [ticketId, user?.id, emailSource, highlightCommentId]);
 
   // Rolagem automática até a mensagem referenciada no e-mail e foco no campo
   // de resposta, para o usuário responder imediatamente ao thread correto.
@@ -1146,39 +1167,23 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     );
   }
   if (isError || !ticket) {
-    const notFound =
-      (ticketError as any)?.code === "PGRST116" || !ticket;
+    const errCode = (ticketError as any)?.code as string | undefined;
+    const errMsg = ((ticketError as any)?.message as string | undefined) ?? "";
+    const notFound = errCode === "PGRST116" || (!ticket && !isError);
+    const permissionDenied =
+      errCode === "42501" ||
+      /permission denied|not authorized|forbidden/i.test(errMsg);
+    // Se a autenticação ainda está carregando, o erro provavelmente é
+    // transitório — mostra retentativa automática com contagem regressiva.
     return (
-      <div className="p-10 max-w-xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" aria-hidden="true" />
-              {notFound ? "Chamado não encontrado" : "Não foi possível carregar o chamado"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>
-              {notFound
-                ? "O link do e-mail aponta para um chamado que não existe mais ou você não tem permissão para acessá-lo."
-                : "Ocorreu um erro ao carregar este chamado. Tente novamente em instantes."}
-            </p>
-            {(ticketError as any)?.message && !notFound ? (
-              <p className="text-xs text-muted-foreground/80">
-                Detalhe técnico: {(ticketError as any).message}
-              </p>
-            ) : null}
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" onClick={() => navigate("/chamados")}>
-                Ir para meus chamados
-              </Button>
-              <Button onClick={() => queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] })}>
-                Tentar novamente
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <TicketLoadError
+        notFound={notFound}
+        permissionDenied={permissionDenied}
+        authLoading={authLoading}
+        errorMessage={errMsg}
+        onRetry={() => queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] })}
+        onBack={() => navigate("/chamados")}
+      />
     );
   }
 
@@ -1530,49 +1535,85 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
             
             <TabsContent value="comments" className="mt-4 space-y-4">
               <Card>
-                <CardContent className="pt-6 space-y-6">
-                  <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
-                    {comments?.length === 0 ? (
-                      <div className="text-center py-8 text-muted-foreground">
-                        Nenhum comentário ainda.
+              <CardContent className="pt-6 space-y-6">
+                {(() => {
+                  const all = comments || [];
+                  const term = commentSearch.trim().toLowerCase();
+                  // Busca dentro das interações. O comentário destacado pelo
+                  // deep link é sempre incluído para garantir que o link do
+                  // e-mail o encontre mesmo com filtros/paginação ativos.
+                  const filtered = term
+                    ? all.filter(
+                        (c) =>
+                          c.id === highlightCommentId ||
+                          (c.body || "").toLowerCase().includes(term) ||
+                          (c.author?.full_name || "").toLowerCase().includes(term),
+                      )
+                    : all;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="search"
+                          value={commentSearch}
+                          onChange={(e) => setCommentSearch(e.target.value)}
+                          placeholder="Buscar nas interações…"
+                          className="h-9 w-full max-w-xs rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                          aria-label="Buscar nas interações do chamado"
+                        />
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          {filtered.length} de {all.length}
+                        </span>
                       </div>
-                    ) : (
-                      comments?.map((c) => (
-                        <div
-                          key={c.id}
-                          id={`comment-${c.id}`}
-                          data-comment-id={c.id}
-                          className={`flex gap-3 scroll-mt-24 rounded-lg transition-colors ${
-                            c.author_id === user?.id ? 'flex-row-reverse' : ''
-                          } ${highlightCommentId === c.id ? 'ring-2 ring-primary/60 bg-primary/5 p-2' : ''}`}
-                        >
-                          <Avatar className="h-8 w-8 mt-1">
-                            <AvatarImage src={c.author?.avatar_url || ""} />
-                            <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className={`flex flex-col max-w-[80%] ${c.author_id === user?.id ? 'items-end' : ''}`}>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-xs font-semibold">{c.author?.full_name}</span>
-                              <span className="text-[10px] text-muted-foreground">
-                                {format(new Date(c.created_at), "dd/MM HH:mm", { locale: ptBR })}
-                              </span>
-                            </div>
-                            <div
-                              className={`p-3 rounded-lg text-sm ${
-                                c.author_id === ticket.user_id
-                                  ? 'text-white'
-                                  : 'bg-primary text-primary-foreground'
-                              } ${c.author_id === user?.id ? 'rounded-tr-none' : 'rounded-tl-none'}`}
-                              style={c.author_id === ticket.user_id ? { backgroundColor: 'var(--facom-orange)' } : undefined}
-                            >
-                              <div className="whitespace-pre-wrap">{c.body}</div>
-                              <CommentAttachments commentId={c.id} />
-                            </div>
+                      <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+                        {all.length === 0 ? (
+                          <div className="text-center py-8 text-muted-foreground">
+                            Nenhum comentário ainda.
                           </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
+                        ) : filtered.length === 0 ? (
+                          <div className="text-center py-8 text-muted-foreground">
+                            Nenhuma interação corresponde à busca.
+                          </div>
+                        ) : (
+                          filtered.map((c) => (
+                            <div
+                              key={c.id}
+                              id={`comment-${c.id}`}
+                              data-comment-id={c.id}
+                              className={`flex gap-3 scroll-mt-24 rounded-lg transition-colors ${
+                                c.author_id === user?.id ? 'flex-row-reverse' : ''
+                              } ${highlightCommentId === c.id ? 'ring-2 ring-primary/60 bg-primary/5 p-2' : ''}`}
+                            >
+                              <Avatar className="h-8 w-8 mt-1">
+                                <AvatarImage src={c.author?.avatar_url || ""} />
+                                <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div className={`flex flex-col max-w-[80%] ${c.author_id === user?.id ? 'items-end' : ''}`}>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="text-xs font-semibold">{c.author?.full_name}</span>
+                                  <span className="text-[10px] text-muted-foreground">
+                                    {format(new Date(c.created_at), "dd/MM HH:mm", { locale: ptBR })}
+                                  </span>
+                                </div>
+                                <div
+                                  className={`p-3 rounded-lg text-sm ${
+                                    c.author_id === ticket.user_id
+                                      ? 'text-white'
+                                      : 'bg-primary text-primary-foreground'
+                                  } ${c.author_id === user?.id ? 'rounded-tr-none' : 'rounded-tl-none'}`}
+                                  style={c.author_id === ticket.user_id ? { backgroundColor: 'var(--facom-orange)' } : undefined}
+                                >
+                                  <div className="whitespace-pre-wrap">{c.body}</div>
+                                  <CommentAttachments commentId={c.id} />
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
                   {ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
                     <div className="pt-4 border-t space-y-3">
