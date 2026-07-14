@@ -1166,39 +1166,23 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     );
   }
   if (isError || !ticket) {
-    const notFound =
-      (ticketError as any)?.code === "PGRST116" || !ticket;
+    const errCode = (ticketError as any)?.code as string | undefined;
+    const errMsg = ((ticketError as any)?.message as string | undefined) ?? "";
+    const notFound = errCode === "PGRST116" || (!ticket && !isError);
+    const permissionDenied =
+      errCode === "42501" ||
+      /permission denied|not authorized|forbidden/i.test(errMsg);
+    // Se a autenticação ainda está carregando, o erro provavelmente é
+    // transitório — mostra retentativa automática com contagem regressiva.
     return (
-      <div className="p-10 max-w-xl mx-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" aria-hidden="true" />
-              {notFound ? "Chamado não encontrado" : "Não foi possível carregar o chamado"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>
-              {notFound
-                ? "O link do e-mail aponta para um chamado que não existe mais ou você não tem permissão para acessá-lo."
-                : "Ocorreu um erro ao carregar este chamado. Tente novamente em instantes."}
-            </p>
-            {(ticketError as any)?.message && !notFound ? (
-              <p className="text-xs text-muted-foreground/80">
-                Detalhe técnico: {(ticketError as any).message}
-              </p>
-            ) : null}
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" onClick={() => navigate("/chamados")}>
-                Ir para meus chamados
-              </Button>
-              <Button onClick={() => queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] })}>
-                Tentar novamente
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <TicketLoadError
+        notFound={notFound}
+        permissionDenied={permissionDenied}
+        authLoading={authLoading}
+        errorMessage={errMsg}
+        onRetry={() => queryClient.invalidateQueries({ queryKey: ["ticket", ticketId!] })}
+        onBack={() => navigate("/chamados")}
+      />
     );
   }
 
