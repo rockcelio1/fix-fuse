@@ -291,13 +291,13 @@ export default function NewTicketPage() {
       // após o submit, então usar a tabela de avaliações como fonte da verdade.
       const { data: closedTickets, error } = await supabase
         .from("tickets")
-        .select("id, ticket_number, ticket_evaluations(id)")
+        .select("id, ticket_number, closed_no_response, ticket_evaluations(id)")
         .eq("user_id", user.id)
         .in("status", ["resolvido", "fechado"])
         .order("resolved_at", { ascending: false });
 
       const firstPending = !error && closedTickets
-        ? closedTickets.find((t: any) => !t.ticket_evaluations || t.ticket_evaluations.length === 0)
+        ? closedTickets.find((t: any) => !t.closed_no_response && (!t.ticket_evaluations || t.ticket_evaluations.length === 0))
         : null;
 
       if (firstPending) {
