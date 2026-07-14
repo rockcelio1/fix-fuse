@@ -1519,6 +1519,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                               setQuickCloseConfirmed(false);
                               setQuickCloseNoResponse(false);
                               setQuickCloseNoResponseJustification("");
+                              setQuickCloseAllowRating(true);
                             }
                           }}>
                             <DialogTrigger asChild>
