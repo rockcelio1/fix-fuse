@@ -117,7 +117,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
-      navigate("/login", { replace: true });
+      navigate("/login", {
+        replace: true,
+        state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } },
+      });
     } else if (
       !loading &&
       user &&
@@ -126,7 +129,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     ) {
       navigate("/reset-password", { replace: true });
     }
-  }, [user, loading, navigate, location.pathname]);
+  }, [user, loading, navigate, location.pathname, location.search, location.hash]);
 
   if (loading) {
     return (
