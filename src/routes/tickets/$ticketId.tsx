@@ -211,6 +211,25 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
       });
   }, [ticketId, user?.id, queryClient]);
 
+  // Rolagem automática até a mensagem referenciada no e-mail e foco no campo
+  // de resposta, para o usuário responder imediatamente ao thread correto.
+  const deepLinkScrolledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!highlightCommentId) return;
+    if (deepLinkScrolledRef.current === highlightCommentId) return;
+    // Aguarda o DOM montar o comentário destacado.
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(`comment-${highlightCommentId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        deepLinkScrolledRef.current = highlightCommentId;
+      }
+      commentTextareaRef.current?.focus({ preventScroll: true } as any);
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [highlightCommentId]);
+
+
   const { data: ticket, isLoading, isError, error: ticketError } = useQuery({
     queryKey: ["ticket", ticketId!],
     queryFn: async () => {
