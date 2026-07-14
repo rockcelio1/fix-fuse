@@ -1535,49 +1535,85 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
             
             <TabsContent value="comments" className="mt-4 space-y-4">
               <Card>
-                <CardContent className="pt-6 space-y-6">
-                  <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
-                    {comments?.length === 0 ? (
-                      <div className="text-center py-8 text-muted-foreground">
-                        Nenhum comentário ainda.
+              <CardContent className="pt-6 space-y-6">
+                {(() => {
+                  const all = comments || [];
+                  const term = commentSearch.trim().toLowerCase();
+                  // Busca dentro das interações. O comentário destacado pelo
+                  // deep link é sempre incluído para garantir que o link do
+                  // e-mail o encontre mesmo com filtros/paginação ativos.
+                  const filtered = term
+                    ? all.filter(
+                        (c) =>
+                          c.id === highlightCommentId ||
+                          (c.body || "").toLowerCase().includes(term) ||
+                          (c.author?.full_name || "").toLowerCase().includes(term),
+                      )
+                    : all;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="search"
+                          value={commentSearch}
+                          onChange={(e) => setCommentSearch(e.target.value)}
+                          placeholder="Buscar nas interações…"
+                          className="h-9 w-full max-w-xs rounded-md border border-input bg-background px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                          aria-label="Buscar nas interações do chamado"
+                        />
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          {filtered.length} de {all.length}
+                        </span>
                       </div>
-                    ) : (
-                      comments?.map((c) => (
-                        <div
-                          key={c.id}
-                          id={`comment-${c.id}`}
-                          data-comment-id={c.id}
-                          className={`flex gap-3 scroll-mt-24 rounded-lg transition-colors ${
-                            c.author_id === user?.id ? 'flex-row-reverse' : ''
-                          } ${highlightCommentId === c.id ? 'ring-2 ring-primary/60 bg-primary/5 p-2' : ''}`}
-                        >
-                          <Avatar className="h-8 w-8 mt-1">
-                            <AvatarImage src={c.author?.avatar_url || ""} />
-                            <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          <div className={`flex flex-col max-w-[80%] ${c.author_id === user?.id ? 'items-end' : ''}`}>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-xs font-semibold">{c.author?.full_name}</span>
-                              <span className="text-[10px] text-muted-foreground">
-                                {format(new Date(c.created_at), "dd/MM HH:mm", { locale: ptBR })}
-                              </span>
-                            </div>
-                            <div
-                              className={`p-3 rounded-lg text-sm ${
-                                c.author_id === ticket.user_id
-                                  ? 'text-white'
-                                  : 'bg-primary text-primary-foreground'
-                              } ${c.author_id === user?.id ? 'rounded-tr-none' : 'rounded-tl-none'}`}
-                              style={c.author_id === ticket.user_id ? { backgroundColor: 'var(--facom-orange)' } : undefined}
-                            >
-                              <div className="whitespace-pre-wrap">{c.body}</div>
-                              <CommentAttachments commentId={c.id} />
-                            </div>
+                      <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+                        {all.length === 0 ? (
+                          <div className="text-center py-8 text-muted-foreground">
+                            Nenhum comentário ainda.
                           </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
+                        ) : filtered.length === 0 ? (
+                          <div className="text-center py-8 text-muted-foreground">
+                            Nenhuma interação corresponde à busca.
+                          </div>
+                        ) : (
+                          filtered.map((c) => (
+                            <div
+                              key={c.id}
+                              id={`comment-${c.id}`}
+                              data-comment-id={c.id}
+                              className={`flex gap-3 scroll-mt-24 rounded-lg transition-colors ${
+                                c.author_id === user?.id ? 'flex-row-reverse' : ''
+                              } ${highlightCommentId === c.id ? 'ring-2 ring-primary/60 bg-primary/5 p-2' : ''}`}
+                            >
+                              <Avatar className="h-8 w-8 mt-1">
+                                <AvatarImage src={c.author?.avatar_url || ""} />
+                                <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <div className={`flex flex-col max-w-[80%] ${c.author_id === user?.id ? 'items-end' : ''}`}>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="text-xs font-semibold">{c.author?.full_name}</span>
+                                  <span className="text-[10px] text-muted-foreground">
+                                    {format(new Date(c.created_at), "dd/MM HH:mm", { locale: ptBR })}
+                                  </span>
+                                </div>
+                                <div
+                                  className={`p-3 rounded-lg text-sm ${
+                                    c.author_id === ticket.user_id
+                                      ? 'text-white'
+                                      : 'bg-primary text-primary-foreground'
+                                  } ${c.author_id === user?.id ? 'rounded-tr-none' : 'rounded-tl-none'}`}
+                                  style={c.author_id === ticket.user_id ? { backgroundColor: 'var(--facom-orange)' } : undefined}
+                                >
+                                  <div className="whitespace-pre-wrap">{c.body}</div>
+                                  <CommentAttachments commentId={c.id} />
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
                   {ticket.status !== 'fechado' && ticket.status !== 'resolvido' && ticket.status !== 'cancelado' && (
                     <div className="pt-4 border-t space-y-3">
