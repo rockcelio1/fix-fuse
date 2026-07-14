@@ -816,6 +816,37 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const [quickCloseReason, setQuickCloseReason] = useState("");
   const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
   const [quickCloseNoResponse, setQuickCloseNoResponse] = useState(false);
+  const [quickCloseNoResponseJustification, setQuickCloseNoResponseJustification] = useState("");
+
+  // Mutation: registrar tentativa de contato ao solicitante.
+  // Cria um item no histórico do chamado com action="contact_attempt"
+  // para que fique claro quantas tentativas ocorreram antes de um eventual
+  // fechamento por falta de resposta.
+  const registerContactAttemptMutation = useMutation({
+    mutationFn: async (note: string) => {
+      if (!user) throw new Error("Usuário não autenticado");
+      const trimmed = (note || "").trim();
+      const { error } = await supabase.from("ticket_history").insert({
+        ticket_id: ticketId!,
+        action: "contact_attempt",
+        actor_id: user.id,
+        details: {
+          message: trimmed
+            ? `Tentativa de contato registrada por ${user.full_name || user.email}: ${trimmed}`
+            : `Tentativa de contato registrada por ${user.full_name || user.email}.`,
+          note: trimmed || null,
+          attempted_at: new Date().toISOString(),
+          attempted_by: { id: user.id, name: user.full_name, email: user.email, role },
+        },
+      } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["ticket-history", ticketId!] });
+      toast.success("Tentativa de contato registrada no histórico do chamado.");
+    },
+    onError: (err: any) => toast.error(err?.message || "Não foi possível registrar a tentativa."),
+  });
 
 
   // Fechamento rápido pelo administrador / coordenador / técnico atribuído.
