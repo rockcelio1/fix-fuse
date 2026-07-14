@@ -1576,6 +1576,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                         )}
                       </div>
                       <Textarea 
+                        ref={commentTextareaRef}
                         placeholder="Escreva um comentário ou tire uma dúvida... (cole prints com Ctrl+V)" 
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
