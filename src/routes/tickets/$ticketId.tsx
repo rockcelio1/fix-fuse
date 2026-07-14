@@ -851,6 +851,7 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
           closure_reason: trimmed,
           closed_by: user.id,
           closed_at: new Date().toISOString(),
+          closed_no_response: noResponse,
         } as any)
         .eq("id", ticketId!);
       if (updErr) {
