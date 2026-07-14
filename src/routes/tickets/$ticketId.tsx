@@ -817,6 +817,10 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
   const [quickCloseConfirmed, setQuickCloseConfirmed] = useState(false);
   const [quickCloseNoResponse, setQuickCloseNoResponse] = useState(false);
   const [quickCloseNoResponseJustification, setQuickCloseNoResponseJustification] = useState("");
+  // Controla se o solicitante poderá avaliar o atendimento após o fechamento.
+  // Padrão: true (avaliação liberada). Quando desmarcado explicitamente pelo
+  // atendente, o solicitante recebe aviso e a avaliação é bloqueada.
+  const [quickCloseAllowRating, setQuickCloseAllowRating] = useState(true);
 
   // Mutation: registrar tentativa de contato ao solicitante.
   // Cria um item no histórico do chamado com action="contact_attempt"
