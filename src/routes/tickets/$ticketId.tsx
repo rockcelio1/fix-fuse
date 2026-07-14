@@ -48,7 +48,18 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useNotificationSystem } from "@/hooks/use-notification-system";
 import { TicketEvaluationForm } from "@/components/tickets/TicketEvaluationForm";
 import { browserNotifications } from "@/utils/browserNotifications";
-import { RefreshCw, Star, UserPlus, Gem } from "lucide-react";
+import { RefreshCw, Star, UserPlus, Gem, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { canReopenTicket } from "@/utils/businessDays";
 import { AttachmentComposer, type PendingAttachment, extractClipboardFiles, appendPendingAttachments } from "@/components/tickets/AttachmentComposer";
 import { uploadCommentAttachments } from "@/services/comment-attachments.service";
@@ -1028,6 +1039,34 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     },
   });
 
+  // Exclusão definitiva do chamado — restrita ao administrador.
+  // A política RLS `tickets delete admin` já garante a autorização no backend;
+  // aqui apenas fornecemos o fluxo de confirmação e o feedback visual.
+  const [isDeleteTicketOpen, setIsDeleteTicketOpen] = useState(false);
+  const deleteTicketMutation = useMutation({
+    mutationFn: async () => {
+      if (!ticketId) throw new Error("Chamado inválido.");
+      if (role !== "administrador") {
+        throw new Error("Apenas administradores podem excluir chamados.");
+      }
+      const { error } = await supabase.from("tickets").delete().eq("id", ticketId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Chamado excluído com sucesso.");
+      queryClient.invalidateQueries({ queryKey: ["tickets"] });
+      queryClient.removeQueries({ queryKey: ["ticket", ticketId!] });
+      setIsDeleteTicketOpen(false);
+      navigate("/chamados");
+    },
+    onError: (err: any) => {
+      console.error("[delete-ticket] erro", err);
+      toast.error(err?.message || "Não foi possível excluir o chamado.");
+    },
+  });
+
+
+
 
   useEffect(() => {
     if (isCloseDialogOpen && kbCategories.length === 0) {
@@ -1661,6 +1700,53 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
 
                           </Dialog>
 
+                        )}
+
+                        {role === "administrador" && (
+                          <AlertDialog open={isDeleteTicketOpen} onOpenChange={setIsDeleteTicketOpen}>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                                disabled={deleteTicketMutation.isPending}
+                                title="Excluir chamado permanentemente (somente administrador)"
+                              >
+                                <Trash2 className="mr-2 h-4 w-4" /> Excluir chamado
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir chamado {formatTicketNumber(ticket.ticket_number)}?</AlertDialogTitle>
+                                <AlertDialogDescription asChild>
+                                  <div className="space-y-2 text-sm">
+                                    <p>
+                                      Esta ação <strong>remove permanentemente</strong> o chamado, seus
+                                      comentários, anexos e histórico. <strong>Não é possível desfazer.</strong>
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                      A exclusão não interfere no funcionamento do sistema — os demais
+                                      chamados, filas, SLAs e relatórios seguem normalmente.
+                                    </p>
+                                  </div>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel disabled={deleteTicketMutation.isPending}>
+                                  Cancelar
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                  className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+                                  disabled={deleteTicketMutation.isPending}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    deleteTicketMutation.mutate();
+                                  }}
+                                >
+                                  {deleteTicketMutation.isPending ? "Excluindo..." : "Excluir definitivamente"}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         )}
 
                         <Button 
