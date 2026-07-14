@@ -1519,7 +1519,14 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                       </div>
                     ) : (
                       comments?.map((c) => (
-                        <div key={c.id} className={`flex gap-3 ${c.author_id === user?.id ? 'flex-row-reverse' : ''}`}>
+                        <div
+                          key={c.id}
+                          id={`comment-${c.id}`}
+                          data-comment-id={c.id}
+                          className={`flex gap-3 scroll-mt-24 rounded-lg transition-colors ${
+                            c.author_id === user?.id ? 'flex-row-reverse' : ''
+                          } ${highlightCommentId === c.id ? 'ring-2 ring-primary/60 bg-primary/5 p-2' : ''}`}
+                        >
                           <Avatar className="h-8 w-8 mt-1">
                             <AvatarImage src={c.author?.avatar_url || ""} />
                             <AvatarFallback>{c.author?.full_name?.charAt(0)}</AvatarFallback>
