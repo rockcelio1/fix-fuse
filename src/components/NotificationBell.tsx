@@ -62,7 +62,8 @@ export function NotificationBell() {
   }, [notificationsPaused, stopAllSounds]);
 
   const [hasNew, setHasNew] = useState(false);
-  const [lastNotification, setLastNotification] = useState<{title: string, content: string, related_id?: string | null, type_id?: string | null, id?: string} | null>(null);
+  type AlertItem = { id: string; title: string; content: string; related_id?: string | null; type_id?: string | null };
+  const [pendingAlerts, setPendingAlerts] = useState<AlertItem[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -147,7 +148,7 @@ export function NotificationBell() {
           });
           setUnreadCount(c => c + 1);
           setHasNew(true);
-          setLastNotification({ title: newNotif.title, content: newNotif.content, related_id: newNotif.related_id, type_id: newNotif.type_id, id: newNotif.id });
+          setPendingAlerts(prev => prev.some(a => a.id === newNotif.id) ? prev : [...prev, { id: newNotif.id, title: newNotif.title, content: newNotif.content, related_id: newNotif.related_id, type_id: newNotif.type_id }]);
 
           if (pausedRef.current) return;
 
@@ -208,10 +209,13 @@ export function NotificationBell() {
             console.log('Administrador detectou novo chamado:', payload);
             if (pausedRef.current) return;
             setHasNew(true);
-            setLastNotification({ 
-              title: "NOVO CHAMADO ABERTO", 
-              content: `Chamado #${formatTicketNumber((payload.new as any).ticket_number)}: ${(payload.new as any).title}` 
-            });
+            const t = payload.new as any;
+            setPendingAlerts(prev => [...prev, {
+              id: `admin-ticket-${t.id}`,
+              title: "NOVO CHAMADO ABERTO",
+              content: `Chamado #${formatTicketNumber(t.ticket_number)}: ${t.title}`,
+              related_id: t.id,
+            }]);
             playNotificationSound(undefined, true);
           }
         )
@@ -292,7 +296,19 @@ export function NotificationBell() {
 
   const handleClear = () => {
     setHasNew(false);
+    setPendingAlerts([]);
     stopAllSounds();
+  };
+
+  const dismissAlert = (id: string) => {
+    setPendingAlerts(prev => {
+      const next = prev.filter(a => a.id !== id);
+      if (next.length === 0) {
+        setHasNew(false);
+        stopAllSounds();
+      }
+      return next;
+    });
   };
 
   /**
@@ -310,14 +326,16 @@ export function NotificationBell() {
     return null;
   };
 
-  const handleAlertClick = async () => {
-    const target = resolveTarget(lastNotification);
-    if (lastNotification?.id) {
-      try { await markAsRead(lastNotification.id); } catch { /* ignore */ }
+  const handleAlertClick = async (alert: AlertItem) => {
+    const target = resolveTarget(alert);
+    // Só marca como lida se o id parecer um UUID (evita alertas sintéticos como admin-ticket-*)
+    if (alert.id && !alert.id.startsWith("admin-ticket-")) {
+      try { await markAsRead(alert.id); } catch { /* ignore */ }
     }
-    handleClear();
+    dismissAlert(alert.id);
     if (target) navigate(target);
   };
+
 
   const triggerTest = () => {
     setHasNew(true);
@@ -392,54 +410,86 @@ export function NotificationBell() {
             
             {createPortal(
               <AnimatePresence>
-                {hasNew && (
+                {(hasNew && pendingAlerts.length > 0) && (
                   <>
-                    {/* Backdrop modal — bloqueia interação; só o botão OK encerra
-                        o alerta, conforme regra "só será paralisada se o usuário
-                        clicar em cima da notificação mostrando que está ciente". */}
+                    {/* Backdrop modal — bloqueia interação de fundo. */}
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998]"
                     />
+                    {/* Container central com empilhamento e rolagem interna
+                        quando há múltiplos alertas, evitando sobreposição. */}
                     <motion.div
                       role="alertdialog"
                       aria-modal="true"
-                      initial={{ opacity: 0, scale: 0.85 }}
+                      aria-label={`${pendingAlerts.length} alertas pendentes`}
+                      initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.85 }}
-                      onClick={handleAlertClick}
-                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[9999] flex items-center gap-6 w-[min(92vw,520px)] max-h-[90vh] overflow-auto cursor-pointer hover:scale-[1.02] transition-transform"
-                      title="Clique para abrir"
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] w-[min(92vw,560px)] max-h-[85vh] flex flex-col gap-3"
                     >
-                      <div className="bg-white p-3 rounded-xl shadow-inner shrink-0">
-                        <Siren className="h-10 w-10 text-destructive animate-bounce" />
+                      <div className="flex items-center justify-between text-white bg-black/40 backdrop-blur px-4 py-2 rounded-xl">
+                        <span className="text-xs font-black uppercase tracking-widest">
+                          {pendingAlerts.length} alerta{pendingAlerts.length > 1 ? "s" : ""} pendente{pendingAlerts.length > 1 ? "s" : ""}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-white hover:bg-white/20 text-[10px] font-black uppercase tracking-widest"
+                          onClick={handleClear}
+                        >
+                          Ignorar todos
+                        </Button>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-black uppercase tracking-tighter text-xl leading-none animate-flash-text">
-                          {lastNotification?.title || "ALERTA DO SISTEMA"}
-                        </h4>
-                        <p className="text-sm font-bold opacity-90 mt-2 line-clamp-3">
-                          {lastNotification?.content || "Nova notificação recebida no sistema"}
-                        </p>
-                        {resolveTarget(lastNotification) && (
-                          <p className="text-[11px] font-bold uppercase tracking-wider mt-2 opacity-80 underline">
-                            Clique aqui para abrir
-                          </p>
-                        )}
+                      <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                        {pendingAlerts.map((alert) => {
+                          const target = resolveTarget(alert);
+                          return (
+                            <motion.div
+                              key={alert.id}
+                              layout
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, x: 40 }}
+                              onClick={() => handleAlertClick(alert)}
+                              className="bg-destructive text-destructive-foreground p-5 rounded-2xl shadow-[0_0_40px_rgba(239,68,68,0.5)] flex items-center gap-4 cursor-pointer hover:scale-[1.02] transition-transform"
+                              title="Clique para abrir"
+                            >
+                              <div className="bg-white p-2.5 rounded-xl shadow-inner shrink-0">
+                                <Siren className="h-8 w-8 text-destructive animate-bounce" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <h4 className="font-black uppercase tracking-tighter text-lg leading-tight animate-flash-text">
+                                  {alert.title || "ALERTA DO SISTEMA"}
+                                </h4>
+                                <p className="text-sm font-bold opacity-90 mt-1 line-clamp-2">
+                                  {alert.content || "Nova notificação recebida"}
+                                </p>
+                                {target && (
+                                  <p className="text-[11px] font-bold uppercase tracking-wider mt-1.5 opacity-80 underline">
+                                    Clique aqui para abrir
+                                  </p>
+                                )}
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="hover:bg-white/20 text-white font-black border border-white/30 shrink-0"
+                                onClick={(e) => { e.stopPropagation(); dismissAlert(alert.id); }}
+                                aria-label="Descartar alerta"
+                              >
+                                OK
+                              </Button>
+                            </motion.div>
+                          );
+                        })}
                       </div>
-                      <Button
-                        size="lg"
-                        variant="ghost"
-                        className="hover:bg-white/20 text-white font-black border-2 border-white/30 shrink-0"
-                        onClick={(e) => { e.stopPropagation(); handleClear(); }}
-                      >
-                        OK
-                      </Button>
                     </motion.div>
                   </>
                 )}
+
               </AnimatePresence>,
               document.body
             )}
