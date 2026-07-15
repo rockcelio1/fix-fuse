@@ -2227,6 +2227,12 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           </div>
                         </div>
                       )}
+                      {ticket.first_response_at && (
+                        <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
+                          <span className="text-xs font-bold uppercase opacity-60">Data de Atendimento</span>
+                          <span className="text-sm font-bold">{format(new Date(ticket.first_response_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}</span>
+                        </div>
+                      )}
                       {ticket.resolved_at && (
                         <div className="flex justify-between items-center bg-background/50 p-4 rounded-xl border border-primary/5">
                           <span className="text-xs font-bold uppercase opacity-60">Data de Fechamento</span>
