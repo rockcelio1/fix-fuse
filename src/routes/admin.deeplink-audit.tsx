@@ -56,12 +56,7 @@ export default function AdminDeeplinkAuditPage() {
     try {
       let q = supabase
         .from("ticket_deeplink_audit")
-        .select(
-          `id, user_id, ticket_id, comment_id, source, user_agent, created_at,
-           user:profiles!ticket_deeplink_audit_user_id_fkey (full_name, email),
-           ticket:tickets!ticket_deeplink_audit_ticket_id_fkey (ticket_number, title)`,
-          { count: "exact" },
-        )
+        .select("id, user_id, ticket_id, comment_id, source, user_agent, created_at", { count: "exact" })
         .order("created_at", { ascending: false });
 
       if (fUser.trim()) q = q.eq("user_id", fUser.trim());
@@ -79,7 +74,32 @@ export default function AdminDeeplinkAuditPage() {
 
       const { data, error, count } = await q;
       if (error) throw error;
-      setRows((data as any) || []);
+      const base = (data as any[]) || [];
+
+      // Hidrata usuário e chamado em lote (FK aponta para auth.users, então
+      // precisamos buscar em profiles/tickets separadamente).
+      const userIds = Array.from(new Set(base.map((r) => r.user_id).filter(Boolean)));
+      const ticketIds = Array.from(new Set(base.map((r) => r.ticket_id).filter(Boolean)));
+
+      const [profilesRes, ticketsRes] = await Promise.all([
+        userIds.length
+          ? supabase.from("profiles").select("id, full_name, email").in("id", userIds)
+          : Promise.resolve({ data: [] as any[] }),
+        ticketIds.length
+          ? supabase.from("tickets").select("id, ticket_number, title").in("id", ticketIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const usersById = new Map((profilesRes.data || []).map((p: any) => [p.id, p]));
+      const ticketsById = new Map((ticketsRes.data || []).map((t: any) => [t.id, t]));
+
+      const hydrated: AuditRow[] = base.map((r) => ({
+        ...r,
+        user: usersById.get(r.user_id) || null,
+        ticket: ticketsById.get(r.ticket_id) || null,
+      }));
+
+      setRows(hydrated);
       setTotal(count ?? 0);
       setPage(targetPage);
     } catch (err) {
