@@ -62,7 +62,7 @@ export function NotificationBell() {
   }, [notificationsPaused, stopAllSounds]);
 
   const [hasNew, setHasNew] = useState(false);
-  const [lastNotification, setLastNotification] = useState<{title: string, content: string} | null>(null);
+  const [lastNotification, setLastNotification] = useState<{title: string, content: string, related_id?: string | null, type_id?: string | null, id?: string} | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -147,7 +147,7 @@ export function NotificationBell() {
           });
           setUnreadCount(c => c + 1);
           setHasNew(true);
-          setLastNotification({ title: newNotif.title, content: newNotif.content });
+          setLastNotification({ title: newNotif.title, content: newNotif.content, related_id: newNotif.related_id, type_id: newNotif.type_id, id: newNotif.id });
 
           if (pausedRef.current) return;
 
@@ -295,6 +295,30 @@ export function NotificationBell() {
     stopAllSounds();
   };
 
+  /**
+   * Deriva a rota-alvo a partir da notificação:
+   * - evaluation_requested → /chamados/:id/avaliar
+   * - ticket_deleted → /chamados
+   * - demais eventos de chamado → /chamados/:id
+   */
+  const resolveTarget = (n: { related_id?: string | null; type_id?: string | null; title?: string; content?: string } | null): string | null => {
+    if (!n) return null;
+    const key = `${n.type_id || ""} ${n.title || ""} ${n.content || ""}`.toLowerCase();
+    if (key.includes("avalia")) return n.related_id ? `/chamados/${n.related_id}/avaliar` : "/chamados";
+    if (key.includes("exclu") || key.includes("delet")) return "/chamados";
+    if (n.related_id) return `/chamados/${n.related_id}`;
+    return null;
+  };
+
+  const handleAlertClick = async () => {
+    const target = resolveTarget(lastNotification);
+    if (lastNotification?.id) {
+      try { await markAsRead(lastNotification.id); } catch { /* ignore */ }
+    }
+    handleClear();
+    if (target) navigate(target);
+  };
+
   const triggerTest = () => {
     setHasNew(true);
     playNotificationSound(undefined, true);
@@ -385,7 +409,9 @@ export function NotificationBell() {
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.85 }}
-                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[9999] flex items-center gap-6 w-[min(92vw,520px)] max-h-[90vh] overflow-auto"
+                      onClick={handleAlertClick}
+                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[9999] flex items-center gap-6 w-[min(92vw,520px)] max-h-[90vh] overflow-auto cursor-pointer hover:scale-[1.02] transition-transform"
+                      title="Clique para abrir"
                     >
                       <div className="bg-white p-3 rounded-xl shadow-inner shrink-0">
                         <Siren className="h-10 w-10 text-destructive animate-bounce" />
@@ -397,12 +423,17 @@ export function NotificationBell() {
                         <p className="text-sm font-bold opacity-90 mt-2 line-clamp-3">
                           {lastNotification?.content || "Nova notificação recebida no sistema"}
                         </p>
+                        {resolveTarget(lastNotification) && (
+                          <p className="text-[11px] font-bold uppercase tracking-wider mt-2 opacity-80 underline">
+                            Clique aqui para abrir
+                          </p>
+                        )}
                       </div>
                       <Button
                         size="lg"
                         variant="ghost"
                         className="hover:bg-white/20 text-white font-black border-2 border-white/30 shrink-0"
-                        onClick={handleClear}
+                        onClick={(e) => { e.stopPropagation(); handleClear(); }}
                       >
                         OK
                       </Button>
