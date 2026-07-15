@@ -823,83 +823,40 @@ h3 { font-size: clamp(1.05rem, 0.95rem + 0.6vw, 1.375rem); line-height: 1.25; }
 }
 
 /* ============================================================
- * Responsividade global (mobile-first, low-risk)
- * Aplicado sistemicamente a TODAS as telas sem tocar em rotas.
- *
- * Objetivos:
- *  1) Eliminar scroll horizontal indesejado (overflow control).
- *  2) Tipografia e espaçamentos fluidos com clamp().
- *  3) Touch targets mínimos de 44x44 em botões-ícone.
- *  4) Hover só em dispositivos com ponteiro fino (evita "sticky hover" no toque).
- *  5) Tabelas densas viram cards empilháveis via utilitário .table-cards-mobile.
- *  6) Modais/overlays em tela cheia no mobile via utilitário .dialog-mobile-full.
+ * Responsividade global — versão mínima e segura.
+ * As regras anteriores (font-size fluido no :root, min-height 44px
+ * em todo button, override de .container, overflow-x:clip em html/body)
+ * quebraram layouts. Mantemos apenas o que não impacta rotas existentes.
  * ============================================================ */
 
-/* 1) Overflow control — o viewport é respeitado rigorosamente */
-html, body, #root {
-  max-width: 100vw;
-  overflow-x: clip; /* clip é mais seguro que hidden: não cria contexto de scroll */
-}
-img, video, canvas, svg, iframe {
+/* Mídias não estouram o container */
+img, video, canvas, iframe {
   max-width: 100%;
   height: auto;
 }
-/* Quebra palavras longas (URLs, IDs) sem estourar containers */
-p, span, a, li, td, th, dt, dd, .break-anywhere {
+
+/* Palavras muito longas (URLs, IDs) quebram em vez de estourar */
+.break-anywhere {
   overflow-wrap: anywhere;
   word-break: normal;
 }
 
-/* 2) Tipografia fluida — escala suave entre 360px e 1440px */
-:root {
-  /* Base do <html> escala de 14px (mobile) → 16px (desktop) */
-  font-size: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
-}
-h1 { font-size: clamp(1.5rem, 1.1rem + 2vw, 2.25rem); line-height: 1.15; }
-h2 { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem); line-height: 1.2; }
-h3 { font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.375rem); line-height: 1.25; }
-
-/* 3) Touch targets — botões e alvos clicáveis com no mínimo 44x44 no mobile */
-@media (max-width: 640px) {
-  button, [role="button"], a.btn, [data-slot="button"] {
-    min-height: 44px;
-  }
-  /* size="icon" do shadcn (36x36) elevado para 44x44 no mobile */
-  button[data-slot="button"].size-9,
-  .h-9.w-9[role="button"] {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  /* Espaçamento confortável para itens de menu/lista */
-  [role="menuitem"], [role="option"] {
-    min-height: 44px;
-  }
-}
-
-/* 4) Hover-safe — só aplica hover em dispositivos com ponteiro preciso */
+/* Hover neutralizado em dispositivos táteis (evita "sticky hover") */
 @media (hover: none) {
-  .hover\:bg-muted\/40:hover,
-  .hover\:bg-muted:hover,
   .hover\:scale-\[1\.02\]:hover,
   .hover\:-translate-y-0\.5:hover {
-    background-color: initial;
     transform: none;
   }
 }
 
-/* 5) Tabelas → cards no mobile
- * Uso: envolva a <table> com <div class="table-cards-mobile"> ou aplique a
- * classe direto na <table>. Em ≤640px cada <tr> vira um card empilhado
- * usando data-label nas <td> como rótulo. Em telas maiores segue tabela normal.
- */
-.table-cards-mobile-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
+/* Utilitário opt-in: tabelas viram cards empilhados no mobile.
+ * Aplique .table-cards-mobile na <table> e data-label="Nome" em cada <td>. */
 @media (max-width: 640px) {
   .table-cards-mobile thead { display: none; }
-  .table-cards-mobile, .table-cards-mobile tbody, .table-cards-mobile tr, .table-cards-mobile td {
+  .table-cards-mobile,
+  .table-cards-mobile tbody,
+  .table-cards-mobile tr,
+  .table-cards-mobile td {
     display: block;
     width: 100%;
   }
@@ -930,7 +887,7 @@ h3 { font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.375rem); line-height: 1.25; }
   }
 }
 
-/* 6) Modais em tela cheia no mobile — evita rolagem dupla e melhora leitura */
+/* Utilitário opt-in: modal ocupa tela cheia no mobile */
 @media (max-width: 640px) {
   .dialog-mobile-full [data-slot="dialog-content"],
   [data-slot="dialog-content"].dialog-mobile-full {
@@ -947,9 +904,4 @@ h3 { font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.375rem); line-height: 1.25; }
   }
 }
 
-/* 7) Container padrão — padding lateral fluido em vez de fixo */
-.container, .app-container {
-  padding-left: clamp(0.75rem, 2vw, 1.5rem);
-  padding-right: clamp(0.75rem, 2vw, 1.5rem);
-}
 
