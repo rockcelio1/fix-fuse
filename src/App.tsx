@@ -37,6 +37,7 @@ const NewTicketPage = safeLazy(() => import("./routes/tickets/new"));
 const EditTicketPage = safeLazy(() => import("./routes/tickets/edit.$ticketId"));
 const EvaluationPopupPage = safeLazy(() => import("./routes/tickets/avaliar.$ticketId"));
 const SettingsPage = safeLazy(() => import("./routes/settings"));
+const DiagnosticoResponsivoPage = safeLazy(() => import("./routes/diagnostico-responsivo"));
 const StatusPage = safeLazy(() => import("./pages/Status"));
 
 const EvaluationsDashboard = safeLazy(() => import("./routes/admin.evaluations.tsx"));
