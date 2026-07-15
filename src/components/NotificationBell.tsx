@@ -62,7 +62,7 @@ export function NotificationBell() {
   }, [notificationsPaused, stopAllSounds]);
 
   const [hasNew, setHasNew] = useState(false);
-  const [lastNotification, setLastNotification] = useState<{title: string, content: string} | null>(null);
+  const [lastNotification, setLastNotification] = useState<{title: string, content: string, related_id?: string | null, type_id?: string | null, id?: string} | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
