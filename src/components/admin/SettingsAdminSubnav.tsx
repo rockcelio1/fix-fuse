@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { Activity, Database, ShieldAlert, Inbox, Mail, Bell, ArrowLeft } from "lucide-react";
+import { Activity, Database, ShieldAlert, Inbox, Mail, Bell, ArrowLeft, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ const ITEMS = [
   { to: "/admin/consistency", label: "Consistência", icon: ShieldAlert },
   { to: "/admin/distribution-queue", label: "Fila de Distribuição", icon: Inbox },
   { to: "/admin/notification-log", label: "Log de Notificações", icon: Mail },
+  { to: "/admin/deeplink-audit", label: "Auditoria de Deep Links", icon: Link2 },
   { to: "/admin/settings/notifications", label: "Avisos & Alertas", icon: Bell },
 ];
 

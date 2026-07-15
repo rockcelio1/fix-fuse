@@ -60,6 +60,7 @@ const IssueReportsAdminPage = safeLazy(() => import("./routes/admin.issue-report
 const DistributionQueuePage = safeLazy(() => import("./routes/admin.distribution-queue.tsx"));
 const NotificationMonitorPage = safeLazy(() => import("./routes/admin.notification-monitor"));
 const NotificationLogPage = safeLazy(() => import("./routes/admin.notification-log"));
+const DeeplinkAuditPage = safeLazy(() => import("./routes/admin.deeplink-audit"));
 const NotificationSettingsPage = safeLazy(() => import("./routes/admin/notification-settings"));
 const NotificacoesPage = safeLazy(() => import("./routes/notificacoes.tsx"));
 const NotificationTemplatesPage = safeLazy(() => import("./routes/admin.notification-templates.tsx"));
@@ -393,6 +394,7 @@ const App = () => (
             <Route path="/admin/distribution-queue" element={<DistributionQueuePage />} />
             <Route path="/admin/notification-monitor" element={<NotificationMonitorPage />} />
             <Route path="/admin/notification-log" element={<NotificationLogPage />} />
+            <Route path="/admin/deeplink-audit" element={<DeeplinkAuditPage />} />
             <Route path="/admin/settings/notifications" element={<NotificationSettingsPage />} />
             <Route path="/admin/notification-templates" element={<NotificationTemplatesPage />} />
             <Route path="/admin/notification-templates/:id/preview" element={<NotificationTemplatePreviewPage />} />
