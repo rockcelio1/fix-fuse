@@ -409,7 +409,9 @@ export function NotificationBell() {
                       initial={{ opacity: 0, scale: 0.85 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.85 }}
-                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[9999] flex items-center gap-6 w-[min(92vw,520px)] max-h-[90vh] overflow-auto"
+                      onClick={handleAlertClick}
+                      className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-destructive text-destructive-foreground p-6 rounded-2xl shadow-[0_0_60px_rgba(239,68,68,0.6)] z-[9999] flex items-center gap-6 w-[min(92vw,520px)] max-h-[90vh] overflow-auto cursor-pointer hover:scale-[1.02] transition-transform"
+                      title="Clique para abrir"
                     >
                       <div className="bg-white p-3 rounded-xl shadow-inner shrink-0">
                         <Siren className="h-10 w-10 text-destructive animate-bounce" />
@@ -421,12 +423,17 @@ export function NotificationBell() {
                         <p className="text-sm font-bold opacity-90 mt-2 line-clamp-3">
                           {lastNotification?.content || "Nova notificação recebida no sistema"}
                         </p>
+                        {resolveTarget(lastNotification) && (
+                          <p className="text-[11px] font-bold uppercase tracking-wider mt-2 opacity-80 underline">
+                            Clique aqui para abrir
+                          </p>
+                        )}
                       </div>
                       <Button
                         size="lg"
                         variant="ghost"
                         className="hover:bg-white/20 text-white font-black border-2 border-white/30 shrink-0"
-                        onClick={handleClear}
+                        onClick={(e) => { e.stopPropagation(); handleClear(); }}
                       >
                         OK
                       </Button>
