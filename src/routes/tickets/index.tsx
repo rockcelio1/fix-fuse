@@ -355,6 +355,20 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         query = query.lte("created_at", toISO);
       }
 
+      if (canFilterByUser && userSearch.trim()) {
+        const term = userSearch.trim();
+        const { data: matchedProfiles } = await supabase
+          .from("profiles")
+          .select("id")
+          .or(`full_name.ilike.%${term}%,email.ilike.%${term}%`)
+          .limit(200);
+        const ids = (matchedProfiles ?? []).map((p: any) => p.id);
+        if (ids.length === 0) {
+          return { data: [], count: 0 };
+        }
+        query = query.in("user_id", ids);
+      }
+
       const safeSortField = allowedSortFields.has(sortField) ? sortField : "created_at";
       query = query.order(safeSortField, { ascending: sortDirection === "asc" });
 
