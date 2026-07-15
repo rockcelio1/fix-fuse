@@ -166,6 +166,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
   const [dateFrom, setDateFrom] = useState<string>(dateFromParam);
   const [dateTo, setDateTo] = useState<string>(dateToParam);
+  const [userSearch, setUserSearch] = useState<string>(userSearchParam);
+  const canFilterByUser = role === "administrador" || role === "coordenador" || role === "tecnico";
   const [page, setPage] = useState(pageParam - 1);
   const pageSize = viewMode === "kanban" ? 50 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
