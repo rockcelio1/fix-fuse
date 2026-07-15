@@ -209,10 +209,13 @@ export function NotificationBell() {
             console.log('Administrador detectou novo chamado:', payload);
             if (pausedRef.current) return;
             setHasNew(true);
-            setLastNotification({ 
-              title: "NOVO CHAMADO ABERTO", 
-              content: `Chamado #${formatTicketNumber((payload.new as any).ticket_number)}: ${(payload.new as any).title}` 
-            });
+            const t = payload.new as any;
+            setPendingAlerts(prev => [...prev, {
+              id: `admin-ticket-${t.id}`,
+              title: "NOVO CHAMADO ABERTO",
+              content: `Chamado #${formatTicketNumber(t.ticket_number)}: ${t.title}`,
+              related_id: t.id,
+            }]);
             playNotificationSound(undefined, true);
           }
         )
