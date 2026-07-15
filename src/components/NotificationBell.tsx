@@ -295,6 +295,30 @@ export function NotificationBell() {
     stopAllSounds();
   };
 
+  /**
+   * Deriva a rota-alvo a partir da notificação:
+   * - evaluation_requested → /chamados/:id/avaliar
+   * - ticket_deleted → /chamados
+   * - demais eventos de chamado → /chamados/:id
+   */
+  const resolveTarget = (n: { related_id?: string | null; type_id?: string | null; title?: string; content?: string } | null): string | null => {
+    if (!n) return null;
+    const key = `${n.type_id || ""} ${n.title || ""} ${n.content || ""}`.toLowerCase();
+    if (key.includes("avalia")) return n.related_id ? `/chamados/${n.related_id}/avaliar` : "/chamados";
+    if (key.includes("exclu") || key.includes("delet")) return "/chamados";
+    if (n.related_id) return `/chamados/${n.related_id}`;
+    return null;
+  };
+
+  const handleAlertClick = async () => {
+    const target = resolveTarget(lastNotification);
+    if (lastNotification?.id) {
+      try { await markAsRead(lastNotification.id); } catch { /* ignore */ }
+    }
+    handleClear();
+    if (target) navigate(target);
+  };
+
   const triggerTest = () => {
     setHasNew(true);
     playNotificationSound(undefined, true);
