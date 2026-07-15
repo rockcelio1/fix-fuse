@@ -5,18 +5,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Accordion, AccordionContent, AccordionItem, AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
+  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
+  BreadcrumbPage, BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -24,12 +30,9 @@ import {
 import { Monitor, Tablet, Smartphone, Menu, Save, Trash2 } from "lucide-react";
 
 /**
- * Tela de diagnóstico responsivo.
- * Exibe todos os componentes-chave (botões, inputs, menus, modais e tabelas)
- * para validação visual em desktop, tablet e mobile.
- *
- * A tabela usa a classe `.table-cards-mobile` (utilitário global em styles.css)
- * para virar cards empilhados abaixo de 640px.
+ * Tela de diagnóstico responsivo — valida componentes shadcn/ui em desktop,
+ * tablet e mobile. O container usa padding fluido escopado no próprio
+ * componente (não afeta outras rotas).
  */
 export default function DiagnosticoResponsivo() {
   const [w, setW] = useState<number>(() => (typeof window !== "undefined" ? window.innerWidth : 0));
@@ -45,12 +48,15 @@ export default function DiagnosticoResponsivo() {
     : { label: "Mobile", Icon: Smartphone };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 space-y-6">
+    <div
+      data-testid="diagnostic-root"
+      className="mx-auto w-full max-w-5xl space-y-6 py-6 px-3 sm:px-4 lg:px-6"
+    >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold">Diagnóstico Responsivo</h1>
           <p className="text-sm text-muted-foreground">
-            Valide botões, inputs, menus, modais e tabelas em cada tamanho de tela.
+            Valide botões, inputs, menus, navegação, formulários, modais e tabelas em cada tamanho.
           </p>
         </div>
         <Badge variant="secondary" className="gap-2">
@@ -58,6 +64,44 @@ export default function DiagnosticoResponsivo() {
           {device.label} · {w}px
         </Badge>
       </header>
+
+      {/* Navegação */}
+      <Card>
+        <CardHeader><CardTitle>Navegação</CardTitle></CardHeader>
+        <CardContent className="space-y-6">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem><BreadcrumbLink href="#">Início</BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbLink href="#">Configurações</BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbPage>Diagnóstico</BreadcrumbPage></BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+
+          <Tabs defaultValue="geral">
+            <TabsList className="w-full sm:w-auto">
+              <TabsTrigger value="geral" className="flex-1 sm:flex-none">Geral</TabsTrigger>
+              <TabsTrigger value="perfil" className="flex-1 sm:flex-none">Perfil</TabsTrigger>
+              <TabsTrigger value="notif" className="flex-1 sm:flex-none">Notificações</TabsTrigger>
+            </TabsList>
+            <TabsContent value="geral" className="pt-4 text-sm">Conteúdo geral.</TabsContent>
+            <TabsContent value="perfil" className="pt-4 text-sm">Conteúdo do perfil.</TabsContent>
+            <TabsContent value="notif" className="pt-4 text-sm">Conteúdo de notificações.</TabsContent>
+          </Tabs>
+
+          <Accordion type="single" collapsible>
+            <AccordionItem value="a">
+              <AccordionTrigger>Como funciona o SLA?</AccordionTrigger>
+              <AccordionContent>SLA define o prazo máximo para resposta e resolução de chamados.</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="b">
+              <AccordionTrigger>Posso reabrir um chamado?</AccordionTrigger>
+              <AccordionContent>Sim, dentro de 5 dias úteis após o fechamento.</AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </CardContent>
+      </Card>
 
       {/* Botões */}
       <Card>
@@ -76,9 +120,9 @@ export default function DiagnosticoResponsivo() {
         </CardContent>
       </Card>
 
-      {/* Inputs */}
+      {/* Formulários */}
       <Card>
-        <CardHeader><CardTitle>Inputs</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Formulários</CardTitle></CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="diag-nome">Nome</Label>
@@ -87,6 +131,35 @@ export default function DiagnosticoResponsivo() {
           <div className="space-y-2">
             <Label htmlFor="diag-email">E-mail</Label>
             <Input id="diag-email" type="email" placeholder="voce@exemplo.com" />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="diag-select">Departamento</Label>
+            <Select>
+              <SelectTrigger id="diag-select"><SelectValue placeholder="Selecione…" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ti">Tecnologia</SelectItem>
+                <SelectItem value="rh">Recursos Humanos</SelectItem>
+                <SelectItem value="fin">Financeiro</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Prioridade</Label>
+            <RadioGroup defaultValue="media" className="flex flex-wrap gap-4">
+              <div className="flex items-center gap-2">
+                <RadioGroupItem id="p-baixa" value="baixa" /><Label htmlFor="p-baixa">Baixa</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <RadioGroupItem id="p-media" value="media" /><Label htmlFor="p-media">Média</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <RadioGroupItem id="p-alta" value="alta" /><Label htmlFor="p-alta">Alta</Label>
+              </div>
+            </RadioGroup>
+          </div>
+          <div className="flex items-center gap-2 md:col-span-2">
+            <Checkbox id="diag-ck" />
+            <Label htmlFor="diag-ck">Aceito receber notificações por e-mail</Label>
           </div>
           <div className="md:col-span-2 space-y-2">
             <Label htmlFor="diag-msg">Mensagem</Label>
@@ -111,9 +184,7 @@ export default function DiagnosticoResponsivo() {
           </DropdownMenu>
 
           <Dialog>
-            <DialogTrigger asChild>
-              <Button>Abrir Modal</Button>
-            </DialogTrigger>
+            <DialogTrigger asChild><Button>Abrir Modal</Button></DialogTrigger>
             <DialogContent className="dialog-mobile-full">
               <DialogHeader><DialogTitle>Modal de Teste</DialogTitle></DialogHeader>
               <div className="space-y-3 text-sm">
@@ -126,12 +197,12 @@ export default function DiagnosticoResponsivo() {
         </CardContent>
       </Card>
 
-      {/* Tabela responsiva */}
+      {/* Tabela → cards no mobile */}
       <Card>
         <CardHeader>
           <CardTitle>Tabela → Cards no mobile</CardTitle>
           <p className="text-xs text-muted-foreground">
-            A tabela usa a classe <code>.table-cards-mobile</code>. Em telas ≤640px cada linha vira um card empilhado.
+            <code>.table-cards-mobile</code> — em ≤640px cada linha vira um card empilhado.
           </p>
         </CardHeader>
         <CardContent>
@@ -162,7 +233,55 @@ export default function DiagnosticoResponsivo() {
         </CardContent>
       </Card>
 
-      {/* Texto longo */}
+      {/* Tabela com scroll interno */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Tabela com muitas colunas (scroll interno)</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            <code>.table-scroll</code> — o scroll horizontal fica dentro da tabela, sem estourar o layout.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="table-scroll rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ID</TableHead>
+                  <TableHead>Título</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead>Subcategoria</TableHead>
+                  <TableHead>Solicitante</TableHead>
+                  <TableHead>Técnico</TableHead>
+                  <TableHead>Prioridade</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Aberto em</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell className="font-mono">#00{1000 + i}</TableCell>
+                    <TableCell>Chamado de exemplo {i + 1}</TableCell>
+                    <TableCell>Hardware</TableCell>
+                    <TableCell>Impressora</TableCell>
+                    <TableCell>Maria Silva</TableCell>
+                    <TableCell>João Técnico</TableCell>
+                    <TableCell>Média</TableCell>
+                    <TableCell>Aberto</TableCell>
+                    <TableCell>15/07 10:22</TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" variant="outline">Abrir</Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quebra de texto */}
       <Card>
         <CardHeader><CardTitle>Quebra de texto longo</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">

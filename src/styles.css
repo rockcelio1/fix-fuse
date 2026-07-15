@@ -848,6 +848,18 @@ img, video, canvas, iframe {
   }
 }
 
+/* Wrapper para tabelas com muitas colunas: scroll horizontal isolado
+ * DENTRO da área da tabela, sem estourar o layout da página.
+ * Uso: <div class="table-scroll"><table>...</table></div> */
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.table-scroll > table { min-width: max-content; }
+
 /* Palavras muito longas (URLs, IDs) quebram em vez de estourar */
 .break-anywhere {
   overflow-wrap: anywhere;
