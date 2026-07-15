@@ -381,6 +381,7 @@ const App = () => (
             <Route path="/tickets/:ticketId/avaliar" element={<EvaluationPopupPage />} />
             <Route path="/configuracoes" element={<SettingsPage />} />
             <Route path="/status" element={<StatusPage />} />
+            <Route path="/diagnostico-responsivo" element={<DiagnosticoResponsivoPage />} />
             <Route path="/admin/evaluations" element={<EvaluationsDashboard />} />
             <Route path="/email" element={<EmailSettingsPage />} />
             <Route path="/admin/email-logs" element={<EmailLogsPage />} />
