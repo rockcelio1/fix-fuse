@@ -236,6 +236,15 @@ const priorityMap: Record<string, { label: string; color: string }> = {
         { event: "DELETE", schema: "public", table: "tickets", ...(filter ? { filter } : {}) },
         onInsertOrDelete,
       )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "ticket_comments" },
+        () => {
+          // Nova resposta em qualquer chamado: atualiza a lista para refletir
+          // updated_at / first_response_at / contadores.
+          queryClient.invalidateQueries({ queryKey: ["tickets"] });
+        },
+      )
       .subscribe((status) => {
         console.info(`[tickets-list-rt] canal="${channelName}" status="${status}"`);
       });
