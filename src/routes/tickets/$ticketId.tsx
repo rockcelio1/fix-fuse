@@ -279,27 +279,60 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
     refetchOnWindowFocus: false,
   });
 
-  const { data: comments } = useQuery({
-    queryKey: ["ticket-comments", ticketId!],
+  // Paginação server-side das interações: carrega os últimos N comentários e
+  // permite expandir sob demanda ("Carregar anteriores"). Evita baixar
+  // conversas longas de uma vez e mantém a UI responsiva.
+  const COMMENTS_PAGE_SIZE = 30;
+  const [commentLimit, setCommentLimit] = useState(COMMENTS_PAGE_SIZE);
+
+  const { data: commentsResult } = useQuery({
+    queryKey: ["ticket-comments", ticketId!, commentLimit],
     queryFn: async () => {
+      const { count } = await supabase
+        .from("ticket_comments")
+        .select("id", { count: "exact", head: true })
+        .eq("ticket_id", ticketId!);
       const { data, error } = await supabase
         .from("ticket_comments")
-        .select(`
-          *,
-          author:profiles (*)
-        `)
+        .select(`*, author:profiles (*)`)
         .eq("ticket_id", ticketId!)
-        .order("created_at", { ascending: true });
-
+        .order("created_at", { ascending: false })
+        .limit(commentLimit);
       if (error) throw error;
-      return data;
+      return { items: (data || []).slice().reverse(), total: count || 0 };
     },
-    // Realtime cobre INSERT — basta um pequeno staleTime para evitar refetch
-    // ao remontar o componente (ex.: troca de aba e voltar).
     staleTime: 10_000,
     gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
+  const comments = commentsResult?.items;
+  const commentsTotal = commentsResult?.total ?? 0;
+  const hasMoreComments = (comments?.length ?? 0) < commentsTotal;
+
+  // Deep link: garante que o comentário-alvo esteja carregado, mesmo que
+  // esteja em uma "página" mais antiga. Ajusta o limite para cobri-lo.
+  useEffect(() => {
+    const highlight = searchParams.get("comment");
+    if (!highlight || !ticketId || !commentsResult) return;
+    if (commentsResult.items.some((c: any) => c.id === highlight)) return;
+    let cancelled = false;
+    (async () => {
+      const { data: target } = await supabase
+        .from("ticket_comments")
+        .select("created_at")
+        .eq("id", highlight)
+        .maybeSingle();
+      if (cancelled || !target?.created_at) return;
+      const { count } = await supabase
+        .from("ticket_comments")
+        .select("id", { count: "exact", head: true })
+        .eq("ticket_id", ticketId)
+        .gte("created_at", target.created_at);
+      const needed = Math.max((count || 0) + 5, COMMENTS_PAGE_SIZE);
+      if (!cancelled && needed > commentLimit) setCommentLimit(needed);
+    })();
+    return () => { cancelled = true; };
+  }, [ticketId, commentsResult, commentLimit, searchParams]);
 
   const { data: history } = useQuery({
     queryKey: ["ticket-history", ticketId!],
@@ -1562,9 +1595,21 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           aria-label="Buscar nas interações do chamado"
                         />
                         <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {filtered.length} de {all.length}
+                          {filtered.length} de {commentsTotal}
                         </span>
                       </div>
+                      {hasMoreComments && (
+                        <div className="flex justify-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCommentLimit((n) => n + COMMENTS_PAGE_SIZE)}
+                          >
+                            Carregar mensagens anteriores
+                          </Button>
+                        </div>
+                      )}
                       <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
                         {all.length === 0 ? (
                           <div className="text-center py-8 text-muted-foreground">
