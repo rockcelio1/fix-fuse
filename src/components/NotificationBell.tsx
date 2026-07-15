@@ -147,7 +147,7 @@ export function NotificationBell() {
           });
           setUnreadCount(c => c + 1);
           setHasNew(true);
-          setLastNotification({ title: newNotif.title, content: newNotif.content });
+          setLastNotification({ title: newNotif.title, content: newNotif.content, related_id: newNotif.related_id, type_id: newNotif.type_id, id: newNotif.id });
 
           if (pausedRef.current) return;
 
