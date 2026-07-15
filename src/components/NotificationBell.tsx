@@ -296,7 +296,19 @@ export function NotificationBell() {
 
   const handleClear = () => {
     setHasNew(false);
+    setPendingAlerts([]);
     stopAllSounds();
+  };
+
+  const dismissAlert = (id: string) => {
+    setPendingAlerts(prev => {
+      const next = prev.filter(a => a.id !== id);
+      if (next.length === 0) {
+        setHasNew(false);
+        stopAllSounds();
+      }
+      return next;
+    });
   };
 
   /**
@@ -314,14 +326,16 @@ export function NotificationBell() {
     return null;
   };
 
-  const handleAlertClick = async () => {
-    const target = resolveTarget(lastNotification);
-    if (lastNotification?.id) {
-      try { await markAsRead(lastNotification.id); } catch { /* ignore */ }
+  const handleAlertClick = async (alert: AlertItem) => {
+    const target = resolveTarget(alert);
+    // Só marca como lida se o id parecer um UUID (evita alertas sintéticos como admin-ticket-*)
+    if (alert.id && !alert.id.startsWith("admin-ticket-")) {
+      try { await markAsRead(alert.id); } catch { /* ignore */ }
     }
-    handleClear();
+    dismissAlert(alert.id);
     if (target) navigate(target);
   };
+
 
   const triggerTest = () => {
     setHasNew(true);
