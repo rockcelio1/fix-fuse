@@ -106,6 +106,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const subcategoryParam = searchParams.get("subcategory") || "";
   const dateFromParam = searchParams.get("dateFrom") || "";
   const dateToParam = searchParams.get("dateTo") || "";
+  const userSearchParam = searchParams.get("userSearch") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   // Persistência da última seleção de visão (Lista/Kanban) e estilo do Kanban.
   // A URL NÃO é alterada ao trocar de visão — a preferência é salva em localStorage
@@ -165,6 +166,8 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const [subcategoryFilter, setSubcategoryFilter] = useState<string>(subcategoryParam);
   const [dateFrom, setDateFrom] = useState<string>(dateFromParam);
   const [dateTo, setDateTo] = useState<string>(dateToParam);
+  const [userSearch, setUserSearch] = useState<string>(userSearchParam);
+  const canFilterByUser = role === "administrador" || role === "coordenador" || role === "tecnico";
   const [page, setPage] = useState(pageParam - 1);
   const pageSize = viewMode === "kanban" ? 50 : 20;
   const allowedSortFields = new Set(["ticket_number", "title", "category_id", "subcategory_id", "priority", "status", "created_at"]);
@@ -301,7 +304,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   );
 
   const { data: ticketsData, isLoading, isFetching } = useQuery({
-    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo],
+    queryKey: ["tickets", searchTerm, sortField, sortDirection, page, categoryFilter, subcategoryFilter, viewMode, dateFrom, dateTo, canFilterByUser ? userSearch : ""],
     queryFn: async () => {
       // Primeiro verificar se há avaliações pendentes
       let hasPending = false;
@@ -350,6 +353,20 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       if (dateTo) {
         const toISO = new Date(`${dateTo}T23:59:59.999`).toISOString();
         query = query.lte("created_at", toISO);
+      }
+
+      if (canFilterByUser && userSearch.trim()) {
+        const term = userSearch.trim();
+        const { data: matchedProfiles } = await supabase
+          .from("profiles")
+          .select("id")
+          .or(`full_name.ilike.%${term}%,email.ilike.%${term}%`)
+          .limit(200);
+        const ids = (matchedProfiles ?? []).map((p: any) => p.id);
+        if (ids.length === 0) {
+          return { data: [], count: 0 };
+        }
+        query = query.in("user_id", ids);
       }
 
       const safeSortField = allowedSortFields.has(sortField) ? sortField : "created_at";
@@ -590,14 +607,33 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Pesquisar por título ou número..."
-                className="pl-9"
-                value={searchTerm}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
+            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto md:flex-1">
+              <div className="relative w-full sm:w-96">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Pesquisar por título ou número..."
+                  className="pl-9"
+                  value={searchTerm}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                />
+              </div>
+              {canFilterByUser && (
+                <div className="relative w-full sm:w-72">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Pesquisar por usuário..."
+                    className="pl-9"
+                    value={userSearch}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setUserSearch(v);
+                      setPage(0);
+                      updateFilters({ userSearch: v, page: "" });
+                    }}
+                    aria-label="Pesquisar chamados por usuário solicitante"
+                  />
+                </div>
+              )}
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
               <Select
