@@ -607,14 +607,33 @@ const priorityMap: Record<string, { label: string; color: string }> = {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Pesquisar por título ou número..."
-                className="pl-9"
-                value={searchTerm}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
+            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto md:flex-1">
+              <div className="relative w-full sm:w-96">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Pesquisar por título ou número..."
+                  className="pl-9"
+                  value={searchTerm}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                />
+              </div>
+              {canFilterByUser && (
+                <div className="relative w-full sm:w-72">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Pesquisar por usuário..."
+                    className="pl-9"
+                    value={userSearch}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setUserSearch(v);
+                      setPage(0);
+                      updateFilters({ userSearch: v, page: "" });
+                    }}
+                    aria-label="Pesquisar chamados por usuário solicitante"
+                  />
+                </div>
+              )}
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
               <Select
