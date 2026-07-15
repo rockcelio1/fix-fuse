@@ -835,6 +835,19 @@ img, video, canvas, iframe {
   height: auto;
 }
 
+/* Overflow horizontal — só afeta o mobile e apenas o <body>, deixando
+ * <html>, sidebar e overlays livres para posicionamento absoluto/sticky.
+ * No desktop nada muda. */
+@media (max-width: 767px) {
+  body { overflow-x: hidden; }
+  main  { min-width: 0; max-width: 100%; overflow-x: hidden; }
+  /* Palavras longas (URLs, e-mails, IDs) quebram em vez de estourar container */
+  p, li, td, th, dt, dd, .text-truncate-safe {
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+}
+
 /* Palavras muito longas (URLs, IDs) quebram em vez de estourar */
 .break-anywhere {
   overflow-wrap: anywhere;
