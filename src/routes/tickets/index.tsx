@@ -106,6 +106,7 @@ const priorityMap: Record<string, { label: string; color: string }> = {
   const subcategoryParam = searchParams.get("subcategory") || "";
   const dateFromParam = searchParams.get("dateFrom") || "";
   const dateToParam = searchParams.get("dateTo") || "";
+  const userSearchParam = searchParams.get("userSearch") || "";
   const pageParam = Math.max(1, Number(searchParams.get("page") || "1"));
   // Persistência da última seleção de visão (Lista/Kanban) e estilo do Kanban.
   // A URL NÃO é alterada ao trocar de visão — a preferência é salva em localStorage
