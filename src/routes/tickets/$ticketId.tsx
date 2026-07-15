@@ -1595,9 +1595,21 @@ const statusBannerMap: Record<string, { label: string; className: string }> = {
                           aria-label="Buscar nas interações do chamado"
                         />
                         <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {filtered.length} de {all.length}
+                          {filtered.length} de {commentsTotal}
                         </span>
                       </div>
+                      {hasMoreComments && (
+                        <div className="flex justify-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCommentLimit((n) => n + COMMENTS_PAGE_SIZE)}
+                          >
+                            Carregar mensagens anteriores
+                          </Button>
+                        </div>
+                      )}
                       <div className="space-y-6 max-h-[500px] overflow-y-auto pr-2">
                         {all.length === 0 ? (
                           <div className="text-center py-8 text-muted-foreground">
